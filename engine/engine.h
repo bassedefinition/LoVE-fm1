@@ -128,8 +128,7 @@ typedef struct gb_voice {
     float fine;                         /* UNISON: this voice's detune, semitones */
     int16_t kill;                       /* frames left in the KILL fade */
     uint32_t seed;
-    union {                             /* the engine's own state */
-        struct { float ph[2], ic1, ic2; uint32_t nz; } va;
+    union {                             /* the engine's own state (LoVE: SLOOP 3's cut engines gone; FM6 and ACID use raw) */
         struct { uint8_t smp, eng; uint32_t gen; float gain; } dlxr;   /* (LoVE) DRUM, an LXR kit's sound (smp 3, drum.c) */
         struct {                        /* DRUM, your kit's sound (smp 1, drum.c) */
             uint8_t smp, idx, ended;
@@ -137,16 +136,7 @@ typedef struct gb_voice {
             uint32_t pos;
             float frac, s0, s1, step, denv, dkf, gain;
         } dsmp;
-        struct { uint32_t ph[4]; float fb[2], menv, mdk; } fm;
-        struct { uint32_t ph, lfsr, step, t; float hold, sweep, lp, vib, vamp; uint8_t arp; } lofi;
-        struct { uint32_t ph[3]; float dcw, edec; uint8_t w; } pd;
-        struct { uint32_t ph[9], nz; float gp[9], perc, clk, hp; uint8_t gate; } wheel;
-        struct { float ic1, ic2, b0, b1, b2, br, drift, dtg, dc, held; uint32_t ph, reg, rng; int16_t dcnt; uint8_t hold; } noise;
-        struct { uint32_t ph; float y[8], lp, talk, rv; } voice;
-        struct { uint32_t ph[3], nst; float ic1, ic2, nz, prev, drift; } trio;
-        struct { uint32_t tok; uint8_t slot, trig; } phys;
         struct { uint32_t pos; float frac, s0, s1, lp; int16_t pred; uint16_t zone; uint8_t idx, ended, primed; } smp;
-        struct { uint32_t tag; float cd, lp; uint16_t zone; } grain;
         struct {                        /* SLICE (slice.c): a slice of the material, forwards or backwards */
             uint32_t pos, a, b, tgt, ws;    /* the decoder's position; the slice [a, b); where the seek goes; the window */
             float frac, s0, s1, lp, dec, ramp;

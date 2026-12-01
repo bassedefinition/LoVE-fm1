@@ -200,9 +200,9 @@ static void project_tests(void)
     for (int t = 0; t < SEQ_NTRK; t++) { S1.trk[t].patch.engine = (uint8_t)(t == 0 ? ENG_DRUM : ENG_SAMPLE); S1.trk[t].patch.p[3] = 0.1f * (float)t; sm_set(&S1.trk[t].level, 0.05f * (float)t); }
     seq_set_len(&Q1, 3, 96); seq_queue(&Q1, 1, 7);
     for (int i = 0; i < 40; i++) seq_step_toggle(&Q1, i % SEQ_NTRK, i % 16, 30 + i, 50 + i);
-    Q1.t[2].mute = 1; Q1.t[4].quant = 70;
-    seq_queue(&Q1, 4, 6); seq_step_toggle(&Q1, 4, 3, 99, 99);
-    seq_step_cond(&Q1, 4, 3, SEQ_CHANCE + 3); seq_step_ratchet(&Q1, 4, 3, 3); seq_lock_set(&Q1, 4, 3, 6, 77); seq_lock_set(&Q1, 4, 3, 7, 200);
+    Q1.t[2].mute = 1; Q1.t[3].quant = 70;
+    seq_queue(&Q1, 3, 6); seq_step_toggle(&Q1, 3, 3, 99, 99);
+    seq_step_cond(&Q1, 3, 3, SEQ_CHANCE + 3); seq_step_ratchet(&Q1, 3, 3, 3); seq_lock_set(&Q1, 3, 3, 6, 77); seq_lock_set(&Q1, 3, 3, 7, 200);
     Q1.song_n = 2; Q1.song_len = 8; Q1.song[1].bar = 4; Q1.song[1].mute = 5; Q1.song[1].pat[2] = 3;
     X1.dly_div = 5; for (int t = 0; t < SEQ_NTRK; t++) X1.preset[t] = (uint8_t)(t * 3); S1.dly_fb = 0.61f; S1.rev_fb = 0.9f; Q1.swing = 37; Q1.t[3].swing = 12; X1.harm[2][0] = 2; X1.harm[2][1] = 7; X1.harm[2][3] = 3; X1.harm[2][4] = 64 + 5;
     S1.dust = 0.37f; S1.duck = 0.5f; sm_set(&S1.mfilt, -0.42f); X1.fade = 9; X1.strum[1] = 40; X1.vlead[2] = 1; memset(X1.home, 0xFF, sizeof X1.home); X1.home[3] = 7; X1.home[39] = 0; for (int i = 0; i < 8; i++) X1.tex[i] = (uint8_t)(i + 3); for (int i = 0; i < 4; i++) X1.fxv[i] = (uint8_t)(10 * i + 5); for (int i = 0; i < 8; i++) X1.midi[i] = (uint8_t)(i < 5 ? i % 3 : 0xFF); S1.trk[3].patch.dtune[2] = -5; S1.trk[3].patch.ddec[15] = 3; S1.trk[3].patch.ddec[14] = gb_dpack(-2, -7); S1.trk[3].patch.dmute = 0x8001; Q1.t[2].div = SEQ_DIV_8T; Q1.t[1].gate = 60; sm_set(&S1.trk[2].send_cho, 0.4f); sm_set(&S1.trk[3].filt, 0.25f); sm_set(&S1.trk[1].filt, -1.0f);
@@ -222,7 +222,7 @@ static void project_tests(void)
             "a project of 16: the drums %f (0.3), a synth %f (0.05)", S2.trk[0].level.tgt, S2.trk[1].level.tgt);
       sm_set(&S1.trk[0].level, 0.0f); }
     CHECK(project_load(&Q2, &S2, &X2, buf, (uint32_t)n) == 0, "load failed");
-    CHECK(Q2.bpm == 133.0f && Q2.t[2].mute == 1 && Q2.t[4].quant == 70 && Q2.t[4].cur == 6 && Q2.t[3].pat[0].steps == 96, "settings lost");
+    CHECK(Q2.bpm == 133.0f && Q2.t[2].mute == 1 && Q2.t[3].quant == 70 && Q2.t[3].cur == 6 && Q2.t[3].pat[0].steps == 96, "settings lost");
     int same = 1;
     for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
         const seq_pat *a = &Q1.t[t].pat[i], *b = &Q2.t[t].pat[i];
@@ -232,7 +232,7 @@ static void project_tests(void)
     CHECK(same, "the patterns differ");
     CHECK(Q2.song_n == 2 && Q2.song_len == 8 && Q2.song[1].bar == 4 && Q2.song[1].mute == 5 && Q2.song[1].pat[2] == 3, "the song differs");
     CHECK(S2.trk[3].patch.p[3] == S1.trk[3].patch.p[3] && S2.trk[0].patch.engine == ENG_DRUM && S2.trk[5].level.tgt == S1.trk[5].level.tgt, "the sounds differ");
-    CHECK(X2.dly_div == 5 && X2.preset[4] == 12 && S2.dly_fb == 0.61f && S2.rev_fb == 0.9f && Q2.swing == 37 && Q2.t[3].swing == 12, "the effects, presets or swing differ");
+    CHECK(X2.dly_div == 5 && X2.preset[3] == 9 && S2.dly_fb == 0.61f && S2.rev_fb == 0.9f && Q2.swing == 37 && Q2.t[3].swing == 12, "the effects, presets or swing differ");
     CHECK(S2.dust > 0.3699f && S2.dust < 0.3701f && S2.duck > 0.4999f && S2.duck < 0.5001f && S2.mfilt.tgt > -0.4201f && S2.mfilt.tgt < -0.4199f && X2.fade == 9
           && S2.trk[3].filt.tgt > 0.2499f && S2.trk[3].filt.tgt < 0.2501f && S2.trk[1].filt.tgt < -0.9999f && S2.trk[0].filt.tgt == 0.0f, "the master bus or the track filters differ");
     CHECK(Q2.t[2].div == SEQ_DIV_8T && Q2.t[0].div == SEQ_DIV_16 && Q2.t[1].gate == 60 && Q2.t[0].gate == 100 && S2.trk[2].send_cho.tgt > 0.399f && S2.trk[2].send_cho.tgt < 0.401f, "DIV, GATE or the chorus differ");

@@ -50,7 +50,6 @@
 #include "../hal/fm1/adc.h"
 #include "../hal/fm1/panel.h"
 #include "../engine/engine.h"
-#include "../app/demo_song.h"
 #include "../engine/sample.h"
 #include "../engine/slice.h"
 #include "../engine/fm6.h"
@@ -695,7 +694,7 @@ COLD static void preload(void)
     seq_step_toggle(&Q, 3, 4, 2, 110); seq_step_toggle(&Q, 3, 12, 2, 110);          /* snare */
     for (int st = 2; st < 16; st += 4) seq_step_toggle(&Q, 3, st, 4, 70);           /* hat */
     static const int BASS[16] = { 33, -1, 33, 45, -1, 33, -1, 43, 33, -1, 45, -1, 31, -1, 43, -1 };
-    for (int st = 0; st < 16; st++) if (BASS[st] >= 0) seq_step_toggle(&Q, 0, st, BASS[st], 100);
+    for (int st = 0; st < 16; st++) if (BASS[st] >= 0) seq_step_toggle(&Q, 2, st, BASS[st], 100);   /* (LoVE: on the BASS track) */
     static const int CH[4][3] = { { 57, 60, 64 }, { 55, 59, 62 }, { 53, 57, 60 }, { 55, 59, 64 } };
     seq_set_len(&Q, 1, 64);
     for (int b = 0; b < 4; b++) for (int k = 0; k < 3; k++) seq_step_toggle(&Q, 1, b * 16, CH[b][k], 90);
@@ -4740,8 +4739,7 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     snd_init(&S, fxmem, pmem); S.mix_gain = 2.0f;   /* (3.4.2, issue #16: 6 dB up before the limiter) */
     float rate = (float)AUDIO_RATE_NUM / (float)AUDIO_RATE_DEN;
     rate_hz = rate;
-    demo_song song;
-    demo_song_init(&song, &S, rate, 120.0f, 0);           /* (its effects' settings; the sounds come next) */
+    sm_jump(&S.dly_time, rate * 60.0f / 120.0f * 0.75f); /* (a dotted eighth until the project's tempo; LoVE: SLOOP's demo song gone) */
     sm_jump(&S.master, 0.0f);
     midi_cfg_default(&MC);
     mclk_init(&MK, lsb);
