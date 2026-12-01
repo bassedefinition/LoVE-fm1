@@ -274,7 +274,12 @@ static double block_rms(const int32_t *o) { double a = 0; for (int j = 0; j < GB
 static int lfo_render(int rate, int wave, int pit, int amp, double *rms, int nblk)
 {
     snd_init(&S, fxmem, 0); sm_jump(&S.master, 1.0f);
-    organ_patch(1, 2); gb_patch *p = &S.trk[1].patch; gb_patch_set(p, SP_ATK, 0);
+    /* (LoVE) the tremolo on SAMPLE (FM6 keeps its own amplitude: LFO > AMP does nothing there); depth 0 and the
+     * vibrato on FM6's held organ (SAMPLE's piano decays: its level is never steady) */
+    gb_patch *p = &S.trk[1].patch;
+    if (amp) { gb_patch_default(p, ENG_SAMPLE); p->poly = 2; gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_E2, 0); }
+    else organ_patch(1, 2);
+    gb_patch_set(p, SP_ATK, 0);
     gb_patch_set(p, SP_LRATE, rate); gb_patch_set(p, SP_LWAVE, wave); gb_patch_set(p, SP_LPIT, pit); gb_patch_set(p, SP_LAMP, amp);
     sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 81, 0.8f);   /* (high: a block holds periods whole enough)*/
