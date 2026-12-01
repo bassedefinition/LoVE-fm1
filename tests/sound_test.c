@@ -18,6 +18,13 @@ static int32_t out[GB_BLOCK * 2];
 static int16_t pmem[GB_PUNCH_MEM];
 static gb_bus dbg_bus;
 static void reset(void) { snd_init(&S, fxmem, pmem); }
+/* (LoVE: ANALOG cut) a sound that holds its level while held: FM6's DRAWBARS (factory patch 6), an organ */
+static void organ_patch(int t, int poly)
+{
+    gb_patch *p = &S.trk[t].patch;
+    gb_patch_default(p, ENG_FM6); p->poly = (uint8_t)poly;
+    gb_patch_set(p, SP_E7, 6); gb_patch_set(p, SP_SUS, 127);
+}
 static void va_patch(int t, float cut, float att, float rel)
 {
     gb_patch *p = &S.trk[t].patch;
@@ -267,8 +274,7 @@ static double block_rms(const int32_t *o) { double a = 0; for (int j = 0; j < GB
 static int lfo_render(int rate, int wave, int pit, int amp, double *rms, int nblk)
 {
     snd_init(&S, fxmem, 0); sm_jump(&S.master, 1.0f);
-    gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_SAMPLE); p->poly = 2;
-    gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_ATK, 0); gb_patch_set(p, SP_E2, 0);
+    organ_patch(1, 2); gb_patch *p = &S.trk[1].patch; gb_patch_set(p, SP_ATK, 0);
     gb_patch_set(p, SP_LRATE, rate); gb_patch_set(p, SP_LWAVE, wave); gb_patch_set(p, SP_LPIT, pit); gb_patch_set(p, SP_LAMP, amp);
     sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 81, 0.8f);   /* (high: a block holds periods whole enough)*/
@@ -350,6 +356,13 @@ static void mono_test(void)
 static void play_some(void)                    /* a bright saw chord on track 1 and a beat on track 3 */
 {
     va_patch(1, 1.0f, 0.0f, 0.3f); sm_jump(&S.trk[1].level, 0.6f);
+    S.trk[3].patch.engine = ENG_DRUM; sm_jump(&S.trk[3].level, 0.7f);
+    gb_owner k = GB_OWNER(OWN_KEY, 0);
+    snd_note_on(&S, k, 1, 48, 0.8f); snd_note_on(&S, k, 1, 55, 0.8f); snd_note_on(&S, k, 1, 64, 0.8f);
+}
+static void play_organ(void)                   /* (LoVE) the same, a held organ chord: the 1/4 loop hears a change */
+{
+    organ_patch(1, 8); sm_jump(&S.trk[1].level, 0.6f);
     S.trk[3].patch.engine = ENG_DRUM; sm_jump(&S.trk[3].level, 0.7f);
     gb_owner k = GB_OWNER(OWN_KEY, 0);
     snd_note_on(&S, k, 1, 48, 0.8f); snd_note_on(&S, k, 1, 55, 0.8f); snd_note_on(&S, k, 1, 64, 0.8f);
@@ -439,7 +452,7 @@ static void punch_test(void)
     float worst = 0; int bad = -1, idle = 0;
     static float ref[200 * GB_BLOCK];
     for (int fx = -1; fx < PK_N; fx++) {
-        reset(); sm_jump(&S.master, 1.0f); S.beat = 11025.0f;     /* (240 BPM: the echo heard within the window) */ S.grid = 0.0f; play_some(); sm_jump(&S.trk[1].send_rev, 0.3f); sm_jump(&S.trk[1].send_dly, 0.3f);
+        reset(); sm_jump(&S.master, 1.0f); S.beat = 11025.0f;     /* (240 BPM: the echo heard within the window) */ S.grid = 0.0f; play_organ(); sm_jump(&S.trk[1].send_rev, 0.3f); sm_jump(&S.trk[1].send_dly, 0.3f);
         snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 0, 1.0f);
         run(60, 0, 0);
         float ms, pk, m = 0; double d = 0;
