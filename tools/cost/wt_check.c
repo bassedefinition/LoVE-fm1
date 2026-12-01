@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 extern const int16_t sawTable[11][1024], recTable[11][1024], triTable[11][1024];
 
