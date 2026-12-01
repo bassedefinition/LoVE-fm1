@@ -50,6 +50,10 @@ void gen_dice(gen_cfg *g, int role, uint32_t entropy)
     uint32_t r = g->part[role].seed ^ entropy ^ 0xA5A5A5A5u;
     gen_rand(&r); gen_rand(&r);
     g->part[role].seed = r;
+    if (role == GEN_DRUMS && g->part[role].p[GD_MODE] == GEN_GRIDS) {   /* Grids's map has no randomness: go elsewhere on it */
+        g->part[role].p[GD_X] = (uint8_t)(gen_rand(&r) >> 24);
+        g->part[role].p[GD_Y] = (uint8_t)(gen_rand(&r) >> 24);
+    }
 }
 void gen_chaos(gen_cfg *g, uint32_t entropy) { for (int r = 0; r < GEN_NROLE; r++) gen_dice(g, r, entropy + (uint32_t)r * 77u); }
 
@@ -271,6 +275,7 @@ int gen_mutate(const gen_cfg *g, int role, gen_bus *bus, uint32_t *seed, int amo
     gen_cfg h = *g;
     gen_rand(seed);
     h.part[role].seed = *seed;
+    if (role == GEN_DRUMS && h.part[role].p[GD_CHAOS] < 80) h.part[role].p[GD_CHAOS] = 80;   /* (Grids alone would redo the same) */
     int steps = clampi(cur->steps, 1, SEQ_MAXSTEPS), ok = 1;
     gen_bus keep = *bus;                  /* a new line's own bus writes are not this one's */
     gen_render(&h, role, &keep, steps, &fresh);

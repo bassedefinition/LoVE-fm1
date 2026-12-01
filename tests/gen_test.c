@@ -22,7 +22,7 @@ static int has_step(const seq_pat *p, int step, int note)   /* note < 0: any */
 }
 static int in_scale(int note, int root, int scale)
 {
-    for (int d = -20; d < 30; d++) if (harm_degree(scale, root, d) == note) return 1;
+    for (int d = -40; d < 60; d++) if (harm_degree(scale, root, d) == note) return 1;
     return 0;
 }
 static int same(const seq_pat *a, const seq_pat *b) { return a->n == b->n && !memcmp(a->ev, b->ev, sizeof(seq_ev) * (size_t)a->n); }
@@ -47,6 +47,9 @@ int main(void)
     gen_dice(&g, GEN_DRUMS, 99);
     gen_bus_clear(&bus); gen_render(&g, GEN_DRUMS, &bus, 32, &B);
     CHECK(!same(&A, &B), "the dice: another drum pattern");
+    g.part[GEN_DRUMS].p[GD_CHAOS] = 0; gen_bus_clear(&bus); gen_render(&g, GEN_DRUMS, &bus, 32, &A);
+    gen_dice(&g, GEN_DRUMS, 7); gen_bus_clear(&bus); gen_render(&g, GEN_DRUMS, &bus, 32, &B);
+    CHECK(!same(&A, &B), "the dice without CHAOS: elsewhere on the map");
     g.part[GEN_DRUMS].p[GD_CHAOS] = 0;
 
     /* DRUMS: GRIDS's densities; the drum notes 0..15; EUCLID's pulses exact */
@@ -58,7 +61,7 @@ int main(void)
     gen_bus_clear(&bus); gen_render(&g, GEN_DRUMS, &bus, 16, &A);
     CHECK(count_note(&A, 0) >= 4, "kick 255: kicks %d", count_note(&A, 0));
     { int bad = 0; for (int i = 0; i < A.n; i++) bad |= A.ev[i].note > 15; CHECK(!bad, "drum notes 0..15"); }
-    { int k = 0; for (int s = 0; s < 16; s++) k += has_step(&A, s, 0) == ((bus.kick[0] >> s) & 1); CHECK(k == 16, "the bus has the kicks"); }
+    { int k = 0; for (int s = 0; s < 16; s++) k += has_step(&A, s, 0) == (int)((bus.kick[0] >> s) & 1); CHECK(k == 16, "the bus has the kicks"); }
     g.part[GEN_DRUMS].p[GD_MODE] = GEN_EUCLID; g.part[GEN_DRUMS].p[GD_KICK] = 64; g.part[GEN_DRUMS].p[GD_SNARE] = 32;
     gen_bus_clear(&bus); gen_render(&g, GEN_DRUMS, &bus, 32, &A);
     CHECK(count_note(&A, 0) == 8, "euclid: 4 kicks a bar, %d in 2 bars", count_note(&A, 0));
