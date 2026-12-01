@@ -355,7 +355,7 @@ GB_SMALL void snd_note_on(gb_sound *s, gb_owner o, int t, int note, float vel)
     gb_track *k = &s->trk[t];
     const gb_patch *p = &k->patch;
     if (p->engine >= gb_nengines) return;
-    vel = gb_clampf(vel, 0.0f, 1.0f);
+    vel = gb_clampf(vel, 0.0f, 1.25f);                                 /* (LoVE) 1.25: the sequencer's ACCENT (fw/main.c sq_on), kept for the engines (ACID) */
     s->vis_hit[t]++; s->vis_vel[t] = (uint8_t)(vel * 127.0f); s->vis_note[t] = (uint8_t)note;
     if (p->engine == ENG_DRUM && drum_is_kick(note)) s->vis_kick++;
     if (!track_sounding(s, t)) {                                       /* a fresh phrase: the LFO's TRIG and FADE */
