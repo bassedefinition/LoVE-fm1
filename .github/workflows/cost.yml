@@ -24,10 +24,11 @@ jobs:
           cmake -S tools/cost -B build/cost -DTACK=$PWD/tack -DCMAKE_BUILD_TYPE=Release \
                 -DCMAKE_C_FLAGS="-g -fno-tree-vectorize" -DCMAKE_CXX_FLAGS="-g -fno-tree-vectorize"
           cmake --build build/cost --target lxr_bench wt_check -j4
+          make build/liblxr.a
           cc -O2 -g -fno-tree-vectorize -std=c11 -ffp-contract=off -o build/sloop_bench tools/cost/sloop_bench.c \
              engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/drumkits.c engine/fm6.c \
              engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c \
-             engine/texture.c engine/engines.c engine/acid.c engine/bass303.c -lm
+             engine/texture.c engine/engines.c engine/acid.c engine/bass303.c build/liblxr.a -lm
       - name: The wavetables' harmonics
         run: |
           { echo "## LXR wavetables"; build/cost/wt_check; } | tee -a $GITHUB_STEP_SUMMARY

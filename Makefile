@@ -7,7 +7,7 @@ ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.
 # (fm1_prefix.h: double is float; shim/math.h: fastmath), so the PC computes the device's samples
 LXRSRC = $(sort $(wildcard engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c)) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
          engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c engine/lxr/kits.c
-LXRFLAGS = -O2 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Iengine/lxr -Iengine/lxr/shim -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine \
+LXRFLAGS = -O2 -std=gnu11 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Iengine/lxr -Iengine/lxr/shim -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine \
            -DNUM_PATTERN=16 -DREAL_FS=44100.f -fsingle-precision-constant -fcommon -ffp-contract=off -w
 build/liblxr.a: $(LXRSRC) engine/lxr/love_lxr.h
 	mkdir -p build/lxr && for f in $(LXRSRC); do $(CC) $(LXRFLAGS) -c $$f -o build/lxr/$$(echo $$f | tr / _).o || exit 1; done && ar rcs $@ build/lxr/*.o
