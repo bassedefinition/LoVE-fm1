@@ -30,3 +30,23 @@ int harm_scale_size(int scale);
 int harm_plus_of_key(int key);                    /* the CHORD+ bit of a black key, 0 for a white one */
 /* a white key's chord, named (C, Dm, Bdim, G7...): what the SEL screen shows on its tile */
 void harm_chord_label(const harm_cfg *c, int white, char *out);
+
+/* ---- (LoVE) OMNI: the PAD as an Omnichord. The keys (0..26: F3..G5) are chord buttons and a harp.
+ *   SPLIT (as OFFWORLD's split): left of the split point, the white keys pick the scale's chords (F3 = I, G3 = II ..
+ *         E4 = VII with the split at 12, F4), the black keys are CHORD+ (F# minor / major, G# 7th, A# sus4, C# 9th,
+ *         D# inversion); from the split point up, every key is a string
+ *   FOMNI (as FoMni-1): the 11 black keys pick the chords (I .. VII, then I .. IV with their 7th), the 16 white keys
+ *         are the strings
+ * A string plays the chord's notes upwards, as the Omnichord's strum plate: string s = the chord's (s mod n)-th note,
+ * (s / n) octaves up, from the octave of `oct` (0: the chord's root around C3). Portable, no state. */
+enum { OMNI_SPLIT, OMNI_FOMNI };
+enum { OMNI_NONE, OMNI_CHORD, OMNI_PLUS, OMNI_STRING };
+typedef struct { uint8_t layout, split; int8_t oct; } omni_cfg;     /* split: the harp's first key (SPLIT), 12 = F4 */
+/* what a key is: OMNI_CHORD (*v the degree, *plus a CHORD+ it brings: FOMNI's 7ths), OMNI_PLUS (*v the CHORD+ bit),
+ * OMNI_STRING (*v the string) */
+int omni_key(const omni_cfg *o, int key, int *v, int *plus);
+/* the chord of a degree (0 = I) in c's key and scale (c->chord: its colour, CH_OFF as TRIAD), with CHORD+: its notes,
+ * lowest first (up to 5), the root in the octave from C3 */
+int omni_chord(const harm_cfg *c, int degree, int plus, uint8_t *out);
+/* a string's note over a chord (its notes, n of them, as omni_chord gave them) */
+int omni_string(const omni_cfg *o, const uint8_t *chord, int n, int string);
