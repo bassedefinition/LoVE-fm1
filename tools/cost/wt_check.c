@@ -48,5 +48,30 @@ int main(void)
             printf("| %s | %d | %d | %d | %.0f | %.0f | %.0f | %.0f |\n", name[w], b, hi, peak,
                    lerp_err(t, 512), lerp_err(t, 256), lerp_err(t, 128), lerp_err(t, 64));
         }
+    /* symmetries that would let half a table (or a quarter) stand for it, exactly or within a few steps, and how
+     * close each table is to the next octave's */
+    printf("\n| Wave | Band | odd t[n]+t[-n] | half-wave t[n]+t[n+512] | mirror t[n]-t[512-n] | vs next band |\n|---|---|---|---|---|---|\n");
+    for (int w = 0; w < 3; w++)
+        for (int b = 0; b < 11; b++) {
+            const int16_t *t = tab[w][b];
+            int odd = 0, half = 0, mir = 0, nx = 0;
+            for (int n = 0; n < 1024; n++) {
+                int a = abs(t[n] + t[(1024 - n) & 1023]); if (a > odd) odd = a;
+                a = abs(t[n] + t[(n + 512) & 1023]); if (a > half) half = a;
+                a = abs(t[n] - t[(512 - n) & 1023]); if (a > mir) mir = a;
+                if (b < 10) { a = abs(t[n] - tab[w][b + 1][n]); if (a > nx) nx = a; }
+            }
+            printf("| %s | %d | %d | %d | %d | %d |\n", name[w], b, odd, half, mir, nx);
+        }
+    /* the symmetry's phase may be shifted: the best offset for the odd one */
+    for (int w = 0; w < 3; w++) {
+        const int16_t *t = tab[w][0]; int best = 1 << 30, bo = 0;
+        for (int o = 0; o < 1024; o++) {
+            int m = 0;
+            for (int n = 0; n < 1024; n++) { int a = abs(t[(o + n) & 1023] + t[(o - n + 2048) & 1023]); if (a > m) m = a; }
+            if (m < best) { best = m; bo = o; }
+        }
+        printf("%s band 0: odd about point %d, worst %d\n", name[w], bo, best);
+    }
     return 0;
 }
