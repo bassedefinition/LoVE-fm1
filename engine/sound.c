@@ -47,6 +47,7 @@ GB_SMALL void gb_patch_default(gb_patch *p, int engine)
     p->poly = e->poly ? e->poly : 8; p->unison = 1; p->protect = 0; p->gain = 1.0f;
     for (int k = 0; k < GB_NPARAM; k++) p->p[k] = 0.0f;
     for (int k = 0; k < SP_N; k++) gb_patch_set(p, k, pd_of(p, k)->def);
+    if (p->engine == ENG_ACID) gb_patch_set(p, SP_VOICE, VM_LEGATO);   /* (LoVE) a 303: a held note slides into the next */
 }
 
 /* ---------------------------------------------------------------- envelopes (gb_env: the engines' own) */
