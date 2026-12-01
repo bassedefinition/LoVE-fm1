@@ -130,13 +130,7 @@ static void banks(int rounds)
         int fm6 = (int)(rnd() & 1); uint32_t used;
         xb_head(img, fm6, rnd(), fm6 ? XB_FM6_LEN : XB_SYN_LEN);
         if (rnd() & 1) mutate(img, sizeof img, 2);
-        if (!xb_check(img, fm6 ? XB_FM6_LEN : XB_SYN_LEN, fm6, &used) && !fm6) {
-            int k = (int)(rnd() % 4);
-            xb_kit_unpack(img + 16 + (uint32_t)k * XB_KIT_LEN, gb_dsyn[k], &gb_dsyn_crush[k]); drum_syn_forget(k);
-            fresh(); gb_patch_default(&S.trk[3].patch, ENG_DRUM); gb_patch_set(&S.trk[3].patch, SP_E0, GB_KIT_SYN + k);
-            for (int i = 0; i < 16; i++) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, i, 1.0f);
-            for (int b = 0; b < 30; b++) snd_render(&S, out);
-        }
+        (void)xb_check(img, fm6 ? XB_FM6_LEN : XB_SYN_LEN, fm6, &used);
     }
 }
 

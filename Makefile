@@ -2,7 +2,7 @@
 CC ?= cc
 CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off
 .DEFAULT_GOAL := test
-ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/drumkits.c engine/fm6.c engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c engine/texture.c engine/engines.c engine/acid.c engine/bass303.c build/liblxr.a
+ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/fm6.c engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c engine/texture.c engine/engines.c engine/acid.c engine/bass303.c build/liblxr.a
 # (LoVE) the LXR engine (engine/lxr: the LXR firmware by Erica Synths via Tack), with its own flags: Tack's FM-1 shim
 # (fm1_prefix.h: double is float; shim/math.h: fastmath), so the PC computes the device's samples
 LXRSRC = $(sort $(wildcard engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c)) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
@@ -64,7 +64,7 @@ twin: build/twin build/fw/fw.area
 # (3.4.1) the window's code (fw/ram.ld .xtext: these files whole, and main.c's COLD, store.c's XT) in the twin's
 # section tw_xt, every call into it seen (-finstrument-functions): one while the window is off stops the twin
 # (host/hal.c), as it would freeze the FM-1 (3.4.0: CPU OVERLOAD said during a save)
-TWINWIN = app/ui.c app/gfx.c app/fonts.c app/presets.c app/preset_data.c app/engdesc.c app/project.c app/harmony.c app/sloopflash.c app/usersnd.c app/xbank.c app/vis.c app/demo_song.c engine/slice_scan.c engine/drumkits.c
+TWINWIN = app/ui.c app/gfx.c app/fonts.c app/presets.c app/preset_data.c app/engdesc.c app/project.c app/harmony.c app/sloopflash.c app/usersnd.c app/xbank.c app/vis.c app/demo_song.c engine/slice_scan.c
 TWFLAGS = -DHOST -O1 -g -std=gnu11 -w -ffp-contract=off -fno-reorder-functions -fsanitize=address,undefined -fno-omit-frame-pointer -pthread
 build/twin: $(TWINSRC) fw/main.c host/twin.h
 	mkdir -p build/twobj && for f in $(TWINWIN); do o=build/twobj/$$(echo $$f | tr / _).o; gcc $(TWFLAGS) -finstrument-functions -c $$f -o $$o && objcopy --rename-section .text=tw_xt $$o || exit 1; done

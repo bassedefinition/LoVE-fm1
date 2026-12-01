@@ -330,13 +330,13 @@ static int is_drum(int t) { return S.trk[t].patch.engine == ENG_DRUM; }
  * then only PTCH reached, without its name. The voices' names: kept in RAM, read one a round (fm6_bank_poll) */
 #define FB_BASE 2000
 /* (3.3.6) your kits on the drum track: UK_BASE + the kit (USR1..USR4: a sample slot as a kit, named by its sample;
- * SYN1..SYN4), a sound as the factory kits are: chosen in SOUNDS (YOUR KITS), kept with the project, never lost */
+ * LoVE: SLOOP's SYN1..SYN4 gone), a sound as the factory kits are: chosen in SOUNDS (YOUR KITS), kept with the project, never lost */
 #define UK_BASE 3000
 COLD static int uk_ok(int kit)
 {
     if (kit >= GB_KIT_USR && kit < GB_KIT_USR + 4) return smp_user_nz(kit - GB_KIT_USR) > 0;
     if (kit == GB_KIT_USR + 4) return smp_user_nz(2) > 0 || smp_user_nz(3) > 0;   /* (4.0.3) USR3+4: one kit over two slots, as SLOOP 2.8.5 */
-    return kit >= GB_KIT_SYN && kit < GB_NKITS;
+    return 0;
 }
 COLD static const char *uk_name(int kit)
 {
@@ -371,7 +371,8 @@ COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && (f >= gb_npre
  * drum track, the kits. Opened by EDIT, the white keys choose (and play); opened by PRESETS, it shows where the
  * knob is, the keys play as ever, and it goes back by itself (EDIT: it stays, the keys choose) */
 enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_UKIT, SB_NCAT };  /* (1 .. K_N: a kind + 1; SB_UKIT: your kits, the drum track's) */
-static int uk_at(int i) { return GB_KIT_USR + i; }   /* YOUR KITS: USR1-4, USR3+4 (4.0.3), then SYN1-4 */
+#define UK_N (GB_NKITS - GB_KIT_USR)
+static int uk_at(int i) { return GB_KIT_USR + i; }   /* YOUR KITS: USR1-4, USR3+4 (4.0.3) (LoVE: SLOOP's SYN1-4 gone) */
 static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty;             /* sb_n: the category's places; sb_was: the page was shown last round */
 static int8_t sb_trk = -1, sb_back = -1;                           /* the track it shows; the page PRESETS opened it from (-1: EDIT did) */
 static int16_t sb_o[16];                                           /* the page's sounds (-1: none there) */
@@ -384,7 +385,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_FAV) { if (!first) for (int i = 0; i < US_NFAV; i++) if (fav_ok(us_fav[i])) o[i] = (int16_t)us_fav[i]; return US_NFAV; }
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c == SB_BANK) { for (int i = 0; i < 16; i++) if (fb_ok(first + i)) o[i] = (int16_t)(FB_BASE + first + i); return fm6_bank_at && fm6_bank_used ? FM6_NBANK : 0; }
-    if (c == SB_UKIT) { for (int i = 0; i < 9 && !first; i++) if (uk_ok(uk_at(i))) o[i] = (int16_t)(UK_BASE + uk_at(i)); return 9; }
+    if (c == SB_UKIT) { for (int i = 0; i < UK_N && !first; i++) if (uk_ok(uk_at(i))) o[i] = (int16_t)(UK_BASE + uk_at(i)); return UK_N; }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
     return n;
 }
@@ -1201,7 +1202,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
         int f = sb_o[i], fav = 0;
         if (f < 0) {                                     /* a place with nothing: its number (your favourites, your places) */
             char e[4]; *put_u(e, (uint32_t)(sb_pg * 16 + i + 1)) = 0;
-            if (sb_cat == SB_UKIT && i < 9) { tile(v, i, gb_dkit_names[uk_at(i)], T_EMPTY, 0, 0); continue; }   /* (an empty slot: its name, dim) */
+            if (sb_cat == SB_UKIT && i < UK_N) { tile(v, i, gb_dkit_names[uk_at(i)], T_EMPTY, 0, 0); continue; }   /* (an empty slot: its name, dim) */
             tile(v, i, sb_pg * 16 + i < sb_n && (sb_cat == SB_FAV || sb_cat == SB_USER || sb_cat == SB_BANK) ? e : "", sb_pg * 16 + i < sb_n ? T_EMPTY : T_NONE, 0, 0);
             continue;
         }
@@ -1974,7 +1975,7 @@ COLD static uint32_t proj_part(uint32_t lo, uint32_t n)   /* its bytes [lo, lo +
 }
 static int midi_kept;                                /* (the MIDI settings set: a project loaded later keeps them) */
 /* FM6's bank voices (B1..B27): read from SLOOP's bank for the tracks that play one (the main loop, no save under way) */
-static uint8_t fm6_src, syn_src;                   /* (editor: 0 none / the defaults, 1 SLOOP 2.8's, 2 yours) */
+static uint8_t fm6_src;                            /* (editor: 0 none / the defaults, 1 SLOOP 2.8's, 2 yours) */
 static int8_t fm6_tried[NTRK];
 COLD static void fm6_bank_poll(void)
 {
@@ -2858,14 +2859,9 @@ COLD static void ed_request(void)
         int tot = seq_pat_put(&Q, t, pt, first, steps, r + 7, cnt);
         r[1] = (uint8_t)pt; ed_w16(r + 2, tot); ed_send(cmd, 4); return;
     }
-    case ED_BANK: {                                           /* your FM6 bank and SYN kits (app/xbank.h) */
+    case ED_BANK: {                                           /* your FM6 bank (app/xbank.h; LoVE: no SYN kits) */
         int sub = n ? r[0] : 255, which = n > 1 ? r[1] : 255;
-        if (sub == 0) { r[1] = fm6_src; ed_w32(r + 2, fm6_bank_at ? fm6_bank_used : 0u); r[6] = syn_src; ed_send(cmd, 7); return; }
-        if (sub == 5) {                                       /* a SYN kit heard at once */
-            if (which > 3 || n < 2 + XB_KIT_LEN) { ed_err(ED_ERR_BAD); return; }
-            xb_kit_unpack(r + 2, gb_dsyn[which], &gb_dsyn_crush[which]); drum_syn_forget(which);
-            ed_send(cmd, 2); return;
-        }
+        if (sub == 0) { r[1] = fm6_src; ed_w32(r + 2, fm6_bank_at ? fm6_bank_used : 0u); r[6] = 0; ed_send(cmd, 7); return; }
         if (sub == 6) {                                       /* an FM6 voice heard at once, where that slot plays */
             if (which >= (int)XB_NFM6 || n < 2 + 128) { ed_err(ED_ERR_BAD); return; }
             int c = 0;
@@ -2875,8 +2871,8 @@ COLD static void ed_request(void)
             }
             r[2] = (uint8_t)c; ed_send(cmd, 3); return;
         }
-        if (which > 1) { ed_err(ED_ERR_BAD); return; }
-        uint32_t len = which ? XB_SYN_LEN : XB_FM6_LEN;
+        if (which != 0) { ed_err(ED_ERR_BAD); return; }       /* (1: SLOOP 3's SYN kits, not in LoVE) */
+        uint32_t len = XB_FM6_LEN;
         if (sub == 1) {                                       /* the image as it plays now */
             if (n < 6) { ed_err(ED_ERR_BAD); return; }
             if (saving || ed_wr.on || ed_sm.on || ed_bk.on || ed_bk.phase) { ed_err(ED_ERR_BUSY); return; }
@@ -2885,8 +2881,7 @@ COLD static void ed_request(void)
             if (m > 384) m = 384;
             if (m > len - off) m = len - off;
             uint8_t *img = sbuf;
-            if (which) for (int k = 0; k < 4; k++) xb_kit_pack(gb_dsyn[k], gb_dsyn_crush[k], img + 16 + k * XB_KIT_LEN);
-            else for (uint32_t k = 0; k < XB_NFM6; k++) {
+            for (uint32_t k = 0; k < XB_NFM6; k++) {
                 uint8_t *v = img + 16 + 128 * k;
                 if (!fm6_bank_at || !((fm6_bank_used >> k) & 1u) || flash_read(fm6_bank_at + 128u * k, v, 128)) for (int i = 0; i < 128; i++) v[i] = 0;
             }
@@ -3159,10 +3154,7 @@ COLD static void ed_job_done(int ok)
 /* an image just written (sbuf still holds it): it plays from now */
 COLD static void ed_bank_apply(void)
 {
-    if (ed_bk.which) {
-        for (int k = 0; k < 4; k++) { xb_kit_unpack(sbuf + 16 + k * XB_KIT_LEN, gb_dsyn[k], &gb_dsyn_crush[k]); drum_syn_forget(k); }
-        syn_src = 2; say_imp("SYN KITS SAVED");
-    } else {
+    {
         uint32_t u = 0; xb_check(sbuf, XB_FM6_LEN, 1, &u);
         fm6_bank_at = XB_FM6_AT + 16u; fm6_bank_used = u; fm6_src = 2; fb_scan = 0;
         for (int t = 0; t < NTRK; t++) { fm6_tried[t] = -1; if (S.trk[t].patch.engine == ENG_FM6 && fm6_ptch(t) >= FM6_NFACTORY) fm6_user_id[t] = -1; }
@@ -4696,10 +4688,6 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         }
         {                                                 /* yours, once saved from the editor (app/xbank.h): over SLOOP 2.8's */
             uint32_t u;
-            if (!flash_read(XB_SYN_AT, sbuf, XB_SYN_LEN) && !xb_check(sbuf, XB_SYN_LEN, 0, 0)) {
-                for (int k = 0; k < 4; k++) xb_kit_unpack(sbuf + 16 + k * XB_KIT_LEN, gb_dsyn[k], &gb_dsyn_crush[k]);
-                syn_src = 2;
-            }
             if (!flash_read(XB_FM6_AT, sbuf, XB_FM6_LEN) && !xb_check(sbuf, XB_FM6_LEN, 1, &u)) { fm6_bank_at = XB_FM6_AT + 16u; fm6_bank_used = u; fm6_src = 2; }
         }
         BOOT_STEP(14);

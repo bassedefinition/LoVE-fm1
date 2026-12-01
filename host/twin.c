@@ -685,24 +685,9 @@ static void sc_editor(void)                   /* the editor reads and writes pro
     raw[0] = 0; EXPECT(tw_ed_busy(ED_LOAD, raw, 1, rep, &rn, 3000) == ED_LOAD, "LOAD");
     wait_ms(300);
     EXPECT(proj == 0, "the project opened is not the one (%d)", proj + 1);
-    /* the SYN kits as they play, read and written back */
-    static uint8_t img[XB_SYN_LEN];
-    for (uint32_t off = 0; off < XB_SYN_LEN; ) {
-        raw[0] = 1; raw[1] = 1; raw[2] = (uint8_t)off; raw[3] = (uint8_t)(off >> 8); raw[4] = 128; raw[5] = 1;
-        int r = tw_ed(ED_BANK, raw, 6, rep, &rn, 2000); EXPECT(r == ED_BANK, "BANK read %u", off); if (r != ED_BANK) return;
-        memcpy(img + off, rep + 6, rn - 6); off += rn - 6;
-    }
-    EXPECT(!xb_check(img, XB_SYN_LEN, 0, 0), "the SYN image read does not check");
-    raw[0] = 2; raw[1] = 1; raw[2] = (uint8_t)XB_SYN_LEN; raw[3] = (uint8_t)(XB_SYN_LEN >> 8);
-    EXPECT(tw_ed(ED_BANK, raw, 4, rep, &rn, 2000) == ED_BANK, "BANK begin");
-    for (uint32_t off = 0; off < XB_SYN_LEN; off += 300) {
-        uint32_t k = XB_SYN_LEN - off < 300 ? XB_SYN_LEN - off : 300;
-        raw[0] = 3; raw[1] = 1; raw[2] = (uint8_t)off; raw[3] = (uint8_t)(off >> 8); memcpy(raw + 4, img + off, k);
-        EXPECT(tw_ed(ED_BANK, raw, 4 + k, rep, &rn, 2000) == ED_BANK, "BANK data %u", off);
-    }
-    m = msg_mark();
-    raw[0] = 4; raw[1] = 1; EXPECT(tw_ed(ED_BANK, raw, 2, rep, &rn, 5000) == ED_BANK, "BANK end");
-    EXPECT(said_since(m, "SYN KITS SAVED"), "no SYN KITS SAVED");
+    /* (LoVE) SLOOP 3's SYN kits are gone: the editor's request for them refused */
+    raw[0] = 1; raw[1] = 1; raw[2] = 0; raw[3] = 0; raw[4] = 128; raw[5] = 1;
+    EXPECT(tw_ed(ED_BANK, raw, 6, rep, &rn, 2000) != ED_BANK, "a SYN kits' read not refused");
     /* your colour theme (SLOOP 2.7's 40 bytes), chosen at once, kept after a restart (host/twin.sh) */
     uint8_t th[40]; memcpy(th, "THM2", 4); memcpy(th + 4, "TWIN    ", 8);
     for (int i = 12; i < 36; i++) th[i] = (uint8_t)(i * 37);
@@ -724,7 +709,7 @@ static void sc_import(void)
     shot("import-tracks");
     printf("[%8.3f]    imported: %.0f BPM; ", tw_s(), Q.bpm);
     for (int t = 0; t < NTRK; t++) printf("T%d %s (%d events) ", t + 1, gb_engines[S.trk[t].patch.engine]->name, seq_count(&Q, t));
-    printf("\n[%8.3f]    USR1..4 zones: %d %d %d %d; SYN %d, FM6 %d (used 0x%X); your sounds: ", tw_s(), smp_user_nz(0), smp_user_nz(1), smp_user_nz(2), smp_user_nz(3), syn_src, fm6_src, fm6_bank_used);
+    printf("\n[%8.3f]    USR1..4 zones: %d %d %d %d; FM6 %d (used 0x%X); your sounds: ", tw_s(), smp_user_nz(0), smp_user_nz(1), smp_user_nz(2), smp_user_nz(3), fm6_src, fm6_bank_used);
     int nu = 0; for (int k = 0; k < US_N; k++) if (us_used(k)) { nu++; printf("%s, ", us_name(k)); }
     printf("(%d)\n", nu);
     check_project_roundtrip("after the import");
@@ -1044,7 +1029,7 @@ static void sc_levels(void)
         gb_patch_set(&S.trk[dt].patch, SP_E0, kit); base_from_sound();
         double a[3]; static const int KEY[3] = { 0, 2, 6 };
         for (int i = 0; i < 3; i++) { keydown(KEY[i]); a[i] = peak_over(250); keyup(KEY[i]); wait_ms(250); }
-        printf("[%8.3f]    kit %2d %-10s kick %.3f snare %.3f hat %.3f\n", tw_s(), kit, kit < GB_KIT_SAMPLED ? "lxr" : kit < GB_KIT_USR ? gb_dkits[kit - GB_KIT_SAMPLED].name : "usr/syn", a[0], a[1], a[2]);
+        printf("[%8.3f]    kit %2d %-10s kick %.3f snare %.3f hat %.3f\n", tw_s(), kit, gb_dkit_names[kit], a[0], a[1], a[2]);
     }
     /* a synth track for comparison: track 0, a chord */
     trk = 0; keydown(12); keydown(16); keydown(19); double sy = peak_over(600); keyup(12); keyup(16); keyup(19);
@@ -2478,7 +2463,7 @@ static void sc_ukit(void)
     trk = dt; tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
     int want = UK_BASE + GB_KIT_USR + 1, found = 0, kits = 0;
     for (int i = 0; i < 60 && !found; i++) { turn(ENC_PRESETS, 1); if (preset_of[trk] == want) found = 1; else if (preset_of[trk] >= 0 && preset_of[trk] < gb_npresets) kits++; }
-    EXPECT(found && kits >= 30, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);
+    EXPECT(found && kits >= 4, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);   /* (LoVE: the 5 LXR kits) */
     EXPECT(sticky == PG_SND && sb_cat == SB_UKIT && !strcmp(snd_name(preset_of[trk]), "TWIN"), "YOUR KITS: '%s' (cat %d)", snd_name(preset_of[trk]), sb_cat);
     EXPECT((int)gb_ev(&S.trk[trk].patch, 0) == GB_KIT_USR + 1, "the kit is not USR2 (%d)", (int)gb_ev(&S.trk[trk].patch, 0));
     shot("ukit");
@@ -2606,8 +2591,8 @@ static void sc_sounds(void)
     EXPECT(sticky == PG_SND && sb_cat == K_KIT + 1 && preset_of[trk] != k0 && gb_presets[preset_origin(preset_of[trk])].kind == K_KIT, "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);
     shot("sounds-kits");
     tap(B_EDIT); wait_ms(100); EXPECT(sticky == PG_SND && sb_back < 0, "EDIT did not keep SOUNDS");
-    int k1 = preset_of[trk]; tapkey(white_key[7]); wait_ms(100);
-    EXPECT(preset_of[trk] != k1 && preset_of[trk] == sb_o[7], "the eighth key did not choose its kit");
+    int k1 = preset_of[trk]; tapkey(white_key[3]); wait_ms(100);   /* (LoVE: 5 kits) */
+    EXPECT(preset_of[trk] != k1 && preset_of[trk] == sb_o[3], "the fourth key did not choose its kit");
     wait_ms(6000); EXPECT(sticky == PG_SND, "EDIT's SOUNDS went away by itself");
     for (int i = 0; i < NTRK && is_drum(trk); i++) { turn(ENC_ALGORITHM, -1); wait_ms(100); }
     /* the lights: HOME > LIGHTS on, every button glows faint in every frame, none is ever a full light for it */

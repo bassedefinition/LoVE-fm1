@@ -47,8 +47,8 @@ for e in facts['engines']:
         if ENG[e['index']] is None: smap[e['index']].append(0xFF); continue
         smap[e['index']].append(len(rows))
         rows.append((p['name'], ENG[e['index']], KIND[kind_of.get((e['index'], p['name']), 'FX')], p))
-# the drum kits, SLOOP's: its General MIDI sampled kit and four treatments, then its 32 synthesised kits (E0: the kit)
-KITS = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2'] + [k['name'] for k in facts['synth_kits']]
+# the drum kits: the LXR engine's (engine/lxr; E0: the kit). (LoVE: SLOOP's 32 synthesised kits are gone)
+KITS = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2']
 
 def c(v): return str(int(v))
 out = ['/* SPDX-License-Identifier: GPL-3.0-only',
@@ -81,6 +81,12 @@ SLICES = [('BREAK 16', [0, 2, 0, 0, 0, 0, 127, 127], [0, 127, 127, 30], [0, 0, 0
 for name, e, env, fx in SLICES:
     out.append('    { %-14s ENG_SLICE, K_FX, { %s }, { %s }, 0, 0, { %s }, { 0, 0, 0, 0 }, { -1, -1, -1, -1, -1, -1, -1, -1 }, %d },' % (
         '"%s",' % name, ', '.join(map(c, e)), ', '.join(map(c, env)), ', '.join(map(c, fx)), round(gains.get(name, 1.0) * 1000)))
+# (LoVE) the BASS track's 303 (engine/acid.c: CUT RES ENV DEC ACC WAVE DRIV SLID), after SLICE's: no sound's number moves
+ACIDS = [('ACID 303', [64, 80, 64, 50, 64, 0, 0, 21]), ('ACID SQR', [56, 88, 72, 44, 72, 1, 0, 21]),
+         ('DEEP 303', [36, 50, 40, 70, 40, 0, 0, 30]), ('SCREAM 303', [70, 115, 100, 40, 100, 0, 70, 21])]
+for name, e in ACIDS:
+    out.append('    { %-14s ENG_ACID, K_BASSE, { %s }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { 0, 0, 0, 0 }, { -1, -1, -1, -1, -1, -1, -1, -1 }, %d },' % (
+        '"%s",' % name, ', '.join(map(c, e)), round(gains.get(name, 1.0) * 1000)))
 out.append('};')
 out.append('const int gb_npresets = (int)(sizeof gb_presets / sizeof gb_presets[0]);')
 out.append('/* SLOOP\'s sounds, engine by engine in its order: ours (0xFF: not here) */')

@@ -117,7 +117,6 @@ GB_SMALL void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem)
 {
     memset(s, 0, sizeof *s);
     tfx_reset(); texture_reset();
-    drum_syn_default();
     for (int t = 0; t < GB_NTRACK; t++) {
         gb_track *k = &s->trk[t];
         sm_init(&k->level, 0.7f, 20.0f);
@@ -473,9 +472,11 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
     uint32_t live = 0;                                                 /* the tracks a voice wrote into this block */
     for (int t = 0; t < GB_NTRACK; t++) b->pk[t] = 0.0f;
     const float pfall = 0.9653f;                                       /* the pitch envelope a block: e^(-64 / (40.3 ms x 44.1)) */
-    for (int i = part; i < GB_NVOICE + GB_NTAIL; i += nparts) {
+    for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) {
         gb_voice *v = &s->v[i];
         if (v->state == V_FREE) continue;
+        /* (LoVE) every LXR hit on one core, the last part (the second core): its engines share their state (engine/lxr) */
+        if ((v->eng == ENG_DRUM && v->s.dlxr.smp == 3 ? nparts - 1 : i % nparts) != part) continue;
         const gb_track *k = &s->trk[v->track];
         const gb_patch *p = &k->patch;
         const gb_engine *e = gb_engines[v->eng];

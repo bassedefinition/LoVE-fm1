@@ -19,9 +19,9 @@ def lst(names):
     return lists[key]
 for ours, si in ENG:
     if si is None:
-        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2'] + [k['name'] for k in facts['synth_kits']] + facts['drum_kits'][5:]   # (LoVE) the LXR kits (engine/lxr) for the GM ones
+        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2', 'USR1', 'USR2', 'USR3', 'USR4', 'USR3+4']   # (LoVE) the LXR kits (engine/lxr), then your slots (engine/drum.h)
         rows.append('    [%s] = { "DRUMS", { "KIT", "SOUNDS" }, { { "KIT", PF_LIST, %d, %s }, { "TUNE", PF_SEMI, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, '
-                    '{ "DRIVE", PF_PCT, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },' % (ours, len(kits), lst(kits)))
+                    '{ "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },' % (ours, len(kits), lst(kits)))
         continue
     e = facts['engines'][si]
     ps, cut, res = [], -1, -1

@@ -131,18 +131,11 @@ typedef struct gb_voice {
     union {                             /* the engine's own state */
         struct { float ph[2], ic1, ic2; uint32_t nz; } va;
         struct { uint8_t smp, eng; uint32_t gen; float gain; } dlxr;   /* (LoVE) DRUM, an LXR kit's sound (smp 3, drum.c) */
-        struct {                        /* DRUM, a synthesised kit's sound (drum.h) */
-            uint8_t smp, crush, bursts, fmode;
-            gb_dsnd d;
-            int16_t holdn;
-            uint32_t ph, ph2, ph3, inc, mph[6], minc[6], t, hold, nhold, rnd, lfsr, cacc, cinc;
-            float pe, kpe, amp, ka, nz, kn, ck, base, cut, f1, f2, fk, a1, a2, a3, hp1, hp2, ahp, cprev, held, gain;
-        } drum;
-        struct {                        /* DRUM, a sampled kit's sound */
-            uint8_t smp, kit, idx, ended;
+        struct {                        /* DRUM, your kit's sound (smp 1, drum.c) */
+            uint8_t smp, idx, ended;
             uint16_t zone; int16_t pred;
             uint32_t pos;
-            float frac, s0, s1, step, lp, env, denv, dkf, gain;
+            float frac, s0, s1, step, denv, dkf, gain;
         } dsmp;
         struct { uint32_t ph[4]; float fb[2], menv, mdk; } fm;
         struct { uint32_t ph, lfsr, step, t; float hold, sweep, lp, vib, vamp; uint8_t arp; } lofi;

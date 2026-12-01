@@ -339,20 +339,13 @@ static void raw_tests(void)
     while ((r = store_step()) == 1) { }
     CHECK(r == -1, "a write over unerased bytes found by the read back");
 }
-/* your FM6 bank and SYN kits as images (app/xbank.c): every field of a sound back as it was, a damaged image refused */
+/* your FM6 bank as an image (app/xbank.c), a damaged image refused (LoVE: no SYN kits; their image's header still known) */
 static void xbank_tests(void)
 {
     static uint8_t img[XB_SYN_LEN > XB_FM6_LEN ? XB_SYN_LEN : XB_FM6_LEN];
-    gb_dsnd a = { DW_BELL, DN_CYM | DN_CLAP, 1234, 77, 99, 200, 127, 64, 33, 100, 120, 5, 6, 7, 0x8A, 110, -40, 12, 90, 111, -37 }, b;
-    uint8_t p[22]; xb_dsnd_pack(&a, p); xb_dsnd_unpack(p, &b);
-    CHECK(!memcmp(&a, &b, sizeof a), "a SYN sound: every field back");
-    drum_syn_default();
-    for (int k = 0; k < 4; k++) xb_kit_pack(gb_dsyn[k], gb_dsyn_crush[k], img + 16 + k * XB_KIT_LEN);
+    for (uint32_t i = 16; i < XB_SYN_LEN; i++) img[i] = (uint8_t)(i * 5);
     xb_head(img, 0, 0, XB_SYN_LEN);
-    CHECK(!xb_check(img, XB_SYN_LEN, 0, 0) && xb_check(img, XB_SYN_LEN, 1, 0), "the SYN image checks out (and is not an FM6 bank)");
-    gb_dsnd back[16]; uint8_t cr;
-    xb_kit_unpack(img + 16 + 2 * XB_KIT_LEN, back, &cr);
-    CHECK(!memcmp(back, gb_dsyn[2], sizeof back) && cr == gb_dsyn_crush[2], "a kit back as it was");
+    CHECK(!xb_check(img, XB_SYN_LEN, 0, 0) && xb_check(img, XB_SYN_LEN, 1, 0), "SLOOP 3's SYN image checks out (and is not an FM6 bank)");
     img[100] ^= 1; CHECK(xb_check(img, XB_SYN_LEN, 0, 0), "a damaged SYN image refused");
     for (uint32_t i = 16; i < XB_FM6_LEN; i++) img[i] = (uint8_t)(i * 7);
     xb_head(img, 1, 0x0400005u, XB_FM6_LEN);
