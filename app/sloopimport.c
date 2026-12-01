@@ -282,7 +282,7 @@ static void locks_of(const uint8_t *pr, int t, seq_pat *p)
 {
     const uint8_t *tk = trk(pr, t), *lk = tk + (v5(pr) ? 828 : 838);
     int e = tk[eng_off(pr)], have = t != 3 && e < 12 && gb_sloop_eng[e] != 0xFF;
-    gb_patch tmp; gb_patch_default(&tmp, have ? gb_sloop_eng[e] : ENG_VA);
+    gb_patch tmp; gb_patch_default(&tmp, have ? gb_sloop_eng[e] : ENG_FM6);
     for (int i = 0; i < 24 && p->nlock < SEQ_LOCKS; i++) {
         const uint8_t *l = lk + 4 * i;
         int step = l[0], id = l[1], val = rd16(l + 2), sp = -1, v = 0;

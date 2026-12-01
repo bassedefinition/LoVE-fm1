@@ -10,7 +10,8 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 facts = json.load(open(os.path.join(HERE, '..', 'docs', 'sloop', 'facts.json'), encoding='utf-8'))
 # SLOOP's engines (its order) as SLOOP 3's: None = not written yet (its sounds wait)
-ENG = ['ENG_VA', 'ENG_FM', 'ENG_PD', 'ENG_LOFI', 'ENG_SAMPLE', 'ENG_VOICE', 'ENG_TRIO', 'ENG_WHEEL', 'ENG_GRAIN', 'ENG_FM6', 'ENG_PHYS', 'ENG_NOISE']
+# (LoVE: SAMPLE and FM6 only; the other engines are cut)
+ENG = [None, None, None, None, 'ENG_SAMPLE', None, None, None, None, 'ENG_FM6', None, None]
 KIND = {'BASS': 'K_BASSE', 'KEYS': 'K_KEYS', 'ORGAN': 'K_ORGUE', 'PAD': 'K_PAD', 'LEAD': 'K_LEAD', 'PLUCK': 'K_PLUCK',
         'STAB': 'K_BRASS', 'FX': 'K_FX'}
 KINDS = ['BASS', 'KEYS', 'ORGAN', 'PAD', 'LEAD', 'PLUCK', 'STAB', 'VOICE', 'FX', 'KIT']

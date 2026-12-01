@@ -197,7 +197,7 @@ COLD static void color_apply(void)
 }
 static const char *const PAD[16] = { "KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
                                      "SNR 2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL" };
-/* the pages; what KNOB 1..4 turn on each sound page (the VA engine's parameters, engine/va.c; -2: the unison's
+/* the pages; what KNOB 1..4 turn on each sound page (SLOOP 3: the VA engine's parameters, engine/va.c, cut in LoVE; -2: the unison's
  * voices, -1: nothing); a drum kit has four */
 enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_FX, PG_KIT, PG_GLOBAL, PG_SONG,
        PG_LFO, PG_SEL, PG_ARP, PG_LFODEST, PG_MASTER, PG_PLAY, PG_ARP2, PG_FX2, PG_DSOUND, PG_SEL2, PG_MIDI, PG_MIDI2, PG_NOTES,
@@ -836,7 +836,7 @@ static int shown_after(void)
 }
 static int pg_shown(int pg)                 /* (4.0) a page this track has (ANALOG's FILTER only on ANALOG) */
 {
-    return pg != PG_AFLT || S.trk[trk].patch.engine == ENG_VA;
+    return pg != PG_AFLT;                                /* (LoVE: ANALOG's filter page, ANALOG cut) */
 }
 static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages */
 {
@@ -876,7 +876,7 @@ COLD static void pg_title(char *b, int pg)
     *p = 0;
 }
 /* a page's four values (SP_*, -1 none) */
-static int is_va(int t) { return S.trk[t].patch.engine == ENG_VA; }
+static int is_va(int t) { (void)t; return 0; }      /* (LoVE: ANALOG cut; its own pages never show) */
 COLD static const int8_t *params_of(int pg, int t)
 {
     if (pg == PG_INS) return P_INS;
@@ -3148,7 +3148,7 @@ COLD static void ed_job_done(int ok)
         ed_sm.phase = 0; ed_sm.on = 0;
         flash_xip_forget(SLOT_AT[ed_sm.k], SMP_USR_SIZE);
         smp_user_scan(ed_sm.k, (const uint8_t *)(uintptr_t)(FLASH_WIN + SLOT_AT[ed_sm.k] - 0x4000u));
-        grain_forget(); ed_rep[2] = (uint8_t)smp_user_nz(ed_sm.k); ed_rep_n = 3;
+        ed_rep[2] = (uint8_t)smp_user_nz(ed_sm.k); ed_rep_n = 3;
         say_imp(smp_user_nz(ed_sm.k) ? "SAMPLE RECEIVED" : "SAMPLE: BAD SLOT");
     }
     for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];

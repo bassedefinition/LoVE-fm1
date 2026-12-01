@@ -228,7 +228,7 @@ function drawHomePreview(cv, z) {
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
   /* the five tracks */
-  const NM = [['808 BOOM', 'ANALOG'], ['RHODES', 'DIGITAL'], ['LOFI FLUTE', 'SAMPLE'], ['WARM PAD', 'ANALOG'], ['808', 'DRUMS']];
+  const NM = [['ROUND BASS', 'FM6'], ['SOFT PAD', 'FM6'], ['LOFI FLUTE', 'SAMPLE'], ['TINE EP', 'FM6'], ['808', 'DRUMS']];
   const PAT = [0x8888, 0x2222, 0x0101, 0x1111, 0x5555], LV = [80, 60, 45, 55, 85];
   for (let i = 0; i < 5; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;
@@ -256,7 +256,7 @@ function drawPagePreview(cv, z) {
   const L = ['ATK', 'DEC', 'SUS', 'REL'], V = ['2ms', '340ms', '60', '120ms'];
   for (let k = 0; k < 4; k++) { const x = k * 60 + 4; if (k) R(k * 60 - 1, 24, 1, 46, TH.c[0]); T(x, 26, L[k], TH.c[2]); T(x, 43, V[k], KNOBC[k], 15); R(x, 65, 52, 1, TH.c[0]); R(x, 64, 20 + k * 8, 3, dimC(KNOBC[k])); }
   g.strokeStyle = TH.c[4]; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 190); g.lineTo(40, 90); g.lineTo(110, 140); g.lineTo(170, 140); g.lineTo(226, 190); g.stroke();
-  R(0, 200, 240, 1, TH.c[0]); T(4, 222, 'ANALOG', TH.c[4]); T(64, 222, '808 BOOM', TH.c[3]); T(176, 222, 'ENV 1/2', TH.c[2]);
+  R(0, 200, 240, 1, TH.c[0]); T(4, 222, 'FM6', TH.c[4]); T(64, 222, 'ROUND BASS', TH.c[3]); T(176, 222, 'ENV 1/2', TH.c[2]);
 }
 function drawTheme() {
   const P = $('tab_theme'); P.innerHTML = '';

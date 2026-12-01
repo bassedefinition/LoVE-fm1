@@ -77,7 +77,7 @@ static double heard(int i, int note, int spk)
 static double heard3(int i, int spk)
 {
     /* (GRAIN: its grains fall at random, from a pool that lives on: four times, the mean) */
-    int t = preset_trans(i), reps = gb_presets[i].engine == ENG_GRAIN ? 4 : 1; double p = 0;
+    int t = preset_trans(i), reps = 1; double p = 0;
     for (int r = 0; r < reps; r++)
         for (int k = 0; k < 3; k++) { int nt = 48 + 12 * k + t; p += heard(i, nt < 24 ? nt + 12 : nt > 100 ? nt - 12 : nt, spk); }
     return 10.0 * log10(p / (3.0 * reps) + 1e-20);

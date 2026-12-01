@@ -6,7 +6,8 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 facts = json.load(open(os.path.join(HERE, '..', 'docs', 'sloop', 'facts.json'), encoding='utf-8'))
 # SLOOP 3's engines (engine.h ENG_* order) -> SLOOP's engine index (None: the drums, our own)
-ENG = [('ENG_VA', 0), ('ENG_DRUM', None), ('ENG_FM', 1), ('ENG_LOFI', 3), ('ENG_PD', 2), ('ENG_WHEEL', 7), ('ENG_NOISE', 11), ('ENG_VOICE', 5), ('ENG_TRIO', 6), ('ENG_PHYS', 10), ('ENG_FM6', 9), ('ENG_SAMPLE', 4), ('ENG_GRAIN', 8)]
+# (LoVE: FM6, the drums and SAMPLE only; SLICE below)
+ENG = [('ENG_FM6', 9), ('ENG_DRUM', None), ('ENG_SAMPLE', 4)]
 FMT = {'F_INT': 'PF_NUM', 'F_PCT': 'PF_PCT', 'F_BIPCT': 'PF_BI', 'F_TIME': 'PF_TIME', 'F_LFOHZ': 'PF_HZ', 'F_CUTOFF': 'PF_CUT',
        'F_SEMI': 'PF_SEMI', 'F_ENUM': 'PF_LIST', 'F_DB': 'PF_DB'}
 CUT = ('CUT', 'FREQ', 'TONE', 'BRIT')

@@ -197,10 +197,7 @@ typedef struct {
 extern const gb_engine *const gb_engines[];
 extern const int gb_nengines;
 extern uint32_t gb_blocks;                          /* blocks rendered (sound.c): the engines' own slots age by it */
-enum { ENG_VA, ENG_DRUM, ENG_FM, ENG_LOFI, ENG_PD, ENG_WHEEL, ENG_NOISE, ENG_VOICE, ENG_TRIO, ENG_PHYS, ENG_FM6, ENG_SAMPLE, ENG_GRAIN, ENG_SLICE, ENG_N };
-#define ENG_ANALOG ENG_VA
-#define ENG_DIGITAL ENG_FM
-#define ENG_PHASE ENG_PD
+enum { ENG_FM6, ENG_DRUM, ENG_SAMPLE, ENG_SLICE, ENG_N };   /* (LoVE: FM6, the drums and the samples only) */
 GB_INLINE int gb_ev(const gb_patch *p, int k) { const gb_pd *d = &gb_engines[p->engine]->ed[k]; return gb_iv(p->p[k], d->min, d->max); }
 extern int16_t gb_sine[1025];                       /* one turn, +-32767, and its first value again */
 void gb_tables_init(void);
@@ -336,7 +333,6 @@ void snd_owner_off(gb_sound *s, gb_owner o);         /* every note of an owner: 
 void snd_all_off(gb_sound *s);
 void snd_panic(gb_sound *s);            /* a value gone wrong: voices stopped, every effect's line and filter cleared (3.3.2) */
 void snd_kill(gb_sound *s);                        /* every voice silent at once, the grains dropped */
-void grain_forget(void);
 /* the load guard (never a crackle, G14): fade out the least audible voice (released ones first, protected tracks
  * last); 1 if one was faded. With voice_cap, new notes stay within the budget the guard found. */
 int snd_shed(gb_sound *s);
