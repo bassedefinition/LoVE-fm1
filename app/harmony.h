@@ -24,6 +24,9 @@ extern const char *const harm_note_name[12];
 /* the notes a key plays (out: up to 5, lowest first); 0: none (a black key with KEYS WHITE or a chord mode).
  * key: 0..26 (F3..G5); oct: the octave shift; plus: the CHORD+ black keys held (CP_*) */
 int harm_notes(const harm_cfg *c, int key, int oct, int plus, uint8_t *out);
+/* (LoVE) the scale's d-th note above base (d < 0: below), and how many notes it has: the generators' (seq/gen.c) */
+int harm_degree(int scale, int base, int d);
+int harm_scale_size(int scale);
 int harm_plus_of_key(int key);                    /* the CHORD+ bit of a black key, 0 for a white one */
 /* a white key's chord, named (C, Dm, Bdim, G7...): what the SEL screen shows on its tile */
 void harm_chord_label(const harm_cfg *c, int white, char *out);

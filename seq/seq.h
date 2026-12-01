@@ -124,6 +124,7 @@ void seq_step_toggle(seq_t *s, int trk, int step, int note, int vel);   /* a ste
 int seq_step_has(const seq_t *s, int trk, int step, int note);         /* note < 0: any note */
 void seq_clear(seq_t *s, int trk);                       /* the current pattern emptied (undoable) */
 void seq_erase_note(seq_t *s, int trk, int note);        /* every event of that note (undoable) */
+void seq_events_put(seq_t *s, int trk, const seq_ev *ev, int n);   /* (LoVE) the events replaced, locks kept (undoable) */
 void seq_copy(seq_t *s, int trk, int from, int to);      /* a pattern copied (undoable) */
 int seq_add(seq_t *s, int trk, uint32_t tick, uint32_t len, int note, int vel);   /* an event, as played (undoable); 0 if full */
 int seq_count(const seq_t *s, int trk);                  /* events in the current pattern */

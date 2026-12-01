@@ -21,6 +21,8 @@ static int degree(int scale, int base, int d)            /* the scale's d-th not
     int n = SIZE[scale], o = d >= 0 ? d / n : -((-d + n - 1) / n), i = d - o * n;
     return base + 12 * o + STEPS[scale][i];
 }
+int harm_degree(int scale, int base, int d) { return degree((unsigned)scale < SCALE_N ? scale : 0, base, d); }
+int harm_scale_size(int scale) { return SIZE[(unsigned)scale < SCALE_N ? scale : 0]; }
 static int white_index(int key)                           /* 0..15, or -1 for a black key */
 {
     int pc = (53 + key) % 12, w = 0;

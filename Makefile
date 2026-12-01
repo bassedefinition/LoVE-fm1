@@ -3,11 +3,12 @@ CC ?= cc
 CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off
 ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/drumkits.c engine/fm6.c engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c engine/texture.c engine/engines.c
 .PHONY: test demo clean levels fuzz twin denorm fonts
-test: build/sound_test build/seq_test build/store_test build/harmony_test build/arp_test build/level_tool build/midi_test build/ui_shots
+test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots
 	./build/sound_test
 	./build/seq_test
 	./build/store_test
 	./build/harmony_test
+	./build/gen_test
 	./build/arp_test
 	./build/level_tool check
 	./build/midi_test
@@ -30,6 +31,10 @@ fonts:                  # the screen's fonts again (app/fonts.c, from Inter Bold
 	python3 tools/mkfont.py app/fonts.c
 build/store_test: tests/store_test.c app/store.c app/store.h app/project.c app/project.h app/psound.c app/psound.h app/xbank.c app/xbank.h seq/seq.c $(ENGINE)
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/store_test.c app/store.c app/project.c app/psound.c app/xbank.c seq/seq.c $(ENGINE) -lm
+seq/grids_map.h: tools/gen_grids.py assets/grids/resources.cc
+	python3 tools/gen_grids.py $@
+build/gen_test: tests/gen_test.c seq/gen.c seq/gen.h seq/grids_map.h seq/seq.c seq/seq.h app/harmony.c app/harmony.h
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/gen_test.c seq/gen.c seq/seq.c app/harmony.c -lm
 build/seq_test: tests/seq_test.c seq/seq.c seq/seq.h
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/seq_test.c seq/seq.c -lm
 build/sound_test: tests/sound_test.c $(ENGINE) engine/engine.h core/gb.h

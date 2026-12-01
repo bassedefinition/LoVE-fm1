@@ -158,6 +158,19 @@ void seq_clear(seq_t *s, int trk)
     edit(s, trk, s->t[trk].cur);
     p->n = 0; p->nlock = 0;
 }
+/* (LoVE) the generators' output: the current pattern's events replaced (sorted by tick), its locks and length kept
+ * (one undo) */
+void seq_events_put(seq_t *s, int trk, const seq_ev *ev, int n)
+{
+    seq_pat *p = cur(s, trk);
+    if (n < 0) n = 0;
+    if (n > SEQ_PATEV) n = SEQ_PATEV;
+    edit(s, trk, s->t[trk].cur);
+    uint32_t pl = (uint32_t)p->steps * SEQ_TPS;
+    p->n = 0;
+    for (int i = 0; i < n; i++) if (!pl || ev[i].tick < pl) p->ev[p->n++] = ev[i];
+    sort_ev(p);
+}
 SEQ_COLD void seq_erase_note(seq_t *s, int trk, int note)
 {
     seq_pat *p = cur(s, trk);

@@ -2,3 +2,4 @@ __pycache__/
 build/
 toolchain
 toolchain.tar.xz
+seq/grids_map.h
