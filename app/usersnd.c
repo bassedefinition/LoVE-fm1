@@ -88,26 +88,3 @@ void us_take(const gb_sound *snd, int t, const float *own, const char *name, us_
     s->poly = k->patch.poly; s->unison = k->patch.unison;
     for (int j = 0; j < GB_NPARAM; j++) s->p[j] = q8(own[j]);
 }
-int us_from_sloop(sloop_rd rd, uint8_t *scratch, uint8_t *bank)
-{
-    int n = 0;
-    for (int k = 0; k < US_N; k++) us_put(bank, k, 0);
-    for (int b = 0; b < 2; b++) {
-        int len = sloop_obj(rd, 5 + b, scratch, 3840u);
-        const uint8_t *s = scratch;
-        if (len < 8 + 16 * 192 || s[0] != 'U' || s[1] != 'P' || s[2] != 'B' || s[3] != '1' || (s[4] | s[5] << 8) != 192 || (s[6] | s[7] << 8) != 16) continue;
-        for (int i = 0; i < 16; i++) {
-            gb_patch p; char nm[13]; uint8_t fx[4], arp[4]; int tr;
-            if (!sloop_upreset(s + 8 + 192 * i, &p, nm, fx, arp, &tr)) continue;
-            us_sound u; u.used = 0xA5; u.engine = p.engine; u.kind = K_FX; u.trans = (int8_t)tr;
-            int j = 0; for (; j < 12 && nm[j]; j++) u.name[j] = nm[j];
-            for (; j < 12; j++) u.name[j] = 0;
-            for (j = 0; j < 4; j++) { u.fx[j] = fx[j]; u.arp[j] = arp[j]; }
-            u.gain = 1000; u.poly = p.poly; u.unison = p.unison ? p.unison : 1;
-            gb_patch_set(&p, SP_DIST, fx[0]);
-            for (j = 0; j < GB_NPARAM; j++) u.p[j] = q8(p.p[j]);
-            us_put(bank, b * 16 + i, &u); n++;
-        }
-    }
-    return n;
-}

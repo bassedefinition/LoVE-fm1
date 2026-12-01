@@ -64,7 +64,7 @@
 #include "../app/presets.h"
 #include "../app/harmony.h"
 #include "../app/engdesc.h"
-#include "../app/sloopimport.h"
+#include "../app/sloopflash.h"
 #include "../app/midi.h"
 #include "../app/edproto.h"
 #include "../app/psound.h"
@@ -3762,7 +3762,7 @@ COLD static void buttons(void)
 }
 /* what a SLOOP sound sets beside the sound: its TRANS (the basses an octave or two down), its arpeggio */
 COLD static void extras_from(int t, int trans, const uint8_t *a);
-#define SL_AMODE sloop_amode                       /* SLOOP's arpeggiator modes and rates, ours (sloopimport.c) */
+#define SL_AMODE sloop_amode                       /* SLOOP's arpeggiator modes and rates, ours (sloopflash.c) */
 #define SL_ARATE sloop_arate
 COLD static void preset_extras(int t, int np)
 {
@@ -4645,14 +4645,12 @@ COLD __attribute__((noinline)) static void boot_flash(void)
     if (flash_ok) {
         store_init(&SF);
         BOOT_STEP(9);
-        {                                                 /* your sounds: ours, else SLOOP 2.8's user presets (once); first (3.1.2):
-                                                           * a project's tracks on one of them are known as such when it loads */
+        {                                                 /* your sounds; first (3.1.2): a project's tracks on one of them are
+                                                           * known as such when it loads. (LoVE: no SLOOP 2.8 presets imported) */
             int n = store_sounds_load(sbuf, sizeof sbuf);
-            if (n != US_FILE && (n == US_LEN || n == US_FILE_FV || us_from_sloop(flash_read, sbuf + 4096, sbuf) >= 0)) {   /* (a bank without favourites or theme: SLOOP's, once) */
+            if (n == US_LEN || n == US_FILE_FV) {         /* (an older bank, without favourites or theme: brought up to date, once) */
                 int had = n == US_FILE_FV;
                 us_from_bytes(sbuf, had ? n : US_LEN);        /* (the places used: the favourites check them) */
-                if (!had) sloop_favs(flash_read, sbuf + 8000, us_fav);   /* its favourites */
-                sloop_theme(flash_read, sbuf + 8000, us_theme);         /* its colour theme */
                 us_fav_put(sbuf);
                 if (!store_sounds_begin(sbuf, US_FILE)) { int r = ram_store_run(); n = r == 2 ? US_FILE : -1; }
             }
@@ -4675,45 +4673,6 @@ COLD __attribute__((noinline)) static void boot_flash(void)
                 if (save_now() == 2) { static char m[40]; char *p = put_s(m, "ONE PROJECT NOW: YOUR PROJECT "); p = put_u(p, (uint32_t)old + 1); *p = 0; boot_msg = m; }
             }
         }
-        if (!proj_used && !safe_start) {                  /* SLOOP 2.8's (never written by SLOOP 3): the project */
-            uint8_t *b = (uint8_t *)fxmem;                /* (the delay's memory: free until the sound starts) */
-            const uint8_t *secs[4]; int have = 0;
-            for (int i = 0; i < 4; i++) { secs[i] = sloop_read(flash_read, 1 + i, b + (uint32_t)i * SLOOP_PROJ_LEN) ? b + (uint32_t)i * SLOOP_PROJ_LEN : 0; have |= secs[i] != 0; }
-            const uint8_t *w = sloop_read(flash_read, 7, b + 4u * SLOOP_PROJ_LEN) ? b + 4u * SLOOP_PROJ_LEN : 0;
-            if (have || w) {
-                project_extra x; memset(&x, 0, sizeof x);
-                new_project(0);
-                if (sloop_import(secs, w, &Q, &S, &x, preset_of)) {
-                    base_from_sound(); ps_all(); keep_all();
-                    for (int t = 0; t < 3; t++) harm[t].transpose = (int8_t)(x.harm[t][4] - 64);
-                    for (int t = 0; t < 3; t++) {                 /* the arpeggiators, as SLOOP's tracks had them */
-                        const uint8_t *a = x.arp[t];
-                        arpc[t] = (arp_cfg){ a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7] };
-                    }
-                    if (x.dly_div < NDIV) dly_div = x.dly_div;
-                    for (int i = 0; i < 7; i++) S.tx[i] = x.tex[i];   /* (TEXTURE: the working project's) */
-                    for (int i = 0; i < 4; i++) fxv[i] = x.fxv[i];      /* (COLR MIX DAMP CRT) */
-                    fxv_apply();
-                    /* each section's own sounds: its pattern's (the mix stays the working project's) */
-                    for (int t = 0; t < 4; t++) {
-                        gb_track *k = &S.trk[t];
-                        float mx[5] = { k->level.tgt, k->pan.tgt, k->send_cho.tgt, k->send_dly.tgt, k->send_rev.tgt };
-                        for (int i = 0; i < 4; i++) if (secs[i]) {
-                            int pi = sloop_sound(secs[i], t, &S);
-                            ps_take(&PS, t, i, &k->patch, k->patch.p, pi);
-                        }
-                        sm_set(&k->level, mx[0]); sm_set(&k->pan, mx[1]); sm_set(&k->send_cho, mx[2]); sm_set(&k->send_dly, mx[3]); sm_set(&k->send_rev, mx[4]);
-                        ps_give(&PS, t, Q.t[t].cur, &k->patch, base[t], &preset_of[t]); PS.cur[t] = (uint8_t)Q.t[t].cur;
-                    }
-                    {                                             /* its song, over the sections */
-                        int sn = sloop_obj(flash_read, 0, sbuf, 3840u);
-                        if (sn > 0) sloop_song(sbuf, sn, secs, &Q);
-                    }
-                    if (save_now() == 2) boot_msg = "SLOOP 2.8 IMPORTED";
-                }
-            }
-            memset(fxmem, 0, sizeof fxmem);
-        }
         BOOT_STEP(11);
         if (!safe_start && proj_used) load_project(0);
         if (safe_start && proj_used) safe_hold = 1;       /* (the empty project never over yours: saved only when asked twice, HOME) */
@@ -4725,15 +4684,6 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         }
         slice_scan_all();                                 /* (SLICE's tables: BREAK, the user slots; before the sound) */
         BOOT_STEP(13);
-        {                                                 /* SYN1..SYN4: SLOOP's (else as SLOOP starts them); its MIDI */
-            int n = sloop_obj(flash_read, 0, sbuf, 3840u);
-            if (n > 0 && sloop_synkits(sbuf, n, gb_dsyn, gb_dsyn_crush)) syn_src = 1;
-            sloop_mset ms;
-            if (n > 0 && !home_had) {                     /* (none of ours yet: its MIDI LEARN and MIDI settings) */
-                sloop_midi(sbuf, n, ml_tab, &ms);
-                if (ms.have) { hs[HS_DPREV] = ms.dprev; hs[HS_RESO] = ms.reso; m_bend = ms.bend; m_fxch = ms.fxch; m_rmch = ms.rmch; MC.dmap = ms.dmap; MC.clk_out = ms.clk; }
-            }
-        }
         {                                                 /* SLOOP's FM6 bank (B1..B27): where it is, which slots hold one */
             int n = sloop_obj(flash_read, 8, sbuf, 3840u);
             const uint8_t *b = sbuf;
@@ -4752,15 +4702,6 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         }
         BOOT_STEP(14);
         BOOT_STEP(15);
-        sloop_set ss;                                     /* none of ours yet: SLOOP 2.8's menu and calibration */
-        if (!home_had && sloop_settings(flash_read, sbuf, &ss)) {
-            hs[HS_LOWCUT] = ss.lowcut; hs[HS_LIGHTS] = ss.lights; hs[HS_KEYS] = ss.keys; hs[HS_NOTES] = ss.notes;
-            hs[HS_USB] = ss.usb_full; hs[HS_RATE] = ss.usb_rate; hs[HS_CORE2] = ss.core2; hs[HS_ACCEL] = ss.accel;
-            if (ss.theme_on && theme_ok()) scr_color = UI_NTHEMES; else if (ss.palette) scr_color = (uint8_t)(1 + ss.palette);   /* (its COLOR, if not the first) */
-            color_apply();
-            if (ss.cal && !panel_map(ss.btn, ss.enc, ss.dir)) { cal_ok = 1; memcpy(cal_btn, ss.btn, 14); memcpy(cal_enc, ss.enc, 7); memcpy(cal_dir, ss.dir, 7); }
-            home_apply();
-        }
     }
 }
 
