@@ -2522,19 +2522,19 @@ static void sc_sounds(void)
     EXPECT(sticky == before, "SOUNDS did not go back by itself (page %d)", sticky);
     /* PRESETS walks every sound once: the factory synth sounds, the 20 voices */
     {
-        static uint8_t seen[3000]; int n = 0, start = preset_of[trk], back = 0, bank = 0;
+        static uint8_t seen[3000]; int n = 0, start = preset_of[trk], back = 0, bank = 0, pads = 0;
         memset(seen, 0, sizeof seen);
         for (int i = 0; i < 400 && !back; i++) {
             tw_enc[ENC_PRESETS] += 1; wait_ms(12);
             int f = preset_of[trk];
             if (f == start && i) { back = 1; break; }
             EXPECT(f >= 0 && f < 3000, "PRESETS: sound %d", f);
-            if (f >= 0 && f < 3000 && !seen[f]) { seen[f] = 1; n++; if (f >= FB_BASE) bank++; }
+            if (f >= 0 && f < 3000 && !seen[f]) { seen[f] = 1; n++; if (f >= LP_BASE) pads++; else if (f >= FB_BASE) bank++; }
         }
         int nf = 0; for (int i = 0; i < gb_npresets; i++) nf += trk_takes(trk, gb_presets[i].engine);   /* (LoVE: the track's own) */
         int nu = 0; for (int k = 0; k < US_N; k++) nu += us_used(k);
-        printf("[%8.3f]    PRESETS all round: %d sounds (%d factory, %d of yours, %d DX7 voices)\n", tw_s(), n + 1, nf, nu, bank);
-        EXPECT(back && bank == 20 && n + 1 >= nf + nu + 20, "PRESETS all round: %d sounds, %d voices, back %d", n + 1, bank, back);
+        printf("[%8.3f]    PRESETS all round: %d sounds (%d factory, %d of yours, %d DX7 voices, %d pads)\n", tw_s(), n + 1, nf, nu, bank, pads);
+        EXPECT(back && bank == 20 && pads == LOVE_PADS_N && n + 1 >= nf + nu + 20 + LOVE_PADS_N, "PRESETS all round: %d sounds, %d voices, %d pads, back %d", n + 1, bank, pads, back);
         for (int i = 0; i < 30; i++) { tw_enc[ENC_PRESETS] -= 1; wait_ms(12); }
         wait_ms(4600);
     }
@@ -2587,6 +2587,16 @@ static void sc_sounds(void)
       printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FM6's 6 kinds, YOURS, DX7) */
     EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); turn(ENC_SELECT, -1); EXPECT(sticky == PG_VOICE2, "SELECT left of SOUNDS: page %d", sticky);
     turn(ENC_SELECT, 1); EXPECT(sticky == PG_SND, "SELECT right of VOICE 2: page %d", sticky);
+    /* (LoVE) the DX7 pads: a category a bank, 32 each; a key: that pad, read from the flash, heard */
+    { EXPECT(sb_goto(SB_LP0), "no PADS HISTO category"); wait_ms(200); shot("sounds-pads");
+      EXPECT(sb_n == 32 && sb_o[0] == LP_BASE && W.tile[0].text && !strncmp(W.tile[0].text, lp_nm[0], 8), "PADS HISTO: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "-");
+      tapkey(white_key[1]); wait_ms(150);
+      EXPECT(preset_of[trk] == LP_BASE + 1 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 1 && fm6_user_id[trk] == FM6_NFACTORY + FM6_NBANK + 1, "pad 2 not on the track (%d %d %d)", preset_of[trk], fm6_ptch(trk), fm6_user_id[trk]);
+      keydown(white_key[7]); double pp = peak_over(1500); keyup(white_key[7]); wait_ms(1500);
+      printf("[%8.3f]    pad %s: peak %.4f\n", tw_s(), lp_nm[1], pp);
+      EXPECT(pp > 0.002, "pad 2 not heard (%.4f)", pp);
+      turn(ENC_SELECT, 1); turn(ENC_SELECT, 1); wait_ms(100);
+      EXPECT(sb_cat == SB_LP0 + 1 && sb_pg == 0, "SELECT after PADS HISTO's 2 pages: category %d page %d", sb_cat, sb_pg); }
     /* the drum track: the kits */
     tap(B_HOME); wait_ms(200);
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }

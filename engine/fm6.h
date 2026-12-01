@@ -18,9 +18,11 @@ typedef struct {
 } fm6_patch;
 #define FM6_NFACTORY 8
 #define FM6_NBANK 27                        /* B1..B27: SLOOP's FM6 bank (its object 8), read in place */
+#define FM6_NPADS 96                        /* (LoVE) then the 96 DX7 pads (app/love_pads.c), PTCH 35..130 */
+#define FM6_NPTCH (FM6_NFACTORY + FM6_NBANK + FM6_NPADS)
 extern const fm6_patch fm6_init_voice, fm6_factory[FM6_NFACTORY];
 /* a bank voice for track t (the main loop: fm6_user_set; the sound: from its next block). PTCH 8.. plays it once
  * fm6_user_id[t] says it holds that slot, else the init voice */
 extern fm6_patch fm6_user[];
-extern volatile int8_t fm6_user_id[];
+extern volatile int16_t fm6_user_id[];
 void fm6_user_set(int t, int ptch, const uint8_t *vmem);   /* a packed voice (128 bytes, the classic VMEM) */

@@ -12,7 +12,7 @@ LXRFLAGS = -O2 -std=gnu11 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Ien
 build/liblxr.a: $(LXRSRC) engine/lxr/love_lxr.h
 	mkdir -p build/lxr && for f in $(LXRSRC); do $(CC) $(LXRFLAGS) -c $$f -o build/lxr/$$(echo $$f | tr / _).o || exit 1; done && ar rcs $@ build/lxr/*.o
 .PHONY: test clean levels fuzz twin denorm fonts
-test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots
+test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots build/pads_test build/pad_levels
 	./build/sound_test
 	./build/seq_test
 	./build/store_test
@@ -21,7 +21,13 @@ test: build/sound_test build/seq_test build/store_test build/harmony_test build/
 	./build/arp_test
 	./build/level_tool check
 	./build/midi_test
+	./build/pads_test
+	./build/pad_levels check
 	mkdir -p build/shots && ./build/ui_shots
+build/pad_levels: tests/pad_levels.c app/love_pads.c app/love_pads.h $(ENGINE)
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pad_levels.c app/love_pads.c $(ENGINE) -lm
+build/pads_test: tests/pads_test.c app/love_pads.c app/love_pads.h
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pads_test.c app/love_pads.c
 build/harmony_test: tests/harmony_test.c app/harmony.c app/harmony.h
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/harmony_test.c app/harmony.c
 build/level_tool: tests/level_tool.c app/presets.c app/preset_data.c app/presets.h $(ENGINE)
@@ -58,7 +64,7 @@ fuzz: build/fuzz
 build/fuzz: $(FUZZSRC)
 	mkdir -p build && gcc -O1 -g -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -o $@ $(FUZZSRC) -lm
 # the PC twin: fw/main.c itself on a simulated FM-1 (host/), its scenarios (host/twin.sh), under the sanitizers
-TWINSRC = host/twin.c host/hal.c app/project.c app/psound.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c app/xbank.c app/edproto.c app/store.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c app/midi.c app/arp.c app/engdesc.c seq/seq.c $(ENGINE)
+TWINSRC = host/twin.c host/hal.c app/project.c app/psound.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c app/xbank.c app/edproto.c app/store.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c app/midi.c app/arp.c app/engdesc.c app/love_pads.c seq/seq.c $(ENGINE)
 twin: build/twin build/fw/fw.area
 	sh host/twin.sh 60 "1 2"
 # (3.4.1) the window's code (fw/ram.ld .xtext: these files whole, and main.c's COLD, store.c's XT) in the twin's

@@ -56,6 +56,7 @@
 #include "../seq/seq.h"
 #include "../hal/fm1/flash.h"
 #include "../app/store.h"
+#include "../app/love_pads.h"
 #include "../app/project.h"
 #include "../app/ui.h"
 #include "../app/gfx.h"
@@ -336,6 +337,19 @@ static int trk_takes(int t, int eng)
 /* (3.3.6) your kits on the drum track: UK_BASE + the kit (USR1..USR4: a sample slot as a kit, named by its sample;
  * LoVE: SLOOP's SYN1..SYN4 gone), a sound as the factory kits are: chosen in SOUNDS (YOUR KITS), kept with the project, never lost */
 #define UK_BASE 3000
+/* (LoVE) the 96 DX7 pads (app/love_pads.c, in the flash): LP_BASE + the pad, PTCH FM6_NFACTORY + FM6_NBANK + the pad, on
+ * the PAD track; in SOUNDS, a category a bank (PADS HISTO, LIBRES, HOMMAGES). Their names: read once at the start */
+#define LP_BASE 2100
+static char lp_nm[LOVE_PADS_N][11];
+static int lp_ok(int k) { return k >= 0 && k < LOVE_PADS_N; }
+COLD static void lp_names(void)                          /* (the flash window on: at the start) */
+{
+    for (int k = 0; k < LOVE_PADS_N; k++) {
+        char *n = lp_nm[k]; int e = 0;
+        for (int i = 0; i < 10; i++) { int c = love_pads[k][118 + i] & 127; if (c >= 'a' && c <= 'z') c -= 32; if (c < 32 || c > 95) c = ' '; n[i] = (char)c; if (c != ' ') e = i + 1; }
+        n[e] = 0;
+    }
+}
 COLD static int uk_ok(int kit)
 {
     if (kit >= GB_KIT_USR && kit < GB_KIT_USR + 4) return smp_user_nz(kit - GB_KIT_USR) > 0;
@@ -365,9 +379,9 @@ COLD static const char *fb_name(int k)
 }
 COLD static int snd_ok(int f)
 {
-    return f < 0 ? 0 : f < gb_npresets ? 1 : f >= UK_BASE ? uk_ok(f - UK_BASE) : f >= FB_BASE ? fb_ok(f - FB_BASE) : f >= US_BASE && f < US_BASE + US_N && us_used(f - US_BASE);
+    return f < 0 ? 0 : f < gb_npresets ? 1 : f >= UK_BASE ? uk_ok(f - UK_BASE) : f >= LP_BASE ? lp_ok(f - LP_BASE) : f >= FB_BASE ? fb_ok(f - FB_BASE) : f >= US_BASE && f < US_BASE + US_N && us_used(f - US_BASE);
 }
-COLD static const char *snd_name(int f) { return f >= UK_BASE ? uk_name(f - UK_BASE) : f >= FB_BASE ? fb_name(f - FB_BASE) : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
+COLD static const char *snd_name(int f) { return f >= UK_BASE ? uk_name(f - UK_BASE) : f >= LP_BASE ? (lp_ok(f - LP_BASE) ? lp_nm[f - LP_BASE] : "") : f >= FB_BASE ? fb_name(f - FB_BASE) : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
 /* your favourites (as SLOOP 2.7's): 16 places, the first category of SOUNDS, each on its white key; kept with your sounds */
 COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && (f >= gb_npresets || gb_presets[f].engine != ENG_DRUM); }
 /* (LoVE) a favourite the track shown can take (your sounds: checked when chosen, their engine is in the flash) */
@@ -376,7 +390,7 @@ COLD static int fav_here(int f) { return f >= FB_BASE ? trk_takes(trk, ENG_FM6) 
  * categories: your favourites, the factory sounds kind by kind, your 32 places, the DX7 voices of your bank; on the
  * drum track, the kits. Opened by EDIT, the white keys choose (and play); opened by PRESETS, it shows where the
  * knob is, the keys play as ever, and it goes back by itself (EDIT: it stays, the keys choose) */
-enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_UKIT, SB_NCAT };  /* (1 .. K_N: a kind + 1; SB_UKIT: your kits, the drum track's) */
+enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_UKIT, SB_LP0, SB_NCAT = SB_LP0 + LOVE_PADS_NBANK };   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1; SB_UKIT: your kits, the drum track's) */
 #define UK_N (GB_NKITS - GB_KIT_USR)
 static int uk_at(int i) { return GB_KIT_USR + i; }   /* YOUR KITS: USR1-4, USR3+4 (4.0.3) (LoVE: SLOOP's SYN1-4 gone) */
 static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty;             /* sb_n: the category's places; sb_was: the page was shown last round */
@@ -391,17 +405,20 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_FAV) { if (!first) for (int i = 0; i < US_NFAV; i++) if (fav_ok(us_fav[i]) && fav_here(us_fav[i])) o[i] = (int16_t)us_fav[i]; return US_NFAV; }
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c == SB_BANK) { for (int i = 0; i < 16; i++) if (fb_ok(first + i)) o[i] = (int16_t)(FB_BASE + first + i); return fm6_bank_at && fm6_bank_used ? FM6_NBANK : 0; }
+    if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
     if (c == SB_UKIT) { for (int i = 0; i < UK_N && !first; i++) if (uk_ok(uk_at(i))) o[i] = (int16_t)(UK_BASE + uk_at(i)); return UK_N; }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
     return n;
 }
-COLD static const char *sb_cat_name(int c) { return c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c == SB_BANK ? "DX7" : c == SB_UKIT ? "YOUR KITS" : gb_kind_name[c - 1]; }
+static const char *const LP_CAT[LOVE_PADS_NBANK] = { "PADS HISTO", "PADS LIBRES", "PADS HOMMAGES" };
+COLD static const char *sb_cat_name(int c) { return c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c == SB_BANK ? "DX7" : c == SB_UKIT ? "YOUR KITS" : gb_kind_name[c - 1]; }
 /* the sound f: its place in *cat if it is there (a favourite, while FAVS is shown), else its own category and place */
 COLD static int sb_where(int f, int *cat)
 {
     if (f < 0) return -1;
     if (*cat == SB_FAV) for (int i = 0; i < US_NFAV; i++) if (us_fav[i] == f) return i;
     if (f >= UK_BASE) { int k = f - UK_BASE; *cat = SB_UKIT; return k >= GB_KIT_USR && k < GB_NKITS ? k - GB_KIT_USR : -1; }
+    if (f >= LP_BASE) { int k = f - LP_BASE; if (!lp_ok(k)) return -1; *cat = SB_LP0 + k / 32; return k % 32; }
     if (f >= FB_BASE) { *cat = SB_BANK; return f - FB_BASE; }
     if (f >= US_BASE) { *cat = SB_USER; return f - US_BASE; }
     if (f >= gb_npresets) return -1;
@@ -566,6 +583,7 @@ static uint8_t ml_on, ml_pick, ml_trk, ml_code;        /* learning; a value pick
 COLD static int ml_count(void);
 COLD static int apply_user(int t, int k);
 COLD static int apply_bank(int t, int k);
+COLD static int apply_pad(int t, int k);
 COLD static int apply_ukit(int t, int kit);
 static int us_place;                                   /* USER SOUNDS: the place KNOB 1 is on */                              /* the calibration under way: its step (-1: none) */
 COLD static void home_apply(void);
@@ -1981,7 +1999,7 @@ COLD static uint32_t proj_part(uint32_t lo, uint32_t n)   /* its bytes [lo, lo +
 static int midi_kept;                                /* (the MIDI settings set: a project loaded later keeps them) */
 /* FM6's bank voices (B1..B27): read from SLOOP's bank for the tracks that play one (the main loop, no save under way) */
 static uint8_t fm6_src;                            /* (editor: 0 none / the defaults, 1 SLOOP 2.8's, 2 yours) */
-static int8_t fm6_tried[NTRK];
+static int16_t fm6_tried[NTRK];
 COLD static void fm6_bank_poll(void)
 {
     if (saving) return;
@@ -1989,7 +2007,11 @@ COLD static void fm6_bank_poll(void)
         if (S.trk[t].patch.engine != ENG_FM6) continue;
         int p = fm6_ptch(t), k = p - FM6_NFACTORY;
         if (k < 0 || fm6_user_id[t] == p || fm6_tried[t] == p) continue;
-        fm6_tried[t] = (int8_t)p;
+        fm6_tried[t] = (int16_t)p;
+        if (k >= FM6_NBANK) {                            /* (LoVE) a DX7 pad: in the flash window (never during a save) */
+            if (k - FM6_NBANK < LOVE_PADS_N && gb_flash_ok) fm6_user_set(t, p, love_pads[k - FM6_NBANK]); else fm6_tried[t] = -1;
+            continue;
+        }
         uint8_t m[128];
         if (fm6_bank_at && ((fm6_bank_used >> k) & 1u) && !flash_read(fm6_bank_at + (uint32_t)k * 128u, m, 128)) fm6_user_set(t, p, m);
     }
@@ -2029,7 +2051,7 @@ COLD static void home_from(const uint8_t *h)
     home_apply();
 }
 COLD static int us_bank(void);
-COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? engine == ENG_DRUM && k - UK_BASE >= GB_KIT_USR && k - UK_BASE < GB_NKITS : k >= FB_BASE ? k < FB_BASE + FM6_NBANK && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
+COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? engine == ENG_DRUM && k - UK_BASE >= GB_KIT_USR && k - UK_BASE < GB_NKITS : k >= LP_BASE ? lp_ok(k - LP_BASE) && engine == ENG_FM6 : k >= FB_BASE ? k < FB_BASE + FM6_NBANK && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
 COLD static int proj_fetch(uint32_t off, void *dst, uint32_t n) { return flash_read(proj_at + off, dst, n); }
 COLD static void load_after(project_extra *xp);
 /* the saved project opened (3.3.5: the one), read from the flash a part at a time; none: a new project */
@@ -2629,6 +2651,7 @@ COLD static void midi_program(int t, int pc, int bank)
         return;
     }
     if (bank == 8) { if (pc < US_N && us_used(pc)) apply_user(t, pc); return; }
+    if (bank >= 9 && bank < 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-11: the DX7 pads */
     int n = bank * 128 + pc, nf, np = midi_nth_preset(t, n, &nf);   /* (LoVE: the track's own sounds, in PRESETS' order) */
     if (np >= 0) { apply_preset(t, np); return; }
     for (int k = 0, j = n - nf; k < US_N && j >= 0; k++) if (us_used(k) && !j--) { apply_user(t, k); return; }
@@ -2880,7 +2903,7 @@ COLD static void ed_request(void)
             int c = 0;
             for (int t = 0; t < NTRK; t++) {
                 if (S.trk[t].patch.engine != ENG_FM6 || fm6_ptch(t) != FM6_NFACTORY + which) continue;
-                fm6_user_set(t, FM6_NFACTORY + which, r + 2); fm6_tried[t] = (int8_t)(FM6_NFACTORY + which); c++;
+                fm6_user_set(t, FM6_NFACTORY + which, r + 2); fm6_tried[t] = (int16_t)(FM6_NFACTORY + which); c++;
             }
             r[2] = (uint8_t)c; ed_send(cmd, 3); return;
         }
@@ -3090,7 +3113,7 @@ COLD static void ed_request(void)
         case 7: if (a < 27) { mfx_key = a; snd_punch(&S, punch_of_key(a)); } else { mfx_key = -1; if (punch_key < 0) snd_punch(&S, -1); } break;
         case 8: ed_mst = a < 127 ? a : -1; break;                                                         /* the master */
         case 9: if (a < NTRK && a != trk) select_track(a); break;
-        case 10: if (a < NTRK) { int k = b | c << 8; if (k >= UK_BASE) apply_ukit(a, k - UK_BASE); else if (k >= FB_BASE) apply_bank(a, k - FB_BASE); else if (k >= US_BASE) { if (!is_drum(a)) apply_user(a, k - US_BASE); } else if (k < gb_npresets && trk_takes(a, gb_presets[k].engine)) apply_preset(a, k); } break;
+        case 10: if (a < NTRK) { int k = b | c << 8; if (k >= UK_BASE) apply_ukit(a, k - UK_BASE); else if (k >= LP_BASE) apply_pad(a, k - LP_BASE); else if (k >= FB_BASE) apply_bank(a, k - FB_BASE); else if (k >= US_BASE) { if (!is_drum(a)) apply_user(a, k - US_BASE); } else if (k < gb_npresets && trk_takes(a, gb_presets[k].engine)) apply_preset(a, k); } break;
         case 11: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* a drum pad's TUNE, DECAY */
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; int tu = (int8_t)b, de = (int8_t)c; p->dtune[a] = (int8_t)(tu < -8 ? -8 : tu > 7 ? 7 : tu); p->ddec[a] = gb_dpack(de, gb_dlev(p->ddec[a])); } } break;   /* (3.4.2: its level kept) */
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
@@ -3825,6 +3848,18 @@ COLD static int apply_bank(int t, int k)
     fm6_bank_poll();
     return 1;
 }
+/* (LoVE) a DX7 pad on track t: FM6 at its defaults, PTCH on the pad, its TRIM (all as loud: tests/pad_levels.c) */
+COLD static int apply_pad(int t, int k)
+{
+    if (!trk_takes(t, ENG_FM6) || !lp_ok(k)) return 0;
+    gb_track *q = &S.trk[t]; gb_patch *p = &q->patch;
+    gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, FM6_NFACTORY + FM6_NBANK + k); gb_patch_set(p, SP_TRIM, love_pads_trim[k]);
+    q->mono_n = 0; q->mono_cur = -1;
+    sm_set(&q->send_cho, 0.0f); sm_set(&q->send_dly, 0.0f); sm_set(&q->send_rev, 0.2f);
+    preset_of[t] = LP_BASE + k; base_of_track(t); extras_from(t, 0, 0);
+    fm6_bank_poll();
+    return 1;
+}
 /* your favourites: kept with your sounds, a moment after the last change (ui_round) */
 COLD static void fav_save(void)
 {
@@ -3836,6 +3871,7 @@ COLD static void fav_save(void)
 COLD static int snd_load(int f)                          /* a sound onto the track chosen: 1 if it is there now */
 {
     if (f >= UK_BASE) return apply_ukit(trk, f - UK_BASE);
+    if (f >= LP_BASE) return apply_pad(trk, f - LP_BASE);
     if (f >= FB_BASE) return apply_bank(trk, f - FB_BASE);
     if (f >= US_BASE) { if (apply_user(trk, f - US_BASE)) return 1; say_bad(saving ? "SAVING" : "USER SOUND UNREADABLE"); return 0; }
     if (f < 0 || f >= gb_npresets || !trk_takes(trk, gb_presets[f].engine)) return 0;
@@ -3882,7 +3918,8 @@ COLD static int sb_cat_ok(int c)                         /* a category this trac
 {
     int16_t o[16];
     if (is_drum(trk)) return c == K_KIT + 1 || c == SB_UKIT;
-    if (c == SB_BANK && !trk_takes(trk, ENG_FM6)) return 0;
+    if ((c == SB_BANK || c >= SB_LP0) && !trk_takes(trk, ENG_FM6)) return 0;
+    if (c >= SB_LP0) return 1;
     return c != K_KIT + 1 && c != SB_UKIT && (c == SB_FAV || c == SB_USER || sb_list(c, 0, o) > 0);
 }
 COLD static void sb_sync(void)                           /* the page that shows the track's sound; else the category kept */
@@ -4756,6 +4793,7 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     BOOT_STEP(5);
     if (c1 == 0 && cpu1_core_id() == 1u) two = 1;
     for (int k = 0; k < FM6_NBANK; k++) fb_nm[k][0] = 0;
+    lp_names();
     snd_init(&S, fxmem, pmem); S.mix_gain = 2.0f;   /* (3.4.2, issue #16: 6 dB up before the limiter) */
     float rate = (float)AUDIO_RATE_NUM / (float)AUDIO_RATE_DEN;
     rate_hz = rate;
