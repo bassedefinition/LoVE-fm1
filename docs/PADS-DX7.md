@@ -2,6 +2,8 @@
 
 96 DX7 voices (3 banks of 32) for the PAD track, in `data/pads-dx7/*.syx` and compiled into `app/love_pads.c` by `tools/mkpads.py` (12 KB of flash). `tests/pads_test.c` checks every value is in the DX7's ranges and that no voice appears twice.
 
+`love_pads_trim[]` gives each pad a trim (1/2 dB, the track's TRIM) so that all are as loud as FM6's SOFT PAD, measured as `tests/level_tool.c` measures the factory sounds, with the note held 3 s since a pad can rise slowly. `make build/pad_levels && ./build/pad_levels` writes `data/pads-dx7/trims.txt`, then `python3 tools/mkpads.py`; `pad_levels check` (in `make test`) keeps them within 1.5 dB.
+
 All 96 were played on msfa (Dexed's DX7 core): a C3-G3-C4-E4 chord held 4 s, then released. Voices that went silent, duplicated another, or were percussive rather than pads were replaced.
 
 ## Provenance and licences

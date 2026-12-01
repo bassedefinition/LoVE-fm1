@@ -25,6 +25,16 @@ def main():
             nm = v[118:128].decode('ascii', 'replace').rstrip()
             out.append('    /* %d.%02d %-10s */ { %s },' % (bi + 1, k + 1, nm.replace('*/', '* /').replace(chr(92), '/'), ', '.join(str(x) for x in v)))
     out.append('};')
+    trims = [0] * 96
+    tp = os.path.join(ROOT, 'data', 'pads-dx7', 'trims.txt')
+    if os.path.exists(tp):
+        for line in open(tp):
+            if line.strip():
+                k, t = line.split(); trims[int(k) - 1] = int(t)
+    out += ['', '/* each pad\'s trim (1/2 dB, the track\'s TRIM): all as loud as FM6\'s SOFT PAD (tests/pad_levels.c) */',
+            'const int8_t love_pads_trim[LOVE_PADS_NBANK * 32] = {']
+    out += ['    ' + ', '.join(str(t) for t in trims[i:i + 16]) + ',' for i in range(0, 96, 16)]
+    out.append('};')
     open(os.path.join(ROOT, 'app', 'love_pads.c'), 'w').write('\n'.join(out) + '\n')
 
 if __name__ == '__main__':
