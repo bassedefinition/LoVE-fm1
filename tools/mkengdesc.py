@@ -19,7 +19,7 @@ def lst(names):
     return lists[key]
 for ours, si in ENG:
     if si is None:
-        kits = facts['drum_kits'][:5] + [k['name'] for k in facts['synth_kits']] + facts['drum_kits'][5:]
+        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2'] + [k['name'] for k in facts['synth_kits']] + facts['drum_kits'][5:]   # (LoVE) the LXR kits (engine/lxr) for the GM ones
         rows.append('    [%s] = { "DRUMS", { "KIT", "SOUNDS" }, { { "KIT", PF_LIST, %d, %s }, { "TUNE", PF_SEMI, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, '
                     '{ "DRIVE", PF_PCT, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },' % (ours, len(kits), lst(kits)))
         continue
@@ -33,7 +33,7 @@ for ours, si in ENG:
             fmt = 'PF_LIST'
             names = d['names'][:d['max'] - d['min'] + 1] if d['max'] is not None else d['names']
             if lab == 'PTCH': names = names[:35]                # (FM6: the 8 factory patches, the bank's 27)
-            if lab in ('SET', 'SRC'): names = facts['sample_sets'] + ['USR1', 'USR2', 'USR3', 'USR4']   # (the bank's sets)
+            if lab in ('SET', 'SRC'): names = [x for x in facts['sample_sets'] if x not in ('PIANO', 'HORNS', 'PERC')] + ['USR1', 'USR2', 'USR3', 'USR4']   # (the bank's sets; LoVE: tools/bankdrop.py)
             n, ch = len(names), lst(names)
         ps.append('{ "%s", %s, %d, %s }' % (lab, fmt, n, ch))
         if lab in CUT and cut < 0: cut = k

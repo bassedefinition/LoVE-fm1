@@ -25,10 +25,13 @@ static void organ_patch(int t, int poly)
     gb_patch_default(p, ENG_FM6); p->poly = (uint8_t)poly;
     gb_patch_set(p, SP_E7, 6); gb_patch_set(p, SP_SUS, 127);
 }
+#ifndef TSET
+#define TSET 3   /* (LoVE) the sampled set these tests play (FLUTE: held, steady): PIANO (set 0) went for the LXR engine's room */
+#endif
 static void va_patch(int t, float cut, float att, float rel)
 {
     gb_patch *p = &S.trk[t].patch;
-    gb_patch_default(p, ENG_SAMPLE); p->poly = 8;
+    gb_patch_default(p, ENG_SAMPLE); p->poly = 8; gb_patch_set(p, SP_E0, TSET);
     gb_patch_set(p, SP_E4, (int)(cut * 127.0f)); gb_patch_set(p, SP_E5, 13); gb_patch_set(p, SP_E2, 0);
     gb_patch_set(p, SP_ATK, (int)(att * 127.0f)); gb_patch_set(p, SP_DEC, 64); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_REL, (int)(rel * 127.0f));
 }
@@ -277,7 +280,7 @@ static int lfo_render(int rate, int wave, int pit, int amp, double *rms, int nbl
     /* (LoVE) the tremolo on SAMPLE (FM6 keeps its own amplitude: LFO > AMP does nothing there); depth 0 and the
      * vibrato on FM6's held organ (SAMPLE's piano decays: its level is never steady) */
     gb_patch *p = &S.trk[1].patch;
-    if (amp) { gb_patch_default(p, ENG_SAMPLE); p->poly = 2; gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_E2, 0); }
+    if (amp) { gb_patch_default(p, ENG_SAMPLE); p->poly = 2; gb_patch_set(p, SP_E0, TSET); gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_E2, 0); }
     else organ_patch(1, 2);
     gb_patch_set(p, SP_ATK, 0);
     gb_patch_set(p, SP_LRATE, rate); gb_patch_set(p, SP_LWAVE, wave); gb_patch_set(p, SP_LPIT, pit); gb_patch_set(p, SP_LAMP, amp);
@@ -506,6 +509,50 @@ static void acid_test(void)
     for (int b = 0; b < 3000; b++) snd_render(&S, out);
     CHECK(snd_voices(&S) == 0, "ACID: the voice ends");
 }
+/* (LoVE) the LXR kits (engine/lxr, via Tack) on the drum track: every sound of X-INIT sounds and ends, bounded, as
+ * loud as SLOOP's kits; a sound the engine computes only while it sounds; the accent louder; a hit on a busy engine
+ * (the open hat, then the closed) ends the first voice; the kits change */
+static float lxr_hit(int kit, int lane, float vel, int blocks, int *left)
+{
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+    sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
+    gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, kit);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, lane, vel); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, lane);
+    float pk = 0.0f;
+    for (int b = 0; b < blocks; b++) {
+        snd_render(&S, out);
+        for (int n = 0; n < GB_BLOCK; n++) { float x = snd_last_l[n]; if (x != x) pk = 1e9f; if (fabsf(x) > pk) pk = fabsf(x); }
+        if (b > 200 && !snd_voices(&S)) break;
+    }
+    if (left) *left = snd_voices(&S);
+    return pk;
+}
+static void lxr_test(void)
+{
+    printf("lxr: the LXR kits on the drum track\n");
+    double e = 0; int stuck = 0, silent = 0; float worst = 0.0f;
+    for (int l = 0; l < 16; l++) {
+        int left; float pk = lxr_hit(GB_KIT_LXR, l, 1.0f, 7000, &left);   /* (the init kit's cymbal: ~8 s) */
+        if (left) { stuck++; printf("  sound %d still sounds after 10 s\n", l); }
+        if (pk < 1e-3f) { silent++; printf("  sound %d silent\n", l); }
+        if (pk > worst) worst = pk;
+        e += 20.0 * log10(pk + 1e-9) / 16.0;
+    }
+    printf("  X-INIT %.1f dB, peak %.2f\n", e, worst);
+    CHECK(!stuck && !silent && worst < 1.5f, "lxr: stuck %d, silent %d, peak %.2f", stuck, silent, worst);
+    CHECK(e > -8.0 && e < -1.0, "lxr: X-INIT at %.1f dB, SLOOP's kits -8 .. -2", e);
+    float soft = lxr_hit(GB_KIT_LXR, 2, 0.6f, 100, 0), acc = lxr_hit(GB_KIT_LXR, 2, 1.25f, 100, 0);
+    CHECK(acc > soft * 1.2f, "lxr: the accent not louder (%g, %g)", soft, acc);
+    for (int k = 1; k < 5; k++) { float pk = lxr_hit(GB_KIT_LXR + k, 0, 1.0f, 300, 0); CHECK(pk > 0.01f && pk < 1.5f, "lxr: %s's kick %g", gb_dkit_names[GB_KIT_LXR + k], pk); }
+    /* the open hat, then the closed one on the same engine: one voice left */
+    reset(); sm_jump(&S.master, 1.0f);
+    gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 5, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 5);
+    for (int b = 0; b < 10; b++) snd_render(&S, out);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 4, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 4);
+    for (int b = 0; b < 3; b++) snd_render(&S, out);
+    CHECK(snd_voices(&S) == 1, "lxr: the closed hat ends the open one (%d voices)", snd_voices(&S));
+}
 /* every engine: notes low to high, every choice of its first parameters: no NaN, bounded, silent once released;
  * and what a voice costs here against the VA (the FM-1 is ~ the same ratio) */
 #include <time.h>
@@ -551,6 +598,7 @@ static void kits_test(void)
     float worst = 0.0f, lo = 1e9f, hi = -1e9f; int nan = 0, silent = 0, stuck = 0, klo = 0, khi = 0;
     for (int kit = 0; kit < GB_NKITS; kit++) {
         if (kit >= GB_KIT_USR && kit < GB_KIT_SYN) continue;   /* (the user slots' kits: empty here) */
+        if (kit < GB_KIT_SAMPLED) continue;                    /* (the LXR kits: lxr_test) */
         double e = 0;                                   /* (the loudness: the sounds' peaks, as SLOOP levels its kits) */
         for (int l = 0; l < 16; l++) {
             reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
@@ -728,17 +776,16 @@ static double pitch_of(int eng, int e0, int note)
 }
 static void usr_test(void)
 {
-    {   /* SAMPLE reads a zone at its rate: A3 is 220 Hz (LoVE: GRAIN cut) */
-        double fs = pitch_of(ENG_SAMPLE, 0, 57);
+    {   /* SAMPLE reads a zone at its rate: A3 is an A (220 Hz, octaves as the set has them) (LoVE: GRAIN cut) */
+        double fs = pitch_of(ENG_SAMPLE, TSET, 57);
         printf("  A3: SAMPLE %.1f Hz\n", fs);
-        CHECK(fs > 0 && fabs(fs / 220.0 - 1.0) < 0.03, "SAMPLE's pitch (%.1f Hz)", fs);
+        double oc = fs > 0 ? log2(fs / 220.0) : 0.5;   /* (LoVE: FLUTE sounds an octave up, as SLOOP's set has it) */
+        CHECK(fs > 0 && fabs(oc - round(oc)) < 0.043, "SAMPLE's pitch (%.1f Hz)", fs);
     }
     printf("user slots\n");
     memset(uslot, 0xFF, sizeof uslot);
-    const smp_set *pn = smp_set_at(0); int kit = -1;
-    for (int i = 0; i < smp_nsets(); i++) if (smp_set_at(i)->kind == SK_KIT) kit = i;
-    int zs[2] = { pn->z0, -1 };
-    for (int i = 0; i < smp_set_at(kit)->nz; i++) { const smp_zone *z = smp_zone_at(smp_set_at(kit)->z0 + i); if (36 >= z->lo && 36 <= z->hi) zs[1] = smp_set_at(kit)->z0 + i; }
+    const smp_set *pn = smp_set_at(0);
+    int zs[2] = { pn->z0, smp_set_at(1)->z0 };                 /* (LoVE: the bank has no GM kit; a sound of the second set on key 36) */
     uint32_t off = 0;
     memcpy(uslot, "FSMP", 4); uslot[4] = 1; uslot[5] = 0; uslot[6] = 2; memcpy(uslot + 8, "MYSET\0\0\0", 8);
     for (int i = 0; i < 2; i++) {
@@ -953,7 +1000,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); kits_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); drum_level_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); kits_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); drum_level_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

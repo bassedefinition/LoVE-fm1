@@ -10,6 +10,7 @@
  * save (the window off) never stops the drums; the sampled kit is silent then (it lives in the flash). */
 #include "engine.h"
 #include "sample.h"
+#include "lxr/love_lxr.h"
 
 static const gb_pd ED[8] = { { 0, GB_NKITS - 1, GB_KIT_SAMPLED }, { -12, 12, 0 }, { -4, 3, 0 }, { 0, 127, 0 }, { 0, 0, 0 },
                              { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };
@@ -51,10 +52,49 @@ void drum_syn_forget(int k)                     /* SYN k changed (the main loop)
 {
     for (int i = 0; i < NKC; i++) if (kc_kit[i] == GB_KIT_SYN + k + 1) kc_kit[i] = 0;
 }
+/* (LoVE) an LXR kit (engine/lxr): its six sound engines are shared by every track that plays one. The 16 sounds
+ * go to its seven triggers (3 drums, snare, cymbal, the hat closed and open), some a few semitones off theirs; a hit
+ * that takes a trigger another voice holds ends that voice (an LXR engine plays one hit at a time, as the hats choke) */
+static const int8_t LXR_TRIG[16] = { 0, 1, 3, 2, 5, 6, 5, 2, 3, 2, 2, 4, 4, 5, 2, 4 };
+static const int8_t LXR_OFS[16] = { 0, 0, 0, 0, 0, 0, -3, 7, 3, -5, 5, 0, 5, 12, 10, 12 };
+#define LXR_GAIN 2.0f                                       /* (to level with the other kits: tests/level_tool.c) */
+static uint32_t lxr_gen[LLXR_ENGINES], lxr_last = 0xFFFFFFFFu;
+static void lxr_block(int kit)
+{
+    if (!gb_flash_ok) return;                              /* (its tables are in the flash window: fw/ram.ld) */
+    llxr_select_kit(kit - GB_KIT_LXR);
+    if (lxr_last == gb_blocks) return;                     /* (once a block, however many tracks play it) */
+    lxr_last = gb_blocks;
+    llxr_block();
+}
+static void lxr_start(gb_voice *v, int kit, int lane, int tune, float gain)
+{
+    if (!gb_flash_ok) { v->s.drum.smp = 2; return; }      /* (during a save: silent, as the sampled kits) */
+    llxr_select_kit(kit - GB_KIT_LXR);
+    int trig = LXR_TRIG[lane], eng = llxr_engine_of(trig);
+    float vel = gb_clampf(v->vel, 0.0f, 1.25f) * 101.6f;  /* 1: 102, the sequencer's accent (1.25): 127 */
+    v->s.dlxr.smp = 3; v->s.dlxr.eng = (uint8_t)eng; v->s.dlxr.gen = ++lxr_gen[eng];
+    v->s.dlxr.gain = gain * (llxr_vel_vol(eng) ? 1.0f : gb_clampf(v->vel, 0.0f, 1.25f));   /* (the velocity: the kit's, else
+                                                                                               SLOOP's, the level) */
+    llxr_trigger(trig, 60 + LXR_OFS[lane] + tune, (int)(vel + 0.5f));
+    float pn = (float)llxr_pan(eng) * (1.0f / 127.0f), g = v->pan_l * 1.41421356f;   /* the kit's pan, equal power */
+    v->pan_l = g * gb_sqrtf(1.0f - pn); v->pan_r = g * gb_sqrtf(pn);
+}
+static int lxr_render(gb_voice *v, float *out)
+{
+    int e = v->s.dlxr.eng;
+    if (v->s.dlxr.gen != lxr_gen[e]) { for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f; return 0; }   /* (its engine took another hit) */
+    if (!gb_flash_ok) { for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f; return 1; }   /* (a save: it waits, silent) */
+    int on = llxr_render(e, out);
+    float g = v->s.dlxr.gain;
+    for (int i = 0; i < GB_BLOCK; i++) out[i] *= g;
+    return on;
+}
 static void drum_block(const gb_patch *p, int t, float beat)    /* (keeps the track's kit at hand before a save) */
 {
     (void)t; (void)beat;
     int kit = gb_ev(p, 0);
+    if (kit < GB_KIT_SAMPLED) { lxr_block(kit); return; }
     if (kit >= GB_KIT_SAMPLED && (kit < GB_KIT_USR || kit >= GB_KIT_SYN)) kit_cached(kit);
 }
 
@@ -69,11 +109,6 @@ static void svf_coef(gb_voice *v)
     v->s.drum.a1 = 1.0f / (1.0f + g * (g + k)); v->s.drum.a2 = g * v->s.drum.a1; v->s.drum.a3 = g * v->s.drum.a2;
 }
 
-static int perc_set(void)                         /* the bank's General MIDI kit */
-{
-    for (int i = 0; i < smp_nsets(); i++) if (smp_set_at(i)->kind == SK_KIT) return i;
-    return -1;
-}
 static int usr_zone(int k, int gm)                /* a user slot's zone for a key's GM note, exactly (-1: none) */
 {
     int zi = -1;
@@ -96,17 +131,17 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     int ds = gb_ev(p, 2) + GB_DDEC(p->ddec[lane]); ds = ds < -4 ? -4 : ds > 3 ? 3 : ds;
     float vel = v->vel, lg = vel * (lane < 2 ? GB_DRUM_GAIN * GB_KICK_GAIN : GB_DRUM_GAIN);   /* (3.4.0) the hit's gain */
     { int dl = gb_dlev(p->ddec[lane]); if (dl) lg *= gb_db((float)dl); }   /* (3.4.2, #25) the sound's own level */
-    if (kit < GB_KIT_SAMPLED || (kit >= GB_KIT_USR && kit < GB_KIT_SYN)) {   /* the GM sampled kit, a user slot's kit */
+    if (kit < GB_KIT_SAMPLED) { int dl = gb_dlev(p->ddec[lane]); lxr_start(v, kit, lane, tune, LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return; }
+    if (kit >= GB_KIT_USR && kit < GB_KIT_SYN) {               /* a user slot's kit (LoVE: SLOOP's GM sampled kit gone) */
         memset(&v->s.dsmp, 0, sizeof v->s.dsmp);
-        v->s.dsmp.smp = 1; v->s.dsmp.ended = 1; v->s.dsmp.kit = (uint8_t)(kit < GB_KIT_SAMPLED ? kit : 0);
+        v->s.dsmp.smp = 1; v->s.dsmp.ended = 1; v->s.dsmp.kit = 0;
         int zi = -1, gm = GM[lane];
         if (!gb_flash_ok || !smp_bank_ok()) return;
-        if (kit < GB_KIT_SAMPLED) { int set = perc_set(); if (set >= 0) zi = smp_find(set, gm); }
-        else if (kit < GB_KIT_USR + 4) zi = usr_zone(kit - GB_KIT_USR, gm);
+        if (kit < GB_KIT_USR + 4) zi = usr_zone(kit - GB_KIT_USR, gm);
         else { zi = usr_zone(2, gm); if (zi < 0) zi = usr_zone(3, gm); }   /* USR3+4: the sound in USR3, else in USR4 */
         if (zi < 0) return;
         const smp_zone *z = smp_zone_of((uint32_t)zi);
-        int shift = kit == 1 ? (gm <= 36 ? -5 : -2) : kit == 3 ? 2 : kit == 4 ? -1 : 0;
+        int shift = 0;                                       /* (SLOOP's GM kit's treatments: gone with it) */
         float semi = gb_clampf((float)(gm + shift + tune) - (float)z->root16 * (1.0f / 16.0f), -96.0f, 127.0f);
         v->s.dsmp.zone = (uint16_t)zi; v->s.dsmp.ended = 0;
         v->s.dsmp.step = gb_minf(gb_exp2f(semi * (1.0f / 12.0f)) * (float)z->rate * (1.0f / 65536.0f), 8.0f);   /* (3.3.6: the zone's rate is 65536 x its rate / 44.1 kHz, as SAMPLE reads it; was / 44100: 1.49 x too fast) */
@@ -304,6 +339,7 @@ GB_HOT static int drum_render(gb_voice *v, const gb_patch *p, const gb_mod *m, f
 {
     (void)m;
     if (v->s.drum.smp == 1) return smp_kit_render(v, out);
+    if (v->s.drum.smp == 3) return lxr_render(v, out);
     if (v->s.drum.smp == 2) { for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f; return 0; }
     return synth_render(v, p, out);
 }

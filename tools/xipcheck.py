@@ -13,6 +13,10 @@ ROOTS = ["render_block", "job_voices", "store_step", "flash_busy", "flash_wait_i
          "sq_on", "sq_off", "sq_locks",            # (the sequencer's calls into fw/main.c, through pointers)
          "flash_read", "flash_erase_start", "flash_program_start"]   # (the store's steps call these through SF: 3.1.1)
 ALLOWED = {("midi_poll", "midi_in")}          # (midi_poll returns before parsing while the window is off)
+# (LoVE) the LXR engine reads its wavetables in the window (fw/ram.ld): engine/drum.c calls it only while gb_flash_ok
+LXR_CALLERS, LXR_CALLS = ("lxr_render", "lxr_block", "drum_render", "drum_block"), ("llxr_render", "llxr_block")
+ALLOWED |= {(a, b) for a in LXR_CALLERS for b in LXR_CALLS}
+NOT_ROOTS = set(LXR_CALLS)                    # (their names end as the engines' parts do: not called through the table)
 GUARDED = {"kit_cached"}                      # (reads the window's tables only while gb_flash_ok says it is on)
 WIN_LO, WIN_HI = 0x02000000, 0x02080000
 
@@ -41,7 +45,7 @@ def in_window(f):
 
 # the engines' parts, called through their table (engine/engines.c): every one is a root too
 BOOT = {"_start", "irq_start", "cpu1_start", "audio_start", "cal_start", "mclk_start", "store_save_begin", "app_main"}
-ROOTS += [f for f in funcs if re.search(r"_(render|start|block|release|spread)$", f) and not in_window(f) and f not in ROOTS and f not in BOOT]
+ROOTS += [f for f in funcs if re.search(r"_(render|start|block|release|spread)$", f) and not in_window(f) and f not in ROOTS and f not in BOOT and f not in NOT_ROOTS]
 bad, seen, stack = [], set(), [(r, [r]) for r in ROOTS if r in funcs]
 missing = [r for r in ROOTS if r not in funcs]
 while stack:

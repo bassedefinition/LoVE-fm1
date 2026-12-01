@@ -17,6 +17,7 @@
 
 static uint64_t rs = 0x9E3779B97F4A7C15ull;
 static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (uint32_t)(rs >> 16); }
+static void w32(uint8_t *b, uint32_t v) { b[0] = (uint8_t)v; b[1] = (uint8_t)(v >> 8); b[2] = (uint8_t)(v >> 16); b[3] = (uint8_t)(v >> 24); }   /* little-endian */
 static void mutate(uint8_t *b, uint32_t n, int k)          /* k changes: a byte, a bit, a run, an extreme value */
 {
     for (int i = 0; i < k; i++) {

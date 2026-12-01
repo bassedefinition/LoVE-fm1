@@ -21,7 +21,8 @@ def record(data_crc, address, length, attr, name, index=0):
     body = struct.pack("<HIIBBH", data_crc, address, length, attr, 0, index) + name.encode().ljust(16, b"\0")
     return struct.pack("<H", crc16(body)) + body
 
-BANK_AT = 0x45400                                  # the bank's place in the area (flash 0x49400; 3.4.2: 3 KB later, its silent tails cut (tools/banktrim.py); 0x44800 in 4.0.1..3.4.1; 0x44000 in 3.3.1..4.0.0; 0x47778 in 3.1.6..3.3)
+BANK_AT = 0x5C000                                  # the bank's place in the area (LoVE: flash 0x60000, the bank 107 KB smaller (no GM kit, PIANO, HORNS)
+                                                   # without SLOOP's GM kit: the firmware's room for the LXR tables; 0x45400 (flash 0x49400) in 3.4.2: 3 KB later, its silent tails cut (tools/banktrim.py); 0x44800 in 4.0.1..3.4.1; 0x44000 in 3.3.1..4.0.0; 0x47778 in 3.1.6..3.3)
 AREA_END = 0x74000                                 # (flash 0x78000: SLOOP 3's FM6 bank and SYN kits, never reached)
 def main():
     app = open(sys.argv[1], "rb").read()

@@ -130,6 +130,7 @@ typedef struct gb_voice {
     uint32_t seed;
     union {                             /* the engine's own state */
         struct { float ph[2], ic1, ic2; uint32_t nz; } va;
+        struct { uint8_t smp, eng; uint32_t gen; float gain; } dlxr;   /* (LoVE) DRUM, an LXR kit's sound (smp 3, drum.c) */
         struct {                        /* DRUM, a synthesised kit's sound (drum.h) */
             uint8_t smp, crush, bursts, fmode;
             gb_dsnd d;
