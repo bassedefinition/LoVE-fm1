@@ -11,7 +11,7 @@ words({
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
   theme: 'Your colour theme', themeHelp: 'Five shades, the background, the accent, a colour for each of the 5 tracks: then HOME > SCREEN > COLOR (YOURS) on the FM-1, or COLOR in Settings.\nThe previews show the main screen and a sound page as the FM-1 draws them.',
   tget: 'Read from the FM-1', tsend: 'Send to the FM-1', tok: 'Theme sent: COLOR > YOURS.', tname: 'name', tlab: ['shade 1', 'shade 2', 'shade 3', 'shade 4', 'text', 'background', 'accent', 'track 1', 'track 2', 'track 3', 'track 4'],
-  tTracks: 'The tracks (as the FM-1 shows them)', tTrk: ['track 1', 'track 2', 'track 3', 'track 4', 'drums (5)'], tScreen: 'The screen', tOther: 'Other',
+  tTracks: 'The tracks (as the FM-1 shows them)', tTrk: ['1 SAMPLE', '2 PAD', '3 BASS', '4 DRUMS'], tScreen: 'The screen', tOther: 'Other',
   tShadeUse: ['rules, separators', 'what is off, empty steps', 'labels', 'secondary text', 'values, curves'], tHiUse: 'kept with the theme (SLOOP 2.8.5 used it)',
   tPrevHome: 'Preview: the main screen', tPrevPage: 'Preview: a sound page (ENV)'
 }, {
@@ -25,7 +25,7 @@ words({
   nosyx: 'Pas des voix DX7 : une banque de 32 voix (4104 octets) ou une voix seule (163 octets).', bgot: ' voix dans le fichier', op: 'OP', voices: 'voix du fichier',
   theme: 'Ton thème de couleurs', themeHelp: 'Cinq teintes, le fond, l\'accent, une couleur pour chacune des 5 pistes : puis HOME > SCREEN > COLOR (YOURS) sur le FM-1, ou COULEUR dans Réglages.\nLes aperçus montrent l\'écran principal et une page de son comme le FM-1 les dessine.',
   tget: 'Lire depuis le FM-1', tsend: 'Envoyer au FM-1', tok: 'Thème envoyé : COLOR > YOURS.', tname: 'nom', tlab: ['teinte 1', 'teinte 2', 'teinte 3', 'teinte 4', 'texte', 'fond', 'accent', 'piste 1', 'piste 2', 'piste 3', 'piste 4'],
-  tTracks: 'Les pistes (comme le FM-1 les montre)', tTrk: ['piste 1', 'piste 2', 'piste 3', 'piste 4', 'batterie (5)'], tScreen: 'L\'écran', tOther: 'Autre',
+  tTracks: 'Les pistes (comme le FM-1 les montre)', tTrk: ['1 SAMPLE', '2 PAD', '3 BASSE', '4 BATTERIE'], tScreen: 'L\'écran', tOther: 'Autre',
   tShadeUse: ['traits, séparations', 'ce qui est éteint, pas vides', 'étiquettes', 'texte secondaire', 'valeurs, courbes'], tHiUse: 'gardé avec le thème (SLOOP 2.8.5 l\'utilisait)',
   tPrevHome: 'Aperçu : l\'écran principal', tPrevPage: 'Aperçu : une page de son (ENV)'
 });
@@ -162,10 +162,10 @@ function fm6Syx() {                                    /* a DX7 32-voice bank: B
   let s = 0; for (let i = 6; i < 4102; i++) s += d[i];
   d[4102] = (128 - (s & 127)) & 127; d[4103] = 0xF7; return d;
 }
-/* ---- your theme (SLOOP 2.7's 40 bytes; 4.0.8: bytes 34-35 the 4th synth's colour, SLOOP 3's 5th track). TH.trk in the
- * order the FM-1 shows them: synths 1-4, the drums 5th (the bytes keep SLOOP's: synths 1-3 at 22 24 26, the drums at 28) */
-const TH = { name: 'MINE', c: ['#283c50', '#3c5a78', '#7896b4', '#b4c8dc', '#ffffff'], bg: '#08080c', hi: '#ffd23c', trk: ['#287cff', '#1ecc70', '#ffc618', '#f06ec8', '#ff621a'] };
-const TH_AT = [22, 24, 26, 34, 28];
+/* ---- your theme (SLOOP 2.7's 40 bytes). TH.trk: LoVE's 4 tracks, SAMPLE PAD BASS DRUMS, at bytes 22 24 26 28
+ * (bytes 34-35, SLOOP 3's 5th track, left 0) */
+const TH = { name: 'MINE', c: ['#283c50', '#3c5a78', '#7896b4', '#b4c8dc', '#ffffff'], bg: '#08080c', hi: '#ffd23c', trk: ['#287cff', '#1ecc70', '#ffc618', '#ff621a'] };
+const TH_AT = [22, 24, 26, 28];
 const to565 = h => { const v = parseInt(h.slice(1), 16), r = v >> 16, g = v >> 8 & 255, b = v & 255; return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3; };
 const from565 = c => '#' + [((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 function themeBytes() {
@@ -196,10 +196,10 @@ function drawHomePreview(cv, z) {
   R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#000000', 17);
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
-  /* the five tracks */
-  const NM = [['ROUND BASS', 'FM6'], ['SOFT PAD', 'FM6'], ['LOFI FLUTE', 'SAMPLE'], ['GLASS BELL', 'FM6'], ['X-INIT', 'DRUMS']];   /* (LoVE: fw/main.c new_project) */
-  const PAT = [0x8888, 0x2222, 0x0101, 0x1111, 0x5555], LV = [80, 60, 45, 55, 85];
-  for (let i = 0; i < 5; i++) {
+  /* the four tracks */
+  const NM = [['LOFI FLUTE', 'SAMPLE'], ['SOFT PAD', 'FM6'], ['ACID 303', 'ACID'], ['X-INIT', 'DRUMS']];   /* (LoVE: fw/main.c new_project) */
+  const PAT = [0x0101, 0x2222, 0x8888, 0x5555], LV = [45, 60, 80, 85];
+  for (let i = 0; i < 4; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;
     R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#000000' : col, 14);
     const nw = T(34, y + 1, NM[i][0], s ? '#ffffff' : G(4), 13); T(40 + nw, y + 1, NM[i][1], s ? col : G(3), 13);
@@ -233,7 +233,7 @@ function drawTheme() {
   const r = el('div', 'tools'); const nm = el('input', 'txt'); nm.maxLength = 8; nm.value = TH.name; nm.oninput = () => TH.name = nm.value;
   r.append(button(L('tget'), async () => { try { const b = await ask(ED.THEME, []); const t = b.slice(1, 41);
     if (t[0] === 0x54 && t[1] === 0x48 && t[2] === 0x4D && t[3] === 0x32) { TH.name = str(t, 4, 8); for (let i = 0; i < 5; i++) TH.c[i] = from565(u16(t, 12 + 2 * i));
-      for (let i = 0; i < 5; i++) { const v = u16(t, TH_AT[i]); if (v) TH.trk[i] = from565(v); } TH.bg = from565(u16(t, 30)); TH.hi = from565(u16(t, 32)); drawTheme(); } } catch (e) { fail(e); } }),
+      for (let i = 0; i < TH_AT.length; i++) { const v = u16(t, TH_AT[i]); if (v) TH.trk[i] = from565(v); } TH.bg = from565(u16(t, 30)); TH.hi = from565(u16(t, 32)); drawTheme(); } } catch (e) { fail(e); } }),
     button(L('tsend'), async () => { try { await ask(ED.THEME, themeBytes()); log(L('tok'), 'ok'); } catch (e) { fail(e); } }, 'pri'), el('span', 'dim', L('tname')), nm);
   c.appendChild(r);
   const row = el('div', 'row'); row.style.alignItems = 'flex-start'; row.style.gap = '20px'; c.appendChild(row);

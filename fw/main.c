@@ -2,8 +2,8 @@
  * SLOOP 3.0. SLOOP's way of playing, which its players know, on a firmware written from scratch for the FM-1:
  * float sound, 32 voices on two cores, a sequencer of 128 steps, undo, the screen in big smooth type.
  *
- * As on SLOOP: tracks 1-3 synths (blue, green, yellow), 4 the drums (orange, one sound per white key, in SLOOP's
- * order), and a fifth synth track (pink). ALGORITHM picks the track, PRESETS its sound, SELECT the tempo.
+ * LoVE: 4 tracks, one instrument each: 1 SAMPLE (the sampler, its slices), 2 PAD (FM6, DX7), 3 BASS (the 303),
+ * 4 DRUMS (one sound per white key). ALGORITHM picks the track, PRESETS its sound, SELECT the tempo.
  * A button TAPPED opens its pages (tapped again: the next page; SELECT walks them); HELD it opens its layer: the 16
  * white keys become 16 tiles on the screen (rows of four) and KNOB 1-4 the four dials. A layer held and HOME
  * tapped: the layer stays open (LOCK), both hands free; any other button lets it go.
@@ -15,8 +15,8 @@
  *          PRESETS a lock, ALGORITHM which parameter; OCT+ its condition, OCT- clears it) · drums: black keys
  *          pick the sound, as on SLOOP
  *   GLO    tap: GLOBAL (tempo, swing, click, level), again: TEXTURE 2/6 and 3/6, MIDI 4/6 (IN, OUT, SYNC, CLK),
- *          5/6 (the drums' notes, REMOTE, FX CH, BEND; USB, what came) and REC 6/6 (a track changed while recording: REC stops or goes on; START) · GLO + F#3: MIDI LEARN · hold: MIX (1-5 mute, 6-10 solo, the tracks in order; 11 fill,
- *          12 fill bar, 16 tap tempo; KNOB 1-4 the levels, PRESETS track 5's)
+ *          5/6 (the drums' notes, REMOTE, FX CH, BEND; USB, what came) and REC 6/6 (a track changed while recording: REC stops or goes on; START) · GLO + F#3: MIDI LEARN · hold: MIX (1-4 mute, 6-9 solo, the tracks in order; 11 fill,
+ *          12 fill bar, 16 tap tempo; KNOB 1-4 the levels)
  *   SAVE   tap: SONG, its keys free (again: SONG 2/2, the song's lines by hand: KNOB LINE PAT BARS LINES; again: back) · tapped twice: the project saved · hold: SONG (1-8 the pattern at the next bar, 15 CHAIN: the patterns touched next play in turn, 13 loop / song, 14 SONG REC, 16 every track / this)
  *   EDIT   tap: the engine's pages (OSC, FILTER, VOICE, PLUS: POLY / MONO / LEGATO, GLIDE, PRIO; USER SOUNDS: your 32;
  *          FAVS: your 16 favourites, first in PRESETS; drums: the kit, its sounds)
@@ -85,7 +85,7 @@
 /* RAMCONST: a table the audio block reads (main.o's other constants are in the window: fw/ram.ld) */
 #define RAMCONST __attribute__((section(".data.ramconst")))
 #define HALF_FRAMES 256u
-#define NTRK 5
+#define NTRK 4
 
 static int16_t fxmem[GB_FX_MEM - GB_REV_LOW];   /* (the reverb's first lines: in pmem, low RAM) */
 static gb_sound S __attribute__((section(".lowbss")));   /* (snd_init clears it) */
@@ -169,12 +169,11 @@ static uint32_t proj_used, saved_crc, saved_len;   /* proj_used: 1 when a saved 
 enum { HK_OPEN = 0, HK_NEW = 2, HK_SAVE = 4 };      /* (3.3.6) HOME held: the white keys of OPEN, NEW, SAVE (were 1, 8, 16): 1, 3, 5, a key between */
 static uint32_t proj_at, saving_len, save_retry, home_arm_t; static int home_arm;          /* (3.3.5) the saved copy's data in the flash; the length being saved; saves begun again */
 
-/* the tracks, as on SLOOP: 1 blue, 2 green, 3 yellow, 4 orange (the drums); 5 pink */
-/* the tracks as the player sees them (3.0.1): the four synths 1-4, the drums 5th. Inside, the drums stay track 3 (as
- * SLOOP 2.8's: its projects, ours, the import and the per-pattern drum sounds keep that order): POS[t] is where track t
- * is shown, and since it is a swap, POS[p] is also the track shown at p */
-static const uint8_t POS[NTRK] = { 0, 1, 2, 4, 3 };
-static uint16_t TRK_COL[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26), RGB(240, 110, 200) };   /* (4.0: SLOOP 2.8.5's) */
+/* (LoVE) the four tracks, as on SLOOP 2.8: 1 SAMPLE (blue), 2 PAD (green), 3 BASS (yellow), 4 the drums (orange).
+ * Inside, the drums are track 3, as SLOOP's projects keep them; POS[t] is where track t is shown (SLOOP 3's fifth track,
+ * a synth shown 4th, is gone: the order is the tracks' own) */
+static const uint8_t POS[NTRK] = { 0, 1, 2, 3 };
+static uint16_t TRK_COL[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26) };   /* (4.0: SLOOP 2.8.5's) */
 /* HOME > SCREEN > COLOR: the built-in palettes (app/ui.h), then your theme (UI_NTHEMES, when there is one: SLOOP 2.7's
  * theme, or the web editor's) with its tracks' colours */
 static uint8_t scr_color;
@@ -185,14 +184,13 @@ static int theme_ok(void)
 }
 COLD static void color_apply(void)
 {
-    static const uint16_t DEF[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26), RGB(240, 110, 200) };
+    static const uint16_t DEF[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26) };
     for (int k = 0; k < NTRK; k++) TRK_COL[k] = DEF[k];
     if (scr_color >= UI_NTHEMES && theme_ok()) {         /* (no theme (yet): the first palette meanwhile) */
         const uint8_t *t = us_theme; uint16_t c[5];
         for (int k = 0; k < 5; k++) c[k] = (uint16_t)(t[12 + 2 * k] | t[13 + 2 * k] << 8);
         ui_theme_own(c, (uint16_t)(t[30] | t[31] << 8));
         for (int k = 0; k < 4; k++) TRK_COL[k] = (uint16_t)(t[22 + 2 * k] | t[23 + 2 * k] << 8);   /* (synths 1-3, the drums) */
-        if (t[34] | t[35]) TRK_COL[4] = (uint16_t)(t[34] | t[35] << 8);   /* (4.0.8) synth 4, its own colour (an older theme: none) */
     } else ui_theme(scr_color < UI_NTHEMES ? scr_color : 0);
 }
 static const char *const PAD[16] = { "KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
@@ -293,7 +291,7 @@ RAMCONST static const uint16_t ROLL_TICKS[5] = { 192, 96, 48, 32, 24 };
 static const char *const ROLL_NAME[5] = { "1/8", "1/16", "1/32", "32T", "1/64" };
 /* the arpeggiator (ARP tapped), each track its own: what the keys hold, played one after the other on the grid */
 #include "../app/arp.h"
-static arp_cfg arpc[NTRK] = { { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 100, 0, 0 } };
+static arp_cfg arpc[NTRK] = { { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 100, 0, 0 } };
 static int click_mode;                      /* 0 OFF, 1 REC (while a track records, or armed), 2 ON */
 /* the REC screen (REC armed, stopped), as SLOOP's: MODE (an empty project: LIBRE, a free take; TEMPO, at the tempo
  * set), BARS (the track's loop: 1, 2 or 4 bars), START (NOTE: the first note starts it; COUNT-IN: PLAY, a bar of
@@ -667,19 +665,17 @@ COLD static void new_project(int with_loop)
     seq_init(&Q, rate_hz, 92.0f, &HIST);
     Q.note_on = sq_on; Q.note_off = sq_off; Q.locks = sq_locks; Q.switched = sq_switched;
     for (int t = 0; t < NTRK; t++) Q.t[t].quant = 100;   /* (3.3.7) a take on the steps, as SLOOP 2.8 recorded (QUANT OFF: as played) */
-    static const float LVL[NTRK] = { 0.45f, 0.45f, 0.45f, 0.45f, 0.45f };   /* (4.0.11, Sam: the 4 synths at the same level; 3.4.0: the drums too, their kits louder (engine/drum.c); the sounds' own levels: presets.c) */
-    /* (LoVE: SLOOP's engines 0 and 1 are cut, so their 808 BOOM and RHODES are not here: gb_presets[-1] at power-on)
-     * ROUND BASS, SOFT PAD (FM6), LOFI FLUTE (SAMPLE); the kit; GLASS BELL on track 5 (SLOOP's engine order, place) */
-    static const uint8_t SOUND0[NTRK][2] = { { 9, 2 }, { 9, 4 }, { 4, 5 }, { 0xFF, 0 }, { 9, 1 } };
+    static const float LVL[NTRK] = { 0.45f, 0.45f, 0.45f, 0.45f };   /* (4.0.11, Sam: the synths at the same level; 3.4.0: the drums too, their kits louder (engine/drum.c); the sounds' own levels: presets.c) */
+    /* (LoVE) each track its instrument: SAMPLE (LOFI FLUTE), PAD (SOFT PAD, FM6), BASS (ACID 303), the drums (X-INIT) */
+    static const char *const SOUND0[NTRK] = { "LOFI FLUTE", "SOFT PAD", "ACID 303", "X-INIT" };
     snd_all_off(&S);
     for (int t = 0; t < NTRK; t++) {
-        int np = SOUND0[t][0] == 0xFF ? preset_step(-1, 1, 0) : preset_of_sloop(SOUND0[t][0], SOUND0[t][1]);
-        if (np < 0) np = preset_of_sloop(9, 0);                            /* (an engine not here yet) */
-        if (np < 0) np = 0;
+        int np = 0;
+        for (int i = 0; i < gb_npresets && !np; i++) { const char *a = gb_presets[i].name, *b = SOUND0[t]; while (*a && *a == *b) { a++; b++; } if (!*a && !*b) np = i; }
         preset_of[t] = np;
         S.trk[t].patch.engine = gb_presets[np].engine;
         preset_apply(&S, t, np); harm[t].transpose = 0; preset_extras(t, np);
-        sm_set(&S.trk[t].level, LVL[t]); sm_set(&S.trk[t].pan, t == 2 ? 0.62f : 0.5f);
+        sm_set(&S.trk[t].level, LVL[t]); sm_set(&S.trk[t].pan, 0.5f);
         solo[t] = 0;
     }
     S.dly_fb = 0.45f; S.rev_fb = 0.82f; dly_div = 6;
@@ -733,7 +729,7 @@ static void sq_mark(int t, int n, int on)
     if (!on) { lit_on &= ~(1u << k); return; }
     lit_on |= 1u << k; lit_hit |= 1u << k; lit_t[k] = (uint8_t)(time_ticks() / lsb >> 13);
 }
-static int last_notes[NTRK] = { 45, 57, 69, 0, 57 };   /* each track's last note (what a step writes; drums: the pad) */
+static int last_notes[NTRK] = { 57, 57, 33, 0 };   /* each track's last note (what a step writes; drums: the pad) */
 #define last_note last_notes[trk]
 static int drum_note_of_key(int k) { while (k > 0 && white_of[k] < 0) k--; return white_of[k] < 0 ? 0 : white_of[k]; }
 static int is_slice(int t) { return S.trk[t].patch.engine == ENG_SLICE; }
@@ -1478,7 +1474,7 @@ COLD static void fill_view(ui_view *v)
         } else if (layer == BTN_GLO) {                       /* (4.0.2, Sam: SLOOP 3's MIX back) */
             put_s(v->title, "MIX")[0] = 0;
             put_s(v->sub, "1-5 MUTE · 6-10 SOLO · ALGO: TRACK")[0] = 0; v->cols = 5;   /* (a track a column: mute above, solo below) */
-            for (int t = 0; t < NTRK; t++) {                 /* the tracks in their places: 1-5 mute, 6-10 solo */
+            for (int t = 0; t < NTRK; t++) {                 /* the tracks in their places: 1-4 mute, 5-8 solo */
                 int tm = POS[t], ts = NTRK + POS[t];
                 char a[4] = { (char)('1' + POS[t]), 0, 0, 0 }, s2[4] = { 'S', (char)('1' + POS[t]), 0, 0 };
                 tile(v, tm, a, Q.t[t].mute ? T_EMPTY : T_ON, TF_LEVEL, TRK_COL[t]); v->tile[tm].lvl = (uint8_t)level_of(t);
@@ -1898,7 +1894,7 @@ COLD static int ui_step(void)
         uint8_t *z = (uint8_t *)&W; for (uint32_t i = 0; i < sizeof W; i++) z[i] = 0;   /* (the padding too) */
         TWP("fill_view", fill_view(&W)); audio_yield();
         if (W.page == UI_SPLASH) {                           /* the start's logo: a picture each pass */
-            { uint16_t c[5]; for (int t = 0; t < NTRK; t++) c[POS[t]] = TRK_COL[t]; vis_splash((now - splash_t0) / lsb / 1000u, 0, c);   /* (3.3: the logo alone; the version is in HOME) */ } V = W; gen_drawn = msg_gen; tile_i = 0;
+            { uint16_t c[5]; for (int t = 0; t < NTRK; t++) c[POS[t]] = TRK_COL[t]; c[4] = TRK_COL[0]; vis_splash((now - splash_t0) / lsb / 1000u, 0, c);   /* (3.3: the logo alone; the version is in HOME) */ } V = W; gen_drawn = msg_gen; tile_i = 0;
         } else if (W.page == UI_VIS) {                       /* the visualiser: a new picture each pass, in sbuf when free */
             if (vis_busy()) return 0;
             vis_pass(); V = W; gen_drawn = msg_gen; tile_i = 0;
@@ -2136,7 +2132,7 @@ COLD static void proj_feed(void)
 /* each key's notes sounding (a chord: up to 5), its track; the last chord each track played (what a step writes) */
 static uint8_t key_notes[27][5], key_nn[27], key_vel[27];
 static int8_t key_trk[27];
-static uint8_t last_chord[NTRK][5] = { { 45 }, { 57 }, { 69 }, { 0 }, { 57 } }, last_chord_n[NTRK] = { 1, 1, 1, 1, 1 };   /* (3.3.7: as last_notes, not note 0) */
+static uint8_t last_chord[NTRK][5] = { { 57 }, { 57 }, { 33 }, { 0 } }, last_chord_n[NTRK] = { 1, 1, 1, 1 };   /* (3.3.7: as last_notes, not note 0) */
 /* (3.3.7, issue #3) the sound shown changed by hand (KNOB 1, a drum's black key, a note edited): it is also what a
  * step will be written with (the last chord played was, whatever the screen showed) */
 static void shown_note(int n) { last_notes[trk] = n; last_chord[trk][0] = (uint8_t)n; last_chord_n[trk] = 1; }

@@ -14,7 +14,7 @@ words({
   found: 'Connected: SLOOP ', proto: ', protocol ', oldfw: 'This FM-1 runs an older SLOOP 3 (protocol 1): install 3.1.5 or later for LIVE, the sequencer, the song and the settings.',
   err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a SLOOP 3 file', 'flash error'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
-  track: 'Track ', drums: 'DRUMS', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
+  track: 'Track ', tnames: ['SAMPLE', 'PAD', 'BASS'], drums: 'DRUMS', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Sound', tab_seq: 'Sequencer', tab_mixer: 'Mixer', tab_song: 'Song', tab_library: 'Library', tab_samples: 'Samples',
   tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings', tab_theme: 'Theme',
@@ -24,7 +24,7 @@ words({
   found: 'Connecté : SLOOP ', proto: ', protocole ', oldfw: 'Ce FM-1 a un SLOOP 3 plus ancien (protocole 1) : installe la 3.1.5 ou plus récente pour le LIVE, le séquenceur, la song et les réglages.',
   err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier SLOOP 3', 'erreur de flash'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
-  track: 'Piste ', drums: 'BATTERIE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
+  track: 'Piste ', tnames: ['SAMPLE', 'PAD', 'BASSE'], drums: 'BATTERIE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Son', tab_seq: 'Séquenceur', tab_mixer: 'Mixage', tab_song: 'Song', tab_library: 'Bibliothèque', tab_samples: 'Échantillons',
   tab_kits: 'Kit batterie', tab_fm6: 'Banque FM6', tab_projects: 'Projets', tab_settings: 'Réglages', tab_theme: 'Thème',
@@ -62,9 +62,9 @@ let ask = function (cmd, raw = []) {
 };
 const fail = e => log(L('bad') + (e && e.message || e), 'bad');
 /* ---------------------------------------------------------------- the device */
-const NTRK = 5, SHOWN = [0, 1, 2, 4, 3], DRUM_T = 3;               /* the tracks as the FM-1 shows them: synths 1-4, the drums 5th */
-const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t5)', 'var(--t4)'];   /* (by the track inside) */
-const trkName = t => t === DRUM_T ? L('drums') : L('track') + (SHOWN.indexOf(t) + 1);
+const NTRK = 4, SHOWN = [0, 1, 2, 3], DRUM_T = 3;                  /* (LoVE) the 4 tracks: SAMPLE PAD BASS DRUMS */
+const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t5)'];   /* (by the track inside) */
+const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];   /* (LoVE: each track by its instrument) */
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (LoVE: the engines kept, engine.h ENG_* order) */
 const PADS = ['KICK', 'KICK2', 'SNARE', 'CLAP', 'HAT', 'OPEN', 'PEDAL', 'RIM', 'SNR 2', 'TOM L', 'TOM H', 'CRASH', 'RIDE', 'SHAKE', 'CONGA', 'BELL'];
 const GM_PAD = [36, 35, 38, 39, 42, 46, 44, 37, 40, 41, 48, 49, 51, 70, 63, 56];

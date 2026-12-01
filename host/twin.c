@@ -754,23 +754,24 @@ static void sc_midi(void)
     boot_wait();
     out_count(0, 1);
     /* notes in on each channel: synths 1..4, drums 10 */
-    /* (4.0.8, Sam: MIDI with the 5th track) channels 1-4: the synths shown 1-4 (tracks 0 1 2 4), 5 and 10: the drums
-     * (track 3); each note heard, and on the right track */
-    static const int CH[6] = { 0, 1, 2, 3, 4, 9 }, TK[6] = { 0, 1, 2, 4, 3, 3 };
-    for (int i = 0; i < 6; i++) {
-        midi_send((uint8_t)(0x90 | CH[i]), 48, 100); wait_ms(20);   /* (LoVE: X-INIT's tom is over in ~45 ms) */
+    /* (LoVE) channels 1-3: SAMPLE PAD BASS (tracks 0 1 2), 4 and 10: the drums (track 3); each note heard, and on
+     * the right track */
+    static const int CH[5] = { 0, 1, 2, 3, 9 }, TK[5] = { 0, 1, 2, 3, 3 };
+    for (int i = 0; i < 5; i++) {
+        int nn = TK[i] == 3 ? 36 : 48;               /* (LoVE: the drums' kick, X-INIT's loudest; its tom is over in ~45 ms) */
+        midi_send((uint8_t)(0x90 | CH[i]), (uint8_t)nn, 100); wait_ms(20);
         int on = -1; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) on = S.v[v].track;
-        double pk = peak_over(300); midi_send((uint8_t)(0x80 | CH[i]), 48, 0); wait_ms(400);
+        double pk = peak_over(300); midi_send((uint8_t)(0x80 | CH[i]), (uint8_t)nn, 0); wait_ms(400);
         printf("[%8.3f]    MIDI note on channel %d: track %d, peak %.3f\n", tw_s(), CH[i] + 1, on, pk);
         EXPECT(pk > 0.002, "a note on channel %d not heard (%.4f)", CH[i] + 1, pk);
         EXPECT(on == TK[i], "a note on channel %d played track %d, not %d", CH[i] + 1, on, TK[i]);
     }
-    /* out: each track on its channel (KEYS: what the keys play): synth 4 (track 4) on 4, the drums on 10 */
+    /* out: each track on its channel (KEYS: what the keys play): SAMPLE PAD BASS on 1-3, the drums on 10 */
     MC.out = MIDI_OUT_KEYS;
     { static uint8_t pk[4096][4]; tw_usb_take_out(pk, 4096);
       for (int t = 0; t < NTRK; t++) { trk = t; wait_ms(100); tapkey(white_key[4]); wait_ms(150);
         uint32_t n = tw_usb_take_out(pk, 4096); int ch = -1; for (uint32_t i = 0; i < n; i++) if ((pk[i][1] & 0xF0) == 0x90 && pk[i][3]) ch = pk[i][1] & 15;
-        EXPECT(ch == midi_ch_of_track(t) && ch == (t == 3 ? 9 : t == 4 ? 3 : t), "track %d's keys out on channel %d, not %d", t, ch + 1, midi_ch_of_track(t) + 1); }
+        EXPECT(ch == midi_ch_of_track(t) && ch == (t == 3 ? 9 : t), "track %d's keys out on channel %d, not %d", t, ch + 1, midi_ch_of_track(t) + 1); }
       trk = 0; }
     EXPECT(snd_voices(&S) == 0 || 1, "");
     wait_ms(1500);
@@ -805,14 +806,14 @@ static void sc_midi(void)
     check_project_roundtrip("after MIDI");
 }
 /* (3.4.2, Sam: "confirm every track works with MIDI, and the rest of the MIDI system, before publishing") on each of the
- * 5 tracks' channels: CC 7 and CC 11 the level, CC 10 the pan, the sends, the bend, the sustain pedal, a program change
+ * 4 tracks' channels: CC 7 and CC 11 the level, CC 10 the pan, the sends, the bend, the sustain pedal, a program change
  * (the drums: a kit); MIDI LEARN of CC 1 and CC 11 and the keys' pressure; the sequencer's notes out on each track's
  * channel; REMOTE (PLAY) and the FX channel (a punch-in) */
 static void sc_midi2(void)
 {
     boot_wait(); wait_ms(500);
-    static const int CH[5] = { 0, 1, 2, 3, 9 }, TK[5] = { 0, 1, 2, 4, 3 };
-    for (int i = 0; i < 5; i++) {
+    static const int CH[4] = { 0, 1, 2, 9 }, TK[4] = { 0, 1, 2, 3 };
+    for (int i = 0; i < 4; i++) {
         int c = CH[i], t = TK[i]; gb_track *k = &S.trk[t];
         midi_send((uint8_t)(0xB0 | c), 7, 20); wait_ms(150); float l7 = k->level.tgt;
         midi_send((uint8_t)(0xB0 | c), 11, 100); wait_ms(150); float l11 = k->level.tgt;
@@ -827,7 +828,9 @@ static void sc_midi2(void)
         int still = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state == V_ON && S.v[v].track == t) still = 1;
         /* a program change: the synths a sound, the drums a kit */
         int p0 = preset_of[t], k0 = (int)(k->patch.p[SP_E0] * 255.0f + 0.5f);
-        midi_send((uint8_t)(0xC0 | c), 3, 0); wait_ms(200);
+        int pg = 3;                                  /* (program 3, unless it is the track's sound already) */
+        if (!is_drum(t)) for (int i = 0, cnt; i < gb_npresets; i++) if (i == p0 && gb_presets[i].kind != K_KIT && preset_rank(i, &cnt) == pg + 1) pg = 4;
+        midi_send((uint8_t)(0xC0 | c), (uint8_t)pg, 0); wait_ms(200);
         int pc = is_drum(t) ? (int)(k->patch.p[SP_E0] * 255.0f + 0.5f) != k0 || k0 == 3 : preset_of[t] != p0;
         printf("[%8.3f]    channel %2d, track %d: CC7 %.2f, CC11 %.2f, pan %.2f, sends %.2f %.2f, bend %d, sustain %d/%d, program %d\n", tw_s(), c + 1, t + 1, l7, l11, pan, rev, dly, pb, held, !still, pc);
         EXPECT(fabsf(l7 - 20 / 127.0f) < 0.01f && fabsf(l11 - 100 / 127.0f) < 0.01f, "channel %d: CC 7 / CC 11 not the level (%.2f %.2f)", c + 1, l7, l11);
@@ -862,7 +865,7 @@ static void sc_midi2(void)
       uint32_t n = tw_usb_take_out(pk, 4096); int seen[16] = { 0 };
       for (uint32_t i = 0; i < n; i++) if ((pk[i][1] & 0xF0) == 0x90 && pk[i][3]) seen[pk[i][1] & 15]++;
       printf("[%8.3f]    notes out by channel: 1:%d 2:%d 3:%d 4:%d 10:%d\n", tw_s(), seen[0], seen[1], seen[2], seen[3], seen[9]);
-      for (int i = 0; i < 5; i++) EXPECT(seen[CH[i]] > 0, "the sequencer sent nothing on channel %d", CH[i] + 1); }
+      for (int i = 0; i < 4; i++) EXPECT(seen[CH[i]] > 0, "the sequencer sent nothing on channel %d", CH[i] + 1); }
     /* REMOTE (channel 16): CC 112 is PLAY; the FX channel (15): a note holds its punch-in */
     m_rmch = 16; m_fxch = 15;
     midi_send(0xBF, 112, 127); wait_ms(100); midi_send(0xBF, 112, 0); wait_ms(400); int rp = Q.playing;
@@ -1192,8 +1195,8 @@ static void sc_editor2(void)
     live(7, 1, 0, 0, rep); EXPECT(rep[1 + 13] == 1, "LIVE: the punch-in"); wait_ms(300); live(7, 255, 0, 0, rep);
     live(8, 100, 0, 0, rep); wait_ms(100); EXPECT(fabsf(S.master.tgt - 0.5f * (100.f / 126.f) * (100.f / 126.f)) < 0.01f, "LIVE: master");
     live(8, 127, 0, 0, rep);
-    live(9, 4, 0, 0, rep); EXPECT(trk == 4, "LIVE: select");
-    int np = preset_named("RHODES"); live(10, 4, np & 255, np >> 8, rep); EXPECT(preset_of[4] == np, "LIVE: preset (%d %d)", preset_of[4], np);
+    live(9, 3, 0, 0, rep); EXPECT(trk == 3, "LIVE: select");
+    int np = preset_named("GLASS BELL"); live(10, 1, np & 255, np >> 8, rep); EXPECT(np >= 0 && preset_of[1] == np, "LIVE: preset (%d %d)", preset_of[1], np);
     live(13, 1250 & 255, 1250 >> 8, 30, rep); EXPECT(fabsf(Q.bpm - 125.0f) < 0.01f && Q.swing == 30, "LIVE: bpm swing");
     live(12, 1, 0, 0, rep); wait_ms(100); EXPECT(S.throw_rev.tgt > 0.5f, "LIVE: throw"); live(12, 0, 0, 0, rep);
     /* the virtual panel: GLO held + white key 1 mutes track 1 (as on the FM-1) */
