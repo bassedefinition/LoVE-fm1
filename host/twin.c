@@ -773,7 +773,7 @@ static void sc_midi(void)
      * (track 3); each note heard, and on the right track */
     static const int CH[6] = { 0, 1, 2, 3, 4, 9 }, TK[6] = { 0, 1, 2, 4, 3, 3 };
     for (int i = 0; i < 6; i++) {
-        midi_send((uint8_t)(0x90 | CH[i]), 48, 100); wait_ms(60);
+        midi_send((uint8_t)(0x90 | CH[i]), 48, 100); wait_ms(20);   /* (LoVE: X-INIT's tom is over in ~45 ms) */
         int on = -1; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) on = S.v[v].track;
         double pk = peak_over(300); midi_send((uint8_t)(0x80 | CH[i]), 48, 0); wait_ms(400);
         printf("[%8.3f]    MIDI note on channel %d: track %d, peak %.3f\n", tw_s(), CH[i] + 1, on, pk);

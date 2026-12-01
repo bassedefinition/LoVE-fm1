@@ -668,8 +668,8 @@ COLD static void new_project(int with_loop)
     for (int t = 0; t < NTRK; t++) Q.t[t].quant = 100;   /* (3.3.7) a take on the steps, as SLOOP 2.8 recorded (QUANT OFF: as played) */
     static const float LVL[NTRK] = { 0.45f, 0.45f, 0.45f, 0.45f, 0.45f };   /* (4.0.11, Sam: the 4 synths at the same level; 3.4.0: the drums too, their kits louder (engine/drum.c); the sounds' own levels: presets.c) */
     /* (LoVE: SLOOP's engines 0 and 1 are cut, so their 808 BOOM and RHODES are not here: gb_presets[-1] at power-on)
-     * ROUND BASS, TINE EP (FM6), LOFI FLUTE (SAMPLE); the kit; SOFT PAD on track 5 (SLOOP's engine order, place) */
-    static const uint8_t SOUND0[NTRK][2] = { { 9, 2 }, { 9, 0 }, { 4, 5 }, { 0xFF, 0 }, { 9, 4 } };
+     * ROUND BASS, SOFT PAD (FM6), LOFI FLUTE (SAMPLE); the kit; GLASS BELL on track 5 (SLOOP's engine order, place) */
+    static const uint8_t SOUND0[NTRK][2] = { { 9, 2 }, { 9, 4 }, { 4, 5 }, { 0xFF, 0 }, { 9, 1 } };
     snd_all_off(&S);
     for (int t = 0; t < NTRK; t++) {
         int np = SOUND0[t][0] == 0xFF ? preset_step(-1, 1, 0) : preset_of_sloop(SOUND0[t][0], SOUND0[t][1]);
