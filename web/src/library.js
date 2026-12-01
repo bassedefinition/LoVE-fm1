@@ -57,7 +57,7 @@ function drawLibrary() {
       const tds = [nm, kd, el('span', 'dim', used ? ENGINES[rec[1]] || '?' : ''),
         button('↑', () => { if (k) { [LIB.recs[k - 1], LIB.recs[k]] = [LIB.recs[k], LIB.recs[k - 1]]; LIB.fav = LIB.fav.map(v => v === 1000 + k ? 999 + k : v === 999 + k ? 1000 + k : v); drawLibrary(); } }, 'sm'),
         button(L('erase'), () => { rec.fill(0); LIB.fav = LIB.fav.filter(v => v !== 1000 + k); drawLibrary(); }, 'sm red'),
-        button(L('onTrack'), () => act(10, curTrk, (1000 + k) & 255, (1000 + k) >> 8), 'sm'),
+        button(L('onTrack'), () => act(10, trkOfEng(rec[1]), (1000 + k) & 255, (1000 + k) >> 8), 'sm'),
         button('★', () => addFav(1000 + k), 'sm')];
       if (!used) kd.style.visibility = 'hidden';
       for (const x of tds) { const td = el('td'); td.appendChild(x); tr.appendChild(td); }
@@ -81,7 +81,7 @@ function drawLibrary() {
       const kn = (NAMES.kinds[p.kind] || {}).name || ''; if (f && !p.name.includes(f) && !kn.includes(f)) continue;
       if (p.kind !== last) { last = p.kind; ll.appendChild(el('div', 'hd', kn)); }
       const d = el('div'); const n = el('span', '', p.name); n.style.flex = '1';
-      d.append(n, el('span', 'cat', ENGINES[p.eng] || ''), button('▶', () => act(10, kn === 'KIT' ? DRUM_T : curTrk === DRUM_T ? 0 : curTrk, p.i & 255, p.i >> 8), 'sm'), button('★', () => addFav(p.i), 'sm')); ll.appendChild(d);
+      d.append(n, el('span', 'cat', ENGINES[p.eng] || ''), button('▶', () => act(10, trkOfEng(p.eng), p.i & 255, p.i >> 8), 'sm'), button('★', () => addFav(p.i), 'sm')); ll.appendChild(d);
     }
   };
   q.oninput = draw; draw();

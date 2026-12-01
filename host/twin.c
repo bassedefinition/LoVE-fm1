@@ -829,7 +829,7 @@ static void sc_midi2(void)
         /* a program change: the synths a sound, the drums a kit */
         int p0 = preset_of[t], k0 = (int)(k->patch.p[SP_E0] * 255.0f + 0.5f);
         int pg = 3;                                  /* (program 3, unless it is the track's sound already) */
-        if (!is_drum(t)) for (int i = 0, cnt; i < gb_npresets; i++) if (i == p0 && gb_presets[i].kind != K_KIT && preset_rank(i, &cnt) == pg + 1) pg = 4;
+        if (!is_drum(t) && midi_nth_preset(t, pg, 0) == p0) pg = 2;   /* (LoVE: the track's own sounds) */
         midi_send((uint8_t)(0xC0 | c), (uint8_t)pg, 0); wait_ms(200);
         int pc = is_drum(t) ? (int)(k->patch.p[SP_E0] * 255.0f + 0.5f) != k0 || k0 == 3 : preset_of[t] != p0;
         printf("[%8.3f]    channel %2d, track %d: CC7 %.2f, CC11 %.2f, pan %.2f, sends %.2f %.2f, bend %d, sustain %d/%d, program %d\n", tw_s(), c + 1, t + 1, l7, l11, pan, rev, dly, pb, held, !still, pc);
@@ -2506,6 +2506,7 @@ static void sc_sounds(void)
     EXPECT(!strcmp(fb_name(0), "TWIN VC 1") && !strcmp(fb_name(19), "TWIN VC 20"), "the voices' names: '%s' '%s'", fb_name(0), fb_name(19));
     /* PRESETS on TRACKS: SOUNDS shows where the knob is, the keys play as ever, and it goes back by itself (on the
      * visualiser: the sound changes, the visualiser stays) */
+    select_track(1); wait_ms(150);                       /* (LoVE: the PAD track, FM6's: the DX7 voices) */
     tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
     int before = sticky, p0 = preset_of[trk];
     turn(ENC_PRESETS, 1); wait_ms(200);
@@ -2530,7 +2531,7 @@ static void sc_sounds(void)
             EXPECT(f >= 0 && f < 3000, "PRESETS: sound %d", f);
             if (f >= 0 && f < 3000 && !seen[f]) { seen[f] = 1; n++; if (f >= FB_BASE) bank++; }
         }
-        int nf = 0; for (int i = 0; i < gb_npresets; i++) nf += gb_presets[i].engine != ENG_DRUM;
+        int nf = 0; for (int i = 0; i < gb_npresets; i++) nf += trk_takes(trk, gb_presets[i].engine);   /* (LoVE: the track's own) */
         int nu = 0; for (int k = 0; k < US_N; k++) nu += us_used(k);
         printf("[%8.3f]    PRESETS all round: %d sounds (%d factory, %d of yours, %d DX7 voices)\n", tw_s(), n + 1, nf, nu, bank);
         EXPECT(back && bank == 20 && n + 1 >= nf + nu + 20, "PRESETS all round: %d sounds, %d voices, back %d", n + 1, bank, back);
@@ -2583,7 +2584,7 @@ static void sc_sounds(void)
     wait_ms(2000); wait_saved(4000);
     /* SELECT walks the pages, category after category; left of the first: EDIT 5/6 */
     { int cats = 0, last = -1; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); if (sb_cat == SB_FAV && i) break; }
-      printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 10, "SELECT: %d categories", cats); }
+      printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FM6's 6 kinds, YOURS, DX7) */
     EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); turn(ENC_SELECT, -1); EXPECT(sticky == PG_VOICE2, "SELECT left of SOUNDS: page %d", sticky);
     turn(ENC_SELECT, 1); EXPECT(sticky == PG_SND, "SELECT right of VOICE 2: page %d", sticky);
     /* the drum track: the kits */

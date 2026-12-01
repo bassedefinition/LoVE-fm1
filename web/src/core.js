@@ -66,6 +66,7 @@ const NTRK = 4, SHOWN = [0, 1, 2, 3], DRUM_T = 3;                  /* (LoVE) the
 const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t5)'];   /* (by the track inside) */
 const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];   /* (LoVE: each track by its instrument) */
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (LoVE: the engines kept, engine.h ENG_* order) */
+const trkOfEng = e => [1, 3, 0, 0, 2][e] ?? 0;               /* (LoVE) each track its instrument: the track a sound goes to (fw/main.c trk_takes) */
 const PADS = ['KICK', 'KICK2', 'SNARE', 'CLAP', 'HAT', 'OPEN', 'PEDAL', 'RIM', 'SNR 2', 'TOM L', 'TOM H', 'CRASH', 'RIDE', 'SHAKE', 'CONGA', 'BELL'];
 const GM_PAD = [36, 35, 38, 39, 42, 46, 44, 37, 40, 41, 48, 49, 51, 70, 63, 56];
 const BTN = { OCTD: 0, OCTU: 1, FX: 2, SEL: 3, ENV: 4, LFO: 5, EDIT: 6, GLO: 7, HOME: 8, SAVE: 9, ARP: 10, SEQ: 11, PLAY: 12, REC: 13 };
