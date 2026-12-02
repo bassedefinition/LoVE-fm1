@@ -281,6 +281,9 @@ typedef struct gb_sound {
     gb_smooth mfilt;                                   /* -1 low-pass .. 0 off .. 1 high-pass */
     float mfilt_st[4];
     float duck_pos;                                    /* frames since the last kick */
+    uint8_t duck_trk[GB_NTRACK], duck_len;             /* (LoVE, the Digitakt's and the TR-8's way) each synth track's DUCK, %
+                                                          of the master's (100: all of it, 0: not pumped); how long: 0 a 1/16,
+                                                          1 a 1/8 (SLOOP's), 2 a 1/4 */
     float beat;                                        /* frames a beat (the firmware: from the tempo) */
     float grid;                                        /* the transport's position at this block, frames; < 0 stopped */
     uint32_t bar;                                      /* .. its bar (the SLICER's steps) */

@@ -206,6 +206,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
        /* (4.0, as SLOOP 2.8.5) */
        PG_PAT, PG_AFLT, PG_VOICE2, PG_TFLT, PG_SYS, PG_GDRUM, PG_PRESETS, PG_SAVEPAT, PG_TOOLS, PG_PROJ,
        PG_DSHAPE,                                         /* (LoVE) the drums: a sound's TONE RESO DRIVE PUNCH */
+       PG_DUCK,                                           /* (LoVE) DUCK: each synth track's depth, how long */
        PG_NPG };
 /* (4.0) each button's pages, in SLOOP 2.8.5's order: tapped again, the next; SELECT, the previous / next (it stops at
  * the ends). PG_PLAY (3.x's PLUS) is gone: its values went where SLOOP 2.8.5 has them (GLMOD to VOICE, TYPE to
@@ -214,14 +215,14 @@ static const uint8_t GRP_EDIT[6] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_FX[7] = { PG_FX, PG_TFLT, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },
                      GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[2] = { PG_ENV, PG_ENVDEST },
                      GRP_SEL[2] = { PG_SEL, PG_SEL2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
-                     GRP_GLO[9] = { PG_GLOBAL, PG_MASTER, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
+                     GRP_GLO[10] = { PG_GLOBAL, PG_MASTER, PG_DUCK, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
                      GRP_SAVE[4] = { PG_PRESETS, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (as SLOOP 2.8.5; 4.0.7: PROJECT only after SONG) */
                      GRP_SEQ[3] = { PG_NOTES, PG_PAT, PG_SONG2 },                    /* a synth track (SONG: a screen of its own) */
                      GRP_DSEQ[6] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_PAT, PG_SONG2 };   /* the drums: GRID, KIT, SOUND, SHAPE, then PATTERN, SONG */
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "GLOBAL", "SONG",
     "LFO", "SEL", "ARP", "LFO DEST", "MASTER", "PLUS", "ARP 2", "DLY", "SOUND", "SEL 2", "MIDI", "MIDI 2", "NOTES",
     "LFO 2", "INSERT", "INSERT 2", "SLICER", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
-    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE" };
+    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE", "DUCK" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
@@ -722,6 +723,7 @@ COLD static void new_project(int with_loop)
     S.dly_fb = 0.45f; S.rev_fb = 0.82f; dly_div = 6;
     { static const uint8_t FX0[4] = { 70, 90, 60, 40 }; for (int i = 0; i < 4; i++) fxv[i] = FX0[i]; fxv_apply(); }
     S.dust = 0.0f; S.duck = 0.0f; sm_set(&S.mfilt, 0.0f); S.pk_fade = 0; S.cho_depth = 0.5f;
+    S.duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) S.duck_trk[t] = 100;   /* (LoVE: DUCK a 1/8, every synth track) */
     { static const uint8_t TX0[7] = { 0, 64, 0, 40, 2, 0, 0 }; for (int i = 0; i < 7; i++) S.tx[i] = TX0[i]; }   /* (TEXTURE off) */
     for (int t = 0; t < NTRK; t++) { arpc[t] = (arp_cfg){ 0, 3, 1, 50, 0, 100, 0, 0 }; strum[t] = 0; vlead[t] = 0; }
     for (int t = 0; t < GB_NTRACK; t++) sm_set(&S.trk[t].filt, 0.0f);
@@ -887,7 +889,7 @@ static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages */
     case BTN_ENV: *l = GRP_ENV; return 2;
     case BTN_SEL: *l = GRP_SEL; return 2;
     case BTN_ARP: *l = GRP_ARP; return 2;
-    case BTN_GLO: *l = GRP_GLO; return 9;
+    case BTN_GLO: *l = GRP_GLO; return 10;
     case BTN_SAVE: *l = GRP_SAVE; return 4;
     case BTN_SEQ: if (is_drum(trk)) { *l = GRP_DSEQ; return 6; } *l = GRP_SEQ; return 3;
     default: *l = 0; return 0;
@@ -1814,6 +1816,11 @@ COLD static void fill_view(ui_view *v)
             knob_n(v, 1, "DUCK", (int)(S.duck * 100.0f + 0.5f), (int)(S.duck * 100.0f + 0.5f));
             bip_text(b, S.mfilt.tgt); knob(v, 2, "FILT", b, (int)(S.mfilt.tgt * 50.0f + 50.5f), 0);
             knob(v, 3, "ROLL", ROLL_NAME[roll_rate], roll_rate * 25, 0);
+        } else if (pg == PG_DUCK) {                              /* (LoVE) GLO > DUCK: SAMPLE PAD BASS's depth, LEN */
+            v->page = UI_GENERIC;
+            static const char *const DK_LBL[3] = { "SAMPLE", "PAD", "BASS" }, *const DK_LEN[3] = { "1/16", "1/8", "1/4" };
+            for (int i = 0; i < 3; i++) { *put_u(b, S.duck_trk[i]) = 0; knob(v, i, DK_LBL[i], b, S.duck_trk[i], 0); }
+            knob(v, 3, "LEN", DK_LEN[S.duck_len < 3 ? S.duck_len : 1], S.duck_len * 50, 0);
         } else if (pg == PG_TFLT) {                              /* (4.0) FX > FILTER: the track's one-knob filter */
             v->page = UI_GENERIC;
             bip_text(b, S.trk[trk].filt.tgt); knob(v, 0, "FILT", b, (int)(S.trk[trk].filt.tgt * 50.0f + 50.5f), 0);
@@ -4590,6 +4597,12 @@ COLD static void encoders(void)
             if (kn == 0) tempo(Q.bpm + (float)da);
             if (kn == 1) seq_set_swing(&Q, -1, Q.swing + 2 * da);
             if (kn == 2) { click_mode += d; click_mode = click_mode < 0 ? 0 : click_mode > 2 ? 2 : click_mode; }
+            if (e == ENC_PRESETS) choose_preset(d);
+            continue;
+        }
+        if (pg == PG_DUCK) {                                  /* (LoVE) GLO > DUCK */
+            if (kn >= 0 && kn < 3) { int x = S.duck_trk[kn] + da; S.duck_trk[kn] = (uint8_t)(x < 0 ? 0 : x > 100 ? 100 : x); }
+            if (kn == 3) { int x = S.duck_len + d; S.duck_len = (uint8_t)(x < 0 ? 0 : x > 2 ? 2 : x); }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }

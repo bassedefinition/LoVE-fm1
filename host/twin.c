@@ -429,9 +429,9 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         { float bpm0 = Q.bpm; EXPECT(sticky == PG_GLOBAL, "GLO: not GLOBAL (%d)", sticky);
           turn(ENC_SELECT, 1); wait_ms(150);
           EXPECT(sticky == PG_MASTER && Q.bpm == bpm0, "GLOBAL: SELECT changed the tempo or not the page (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);   /* (4.0: GLOBAL MASTER SYSTEM DRUMS TEXTURE 1-2 MIDI 1-2 REC) */
-          turn(ENC_SELECT, 7); wait_ms(150);
-          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 9/9 (%d)", sticky);
-          turn(ENC_SELECT, -8); wait_ms(150);
+          turn(ENC_SELECT, 8); wait_ms(150);   /* (LoVE: DUCK after MASTER) */
+          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 10/10 (%d)", sticky);
+          turn(ENC_SELECT, -9); wait_ms(150);
           EXPECT(sticky == PG_GLOBAL, "SELECT: not back to GLOBAL (%d)", sticky);
           turn(ENC_KNOB1, 2); wait_ms(150);
           EXPECT(Q.bpm != bpm0, "GLOBAL: KNOB 1 not the tempo"); turn(ENC_KNOB1, -2); wait_ms(150); }
@@ -3059,8 +3059,37 @@ static void sc_patswitch(void)
     EXPECT(tw_underruns == u0, "%u halves late while switching patterns", tw_underruns - u0);
     tap(B_PLAY); wait_ms(200);
 }
+/* (LoVE, the audit: DUCK was global and always an 1/8) GLO > DUCK: each synth track's depth, LEN; kept with the
+ * project; heard: a PAD at depth 0 is not pumped by the kick, at 100 it is */
+static double duck_dip(int depth)
+{
+    S.duck_trk[1] = (uint8_t)depth; S.duck = 1.0f;
+    keydown(white_key[7]); wait_ms(1500);                /* (the pad settled) */
+    S.duck_pos = 1e9f; double hi = peak_over(60);
+    S.duck_pos = 0.0f; double lo = peak_over(60);        /* (the kick's dip, as a kick would start it) */
+    keyup(white_key[7]); wait_ms(1500);
+    return hi > 0 ? lo / hi : 1.0;
+}
+static void sc_duck(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    trk = 1; tap(B_HOME); wait_ms(200);
+    for (int i = 0; i < 12 && sticky != PG_DUCK; i++) { tap(B_GLO); wait_ms(200); }
+    EXPECT(sticky == PG_DUCK && V.page_name[0] && !strncmp(V.page_name, "DUCK", 4), "GLO: no DUCK page (%d '%s')", sticky, V.page_name);
+    shot("duck");
+    turn(ENC_KNOB1 + 1, -60); turn(ENC_KNOB1 + 3, 1); wait_ms(200);
+    EXPECT(S.duck_trk[1] < 100 && S.duck_trk[0] == 100 && S.duck_len == 2, "DUCK: PAD %d, SAMPLE %d, LEN %d", S.duck_trk[1], S.duck_trk[0], S.duck_len);
+    S.duck_trk[1] = 0; S.duck = 0.6f;
+    check_project_roundtrip("DUCK");
+    EXPECT(S.duck_trk[1] == 0 && S.duck_trk[0] == 100 && S.duck_len == 2, "DUCK not kept: PAD %d SAMPLE %d LEN %d", S.duck_trk[1], S.duck_trk[0], S.duck_len);
+    tap(B_HOME); wait_ms(200);
+    double r0 = duck_dip(0), r1 = duck_dip(100);
+    printf("[%8.3f]    DUCK on the PAD: depth 0 keeps %.2f of its level after the kick, depth 100 %.2f\n", tw_s(), r0, r1);
+    EXPECT(r0 > 0.85 && r1 < 0.8 && r1 < r0 * 0.7, "DUCK's depth not heard: %.2f at 0, %.2f at 100", r0, r1);   /* (the pad moves by itself: compared) */
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
