@@ -221,7 +221,14 @@ La piste SAMPLE joue **vos sons**. Elle a deux moteurs, que l'on choisit avec le
 
 ## Le moteur SLICE <b class="st ok">DISPONIBLE</b>
 
-Chaque touche joue une tranche, **la plus grave en premier** (en MIDI, la note 60 est la tranche 1). Le séquenceur joue les tranches dans l'ordre que vous écrivez.
+Le SLICE se joue **comme une MPC** :
+
+- les **16 touches blanches** jouent les tranches 1 à 16, et <kbd>OCT+</kbd> donne les 16 suivantes (17 à 32). Les touches noires sont muettes ;
+- les tuiles de l'écran s'appellent **PAD 1** à **PAD 16** ;
+- les **pads d'un contrôleur** (canal 10, notes 36 à 51, les deux banques du MiniLab) jouent les tranches tant que la piste SAMPLE est choisie, et la batterie sinon ;
+- pour **répéter une note**, utilisez le **ROLL** : <kbd>ARP</kbd> tenu + une touche.
+
+En MIDI sur le canal 1, la note 60 est la tranche 1. Le séquenceur joue les tranches dans l'ordre que vous écrivez.
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -244,7 +251,7 @@ Le nouveau sampler de LoVE (inspiré de MASIF) remplace les 4 cases de SLOOP par
 
 - Sur la FM-1, chaque case porte **le nom de son sample**.
 - Vos 4 anciens samples sont repris tels quels.
-- L'éditeur web montre une **carte de la mémoire** avec la place libre.
+- L'éditeur web montre une **carte de la mémoire** avec la place libre, en Ko et en secondes.
 
 ## Envoyer un sample ou un break (éditeur web)
 
@@ -509,7 +516,7 @@ Le MiniLab 3 d'Arturia apporte ce qui manque à la FM-1 en live : **8 encodeurs*
 Avec le MIDI de LoVE tel qu'il est, le MiniLab joue déjà toutes les pistes :
 
 - **Le clavier** : réglez son canal sur 1 (SAMPLE), 2 (PAD), 3 (BASS) ou 4 (DRUMS) ; ou laissez la FM-1 en MIDI IN **SEL** pour qu'il joue la piste choisie.
-- **Les pads** : canal 10, notes **36 à 51**, et la FM-1 en notes de batterie **PADS** (GLO > MIDI) : les pads jouent les 16 sons dans l'ordre.
+- **Les pads** : canal 10, notes **36 à 51**, et la FM-1 en notes de batterie **PADS** (GLO > MIDI) : les pads jouent les 16 sons dans l'ordre, ou les 16 tranches quand la piste SAMPLE est choisie en SLICE.
 - **Les encodeurs et faders** : les CC standard sont compris directement (tableau ci-dessous). Pour tout autre réglage, **MIDI LEARN** : <kbd>GLO</kbd> + F#3, touchez le réglage sur la FM-1, tournez l'encodeur.
 - **Les boutons de la FM-1 à distance** : sur le canal REMOTE (GLO > MIDI), les CC 102 à 115 appuient sur FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT−, OCT+ (64 et plus : appuyé). Un pad en mode CC peut donc lancer <kbd>PLAY</kbd>.
 - **Les punch-ins au pad** : sur le canal FX CH, les notes F3 à G5 (53 à 79) jouent les 27 punch-ins comme <kbd>FX</kbd> tenu + une touche.
