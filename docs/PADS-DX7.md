@@ -1,15 +1,16 @@
-# LoVE's DX7 pads
+# LoVE's DX7 pads and keys
 
-96 DX7 voices (3 banks of 32) for the PAD track, in `data/pads-dx7/*.syx` and compiled into `app/love_pads.c` by `tools/mkpads.py` (12 KB of flash). `tests/pads_test.c` checks every value is in the DX7's ranges and that no voice appears twice.
+128 DX7 voices (4 banks of 32: 3 of pads, 1 of keys) for the PAD track, in `data/pads-dx7/*.syx` and compiled into `app/love_pads.c` by `tools/mkpads.py` (16 KB of flash). `tests/pads_test.c` checks every value is in the DX7's ranges and that no voice appears twice.
 
 `love_pads_trim[]` gives each pad a trim (1/2 dB, the track's TRIM) so that all are as loud as FM6's SOFT PAD, measured as `tests/level_tool.c` measures the factory sounds, with the note held 3 s since a pad can rise slowly. `make build/pad_levels && ./build/pad_levels` writes `data/pads-dx7/trims.txt`, then `python3 tools/mkpads.py`; `pad_levels check` (in `make test`) keeps them within 1.5 dB.
 
-All 96 were played on msfa (Dexed's DX7 core): a C3-G3-C4-E4 chord held 4 s, then released. Voices that went silent, duplicated another, or were percussive rather than pads were replaced.
+The 96 pads were played on msfa (Dexed's DX7 core): a C3-G3-C4-E4 chord held 4 s, then released. Voices that went silent, duplicated another, or were percussive rather than pads were replaced.
 
 ## Provenance and licences
 
 - **HISTO (bank 1)**: Yamaha factory voices: DX7 ROM1A-4B (1983) and the VRC103-110 voice cartridges (VRC107/108: David Bristow and Gary Leuenberger, VRC110: Bo Tomlyn). They carry no explicit licence. They have been freely circulated for 40 years (Dave Benson's archive, yamahablackboxes.com, MiniDexed, learnfm). Yamaha may hold rights in them.
 - **LIBRES (bank 2)**: from the SynprezFM compilation by Jean-Marc Desprez, shipped with Dexed (GPL-3.0) in `assets/builtin_pgm.zip`. Dexed credits the programs to Dave Benson, Frank Carvalho, Tim Conrardy, Jack Deckard, Chris Dodunski, Tim Garrett, Hitaye, Stephan Ibsen, Christian Jezreel, Narfman and Godric Wilkie. Slot 1 (Slow3D Pad) comes from Dexed_01.
+- **KEYS (bank 4)**: pianos, electric pianos, clavinets and harpsichord, organs, mallets, all from the SynprezFM compilation shipped with Dexed (GPL-3.0), as bank 2. On the FM-1: SOUNDS, category KEYS DX7; over MIDI, bank 12.
 - **HOMMAGES (bank 3)**: community tributes ("ENO GLIDE", "VANGELIS", "BLADERUNNR"...) taken from `compact.bin` in github.com/bwhitman/learnfm (31,380 unique voices collected from dxsysex.com). Their authors are unknown. They are **not** the artists' own patches. Slots 25-32 come from SynprezFM.
 
 LoVE is free and non-commercial. These voices are included as-is, unmodified and with their original names, for that use. Anyone redistributing LoVE commercially should drop banks 1 and 3.
@@ -126,3 +127,42 @@ LoVE is free and non-commercial. These voices are included as-is, unmodified and
 | 30 | EtherharpA | SynprezFM_24 18 |
 | 31 | NICE STRGS | SynprezFM_31 30 |
 | 32 |  STR PAD2 | SynprezFM_17 7 |
+
+### LoVE-PADS-4-KEYS
+
+Pianos 1-8, electric pianos 9-20, clavs and harpsichord 21-24, organs 25-29, mallets 30-32. Each is level-matched to SOFT PAD by its trim, as the pads are.
+
+| # | Voice | Source |
+|---|---|---|
+| 1 | PIANO   3 | SynprezFM_01 1 |
+| 2 | PIANO    2 | SynprezFM_08 18 |
+| 3 | GRANDPIANO | SynprezFM_30 30 |
+| 4 | E.GRAND 12 | SynprezFM_16 1 |
+| 5 | ELEC GRAND | SynprezFM_31 20 |
+| 6 | Tack Piano | SynprezFM_06 7 |
+| 7 | PIANO | SynprezFM_28 29 |
+| 8 | A.PNO 17.3 | SynprezFM_17 10 |
+| 9 | rhodos | SynprezFM_01 13 |
+| 10 | FmRhodes18 | SynprezFM_02 16 |
+| 11 | E.-PIANO | SynprezFM_02 24 |
+| 12 |  -RHODES- | SynprezFM_04 23 |
+| 13 | DL RHODES4 | SynprezFM_08 1 |
+| 14 | DX CP70B 1 | SynprezFM_12 28 |
+| 15 | EPIANO 9 | SynprezFM_13 15 |
+| 16 | E.Piano 44 | SynprezFM_15 4 |
+| 17 | WURLITZER | SynprezFM_28 30 |
+| 18 | PIANET | SynprezFM_05 31 |
+| 19 | DIGI-TINES | SynprezFM_18 26 |
+| 20 | TineChimes | SynprezFM_24 15 |
+| 21 | Clavinet50 | SynprezFM_12 8 |
+| 22 | Clavinet | SynprezFM_21 23 |
+| 23 | STEVI CLAV | SynprezFM_23 7 |
+| 24 | HARPSICH 1 | SynprezFM_01 2 |
+| 25 | *Hammond 3 | SynprezFM_01 20 |
+| 26 | HAMMOND2 | SynprezFM_02 26 |
+| 27 | ROCK ORGAN | SynprezFM_20 26 |
+| 28 | 60-S ORGAN | SynprezFM_21 6 |
+| 29 | PIPE ORGAN | SynprezFM_27 24 |
+| 30 | VIBRAPHON2 | SynprezFM_13 1 |
+| 31 | MARIMBA 2 | SynprezFM_30 23 |
+| 32 | Celesta | SynprezFM_18 9 |
