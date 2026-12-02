@@ -9,7 +9,7 @@
  *   3 send, then the drum track on it; the kit as a ZIP of WAVs, and back
  * A pad is a zone at its lane's GM note (engine/drum.c usr_zone), 22.05 kHz IMA ADPCM, as SLOOP 2.8 writes them. */
 words({
-  tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples (as SLOOP 2.8.5)',
+  tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples',
   mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
@@ -17,7 +17,7 @@ words({
   mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The drum track plays {x}.',
   mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
-  tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons (comme SLOOP 2.8.5)',
+  tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons',
   mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
@@ -25,7 +25,7 @@ words({
   mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste de batterie joue {x}.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
-const KN = ['KICK', 'KICK 2', 'SNARE', 'CLAP', 'HAT', 'OPEN HAT', 'PEDAL', 'RIM', 'SNARE 2', 'LOW TOM', 'HI TOM', 'CRASH', 'RIDE', 'SHAKER', 'CONGA', 'COWBELL'];
+const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */
 const KKEY = ['F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
 const KR = 22050, KFADE = Math.round(KR * 0.004), KGMIN = -24;
 const KD = { name: 'KIT', dest: 0, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
@@ -205,7 +205,7 @@ function kWave(cv, p) {
   const w = cv.width = Math.max(60, cv.clientWidth || 150), h = cv.height = 40, g = cv.getContext('2d'), x = p.x, n = x.length, keep = kLen(p) * kRate(p);
   g.clearRect(0, 0, w, h);
   for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.max(a + 1, Math.floor((i + 1) / w * n)); let pk = 0; for (let j = a; j < b && j < n; j += 2) pk = Math.max(pk, Math.abs(x[j]));
-    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#3a3450'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
+    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#34343C'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
 }
 function drawMkKit() {
   const P = $('tab_mkkit'); if (!P) return; P.innerHTML = '';

@@ -38,7 +38,7 @@ async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.
 function drawSound() {
   const P = $('tab_sound'); P.innerHTML = '';
   const tr = el('div', 'row'); tr.style.marginBottom = '10px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); b.style.borderColor = TCOL[t]; tr.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === SND.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } tr.appendChild(b); }
   P.appendChild(tr);
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,2fr) minmax(280px,1fr)'; P.appendChild(cards);
   const left = el('div'), right = el('div'); left.style.cssText = right.style.cssText = 'display:flex;flex-direction:column;gap:12px;min-width:0'; cards.append(left, right);

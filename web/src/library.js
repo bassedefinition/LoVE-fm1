@@ -2,7 +2,7 @@
  * and back) and your 16 favourites (first in PRESETS). Drum kit: the kits on the drum track, each pad's TUNE and
  * DECAY (ED_LIVE op 11), heard. */
 words({
-  libTitle: 'Your sounds', libHelp: 'Your 32 places (EDIT 5 on the FM-1). Rename, choose the kind, move (↑), erase, put on the track chosen (▶). Nothing changes on the FM-1 until SEND.\nTO A FILE / FROM A FILE: all 32 (with your favourites and your theme), as SLOOP 3 keeps them.',
+  libTitle: 'Your sounds', libHelp: 'Your 32 places (EDIT 5 on the FM-1). Rename, choose the kind, move (↑), erase, put on the track chosen (▶). Nothing changes on the FM-1 until SEND.\nTO A FILE / FROM A FILE: all 32 (with your favourites and your theme), as the FM-1 keeps them.',
   read: 'READ', send: 'SEND TO THE FM-1', toFile: 'TO A FILE', fromFile: 'FROM A FILE', erase: 'erase', onTrack: '▶ track', empty: '(empty)',
   sent: 'Your sounds sent: the FM-1 saves them.', notUs: 'Not a file of your sounds (.s3u).', sureUs: 'Replace your 32 sounds, your favourites and your theme on the FM-1 by these?',
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (EDIT 6 on the FM-1). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', addFav: '+ favourite', favFull: '16 favourites already.',
@@ -10,7 +10,7 @@ words({
   yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the drum track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0'
 }, {
-  libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme SLOOP 3 les garde.',
+  libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme la FM-1 les garde.',
   read: 'LIRE', send: 'ENVOYER AU FM-1', toFile: 'VERS UN FICHIER', fromFile: 'D\'UN FICHIER', erase: 'effacer', onTrack: '▶ piste', empty: '(vide)',
   sent: 'Tes sons envoyés : le FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).', sureUs: 'Remplacer tes 32 sons, tes favoris et ton thème sur le FM-1 par ceux-ci ?',
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (EDIT 6 sur le FM-1). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', addFav: '+ favori', favFull: 'Déjà 16 favoris.',

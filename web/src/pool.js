@@ -12,7 +12,7 @@ words({
   poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
   poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici'
 });
-const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = '#3D7BFF';   /* (KB from the pool's start: app/pool.c) */
+const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = 'var(--t1)';   /* (KB from the pool's start: app/pool.c) */
 const POOL = { ok: false, old: false, total: 0, free: 0, largest: 0, slots: [] };
 const slotLabel = k => { const s = POOL.slots[k]; return s && s.nz && s.name ? s.name : 'U' + (k + 1); };
 async function readPool() {

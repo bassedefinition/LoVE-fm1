@@ -86,6 +86,17 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     check(same, 'SEQ: the inspector\'s lists stay while it plays (#31)'); }
   await pg.evaluate(() => { const n = R.P.notes[0]; snapshot(); n.cond = 0x45; n.rat = 3 | SEQ_ACCENT; R.P.locks = [{ step: 1, param: 48, value: 99 }]; rollSend(true); }); await pg.waitForTimeout(900);
   P = await pg.evaluate(async () => await patRead(R.t, 5)); check(P.notes.some(n => n.cond === 0x45 && n.rat === (3 | 0x20)) && P.locks.length === 1 && P.locks[0].value === 99, 'SEQ: condition, ratchet, accent and a lock on the FM-1');
+  /* (LoVE, Loup: "the box to choose a note's probability was broken") the inspector's own lists, as a hand uses them,
+   * while it plays: 30 %, then x2, on the FM-1; the list shows what was chosen */
+  { await pg.evaluate(async () => { await live(5, 2); R.sel = new Set([R.P.notes[0]]); R.inspKey = null; drawInspector(); });
+    const sels = await pg.$$('#tab_seq select.sel'); let cs = null, rs = null;
+    for (const h of sels) { const o = await h.evaluate(e => [...e.options].map(x => x.textContent).join('|')); if (/30%/.test(o)) cs = h; if (/\u00d72/.test(o)) rs = h; }
+    if (cs) await cs.selectOption(String(0x43)); await pg.waitForTimeout(600);
+    for (const h of await pg.$$('#tab_seq select.sel')) { const o = await h.evaluate(e => [...e.options].map(x => x.textContent).join('|')); if (/×2/.test(o)) rs = h; }   /* (drawn again: the list found again) */
+    if (rs) await rs.selectOption('2'); await pg.waitForTimeout(900);
+    const got = await pg.evaluate(async () => { const P = await patRead(R.t, 5); const sel = [...R.insp.querySelectorAll('select')].map(s => s.options[s.selectedIndex] && s.options[s.selectedIndex].textContent); await live(5, 2); return { n: P.notes.map(n => [n.cond, n.rat]), sel, playing: LV && LV.playing }; });
+    console.log('  probability by hand:', JSON.stringify(got));
+    check(!!cs && !!rs && got.n.some(([c, r]) => c === 0x43 && (r & 7) === 2) && got.sel[0] === '30%' && got.sel[1] === '\u00d72', 'SEQ: the probability and ratchet lists by hand, on the FM-1 (' + JSON.stringify(got.n) + ', ' + got.sel + ')'); }
   await pg.evaluate(() => { snapshot(); R.P.notes = []; R.P.locks = []; rollSend(true); }); await pg.waitForTimeout(700);
   await pg.evaluate(() => { const o = JSON.parse(R.hist.pop()); R.P.notes = o.n; R.P.locks = o.l; rollSend(true); }); await pg.waitForTimeout(700);
   P = await pg.evaluate(async () => (await patRead(R.t, 5)).notes.length); check(P === 2, 'SEQ: undo sends the notes back');

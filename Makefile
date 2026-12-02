@@ -25,6 +25,7 @@ test: build/sound_test build/seq_test build/store_test build/harmony_test build/
 	./build/pad_levels check
 	mkdir -p build/shots && ./build/ui_shots
 	./build/pool_test
+	python3 tools/chartecheck.py
 build/pool_test: tests/pool_test.c app/pool.c app/pool.h app/store.c app/store.h
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pool_test.c app/pool.c app/store.c
 build/pad_levels: tests/pad_levels.c app/love_pads.c app/love_pads.h $(ENGINE)
