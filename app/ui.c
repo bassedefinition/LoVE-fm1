@@ -186,6 +186,10 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
             else { frame1(210, 1, 28, 22, bc); tm(224 - wm(sb) / 2, 1, sb, bc); }
         }
         battery(v, 238, 22);
+        if (v->gr10) {                                   /* (LoVE) GLUE and the limiter at work: GR, a bar of 12 dB */
+            int w = v->gr10 >= 120 ? 44 : v->gr10 * 44 / 120; if (w < 2) w = 2;
+            ts(150, 21, "GR", G3); rect(176, 30, 30, 5, G1); rect(176, 30, w * 30 / 44, 5, v->gr10 >= 60 ? TE_RED : LV_ROSE);
+        }
     } else {
         char tb[24]; cut(tb, title, 10, 66);
         int tx = 240 - ws(tb) - 4;

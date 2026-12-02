@@ -3,7 +3,7 @@
 #include "project.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 19u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 20u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -18,7 +18,8 @@
                                                    * project from before has its drums' level taken down as much;
                                                    * 18 (LoVE): each drum sound's TONE RESO DRIVE PUNCH (dx), the
                                                    * tracks' and the drum patterns' own, in a section at the end;
-                                                   * 19 (LoVE): DUCK's length and each track's depth */
+                                                   * 19 (LoVE): DUCK's length and each track's depth;
+                                                   * 20 (LoVE): GLUE, the master's compressor: its amount, the tracks it leaves */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -276,6 +277,8 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dx_put(&w, x->ps->d[i].dx);
     /* 19 (LoVE): DUCK: how long, then each track's depth */
     w8(&w, s->duck_len); for (int t = 0; t < PRJ_NTRK; t++) w8(&w, t < GB_NTRACK ? s->duck_trk[t] : 100u);
+    /* 20 (LoVE): GLUE: its amount 0..100, the tracks it leaves (a bit each) */
+    { int g = (int)(s->glue * 100.0f + 0.5f); w8(&w, (uint32_t)(g < 0 ? 0 : g > 100 ? 100 : g)); w8(&w, s->glue_excl & 0xFFu); }
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -357,6 +360,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += GB_DX_N * ones16(r16(&chk));
     }
     if (ver >= 19) chk.n += 1u + PRJ_NTRK;
+    if (ver >= 20) chk.n += 2u;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -541,6 +545,8 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         uint32_t dl = r8(&r); s->duck_len = (uint8_t)(dl > 2 ? 1 : dl);
         for (int t = 0; t < PRJ_NTRK; t++) { uint32_t d = r8(&r); if (t < GB_NTRACK) s->duck_trk[t] = (uint8_t)(d > 100 ? 100 : d); }
     }
+    s->glue = 0.0f; s->glue_excl = 0;                 /* 20: GLUE (older: off) */
+    if (ver >= 20) { uint32_t g = r8(&r); s->glue = (float)(g > 100 ? 100 : g) * 0.01f; s->glue_excl = r8(&r) & ((1u << GB_NTRACK) - 1u); }
     if (ver < 3 && x) {                               /* older: the effects as they were, no preset known */
         x->dly_div = 0xFF;
         for (int t = 0; t < SEQ_NTRK; t++) x->preset[t] = 0xFF;

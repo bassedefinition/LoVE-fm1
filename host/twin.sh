@@ -44,6 +44,7 @@ run saveproj saveproj -                  # 4.0.4: SAVE > PROJECT (SAVE, NEW)
 run sections sections -                  # 4.0: SLOOP 2.8's sections: a pattern changes only when saved
 TWIN_BYTE_NS=500 TWIN_HALF_US=3000 TWIN_DRAW_US=1500 run patswitch patswitch -   # LoVE (the Electribe 2's hole at a change): 8 switches on the bar, each its own sound: heard at once, no half late
 run duck duck -                          # LoVE (the audit): GLO > DUCK, each synth track's depth and LEN, kept, heard
+run glue glue -                          # LoVE: GLO > GLUE, a track out, kept; the TRACKS meter at work
 run freetake freetake -                  # 3.3.8: the free take: REC pressed late on the "1", every hit on its step
 run record-reboot reboot $O/record/flash.bin
 same record record-reboot

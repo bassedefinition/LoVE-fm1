@@ -429,14 +429,14 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         { float bpm0 = Q.bpm; EXPECT(sticky == PG_GLOBAL, "GLO: not GLOBAL (%d)", sticky);
           turn(ENC_SELECT, 1); wait_ms(150);
           EXPECT(sticky == PG_MASTER && Q.bpm == bpm0, "GLOBAL: SELECT changed the tempo or not the page (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);   /* (4.0: GLOBAL MASTER SYSTEM DRUMS TEXTURE 1-2 MIDI 1-2 REC) */
-          turn(ENC_SELECT, 8); wait_ms(150);   /* (LoVE: DUCK after MASTER) */
-          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 10/10 (%d)", sticky);
-          turn(ENC_SELECT, -9); wait_ms(150);
+          turn(ENC_SELECT, 9); wait_ms(150);   /* (LoVE: DUCK and GLUE after MASTER) */
+          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 11/11 (%d)", sticky);
+          turn(ENC_SELECT, -10); wait_ms(150);
           EXPECT(sticky == PG_GLOBAL, "SELECT: not back to GLOBAL (%d)", sticky);
           turn(ENC_KNOB1, 2); wait_ms(150);
           EXPECT(Q.bpm != bpm0, "GLOBAL: KNOB 1 not the tempo"); turn(ENC_KNOB1, -2); wait_ms(150); }
         tap(B_HOME); wait_ms(200);
-        for (int i = 0; i < 10 && sticky != PG_GREC; i++) { tap(B_GLO); wait_ms(150); }
+        for (int i = 0; i < 12 && sticky != PG_GREC; i++) { tap(B_GLO); wait_ms(150); }
         EXPECT(sticky == PG_GREC, "GLO: no REC 6/6 page (%d)", sticky);
         shot("glo-rec");
         turn(ENC_KNOB1, 1); wait_ms(200);
@@ -637,7 +637,7 @@ static void sc_sample(void)                   /* an editor sends a sample while 
     EXPECT(pk > 0.5 * ref && ref > 0.001, "the sample sent is not heard as the bank's (%.4f, %.4f)", pk, ref);
     /* and SLICE on it */
     gb_patch_default(p, ENG_SLICE); gb_patch_set(p, SP_E0, 2); gb_patch_set(p, SP_E0 + 1, 4); base_from_sound();
-    keydown(10); pk = peak_over(300); keyup(10);
+    keydown(white_key[5]); pk = peak_over(300); keyup(white_key[5]);   /* (LoVE: SLICE on the white keys, the pads) */
     EXPECT(pk > 0.001, "SLICE on the sample sent is silent (%.4f)", pk);
     check_project_roundtrip("after the sample");
     /* (LoVE) the pool: a sample longer than SLOOP's slots (150 KB) into slot 6, slot 2 erased; the directory in the
@@ -680,7 +680,7 @@ static void sc_sample(void)                   /* an editor sends a sample while 
         EXPECT(ok && tot == 512u + 150000u && !memcmp(back, big, 480) && !memcmp(back + 512, big + 512, 150000u), "READ: the 150 KB slot not read back whole (%u of %u)", got, tot);
     }
     gb_patch_set(p, SP_E0, 6); base_from_sound();               /* SLICE on it */
-    keydown(10); pk = peak_over(300); keyup(10);
+    keydown(white_key[5]); pk = peak_over(300); keyup(white_key[5]);   /* (LoVE: SLICE on the white keys, the pads) */
     EXPECT(pk > 0.001, "SLICE on the 150 KB sample is silent (%.4f)", pk);
 }
 /* (3.3.5) as the editor does: a request answered BUSY asked again, 250 ms later (a project goes to the flash as it comes) */
@@ -1816,7 +1816,7 @@ static void sc_tour(void)
     set_sound(0, "UP BASS"); trk = 0; wait_ms(300); tap(B_PLAY); wait_ms(1500); shot("home"); tap(B_PLAY); wait_ms(300);
     gb_patch_set(&S.trk[0].patch, SP_SLCR, 1); gb_patch_set(&S.trk[0].patch, SP_SLPAT, 3); base_of_track(0);
     static const struct { int b, n; const char *nm; } G[] = { { B_EDIT, 7, "EDIT" }, { B_FX, 8, "FX" }, { B_LFO, 4, "LFO" }, { B_ENV, 3, "ENV" },
-        { B_SEL, 3, "SEL" }, { B_ARP, 3, "ARP" }, { B_GLO, 10, "GLO" }, { B_SAVE, 5, "SAVE" }, { B_SEQ, 4, "SEQ" } };
+        { B_SEL, 3, "SEL" }, { B_ARP, 3, "ARP" }, { B_GLO, 11, "GLO" }, { B_SAVE, 5, "SAVE" }, { B_SEQ, 4, "SEQ" } };
     for (int pass = 0; pass < 2; pass++) {
         if (pass) { for (int t = 0; t < NTRK; t++) if (is_drum(t)) trk = t; printf("@@ ---- the drum track (%d)\n", trk); }
         dumpv("TRACKS");
@@ -3117,8 +3117,32 @@ static void sc_duck(void)
     printf("[%8.3f]    DUCK on the PAD: depth 0 keeps %.2f of its level after the kick, depth 100 %.2f\n", tw_s(), r0, r1);
     EXPECT(r0 > 0.85 && r1 < 0.8 && r1 < r0 * 0.7, "DUCK's depth not heard: %.2f at 0, %.2f at 100", r0, r1);   /* (the pad moves by itself: compared) */
 }
+/* (LoVE) GLO > GLUE: the master's compressor, a track left out of it, kept in the project; at work: the meter on TRACKS */
+static void sc_glue(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    trk = 1; tap(B_HOME); wait_ms(200);
+    for (int i = 0; i < 12 && sticky != PG_GLUE; i++) { tap(B_GLO); wait_ms(200); }
+    EXPECT(sticky == PG_GLUE && !strncmp(V.page_name, "GLUE", 4), "GLO: no GLUE page (%d '%s')", sticky, V.page_name);
+    EXPECT(S.glue == 0.0f && S.glue_excl == 0, "a new project: GLUE %.2f, out 0x%x", S.glue, (unsigned)S.glue_excl);
+    turn(ENC_KNOB1, 80); turn(ENC_KNOB1 + 1, -2); turn(ENC_KNOB1 + 2, -1); wait_ms(200);
+    shot("glue");
+    EXPECT(S.glue > 0.5f && glue_sel == 1 && S.glue_excl == 2u, "GLUE: %.2f, track %d, out 0x%x (HALO out: 0x2)", S.glue, glue_sel, (unsigned)S.glue_excl);
+    check_project_roundtrip("GLUE");
+    EXPECT(S.glue > 0.5f && S.glue_excl == 2u, "GLUE not kept: %.2f, out 0x%x", S.glue, (unsigned)S.glue_excl);
+    turn(ENC_KNOB1 + 2, 1); EXPECT(S.glue_excl == 0, "GLUED IN: out 0x%x", (unsigned)S.glue_excl);
+    S.glue = 1.0f; tap(B_HOME); wait_ms(200);
+    trk = 3; int most = 0;
+    for (int r = 0; r < 6; r++) { keydown(white_key[0]); keydown(white_key[2]); wait_ms(60); if (V.gr10 > most) most = V.gr10; keyup(white_key[0]); keyup(white_key[2]); wait_ms(140); if (V.gr10 > most) most = V.gr10; }
+    shot("glue-meter");
+    printf("[%8.3f]    GLUE at 100, kicks: the meter on TRACKS up to -%d.%d dB\n", tw_s(), most / 10, most % 10);
+    EXPECT(most >= 5, "GLUE at work, no meter on TRACKS (%d)", most);
+    S.glue = 0.0f; wait_ms(1500);
+    EXPECT(V.gr10 == 0 || S.lim_gain < 0.99f, "GLUE off: the meter left on (%d)", V.gr10);
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };

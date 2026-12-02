@@ -99,6 +99,7 @@ typedef struct {
     uint8_t hot_k, oct; int8_t octave;             /* the knob just turned (0..3, 255 none): its value white; the octave (0: none shown) */
     char head_r[12];                               /* a layer's readout, top right (FX: its fade) */
     uint8_t locked;                                /* the layer locked open (HOME): LOCK */
+    uint16_t gr10;                                 /* (LoVE) what GLUE and the limiter take off the mix, tenths of a dB (TRACKS: a meter) */
     uint8_t dpage;                                 /* the drums' screen: 0 GRID, 1 KIT, 2 SOUND, 3 SHAPE */
     uint16_t slc_pat; uint8_t slc_mode, slc_depth, slc_at;   /* (4.0.3) UI_SLICER: the pattern (bit i), OFF GATE STUT, 0..100, the step playing */
 } ui_view;

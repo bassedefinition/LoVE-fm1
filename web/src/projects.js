@@ -30,7 +30,7 @@ const PJ_TRK = 4;                                         /* (seq.h SEQ_NTRK; th
 function prjInfo(b) {
   if (!b || b.length < 9 || u32(b, 0) !== 0x4A504247) return null;   /* "GBPJ" */
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), m = { ver: b[4], bpm: Math.round(dv.getFloat32(5, true) * 10) / 10, trk: [], pats: 0, notes: 0, bars: 0 };
-  if (m.ver < 18) return m;                                /* (the details: format 18 and later: 19 only adds DUCK at the end) */
+  if (m.ver < 18) return m;                                /* (the details: format 18 and later: 19 adds DUCK, 20 GLUE, at the end) */
   try {
     let o = 9;
     for (let t = 0; t < 8; t++) { const eng = b[o]; o += 4 + 48 * 4 + 16; if (t < PJ_TRK) m.trk.push({ eng, mute: b[o], pats: 0, notes: 0, steps: 0 }); o += 3; }

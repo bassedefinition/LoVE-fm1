@@ -53,6 +53,7 @@
 #include "../engine/sample.h"
 #include "../engine/slice.h"
 #include "../engine/fm6.h"
+#include "../engine/fastmath.h"
 #include "../seq/seq.h"
 #include "../hal/fm1/flash.h"
 #include "../app/store.h"
@@ -207,6 +208,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
        PG_PAT, PG_AFLT, PG_VOICE2, PG_TFLT, PG_SYS, PG_GDRUM, PG_PRESETS, PG_SAVEPAT, PG_TOOLS, PG_PROJ,
        PG_DSHAPE,                                         /* (LoVE) the drums: a sound's TONE RESO DRIVE PUNCH */
        PG_DUCK,                                           /* (LoVE) DUCK: each synth track's depth, how long */
+       PG_GLUE,                                           /* (LoVE) GLUE: the master's compressor, the tracks it leaves */
        PG_NPG };
 /* (4.0) each button's pages, in SLOOP 2.8.5's order: tapped again, the next; SELECT, the previous / next (it stops at
  * the ends). PG_PLAY (3.x's PLUS) is gone: its values went where SLOOP 2.8.5 has them (GLMOD to VOICE, TYPE to
@@ -215,14 +217,14 @@ static const uint8_t GRP_EDIT[6] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_FX[7] = { PG_FX, PG_TFLT, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },
                      GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[2] = { PG_ENV, PG_ENVDEST },
                      GRP_SEL[2] = { PG_SEL, PG_SEL2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
-                     GRP_GLO[10] = { PG_GLOBAL, PG_MASTER, PG_DUCK, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
+                     GRP_GLO[11] = { PG_GLOBAL, PG_MASTER, PG_DUCK, PG_GLUE, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
                      GRP_SAVE[4] = { PG_PRESETS, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (as SLOOP 2.8.5; 4.0.7: PROJECT only after SONG) */
                      GRP_SEQ[3] = { PG_NOTES, PG_PAT, PG_SONG2 },                    /* a synth track (SONG: a screen of its own) */
                      GRP_DSEQ[6] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_PAT, PG_SONG2 };   /* the drums: GRID, KIT, SOUND, SHAPE, then PATTERN, SONG */
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "GLOBAL", "SONG",
     "LFO", "SEL", "ARP", "LFO DEST", "MASTER", "PLUS", "ARP 2", "DLY", "SOUND", "SEL 2", "MIDI", "MIDI 2", "NOTES",
     "LFO 2", "INSERT", "INSERT 2", "SLICER", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
-    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE", "DUCK" };
+    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE", "DUCK", "GLUE" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
@@ -331,6 +333,20 @@ COLD static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi
 static int is_drum(int t) { return S.trk[t].patch.engine == ENG_DRUM; }
 /* (LoVE, Loup 2026-12-02) the tracks' names: DUST the sampler, HALO the pads and keys, ACID the 303, PULSE the drums */
 static const char *const TRK_NAME[4] = { "DUST", "HALO", "ACID", "PULSE" };
+static uint8_t glue_sel = 3;                       /* (LoVE) GLO > GLUE: the track KNOB 2 shows (PULSE first: the kick) */
+/* (LoVE) what GLUE and the limiter take off the mix now, in tenths of a dB (the meter on GLUE and TRACKS) */
+static int gr_db10(void)
+{
+    float lg = S.lim_gain > 1e-3f ? S.lim_gain : 1e-3f, glue = 0.0f;
+    if (S.glue > 0.0f && S.glue_env > 1e-5f) {      /* GLUE's own, as engine/sound.c glue_block reckons it: 2:1 over its
+                                                       threshold (its make-up left out) */
+        float over = 6.0206f * fm_log2f(S.glue_env) + 24.0f * S.glue;
+        glue = over > 0.0f ? 0.5f * over : 0.0f;
+    }
+    float d = glue + 6.0206f * fm_log2f(1.0f / lg);
+    int t = (int)(d * 10.0f + 0.5f);
+    return t < 1 ? 0 : t > 600 ? 600 : t;
+}
 /* (LoVE) each track its instrument, and only that: 1 SAMPLE (the sampler and its slices), 2 PAD (FM6, the DX7 voices),
  * 3 BASS (the 303), 4 the drums. SOUNDS, PRESETS, a MIDI program and the web editor offer a track its own sounds only */
 static int trk_takes(int t, int eng)
@@ -726,6 +742,7 @@ COLD static void new_project(int with_loop)
     { static const uint8_t FX0[4] = { 70, 90, 60, 40 }; for (int i = 0; i < 4; i++) fxv[i] = FX0[i]; fxv_apply(); }
     S.dust = 0.0f; S.duck = 0.0f; sm_set(&S.mfilt, 0.0f); S.pk_fade = 0; S.cho_depth = 0.5f;
     S.duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) S.duck_trk[t] = 100;   /* (LoVE: DUCK a 1/8, every synth track) */
+    S.glue = 0.0f; S.glue_excl = 0;                  /* (LoVE: GLUE off, every track in) */
     { static const uint8_t TX0[7] = { 0, 64, 0, 40, 2, 0, 0 }; for (int i = 0; i < 7; i++) S.tx[i] = TX0[i]; }   /* (TEXTURE off) */
     for (int t = 0; t < NTRK; t++) { arpc[t] = (arp_cfg){ 0, 3, 1, 50, 0, 100, 0, 0 }; strum[t] = 0; vlead[t] = 0; }
     for (int t = 0; t < GB_NTRACK; t++) sm_set(&S.trk[t].filt, 0.0f);
@@ -894,7 +911,7 @@ static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages */
     case BTN_ENV: *l = GRP_ENV; return 2;
     case BTN_SEL: *l = GRP_SEL; return 2;
     case BTN_ARP: *l = GRP_ARP; return 2;
-    case BTN_GLO: *l = GRP_GLO; return 10;
+    case BTN_GLO: *l = GRP_GLO; return 11;
     case BTN_SAVE: *l = GRP_SAVE; return 4;
     case BTN_SEQ: if (is_drum(trk)) { *l = GRP_DSEQ; return 6; } *l = GRP_SEQ; return 3;
     default: *l = 0; return 0;
@@ -1300,6 +1317,7 @@ COLD static void fill_view(ui_view *v)
       static int was_live; if (was_live && !usb_live) batt_raw = 0; was_live = usb_live;
       v->batt_usb = usb_live ? (uint8_t)(1u + ((now / (250000u * lsb)) & 7u)) : 0u; }
     v->bpm = (uint16_t)(Q.bpm + 0.5f);
+    { int g = gr_db10(); v->gr10 = (uint16_t)(g < 5 ? 0 : g);   /* (under half a dB: no meter) */ }
     v->octave = (int8_t)(is_drum(trk) ? 0 : oct); v->hot_k = (uint8_t)((uint32_t)(now - t_hot) < 1000000u * lsb ? hot_k : 255u);
     v->pat_badge = (int8_t)Q.t[trk].cur; v->pat_next = (uint8_t)(Q.t[trk].next != SEQ_NONE ? Q.t[trk].next : 255u);
     v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0;
@@ -1821,6 +1839,13 @@ COLD static void fill_view(ui_view *v)
             knob_n(v, 1, "DUCK", (int)(S.duck * 100.0f + 0.5f), (int)(S.duck * 100.0f + 0.5f));
             bip_text(b, S.mfilt.tgt); knob(v, 2, "FILT", b, (int)(S.mfilt.tgt * 50.0f + 50.5f), 0);
             knob(v, 3, "ROLL", ROLL_NAME[roll_rate], roll_rate * 25, 0);
+        } else if (pg == PG_GLUE) {                              /* (LoVE) GLO > GLUE: AMOUNT, a track IN or OUT, what it takes off */
+            v->page = UI_GENERIC;
+            knob_n(v, 0, "GLUE", (int)(S.glue * 100.0f + 0.5f), (int)(S.glue * 100.0f + 0.5f));
+            knob(v, 1, "TRACK", TRK_NAME[glue_sel], glue_sel * 100 / (NTRK - 1), 0);
+            { int in = !((S.glue_excl >> glue_sel) & 1u); knob(v, 2, "GLUED", in ? "IN" : "OUT", in * 100, 0); }
+            { int gr = gr_db10(); char *q = b; if (gr) { *q++ = '-'; q = put_u(q, (uint32_t)gr / 10u); *q++ = '.'; q = put_u(q, (uint32_t)gr % 10u); } else *q++ = '0'; *q = 0;
+              knob(v, 3, "GR DB", b, gr > 120 ? 100 : gr * 100 / 120, 0); }
         } else if (pg == PG_DUCK) {                              /* (LoVE) GLO > DUCK: SAMPLE PAD BASS's depth, LEN */
             v->page = UI_GENERIC;
             static const char *const DK_LBL[3] = { "DUST", "HALO", "ACID" }, *const DK_LEN[3] = { "1/16", "1/8", "1/4" };
@@ -4609,6 +4634,13 @@ COLD static void encoders(void)
             if (kn == 0) tempo(Q.bpm + (float)da);
             if (kn == 1) seq_set_swing(&Q, -1, Q.swing + 2 * da);
             if (kn == 2) { click_mode += d; click_mode = click_mode < 0 ? 0 : click_mode > 2 ? 2 : click_mode; }
+            if (e == ENC_PRESETS) choose_preset(d);
+            continue;
+        }
+        if (pg == PG_GLUE) {                                  /* (LoVE) GLO > GLUE: AMOUNT, TRACK, IN / OUT */
+            if (kn == 0) S.glue = clamp01(S.glue + 0.01f * (float)da);
+            if (kn == 1) { int x = glue_sel + d; glue_sel = (uint8_t)(x < 0 ? 0 : x > NTRK - 1 ? NTRK - 1 : x); }
+            if (kn == 2 && d) { if (d > 0) S.glue_excl &= ~(1u << glue_sel); else S.glue_excl |= 1u << glue_sel; }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
