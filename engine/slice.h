@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * SLICE (slice.c, slice_scan.c): a sample cut into slices, played from the keys and the sequencer. Its material:
- * the bank's BREAK (tools/mkbreak.py) or a user slot USR1..USR4 (its first sample). Equal slices (4 8 16 32), or
+ * the bank's BREAK (tools/mkbreak.py) or a user slot U1..U24 (its first sample). Equal slices (4 8 16 32), or
  * AUTO: one per hit, found by slice_scan. Written for this project from the facts of SLOOP's design (its SLICE,
  * not in SLOOP 2.8.5's release: docs/PARITE-SLOOP3.md).
  * The material is IMA ADPCM, entered only at a known decoder state: the bank's zones have theirs every 256 samples;
@@ -9,7 +9,7 @@
  * whatever DIV, each played from its own start (where its decoder starts: nothing to seek, no scan). */
 #pragma once
 #include <stdint.h>
-#define SLC_SRCS 5                    /* BREAK, USR1..USR4 */
+#define SLC_SRCS 25                   /* BREAK, U1..U24 (engine/sample.h SMP_NUSR) */
 #define SLC_GRID 32                   /* a user slot's decoder states: at k * len / 32 */
 #define SLC_AUTO 16                   /* AUTO: hits at most */
 typedef struct {

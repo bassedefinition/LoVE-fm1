@@ -4,7 +4,7 @@
  *   SRC   OFF, a generated noise (nothing to load): VINYL (hiss, rumble, crackles anywhere left to right, the odd
  *         pop), TAPE (hiss tilted dark, its level drifting), RAIN (a soft bed and droplets, the sides apart), WIND
  *         (noise through two resonant low-passes wandering, gusts), RADIO (a band of static, 500 Hz .. 3 kHz, coarse,
- *         in bursts), ROOM (a low rumble and a little air); or USR1..USR4: a user slot's first zone looped, at its
+ *         in bursts), ROOM (a low rumble and a little air); or U1..U24: a user slot's first zone looped, at its
  *         own pitch
  *   LEVEL (squared: 64 about -30 dBFS rms, 127 about -18), TONE (the DJ filter: left a low-pass, right a high-pass),
  *   MOVE  how much it breathes over RATE (1 .. 16 bars of the tempo: its level and its brightness dip, from the
@@ -157,7 +157,7 @@ void texture_mix(gb_sound *s, float *ml, float *mr, float duck0, float duck1)
 {
     static const float SC[TX_USR1 + 1] = { 0.0f, 3.125f, 1.176f, 2.707f, 7.492f, 0.582f, 1.340f, 1.0f };   /* (to ~0.24 rms) */
     static const uint8_t BARS[5] = { 1, 2, 4, 8, 16 };
-    int src = s->tx[0] > TX_USR1 + 3 ? 0 : s->tx[0], lvl = s->tx[1];
+    int src = s->tx[0] >= TX_USR1 + SMP_NUSR ? 0 : s->tx[0], lvl = s->tx[1];
     if (s->playing && !T.play) T.ph = 0;                                 /* MOVE from the transport's start */
     T.play = s->playing;
     int on = src && src == T.src && (s->playing || s->tx[5]) && lvl;

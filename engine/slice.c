@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * SLICE (slice.h): the voices. Note n plays slice (n - 60 + START) mod the slice count: the lowest key is slice 0.
- *   E0 SRC   BREAK USR1..USR4 (an empty slot: BREAK)     E1 DIV   4 8 16 32 AUTO      E2 START  0..31: the first slice
+ *   E0 SRC   BREAK U1..U24 (an empty slot: BREAK)     E1 DIV   4 8 16 32 AUTO      E2 START  0..31: the first slice
  *   E3 PITCH -24..+24 semitones (varispeed: faster is higher; the note does not change it)
  *   E4 MODE  ONE (to the slice's end, the key's release ignored), GATE (until released: the ADSR), LOOP (while held)
  *   E5 REV   backwards          E6 DECAY  a fade over the slice (127: none)          E7 TONE   a gentle low-pass
@@ -14,7 +14,7 @@
 #include "slice.h"
 
 slc_tab slc_tabs[SLC_SRCS] GB_LOWRAM;                      /* (written by slice_scan, len 0 until then: cleared at the start, fw/main.c) */
-static const gb_pd ED[8] = { { 0, 4, 0 }, { 0, 4, 2 }, { 0, 31, 0 }, { -24, 24, 0 }, { 0, 2, 0 }, { 0, 1, 0 }, { 0, 127, 127 }, { 0, 127, 127 } };
+static const gb_pd ED[8] = { { 0, SMP_NUSR, 0 }, { 0, 4, 2 }, { 0, 31, 0 }, { -24, 24, 0 }, { 0, 2, 0 }, { 0, 1, 0 }, { 0, 127, 127 }, { 0, 127, 127 } };
 enum { PH_DEAD, PH_SEEK, PH_PLAY };
 enum { M_ONE, M_GATE, M_LOOP };
 #define SV(v) (v)->s.slc
