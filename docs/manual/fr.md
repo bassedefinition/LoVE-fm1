@@ -481,6 +481,8 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 2 **DUST**, 3 **DUCK** (pompe sous le kick), 4 le filtre de la piste ; <kbd>SELECT</kbd> le fondu ; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
+**DUCK par piste** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **DUCK** (juste après MASTER). KNOB 1 à 3 règlent combien SAMPLE, PAD et BASS pompent sous le kick (100 % : tout le DUCK, 0 : pas du tout), KNOB 4 **LEN** sa durée : 1/16, 1/8 (comme avant) ou 1/4. Gardé avec le projet.
+
 **TEXTURE** (<kbd>GLO</kbd>, pages TEXTURE) : un fond sonore sous le mix.
 
 <div class="tip" markdown="1">

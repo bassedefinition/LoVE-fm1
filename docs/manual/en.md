@@ -481,6 +481,8 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 
 In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **DUST**, 3 **DUCK** (pumping under the kick), 4 the track's filter; <kbd>SELECT</kbd> the fade; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
+**DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** (right after MASTER). KNOB 1 to 3 set how much SAMPLE, PAD and BASS pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
+
 **TEXTURE** (<kbd>GLO</kbd>, TEXTURE pages): a bed of sound under the mix.
 
 <div class="tip" markdown="1">
