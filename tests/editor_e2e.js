@@ -266,6 +266,36 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(lib.kinds.filter(k => k[0] === '2').length >= 3 && lib.kinds.includes('2:3'), 'PROJECTS: the backup holds the samples (' + lib.kinds.join(' ') + ')');
   check(lib.gone && lib.back === 7 && lib.name === 'E2E KIT', 'PROJECTS: a sample erased, back from the backup (' + lib.back + ', ' + lib.name + ')');
   await shot('projects-lib');
+  /* (LoVE, Loup: "genres in the MIDI generators") GENERATORS: NÉON by hand (its card, GENERATE): the 4 patterns on the
+   * FM-1 are the ones the genre writes for that take, its tempo set; ↶ puts the patterns back; VELOURS on the drums
+   * alone: the 2-step kick (the 1, then the 3 skipped), the other tracks kept; the 4 genres drawn */
+  await tab('gen'); await pg.waitForTimeout(500);
+  const gnBefore = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
+  await pg.evaluate(() => { GEN.which = [0, 1, 2, 3]; GEN.seed = 4242; GEN.tseed = [0, 0, 0, 0]; GEN.dens = 50; GEN.pt = 255; GEN.tempo = true; drawGen(); });
+  await pg.click('#tab_gen .genre[data-g="neon"]'); await pg.click('#b_gen'); await pg.waitForTimeout(2500);
+  const gn = await pg.evaluate(async () => {
+    const want = genRender(GENRES[3], { steps: GEN.steps, dens: 50, root: GEN.root, scale: GEN.scale, seed: 4242, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3] });
+    const same = []; for (const t of SHOWN) { const P = await patRead(t, 255); same.push(P.steps === GEN.steps && JSON.stringify(P.notes.map(n => [n.at, n.note, n.vel, n.cond, n.rat])) === JSON.stringify(want[t].map(n => [n.at, n.note, n.vel, n.cond, n.rat]))); }
+    await live(0); const bpm = LV && LV.bpm;
+    const cards = document.querySelectorAll('#tab_gen .genre').length, names = [...document.querySelectorAll('#tab_gen .genre > div:first-child')].map(e => e.textContent);
+    return { same, bpm, cards, names, g: GEN.g };
+  });
+  console.log('  generators:', JSON.stringify(gn));
+  check(gn.g === 3 && gn.same.every(x => x) && Math.abs(gn.bpm - 118) < 0.2, 'GENERATORS: NÉON on the 4 tracks as written, its tempo (' + gn.same + ', ' + gn.bpm + ')');
+  check(gn.cards === 4 && gn.names.join() === 'ÉCLATS,VELOURS,ABYSSE,NÉON', 'GENERATORS: the 4 genres (' + gn.names + ')');
+  await shot('generators');
+  await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
+  const gu = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
+  check(JSON.stringify(gu) === JSON.stringify(gnBefore), 'GENERATORS: ↶ puts the 4 patterns back (' + JSON.stringify(gu) + ')');
+  const gv = await pg.evaluate(async () => {
+    const keep = (await patRead(2, 255)).notes.length;
+    GEN.g = 1; GEN.root = 5; GEN.scale = 0; GEN.steps = 32; GEN.which = [3]; GEN.tempo = false; drawGen(); await genGo();
+    const d = await patRead(3, 255), k = d.notes.filter(n => n.note === 0).map(n => n.at / 96 % 16);
+    const r = { kick: [...new Set(k)].sort((a, b) => a - b), bass: (await patRead(2, 255)).notes.length === keep, claps: d.notes.filter(n => n.note === 3).length };
+    await genUndo(); GEN.which = [0, 1, 2, 3]; GEN.tempo = true; return r;
+  });
+  console.log('  velours:', JSON.stringify(gv));
+  check(gv.kick.includes(0) && !gv.kick.includes(8) && (gv.kick.includes(10) || gv.kick.includes(11)) && gv.bass && gv.claps === 4, 'GENERATORS: VELOURS on the drums alone: 2-step, the bass kept (' + JSON.stringify(gv) + ')');
   await tab('fm6'); await pg.click('#tab_fm6 .tools .btn >> nth=0'); await pg.waitForTimeout(1500); check(await pg.evaluate(() => !!F.img), 'FM6: the bank read'); await shot('fm6');
   /* 3.2: a .syx loaded with the bank not read yet: read first, the file's voices put in B1.. at once; saved; then on
    * the FM-1 a voice is a sound (2000 + k) that a track takes, and the editor names it */
@@ -292,7 +322,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     TH.trk = ['#000000', '#000000', '#000000', '#000000'];
     const b = await ask(ED.THEME, []); const t = b.slice(1, 41);
     const got = TH_AT.map(a => from565(u16(t, a)));
-    TH.trk = ['#287cff', '#1ecc70', '#ffc618', '#ff621a'];   /* (the defaults again, for the picture) */
+    TH.trk = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'];   /* (the defaults again, for the picture) */
     const cv = document.querySelectorAll('#tab_theme canvas');
     return { got, cv: cv.length, w: cv[0] && cv[0].width };
   });
