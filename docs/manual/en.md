@@ -192,7 +192,7 @@ This table gathers everything the buttons do. The track chapters detail each ins
 | <kbd>LFO</kbd> | the LFO (RATE, WAVE, SYNC, FADE), its destinations, its trigger | |
 | <kbd>SEL</kbd> | the key, scale, KEYS, chord; then STRUM, VLEAD | **KEY**: a key sets the song's key |
 | <kbd>ARP</kbd> | the arpeggiator (15 modes) | + a key: the **roll** |
-| <kbd>GLO</kbd> | GLOBAL (tempo, swing, click), MASTER, **DUCK**, TEXTURE, MIDI, REC (10 pages); <kbd>GLO</kbd> + F#3: MIDI LEARN | **MIX**: mutes, solos, fill, tap tempo |
+| <kbd>GLO</kbd> | GLOBAL (tempo, swing, click), MASTER, **DUCK**, **GLUE**, TEXTURE, MIDI, REC (11 pages); <kbd>GLO</kbd> + F#3: MIDI LEARN | **MIX**: mutes, solos, fill, tap tempo |
 | <kbd>SAVE</kbd> | SONG; again: PROJECT (KNOB 1 SAVE, 2 NEW, 3 LOAD) | patterns 1–8; a key held 1.5 s saves into that pattern |
 | <kbd>PLAY</kbd> | play / stop | |
 | <kbd>REC</kbd> | recording on / off | 2 s: the track erased |
@@ -489,6 +489,8 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **VINYL**, 3 **DUCK** (pumping under the kick), 4 the track's filter; <kbd>SELECT</kbd> the fade; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
 **DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** (right after MASTER). KNOB 1 to 3 set how much DUST, HALO and ACID pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
+
+**GLUE** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **GLUE** (right after DUCK), a bus compressor that welds the four tracks together. KNOB 1 **GLUE**: the amount, from 0 (off) to 100. KNOB 2 **TRACK**: the track to set (DUST, HALO, ACID or PULSE). KNOB 3 **GLUED**: IN, the track goes through the glue; OUT, it is not compressed but still drives the compressor (PULSE set OUT makes the rest breathe while the drums stay unsquashed). KNOB 4 **GR DB**: what GLUE and the limiter take off, in dB, live. On the **TRACKS** page a small GR bar shows once reduction passes 0.5 dB. Kept with the project; an older project opens with GLUE off.
 
 **TEXTURE** (<kbd>GLO</kbd>, TEXTURE pages): a bed of sound under the mix.
 

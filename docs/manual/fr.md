@@ -192,7 +192,7 @@ Ce tableau rassemble tout ce que font les boutons. Les chapitres des pistes dét
 | <kbd>LFO</kbd> | le LFO (RATE, WAVE, SYNC, FADE), ses destinations, son déclenchement | |
 | <kbd>SEL</kbd> | la tonalité, la gamme, KEYS, l'accord ; puis STRUM, VLEAD | **KEY** : une touche donne la tonalité du morceau |
 | <kbd>ARP</kbd> | l'arpégiateur (15 modes) | + une touche : le **roll** |
-| <kbd>GLO</kbd> | GLOBAL (tempo, swing, clic), MASTER, **DUCK**, TEXTURE, MIDI, REC (10 pages) ; <kbd>GLO</kbd> + F#3 : MIDI LEARN | **MIX** : mutes, solos, fill, tap tempo |
+| <kbd>GLO</kbd> | GLOBAL (tempo, swing, clic), MASTER, **DUCK**, **GLUE**, TEXTURE, MIDI, REC (11 pages) ; <kbd>GLO</kbd> + F#3 : MIDI LEARN | **MIX** : mutes, solos, fill, tap tempo |
 | <kbd>SAVE</kbd> | SONG ; encore : PROJECT (KNOB 1 SAVE, 2 NEW, 3 LOAD) | les patterns 1–8 ; une touche tenue 1,5 s : sauvegarde dans ce pattern |
 | <kbd>PLAY</kbd> | lecture / arrêt | |
 | <kbd>REC</kbd> | enregistrement on / off | 2 s : la piste effacée |
@@ -489,6 +489,8 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 2 **VINYL**, 3 **DUCK** (pompe sous le kick), 4 le filtre de la piste ; <kbd>SELECT</kbd> le fondu ; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
 **DUCK par piste** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **DUCK** (juste après MASTER). KNOB 1 à 3 règlent combien DUST, HALO et ACID pompent sous le kick (100 % : tout le DUCK, 0 : pas du tout), KNOB 4 **LEN** sa durée : 1/16, 1/8 (comme avant) ou 1/4. Gardé avec le projet.
+
+**GLUE** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **GLUE** (juste après DUCK), un compresseur de bus qui soude les quatre pistes. KNOB 1 **GLUE** : la quantité, de 0 (éteint) à 100. KNOB 2 **TRACK** : la piste à régler (DUST, HALO, ACID ou PULSE). KNOB 3 **GLUED** : IN, la piste passe dans la colle ; OUT, elle n'est pas compressée mais pousse quand même le compresseur (PULSE en OUT fait respirer le reste sans que la batterie s'écrase). KNOB 4 **GR DB** : ce que GLUE et le limiteur retirent, en dB, en direct. Sur la page **TRACKS**, une petite barre GR apparaît dès que la réduction dépasse 0,5 dB. Gardé avec le projet ; un ancien projet s'ouvre avec GLUE éteint.
 
 **TEXTURE** (<kbd>GLO</kbd>, pages TEXTURE) : un fond sonore sous le mix.
 
