@@ -337,7 +337,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 ## The settings <b class="st ok">AVAILABLE</b>
 
-<kbd>EDIT</kbd> tapped, pages **303** then **MORE**:
+<kbd>EDIT</kbd> tapped, pages **303**, **MORE** then **FILTER**:
 
 | Setting | What it does |
 |---|---|
@@ -349,6 +349,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | WAVE | **SAW** or **SQR** (square) |
 | DRIV | drive after the filter |
 | SLID | the glide time between two tied notes |
+| **FILTER** | page 3/6, KNOB 1: the filter's character. **PUR** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
 
 The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 

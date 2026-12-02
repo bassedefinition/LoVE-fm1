@@ -337,7 +337,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 ## Les réglages <b class="st ok">DISPONIBLE</b>
 
-<kbd>EDIT</kbd> tapé, pages **303** puis **MORE** :
+<kbd>EDIT</kbd> tapé, pages **303**, **MORE** puis **FILTER** :
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -349,6 +349,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | WAVE | **SAW** (dents de scie) ou **SQR** (carré) |
 | DRIV | la saturation après le filtre |
 | SLID | le temps du glissé entre deux notes liées |
+| **FILTER** | page 3/6, KNOB 1 : le caractère du filtre. **PUR** (par défaut) : le filtre 303 propre ; **ANALOG** : la couleur d'un circuit analogique ; **ANALOG+** : plus marquée encore. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
 
 Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
