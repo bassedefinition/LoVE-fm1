@@ -3117,6 +3117,30 @@ static void sc_duck(void)
     printf("[%8.3f]    DUCK on the PAD: depth 0 keeps %.2f of its level after the kick, depth 100 %.2f\n", tw_s(), r0, r1);
     EXPECT(r0 > 0.85 && r1 < 0.8 && r1 < r0 * 0.7, "DUCK's depth not heard: %.2f at 0, %.2f at 100", r0, r1);   /* (the pad moves by itself: compared) */
 }
+/* (LoVE, Loup) the 303's filter: PUR (the default), ANALOG, ANALOG+ on an EDIT page of the ACID track, kept */
+static int knob_named(const char *n) { for (int i = 0; i < 4; i++) if (V.knob[i].label && !strcmp(V.knob[i].label, n)) return i; return -1; }
+static void sc_acidflt(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    trk = 2; tap(B_HOME); wait_ms(200);
+    int kn = -1;
+    for (int i = 0; i < 8 && kn < 0; i++) { tap(B_EDIT); wait_ms(200); kn = knob_named("FILTER"); }
+    EXPECT(kn >= 0, "ACID: no FILTER on EDIT's pages");
+    if (kn < 0) return;
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 0 && !strcmp(V.knob[kn].value, "PUR"), "ACID's FILTER not PUR at first (%d '%s')", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    turn(ENC_KNOB1 + kn, 1); wait_ms(150);
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 1 && !strcmp(V.knob[kn].value, "ANALOG"), "FILTER +1: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    turn(ENC_KNOB1 + kn, 1); wait_ms(150); shot("acid-filter");
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2 && !strcmp(V.knob[kn].value, "ANALOG+"), "FILTER +2: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    check_project_roundtrip("ACID FILTER");
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2, "ACID's FILTER not kept (%d)", gb_pv(S.trk[2].patch.p, SP_FTYPE));
+    keydown(white_key[3]); double pk = peak_over(300); keyup(white_key[3]); wait_ms(300);
+    EXPECT(pk > 0.002, "ACID on ANALOG+ silent (%.4f)", pk);
+    trk = 1; tap(B_HOME); wait_ms(200); int other = 0;
+    for (int i = 0; i < 8; i++) { tap(B_EDIT); wait_ms(150); if (knob_named("FILTER") >= 0 && sticky == PG_AFLT) other = 1; }
+    EXPECT(!other, "HALO: a FILTER (PUR/ANALOG) page");
+}
 /* (LoVE) GLO > GLUE: the master's compressor, a track left out of it, kept in the project; at work: the meter on TRACKS */
 static void sc_glue(void)
 {
@@ -3142,7 +3166,7 @@ static void sc_glue(void)
     EXPECT(V.gr10 == 0 || S.lim_gain < 0.99f, "GLUE off: the meter left on (%d)", V.gr10);
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };

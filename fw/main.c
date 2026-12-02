@@ -229,6 +229,7 @@ static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", 
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
                     P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
+                    P_AFL[4] = { SP_FTYPE, -1, -1, -1 },                                                         /* (LoVE) ACID: PUR ANALOG ANALOG+ */
                     P_VO2[4] = { SP_TRIM, SP_DETUNE, -1, -1 },                                                         /* (VOICE 2: TRIM DTUNE, PAN MUTE) */
                     P_ENV[4] = { SP_ATK, SP_DEC, SP_SUS, SP_REL }, P_EDS[4] = { SP_EFLT, SP_EPIT, SP_ESHP, SP_ESYNC },
                     P_LFO[4] = { SP_LRATE, SP_LWAVE, SP_LPHASE, SP_LFADE }, P_LFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP },
@@ -267,6 +268,8 @@ static const pdesc SP_UI[SP_N] = {
     [SP_SLPAT] = { "PAT", PF_NUM, 0, 0 }, [SP_SLRATE] = { "RATE", PF_LIST, 6, N_SLDIV }, [SP_SLDEPTH] = { "DEPTH", PF_PCT, 0, 0 },
 };
 static int trk;                                                        /* (the track chosen: below) */
+static const char *const N_ACIDF[3] = { "PUR", "ANALOG", "ANALOG+" };
+static const pdesc ACID_FLT = { "FILTER", PF_LIST, 3, N_ACIDF };
 COLD static const pdesc *pdesc_of(int engine, int k)
 {
     static const pdesc none = { "", PF_NUM, 0, 0 };
@@ -275,6 +278,7 @@ COLD static const pdesc *pdesc_of(int engine, int k)
         int ty = gb_pv(S.trk[trk].patch.p, SP_ITYPE);
         if (ty) return &INS_UI[ty < 5 ? 0 : ty == 5 ? 1 : 2][k - SP_IA];
     }
+    if (k == SP_FTYPE && engine == ENG_ACID) return &ACID_FLT;   /* (LoVE, Loup) the 303's filter: PUR, ANALOG, ANALOG+ */
     return k < 8 ? &gb_edesc[engine < ENG_N ? engine : 0].p[k] : &SP_UI[k];
 }
 /* the values a lock can be on (ALGORITHM, a step held) */
@@ -900,7 +904,7 @@ static int shown_after(void)
 }
 static int pg_shown(int pg)                 /* (4.0) a page this track has (ANALOG's FILTER only on ANALOG) */
 {
-    return pg != PG_AFLT;                                /* (LoVE: ANALOG's filter page, ANALOG cut) */
+    return pg != PG_AFLT || S.trk[trk].patch.engine == ENG_ACID;   /* (LoVE: ANALOG cut; the page is the 303's FILTER now) */
 }
 static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages */
 {
@@ -951,7 +955,8 @@ COLD static const int8_t *params_of(int pg, int t)
     case PG_OSC: return P_OSC;
     case PG_FILTER: return P_FLT;
     case PG_VOICE: return P_VOI;
-    case PG_PLAY: case PG_AFLT: return P_PLY;
+    case PG_AFLT: if (S.trk[t].patch.engine == ENG_ACID) return P_AFL; return P_PLY;   /* (LoVE: the 303's FILTER alone) */
+    case PG_PLAY: return P_PLY;
     case PG_VOICE2: return P_VO2;
     case PG_ENV: return P_ENV;
     case PG_ENVDEST: return P_EDS;
@@ -1929,7 +1934,7 @@ COLD static void fill_view(ui_view *v)
             for (int i = 0; i < 4; i++) {
                 int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? i : P[i];
                 const pdesc *d = pdesc_of(q->engine, pi);
-                if (pi < 0 || !d->name[0] || (pi == SP_FTYPE && !is_va(trk))) { v->knob[i].label = 0; continue; }
+                if (pi < 0 || !d->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) { v->knob[i].label = 0; continue; }
                 param_text(b, q->engine, pi, base[trk][pi]);
                 knob(v, i, d->name, b, param_bar(q->engine, pi, base[trk][pi]), 0);
             }
@@ -2844,6 +2849,7 @@ COLD static void ed_request(void)
         for (int k = 0; k < GB_NPARAM; k++) {
             uint8_t *o = r + 13 + 12 * k; const gb_pd *d = ed_pd(e, k);
             const char *pn = k < 8 ? gb_edesc[e].p[k].name : k < SP_N ? SP_UI[k].name : "";
+            if (k == SP_FTYPE) pn = e == ENG_ACID ? ACID_FLT.name : "";   /* (LoVE: the 303's FILTER; a TYPE nothing else has) */
             ed_w16(o, d->min); ed_w16(o + 2, d->max);
             for (int i = 0; i < 8; i++) o[4 + i] = 0;
             for (int i = 0; i < 8 && pn && pn[i]; i++) o[4 + i] = (uint8_t)pn[i];
@@ -4712,7 +4718,7 @@ COLD static void encoders(void)
         if (e == ENC_PRESETS) { choose_preset(d); continue; }
         if (kn < 0 || !((pg >= PG_OSC && pg <= PG_KIT && pg != PG_FX) || pg == PG_PLAY || pg == PG_AFLT || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk)))) continue;
         int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? kn : params_of(pg, trk)[kn];
-        if (pi < 0 || !pdesc_of(S.trk[trk].patch.engine, pi)->name[0] || (pi == SP_FTYPE && !is_va(trk))) continue;
+        if (pi < 0 || !pdesc_of(S.trk[trk].patch.engine, pi)->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) continue;
         const gb_pd *r = pi < 8 ? &gb_engines[S.trk[trk].patch.engine]->ed[pi] : &gb_sp[pi];
         int fm = pdesc_of(S.trk[trk].patch.engine, pi)->fmt, ch = fm == PF_LIST || r->max - r->min < 30;   /* (a short range: a step a click) */
         set_param(pi, fm == PF_LIST8 ? 8 * d : ch ? d : da);

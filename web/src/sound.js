@@ -78,7 +78,8 @@ function drawSoundParams() {
     const g = el('div', 'pgroup'), ks = el('div', 'knobs'); g.append(el('h4', '', L('g')[gi]), ks); let any = false;
     for (let k = a; k < z; k++) {
       const d = s.d.p[k]; if (!d.name || d.max <= d.min) continue; any = true;
-      const kn = knob({ label: d.name, min: d.min, max: d.max, value: s.v[k], def: s.v0[k], bip: d.min < 0, color: TCOL[SND.t], id: 'snd.' + d.name,
+      const ch = s.d.name === 'ACID' && d.name === 'FILTER' ? ['PUR', 'ANALOG', 'ANALOG+'] : null;   /* (LoVE, Loup: the 303's filter, PUR by default) */
+      const kn = knob({ label: d.name, min: d.min, max: d.max, value: s.v[k], def: s.v0[k], bip: d.min < 0, color: TCOL[SND.t], id: 'snd.' + d.name, fmt: ch ? (x => ch[Math.round(x)] || x) : undefined,
         onChange: v => { s.v[k] = v; if (SND.ab[SND.abOn]) SND.ab[SND.abOn][k] = v; setParam(k, v); } });
       SND.knobs[k] = kn; ks.appendChild(kn);
     }
