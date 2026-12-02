@@ -197,7 +197,7 @@ static void project_tests(void)
     printf("project: what is saved comes back\n");
     static seq_hist h1, h2; seq_init(&Q1, 44100, 133.0f, &h1); snd_init(&S1, fx1, 0);
     seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
-    for (int t = 0; t < SEQ_NTRK; t++) { S1.trk[t].patch.engine = (uint8_t)(t == 0 ? ENG_DRUM : ENG_VA); S1.trk[t].patch.p[3] = 0.1f * (float)t; sm_set(&S1.trk[t].level, 0.05f * (float)t); }
+    for (int t = 0; t < SEQ_NTRK; t++) { S1.trk[t].patch.engine = (uint8_t)(t == 0 ? ENG_DRUM : ENG_SAMPLE); S1.trk[t].patch.p[3] = 0.1f * (float)t; sm_set(&S1.trk[t].level, 0.05f * (float)t); }
     seq_set_len(&Q1, 3, 96); seq_queue(&Q1, 1, 7);
     for (int i = 0; i < 40; i++) seq_step_toggle(&Q1, i % SEQ_NTRK, i % 16, 30 + i, 50 + i);
     Q1.t[2].mute = 1; Q1.t[4].quant = 70;
@@ -208,7 +208,7 @@ static void project_tests(void)
     S1.dust = 0.37f; S1.duck = 0.5f; sm_set(&S1.mfilt, -0.42f); X1.fade = 9; X1.strum[1] = 40; X1.vlead[2] = 1; memset(X1.home, 0xFF, sizeof X1.home); X1.home[3] = 7; X1.home[39] = 0; for (int i = 0; i < 8; i++) X1.tex[i] = (uint8_t)(i + 3); for (int i = 0; i < 4; i++) X1.fxv[i] = (uint8_t)(10 * i + 5); for (int i = 0; i < 8; i++) X1.midi[i] = (uint8_t)(i < 5 ? i % 3 : 0xFF); S1.trk[3].patch.dtune[2] = -5; S1.trk[3].patch.ddec[15] = 3; S1.trk[3].patch.ddec[14] = gb_dpack(-2, -7); S1.trk[3].patch.dmute = 0x8001; Q1.t[2].div = SEQ_DIV_8T; Q1.t[1].gate = 60; sm_set(&S1.trk[2].send_cho, 0.4f); sm_set(&S1.trk[3].filt, 0.25f); sm_set(&S1.trk[1].filt, -1.0f);
     /* each pattern's own sound: track 1's pattern 3 another cutoff and engine, the drums' pattern 6 a tune */
     for (int t = 0; t < SEQ_NTRK; t++) ps_fill(&PS1, t, 0, &S1.trk[t].patch, S1.trk[t].patch.p, 5);
-    PS1.s[0][2].p[6] = 200; PS1.s[0][2].engine = ENG_FM; PS1.s[0][2].preset = -9; PS1.d[5].dtune[3] = -7; PS1.d[5].dmute = 0x0102;
+    PS1.s[0][2].p[6] = 200; PS1.s[0][2].engine = ENG_FM6; PS1.s[0][2].preset = -9; PS1.d[5].dtune[3] = -7; PS1.d[5].dmute = 0x0102;
     X1.ps = &PS1; X2.ps = &PS2;
     int n = project_save(&Q1, &S1, &X1, buf, sizeof buf);
     printf("  %d bytes\n", n);
@@ -243,7 +243,7 @@ static void project_tests(void)
     CHECK(X2.tex[0] == 3 && X2.tex[6] == 9, "TEXTURE differs"); CHECK(X2.fxv[0] == 5 && X2.fxv[3] == 35, "COLR MIX DAMP CRT differ");
     CHECK(X2.midi[0] == 0 && X2.midi[1] == 1 && X2.midi[4] == 1 && X2.midi[7] == 0xFF, "the MIDI settings differ");
     CHECK(X2.ps_mask[0] == (1u << 2) && X2.ps_mask[PS_DRUM] == (1u << 5) && X2.ps_mask[1] == 0, "the patterns' own sounds: which (%x %x)", X2.ps_mask[0], X2.ps_mask[PS_DRUM]);
-    CHECK(PS2.s[0][2].p[6] == 200 && PS2.s[0][2].engine == ENG_FM && PS2.s[0][2].preset == -9 && PS2.d[5].dtune[3] == -7 && PS2.d[5].dmute == 0x0102, "the patterns' own sounds differ");
+    CHECK(PS2.s[0][2].p[6] == 200 && PS2.s[0][2].engine == ENG_FM6 && PS2.s[0][2].preset == -9 && PS2.d[5].dtune[3] == -7 && PS2.d[5].dmute == 0x0102, "the patterns' own sounds differ");
     {   /* a pattern's sound taken from the live patch and given back: the same values (to a byte), its engine */
         gb_patch lp = S1.trk[1].patch; float own[GB_NPARAM]; for (int i = 0; i < GB_NPARAM; i++) own[i] = 0.37f + 0.01f * (float)i;
         lp.p[0] = 0.0f; ps_take(&PS1, 1, 7, &lp, own, 12);
@@ -262,7 +262,7 @@ static void project_tests(void)
         union { float f; uint32_t u; } x;
         P32(0x4A504247u); P8(1); x.f = 101.0f; P32(x.u);
         for (int t = 0; t < 8; t++) {                         /* (a file has room for 8 tracks) */
-            P8(t == 0 ? ENG_DRUM : ENG_VA); P8(8); P8(1); P8(0);
+            P8(t == 0 ? ENG_DRUM : ENG_SAMPLE); P8(8); P8(1); P8(0);
             for (int i = 0; i < 16; i++) { x.f = 0.5f; P32(x.u); }   /* (a version 1 file: 16 values) */
             for (int i = 0; i < 4; i++) { x.f = 0.6f; P32(x.u); }
             P8(0); P8(25); P8(0);

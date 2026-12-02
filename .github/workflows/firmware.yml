@@ -1,0 +1,27 @@
+name: firmware
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python tools (NumPy, Pillow)
+        run: pip install numpy pillow
+      - name: The pi32v2 LLVM toolchain (pi32v2-23.1.5-2)
+        run: |
+          curl -fLo toolchain.tar.xz https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.5-2/pi32v2-llvm-23.1.5-2-linux-x64.tar.xz
+          echo 'cb896562418a2be93edb9bac26af4bc81a106a32974002a78e6b9fc203c93990  toolchain.tar.xz' | sha256sum -c
+          mkdir toolchain && tar -xJf toolchain.tar.xz -C toolchain --strip-components=1
+      - name: The firmware, the installer page and the editor
+        run: EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh toolchain/bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/fw/installer-fm1.html
+            build/fw/editor-sloop3.html
+            build/fw/fw.area
+            build/fw/stack.txt

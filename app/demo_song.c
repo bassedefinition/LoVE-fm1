@@ -18,14 +18,15 @@ static void patch(gb_sound *s, int t, int eng, const int8_t *e, const uint8_t *e
 void demo_song_init(demo_song *d, gb_sound *s, float rate, float bpm, uint32_t bars)
 {
     static const int8_t DRUMS[8] = { 5, 0, 0, 0 };            /* SLOOP's 808 */
-    static const int8_t BASS[8] = { 0, 0, 0, 0, 40, 60, 30, 64 }, PAD[8] = { 0, 18, 64, 4, 62, 10, 0, 32 };
-    static const int8_t LEAD[8] = { 1, 8, 64, 0, 80, 20, 10, 64 }, WIDE[8] = { 4, 14, 64, 0, 70, 15, 20, 64 };
+    /* (LoVE: ANALOG cut; FM6's factory patches, E7 PTCH: 2 ROUND BASS, 4 SOFT PAD, 0 TINE EP, 6 DRAWBARS) */
+    static const int8_t BASS[8] = { 0, 0, 0, 0, 0, 0, 0, 2 }, PAD[8] = { 0, 0, 0, 0, 0, 0, 30, 4 };
+    static const int8_t LEAD[8] = { 0, 0, 0, 0, 0, 0, 0, 0 }, WIDE[8] = { 0, 0, 0, 0, 0, 0, 30, 6 };
     static const uint8_t EB[4] = { 0, 60, 40, 20 }, EP[4] = { 75, 90, 115, 90 }, EL[4] = { 2, 70, 110, 30 }, EW[4] = { 40, 90, 118, 85 };
     patch(s, 0, ENG_DRUM, DRUMS, 0, 0, 0, 8, 1);
-    patch(s, 1, ENG_VA, BASS, EB, 40, VM_MONO, 1, 1);
-    patch(s, 2, ENG_VA, PAD, EP, 0, VM_POLY, 8, 0);
-    patch(s, 3, ENG_VA, LEAD, EL, 20, VM_POLY, 2, 0);
-    patch(s, 4, ENG_VA, WIDE, EW, 0, VM_POLY, 8, 0);
+    patch(s, 1, ENG_FM6, BASS, EB, 40, VM_MONO, 1, 1);
+    patch(s, 2, ENG_FM6, PAD, EP, 0, VM_POLY, 8, 0);
+    patch(s, 3, ENG_FM6, LEAD, EL, 20, VM_POLY, 2, 0);
+    patch(s, 4, ENG_FM6, WIDE, EW, 0, VM_POLY, 8, 0);
     sm_jump(&s->trk[0].level, 0.85f); sm_jump(&s->trk[1].level, 0.7f); sm_jump(&s->trk[2].level, 0.45f);
     sm_jump(&s->trk[3].level, 0.4f); sm_jump(&s->trk[4].level, 0.3f);
     sm_jump(&s->trk[2].send_rev, 0.5f); sm_jump(&s->trk[3].send_dly, 0.35f); sm_jump(&s->trk[3].send_rev, 0.3f);

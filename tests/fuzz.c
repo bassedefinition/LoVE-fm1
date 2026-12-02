@@ -213,8 +213,8 @@ static void slots(int rounds)
         CHECK(!!h == !!smp_user_nz(k), "the header's check and the scan disagree");
         if (!smp_user_nz(k)) { smp_user_scan(k, 0); continue; }
         ok++;
-        static const int ENG[3] = { ENG_SAMPLE, ENG_GRAIN, ENG_SLICE };
-        for (int e = 0; e < 3; e++) {
+        static const int ENG[2] = { ENG_SAMPLE, ENG_SLICE };   /* (LoVE: GRAIN cut) */
+        for (int e = 0; e < 2; e++) {
             fresh(); sm_jump(&S.master, 1.0f);
             gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG[e]);
             gb_patch_set(p, SP_E0, ENG[e] == ENG_SLICE ? k + 1 : smp_nsets() + k);

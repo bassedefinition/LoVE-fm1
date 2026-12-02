@@ -126,7 +126,7 @@ GB_SMALL void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem)
         sm_init(&k->send_cho, 0.0f, 20.0f);
         sm_init(&k->filt, 0.0f, 40.0f);
         k->mono_cur = -1; k->lfo_fade = 1.0f; k->last_pitch = -1.0f;
-        gb_patch_default(&k->patch, ENG_VA);
+        gb_patch_default(&k->patch, ENG_FM6);
     }
     sm_init(&s->master, 0.8f, 30.0f);
     s->lim_gain = 1.0f; s->mix_gain = 1.0f;
@@ -418,7 +418,6 @@ void snd_kill(gb_sound *s)                                /* every voice silent 
 {
     for (int i = 0; i < GB_NVOICE; i++) s->v[i].state = V_FREE;
     for (int t = 0; t < GB_NTRACK; t++) { s->trk[t].mono_n = 0; s->trk[t].mono_cur = -1; }
-    grain_forget();
 }
 void snd_all_off(gb_sound *s)
 {

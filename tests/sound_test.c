@@ -18,10 +18,17 @@ static int32_t out[GB_BLOCK * 2];
 static int16_t pmem[GB_PUNCH_MEM];
 static gb_bus dbg_bus;
 static void reset(void) { snd_init(&S, fxmem, pmem); }
+/* (LoVE: ANALOG cut) a sound that holds its level while held: FM6's DRAWBARS (factory patch 6), an organ */
+static void organ_patch(int t, int poly)
+{
+    gb_patch *p = &S.trk[t].patch;
+    gb_patch_default(p, ENG_FM6); p->poly = (uint8_t)poly;
+    gb_patch_set(p, SP_E7, 6); gb_patch_set(p, SP_SUS, 127);
+}
 static void va_patch(int t, float cut, float att, float rel)
 {
     gb_patch *p = &S.trk[t].patch;
-    gb_patch_default(p, ENG_VA); p->poly = 8;
+    gb_patch_default(p, ENG_SAMPLE); p->poly = 8;
     gb_patch_set(p, SP_E4, (int)(cut * 127.0f)); gb_patch_set(p, SP_E5, 13); gb_patch_set(p, SP_E2, 0);
     gb_patch_set(p, SP_ATK, (int)(att * 127.0f)); gb_patch_set(p, SP_DEC, 64); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_REL, (int)(rel * 127.0f));
 }
@@ -228,7 +235,7 @@ static int32_t split_run(int sends)
     for (int k = 0; k < 2; k++) {
         gb_sound *x = ss[k];
         for (int t = 0; t < 3; t++) {
-            gb_patch *q = &x->trk[t].patch; q->engine = t == 0 ? ENG_DRUM : ENG_VA; q->poly = 8; q->unison = t == 2 ? 3 : 1;
+            gb_patch *q = &x->trk[t].patch; q->engine = t == 0 ? ENG_DRUM : ENG_SAMPLE; q->poly = 8; q->unison = t == 2 ? 3 : 1;
             for (int i = 0; i < GB_NPARAM; i++) q->p[i] = 0.3f + 0.04f * (float)i;   /* (the LFO on too) */
             q->p[SP_ITYPE] = q->p[SP_SLCR] = 0.0f;   /* (the SLICER's and the INSERT's state is the program's: one sound) */
             if (sends) { sm_jump(&x->trk[t].send_rev, 0.3f); sm_jump(&x->trk[t].send_dly, 0.2f); }
@@ -267,8 +274,12 @@ static double block_rms(const int32_t *o) { double a = 0; for (int j = 0; j < GB
 static int lfo_render(int rate, int wave, int pit, int amp, double *rms, int nblk)
 {
     snd_init(&S, fxmem, 0); sm_jump(&S.master, 1.0f);
-    gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_VA); p->poly = 2;
-    gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_ATK, 0); gb_patch_set(p, SP_E2, 0);
+    /* (LoVE) the tremolo on SAMPLE (FM6 keeps its own amplitude: LFO > AMP does nothing there); depth 0 and the
+     * vibrato on FM6's held organ (SAMPLE's piano decays: its level is never steady) */
+    gb_patch *p = &S.trk[1].patch;
+    if (amp) { gb_patch_default(p, ENG_SAMPLE); p->poly = 2; gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_E2, 0); }
+    else organ_patch(1, 2);
+    gb_patch_set(p, SP_ATK, 0);
     gb_patch_set(p, SP_LRATE, rate); gb_patch_set(p, SP_LWAVE, wave); gb_patch_set(p, SP_LPIT, pit); gb_patch_set(p, SP_LAMP, amp);
     sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 81, 0.8f);   /* (high: a block holds periods whole enough)*/
@@ -350,6 +361,13 @@ static void mono_test(void)
 static void play_some(void)                    /* a bright saw chord on track 1 and a beat on track 3 */
 {
     va_patch(1, 1.0f, 0.0f, 0.3f); sm_jump(&S.trk[1].level, 0.6f);
+    S.trk[3].patch.engine = ENG_DRUM; sm_jump(&S.trk[3].level, 0.7f);
+    gb_owner k = GB_OWNER(OWN_KEY, 0);
+    snd_note_on(&S, k, 1, 48, 0.8f); snd_note_on(&S, k, 1, 55, 0.8f); snd_note_on(&S, k, 1, 64, 0.8f);
+}
+static void play_organ(void)                   /* (LoVE) the same, a held organ chord: the 1/4 loop hears a change */
+{
+    organ_patch(1, 8); sm_jump(&S.trk[1].level, 0.6f);
     S.trk[3].patch.engine = ENG_DRUM; sm_jump(&S.trk[3].level, 0.7f);
     gb_owner k = GB_OWNER(OWN_KEY, 0);
     snd_note_on(&S, k, 1, 48, 0.8f); snd_note_on(&S, k, 1, 55, 0.8f); snd_note_on(&S, k, 1, 64, 0.8f);
@@ -439,7 +457,7 @@ static void punch_test(void)
     float worst = 0; int bad = -1, idle = 0;
     static float ref[200 * GB_BLOCK];
     for (int fx = -1; fx < PK_N; fx++) {
-        reset(); sm_jump(&S.master, 1.0f); S.beat = 11025.0f;     /* (240 BPM: the echo heard within the window) */ S.grid = 0.0f; play_some(); sm_jump(&S.trk[1].send_rev, 0.3f); sm_jump(&S.trk[1].send_dly, 0.3f);
+        reset(); sm_jump(&S.master, 1.0f); S.beat = 11025.0f;     /* (240 BPM: the echo heard within the window) */ S.grid = 0.0f; play_organ(); sm_jump(&S.trk[1].send_rev, 0.3f); sm_jump(&S.trk[1].send_dly, 0.3f);
         snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 0, 1.0f);
         run(60, 0, 0);
         float ms, pk, m = 0; double d = 0;
@@ -495,67 +513,7 @@ static void engines_test(void)
 }
 
 
-/* GRAIN: every set sounds (forwards, backwards, dense and long), bounded; silent while the flash window is off; a
- * third and a fourth track of GRAIN (two pools) stay silent without harm */
 #include "../engine/sample.h"
-static void grain_test(void)
-{
-    printf("grain: the sets, reversed, dense; the window off; four tracks\n");
-    /* the bank's seek index: the decoder's state every 256 samples, as decoding from the zone's start gives it */
-    int seekbad = 0, nz = 0;
-    for (int set = 0; set < smp_nsets(); set++) {
-        const smp_set *st = smp_set_at(set);
-        for (int zi = st->z0; zi < st->z0 + st->nz; zi++, nz++) {
-            const smp_zone *z = smp_zone_at(zi); const uint8_t *d = smp_data() + z->off;
-            int pr = 0, ix = 0;
-            for (uint32_t k = 0; k < z->n; k++) {
-                if (!(k & ((1u << SMP_SEEK_SHIFT) - 1u))) { uint32_t e = smp_seek(zi, k >> SMP_SEEK_SHIFT); if ((int16_t)(e & 0xFFFF) != pr || (int)(e >> 16) != ix) seekbad++; }
-                uint32_t b = d[k >> 1], c = (k & 1u) ? b >> 4 : b & 15u; int stp = smp_ima_step[ix], vd = stp >> 3;
-                vd += (c & 4u ? stp : 0) + (c & 2u ? stp >> 1 : 0) + (c & 1u ? stp >> 2 : 0);
-                pr += (c & 8u) ? -vd : vd; pr = pr < -32768 ? -32768 : pr > 32767 ? 32767 : pr;
-                ix += smp_ima_idx[c & 7u]; ix = ix < 0 ? 0 : ix > 88 ? 88 : ix;
-            }
-        }
-    }
-    CHECK(nz > 40 && !seekbad, "the seek index: %d zones, %d wrong points", nz, seekbad);
-    float lo = 1e9f, hi = 0.0f; int nan = 0;
-    for (int set = 0; set < 8; set++)
-        for (int mode = 0; mode < 3; mode++) {
-            reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[1].level, 1.0f);
-            gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_GRAIN);
-            gb_patch_set(p, SP_E0, set); gb_patch_set(p, SP_SUS, 127);
-            if (mode == 1) gb_patch_set(p, SP_E6, 127);                               /* RAND: half backwards, detuned */
-            if (mode == 2) { gb_patch_set(p, SP_E2, 127); gb_patch_set(p, SP_E3, 127); gb_patch_set(p, SP_E4, 24); }
-            int note = set == 7 ? 38 : 60;
-            snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, note, 1.0f);
-            double a = 0; float pk = 0;
-            for (int b = 0; b < 400; b++) {
-                snd_render(&S, out);
-                for (int n = 0; n < GB_BLOCK; n++) { float x = snd_last_l[n]; if (x != x) nan = 1; if (b >= 100) a += (double)x * x; if (fabsf(x) > pk) pk = fabsf(x); }
-            }
-            float r = (float)sqrt(a / (300.0 * GB_BLOCK));
-            if (r < lo) lo = r;
-            if (pk > hi) hi = pk;
-        }
-    printf("  rms at least %.4f, peak %.3f\n", lo, hi);
-    CHECK(!nan && lo > 0.002f && hi < 4.0f, "grain: NaN %d, the quietest %.4f, the peak %.3f", nan, lo, hi);
-    /* the window off: nothing read, silence; back on: it sounds again */
-    reset(); gb_patch_default(&S.trk[1].patch, ENG_GRAIN); gb_patch_set(&S.trk[1].patch, SP_SUS, 127);
-    sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f); sm_jump(&S.trk[1].send_cho, 0.0f);
-    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f);
-    for (int b = 0; b < 100; b++) snd_render(&S, out);
-    gb_flash_ok = 0;
-    for (int b = 0; b < 20; b++) snd_render(&S, out);
-    double off = 0; for (int b = 0; b < 20; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) off += fabs(snd_last_l[n]); }
-    gb_flash_ok = 1;
-    double on = 0; for (int b = 0; b < 200; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) on += fabs(snd_last_l[n]); }
-    CHECK(off < 1e-3 && on > 1.0, "grain: the window off %.4g, back on %.4g", off, on);
-    /* four tracks of GRAIN at once */
-    reset(); nan = 0;
-    for (int t = 0; t < 4; t++) { gb_patch_default(&S.trk[t].patch, ENG_GRAIN); gb_patch_set(&S.trk[t].patch, SP_SUS, 127); snd_note_on(&S, GB_OWNER(OWN_KEY, 0), t, 48 + 5 * t, 1.0f); }
-    for (int b = 0; b < 300; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) if (snd_last_l[n] != snd_last_l[n]) nan = 1; }
-    CHECK(!nan, "grain: four tracks");
-}
 
 /* the kits: every sound of every kit sounds, bounded, and ends; the kits about as loud as each other (SLOOP measured
  * its trims); the closed hat ends the open one; a kit at hand during a save */
@@ -742,10 +700,10 @@ static double pitch_of(int eng, int e0, int note)
 }
 static void usr_test(void)
 {
-    {   /* SAMPLE and GRAIN read a zone's rate alike: the same note, the same pitch (GRAIN was 1.49 x too high) */
-        double fs = pitch_of(ENG_SAMPLE, 0, 57), fg = pitch_of(ENG_GRAIN, 0, 57);
-        printf("  A3: SAMPLE %.1f Hz, GRAIN %.1f Hz\n", fs, fg);
-        CHECK(fs > 0 && fg > 0 && fabs(fg / fs - 1.0) < 0.03 && fabs(fs / 220.0 - 1.0) < 0.03, "GRAIN's pitch is not SAMPLE's (%.1f, %.1f Hz)", fg, fs);
+    {   /* SAMPLE reads a zone at its rate: A3 is 220 Hz (LoVE: GRAIN cut) */
+        double fs = pitch_of(ENG_SAMPLE, 0, 57);
+        printf("  A3: SAMPLE %.1f Hz\n", fs);
+        CHECK(fs > 0 && fabs(fs / 220.0 - 1.0) < 0.03, "SAMPLE's pitch (%.1f Hz)", fs);
     }
     printf("user slots\n");
     memset(uslot, 0xFF, sizeof uslot);
@@ -767,11 +725,10 @@ static void usr_test(void)
     char nm[9];
     CHECK(smp_user_nz(1) == 2 && !strcmp(smp_user_name(1, nm), "MYSET"), "the user slot was not taken (%d)", smp_user_nz(1));
     double a = play_rms(ENG_SAMPLE, smp_nsets() + 1, 1, 60, 200);
-    double g = play_rms(ENG_GRAIN, smp_nsets() + 1, 1, 60, 600);
     double k = play_rms(ENG_DRUM, GB_KIT_USR + 1, 3, 0, 200);   /* (the kick key: GM 36) */
     double k0 = play_rms(ENG_DRUM, GB_KIT_USR + 1, 3, 2, 200);  /* (the snare: none in the slot) */
-    printf("  SAMPLE %.4f, GRAIN %.4f, kit: kick %.4f, snare %.6f\n", a, g, k, k0);
-    CHECK(a > 0.01 && g > 0.005 && k > 0.01 && k0 < 1e-6, "the user slot: SAMPLE %.4f GRAIN %.4f kick %.4f snare %.6f", a, g, k, k0);
+    printf("  SAMPLE %.4f, kit: kick %.4f, snare %.6f\n", a, k, k0);
+    CHECK(a > 0.01 && k > 0.01 && k0 < 1e-6, "the user slot: SAMPLE %.4f kick %.4f snare %.6f", a, k, k0);
     smp_user_scan(1, 0);
 }
 
@@ -968,7 +925,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); grain_test(); kits_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); drum_level_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); kits_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); drum_level_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

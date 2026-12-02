@@ -65,7 +65,7 @@ const fail = e => log(L('bad') + (e && e.message || e), 'bad');
 const NTRK = 5, SHOWN = [0, 1, 2, 4, 3], DRUM_T = 3;               /* the tracks as the FM-1 shows them: synths 1-4, the drums 5th */
 const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t5)', 'var(--t4)'];   /* (by the track inside) */
 const trkName = t => t === DRUM_T ? L('drums') : L('track') + (SHOWN.indexOf(t) + 1);
-const ENGINES = ['ANALOG', 'DRUM', 'DIGITAL', 'LOFI', 'PHASE', 'WHEEL', 'NOISE', 'VOICE', 'TRIO', 'PHYS', 'FM6', 'SAMPLE', 'GRAIN', 'SLICE'];
+const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE'];   /* (LoVE: the engines kept, engine.h ENG_* order) */
 const PADS = ['KICK', 'KICK2', 'SNARE', 'CLAP', 'HAT', 'OPEN', 'PEDAL', 'RIM', 'SNR 2', 'TOM L', 'TOM H', 'CRASH', 'RIDE', 'SHAKE', 'CONGA', 'BELL'];
 const GM_PAD = [36, 35, 38, 39, 42, 46, 44, 37, 40, 41, 48, 49, 51, 70, 63, 56];
 const BTN = { OCTD: 0, OCTU: 1, FX: 2, SEL: 3, ENV: 4, LFO: 5, EDIT: 6, GLO: 7, HOME: 8, SAVE: 9, ARP: 10, SEQ: 11, PLAY: 12, REC: 13 };
