@@ -229,7 +229,7 @@ typedef struct {
     float att_inc, dec_k, rel_k, sus;       /* the envelope's steps this block (a sample's) */
     float last_pitch;                       /* POLY glide: from the last note played */
     uint8_t slide;                          /* the sequencer's slide into the next note (a glide without GLIDE) */
-    float dist_st[4];                       /* DIST: its low cut, both sides */
+    float dist_st[4];                       /* DIST: its low cut, both sides; its DC after the clip, both sides */
     uint8_t swing;                          /* the sequencer's swing on this track, its own + the global (0..100: the SLICER) */
     uint8_t fx_tail;                        /* blocks the INSERT runs on after the last voice (a flanger's feedback) */
     float meter;                            /* its peak after its level, falling (the web editor's meters) */

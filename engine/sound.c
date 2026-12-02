@@ -555,18 +555,23 @@ GB_HOT void snd_render(gb_sound *s, int32_t *out)
     snd_mix(s, &bus0, 0, out);
 }
 
-/* DIST (SPEC-SON): a low cut, a gain of 1x .. 8x (exponential), an asymmetric soft clip */
+/* DIST (SPEC-SON): a low cut, a gain of 1x .. 8x (exponential), an asymmetric soft clip.
+ * (LoVE) and the DC the asymmetric clip makes, taken off after it (one pole, ~14 Hz, as the inserts do: trackfx.c).
+ * Taking c0 off removes the bias' offset in silence only: a loud note shifts the mean (measured on a 100 Hz sine:
+ * -20 to -25 dB under its peak at DRIVE 96..127), a slow thump at each note that ate the limiter's room */
 GB_HOT static void dist_block(float *l, float *r, int v, float *st)
 {
     float g = gb_exp2f((float)v * (3.0f / 127.0f)), mk = 1.0f / (1.0f + (g - 1.0f) * 0.35f), bias = 0.12f;
     float c0 = gb_softclip(bias), a = 0.0028f;                         /* (~20 Hz) */
-    float hl = st[0], hr = st[1];
+    float hl = st[0], hr = st[1], dl = st[2], dr = st[3];
     for (int n = 0; n < GB_BLOCK; n++) {
         hl += (l[n] - hl) * a; hr += (r[n] - hr) * a;
-        l[n] = (gb_softclip((l[n] - hl) * g + bias) - c0) * mk;
-        r[n] = (gb_softclip((r[n] - hr) * g + bias) - c0) * mk;
+        float yl = (gb_softclip((l[n] - hl) * g + bias) - c0) * mk;
+        float yr = (gb_softclip((r[n] - hr) * g + bias) - c0) * mk;
+        dl += (yl - dl) * (1.0f / 512.0f); dr += (yr - dr) * (1.0f / 512.0f);
+        l[n] = yl - dl; r[n] = yr - dr;
     }
-    st[0] = gb_flush(hl); st[1] = gb_flush(hr);
+    st[0] = gb_flush(hl); st[1] = gb_flush(hr); st[2] = gb_flush(dl); st[3] = gb_flush(dr);
 }
 static float duck_gain(const gb_sound *s, float pos)
 {
