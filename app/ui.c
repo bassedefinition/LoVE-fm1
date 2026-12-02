@@ -420,7 +420,7 @@ static void page_frame(const ui_view *v)
     case UI_SOON:
         if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) {
             char b[40];
-            tsc(120, Y_GRAPH + 50, v->sub[0] ? cut(b, v->sub, 29, 236) : "DRUM TRACK", C_HI);
+            tsc(120, Y_GRAPH + 50, v->sub[0] ? cut(b, v->sub, 29, 236) : "PULSE TRACK", C_HI);
             tsc(120, Y_GRAPH + 76, "SEQ  TRACKS  GLO", C_DIM);
         }
         break;
@@ -470,12 +470,12 @@ static void page_drums(const ui_view *v)
 {
     uint16_t dc = tcol(v);
     char b[24];
-    te_header(v, "DRUMS", dc);
+    te_header(v, "PULSE", dc);
     int page = v->page == UI_DRUMS ? 0 : v->dpage ? v->dpage : 1;
     if (gfx_visible(0, 40, GFX_W, 44)) {
         rect(2, 44, 34, 34, dc);
         tsc(19, 53, "KIT", RGB(0, 0, 0));
-        { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "DRUMS"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
+        { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "PULSE"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
         ts(194, 41, "GRID", page == 0 ? WHITE : G3);
         ts(194, 55, "KIT", page == 1 ? WHITE : G3);
         if (page == 3) { pend = 70; ts(193, 69, "SHAPE", WHITE); }   /* (LoVE) SOUND, then its SHAPE */
@@ -896,7 +896,7 @@ static void page_drums3(const ui_view *v)
 {
     /* every sound of the kit, its 16 steps: the sound the keys write on in its colour, the others dim */
     if (gfx_visible(0, 0, GFX_W, 46)) {
-        gfx_text(&font_l, 4, 8, v->drum_sheet ? v->page_name : "DRUMS", v->col[v->trk]);
+        gfx_text(&font_l, 4, 8, v->drum_sheet ? v->page_name : "PULSE", v->col[v->trk]);
         if (v->pad_names) gfx_text_r(&font_m, 236, 8 + font_l.cap - font_m.cap, v->pad_names[v->drum_sel & 15], TXT);
         gfx_fill(4, 41, 232, 1, LINE);
     }

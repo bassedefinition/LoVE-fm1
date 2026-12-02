@@ -159,7 +159,7 @@ words({
   found: 'Connected: LoVE ', proto: ', protocol ', oldfw: 'This FM-1 runs an older firmware (protocol 1): install LoVE for LIVE, the sequencer, the song and the settings.',
   err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a LoVE file', 'flash error', 'no room that long in the sample memory'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
-  track: 'Track ', tnames: ['SAMPLE', 'PAD', 'BASS'], drums: 'DRUMS', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
+  track: 'Track ', tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Sound', tab_seq: 'Sequencer', tab_mixer: 'Mixer', tab_song: 'Song', tab_library: 'Library', tab_samples: 'Samples',
   tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings', tab_theme: 'Theme',
@@ -169,7 +169,7 @@ words({
   found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
   err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
-  track: 'Piste ', tnames: ['SAMPLE', 'PAD', 'BASSE'], drums: 'BATTERIE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
+  track: 'Piste ', tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Son', tab_seq: 'Séquenceur', tab_mixer: 'Mixage', tab_song: 'Song', tab_library: 'Bibliothèque', tab_samples: 'Échantillons',
   tab_kits: 'Kit batterie', tab_fm6: 'Banque FM6', tab_projects: 'Projets', tab_settings: 'Réglages', tab_theme: 'Thème',
@@ -531,11 +531,11 @@ words({
   scenes: 'Scenes', sceneHelp: 'A scene keeps the mix (levels, pans, sends, filters, mutes) and the master (DJ filter, dust, duck). Click: recall. Shift-click (or STORE then a scene): keep the mix now.\nMORPH: from scene A to scene B with the crossfader. Scenes stay in this browser.', store: 'STORE', morph: 'MORPH', sceneA: 'A', sceneB: 'B',
   mix: 'Mix', mixHelp: 'Each track: level (double-click: 100), pan, filter (centre: off), the sends to chorus, delay, reverb; M mute, S solo. The meter is the track\'s level on the FM-1.',
   keys: 'Keys', keysHelp: 'The FM-1\'s 27 keys (F3-G5) on the track chosen: they play and record as the keys of the FM-1 do (its octave, its scale, its chord).\nComputer keys: Q 2 W 3 E… and Z S X D C V G B. Arrows: ← → the track, ↑ ↓ the octave.',
-  pads: 'Drum pads', padsHelp: 'The drum track\'s 16 sounds, played by MIDI (channel 10): low on a pad, softer; high, harder.\nROLL: the pad repeats while held, at the rate chosen. ERASE: a pad held removes its hits from the pattern playing.',
+  pads: 'Drum pads', padsHelp: 'The PULSE track\'s 16 sounds, played by MIDI (channel 10): low on a pad, softer; high, harder.\nROLL: the pad repeats while held, at the rate chosen. ERASE: a pad held removes its hits from the pattern playing.',
   roll: 'ROLL', erase: 'ERASE', playMode: 'PLAY',
   punch: 'Punch-in effects', punchHelp: 'Held: the effect on the master while held (the keys of FX held on the FM-1). LATCH: a click starts it, another stops it.', latch: 'LATCH',
-  master: 'Master', masterHelp: 'VOLUME: the master from here (KNOB: the FM-1\'s MASTER knob again). DJ FILTER: low-pass left, high-pass right. DUST: the vinyl noise. DUCK: the synths duck under the kick.\nTHROW: the delay or the reverb fed fully while held.',
-  volume: 'VOLUME', knobBtn: 'KNOB', djf: 'DJ FILT', dust: 'DUST', duck: 'DUCK', thrDly: 'DLY THROW', thrRev: 'REV THROW',
+  master: 'Master', masterHelp: 'VOLUME: the master from here (KNOB: the FM-1\'s MASTER knob again). DJ FILTER: low-pass left, high-pass right. VINYL: the vinyl noise. DUCK: the synths duck under the kick.\nTHROW: the delay or the reverb fed fully while held.',
+  volume: 'VOLUME', knobBtn: 'KNOB', djf: 'DJ FILT', dust: 'VINYL', duck: 'DUCK', thrDly: 'DLY THROW', thrRev: 'REV THROW',
   setlist: 'Set list', setHelp: 'Your project files (.s3p) in the order of the set. CUE: written on the FM-1 in place of its project, opened, at its tempo (if set), ready; GO: then played.\nBack up your project first (Projects). The set list stays here until the page is closed.',
   addFiles: '+ files', cue: 'CUE', go: 'GO', cued: 'Ready: ',
   record: 'Record the set', recHelp: 'The FM-1\'s USB audio (or any input) recorded here, as a WAV file. Choose the input, then ● REC; ■ saves the file.', recStart: '● REC', recStop: '■ SAVE WAV', input: 'input: ',
@@ -550,11 +550,11 @@ words({
   scenes: 'Scènes', sceneHelp: 'Une scène garde le mix (niveaux, pans, envois, filtres, mutes) et le master (filtre DJ, dust, duck). Clic : la rappeler. Maj-clic (ou STORE puis une scène) : garder le mix actuel.\nMORPH : de la scène A à la scène B avec le crossfader. Les scènes restent dans ce navigateur.', store: 'STORE', morph: 'MORPH', sceneA: 'A', sceneB: 'B',
   mix: 'Mix', mixHelp: 'Chaque piste : niveau (double-clic : 100), pan, filtre (au centre : aucun), envois chorus, delay, réverb ; M mute, S solo. Le vumètre est le niveau de la piste sur le FM-1.',
   keys: 'Clavier', keysHelp: 'Les 27 touches du FM-1 (F3-G5) sur la piste choisie : elles jouent et enregistrent comme celles du FM-1 (son octave, sa gamme, son accord).\nClavier de l\'ordinateur : Q 2 W 3 E… et Z S X D C V G B (en QWERTY). Flèches : ← → la piste, ↑ ↓ l\'octave.',
-  pads: 'Pads de batterie', padsHelp: 'Les 16 sons de la piste de batterie, joués en MIDI (canal 10) : en bas du pad, plus doux ; en haut, plus fort.\nROLL : le pad se répète tant qu\'il est tenu, à la vitesse choisie. ERASE : un pad tenu retire ses coups du pattern qui joue.',
+  pads: 'Pads de batterie', padsHelp: 'Les 16 sons de la piste PULSE, joués en MIDI (canal 10) : en bas du pad, plus doux ; en haut, plus fort.\nROLL : le pad se répète tant qu\'il est tenu, à la vitesse choisie. ERASE : un pad tenu retire ses coups du pattern qui joue.',
   roll: 'ROLL', erase: 'ERASE', playMode: 'JOUER',
   punch: 'Effets punch-in', punchHelp: 'Tenu : l\'effet sur le master tant qu\'il est tenu (les touches de FX tenu sur le FM-1). LATCH : un clic le lance, un autre l\'arrête.', latch: 'LATCH',
-  master: 'Master', masterHelp: 'VOLUME : le master depuis ici (KNOB : de nouveau le knob MASTER du FM-1). FILTRE DJ : passe-bas à gauche, passe-haut à droite. DUST : le bruit de vinyle. DUCK : les synthés s\'effacent sous le kick.\nTHROW : le delay ou la réverb à fond tant qu\'il est tenu.',
-  volume: 'VOLUME', knobBtn: 'KNOB', djf: 'FILTRE DJ', dust: 'DUST', duck: 'DUCK', thrDly: 'THROW DLY', thrRev: 'THROW REV',
+  master: 'Master', masterHelp: 'VOLUME : le master depuis ici (KNOB : de nouveau le knob MASTER du FM-1). FILTRE DJ : passe-bas à gauche, passe-haut à droite. VINYL : le bruit de vinyle. DUCK : les synthés s\'effacent sous le kick.\nTHROW : le delay ou la réverb à fond tant qu\'il est tenu.',
+  volume: 'VOLUME', knobBtn: 'KNOB', djf: 'FILTRE DJ', dust: 'VINYL', duck: 'DUCK', thrDly: 'THROW DLY', thrRev: 'THROW REV',
   setlist: 'Set list', setHelp: 'Tes fichiers de projet (.s3p) dans l\'ordre du set. CUE : écrit sur le FM-1 à la place de son projet, ouvert, à son tempo (s\'il est donné), prêt ; GO : puis joué.\nSauvegarde d\'abord ton projet (Projets). La set list reste ici tant que la page est ouverte.',
   addFiles: '+ fichiers', cue: 'CUE', go: 'GO', cued: 'Prêt : ',
   record: 'Enregistrer le set', recHelp: 'L\'audio USB du FM-1 (ou une autre entrée) enregistré ici, en fichier WAV. Choisis l\'entrée, puis ● REC ; ■ enregistre le fichier.', recStart: '● REC', recStop: '■ WAV', input: 'entrée : ',
@@ -871,17 +871,17 @@ if (typeof window !== 'undefined') { window.addEventListener('keydown', e => liv
  * ED_NAMES, ED_LIVE op 10; your sounds' file (READ / WRITE kind 1). */
 words({
   snd: 'Sound', sndHelp: 'Each value is heard at once on the FM-1 (drag a knob; Shift: finer; double-click: back to where it was when read).\nA / B: two versions to compare (the one shown is the one heard). COPY / PASTE: between tracks of the same engine. RANDOM: each value moved at random by the amount, in the groups ticked.',
-  browse: 'Sounds of the FM-1', browseHelp: 'Click: that sound on the track (the drum track takes kits only). Your sounds come after the factory ones.', search: 'search…', allKinds: 'every kind',
+  browse: 'Sounds of the FM-1', browseHelp: 'Click: that sound on the track (the PULSE track takes kits only). Your sounds come after the factory ones.', search: 'search…', allKinds: 'every kind',
   factory: 'Factory', yours: 'Yours', reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'amount', A: 'A', B: 'B',
   keep: 'Keep among your sounds', keepHelp: 'The sound as it is now (its 48 values, its sends) into one of your 32 places, with a name and a kind. It is then in PRESETS after the factory sounds, and in EDIT 5 (USER SOUNDS). The other places stay as they are.',
-  place: 'place ', name: 'name', kind: 'kind', keepBtn: 'Keep it', kept: 'Kept in your sounds: ', otherEng: 'Not the same engine: choose a sound of that engine first.', drumNo: 'The drum track\'s sound is its kit: see Drum kit.',
+  place: 'place ', name: 'name', kind: 'kind', keepBtn: 'Keep it', kept: 'Kept in your sounds: ', otherEng: 'Not the same engine: choose a sound of that engine first.', drumNo: 'The PULSE track\'s sound is its kit: see Drum kit.',
   g: ['Engine', 'Envelope', 'LFO', 'Voice', 'Insert', 'Slicer'], hear: 'Hear'
 }, {
   snd: 'Son', sndHelp: 'Chaque valeur s\'entend tout de suite sur le FM-1 (glisse un knob ; Maj : plus fin ; double-clic : la valeur lue).\nA / B : deux versions à comparer (celle affichée est celle entendue). COPY / PASTE : entre pistes du même moteur. RANDOM : chaque valeur bougée au hasard de la quantité, dans les groupes cochés.',
-  browse: 'Sons du FM-1', browseHelp: 'Clic : ce son sur la piste (la piste de batterie ne prend que des kits). Tes sons viennent après ceux d\'usine.', search: 'chercher…', allKinds: 'toutes les catégories',
+  browse: 'Sons du FM-1', browseHelp: 'Clic : ce son sur la piste (la piste PULSE ne prend que des kits). Tes sons viennent après ceux d\'usine.', search: 'chercher…', allKinds: 'toutes les catégories',
   factory: 'Usine', yours: 'Les tiens', reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'quantité', A: 'A', B: 'B',
   keep: 'Garder parmi tes sons', keepHelp: 'Le son tel qu\'il est (ses 48 valeurs, ses envois) dans une de tes 32 places, avec un nom et une catégorie. Il est ensuite dans PRESETS après les sons d\'usine, et dans EDIT 5 (USER SOUNDS). Les autres places ne changent pas.',
-  place: 'place ', name: 'nom', kind: 'catégorie', keepBtn: 'Garder', kept: 'Gardé dans tes sons : ', otherEng: 'Pas le même moteur : choisis d\'abord un son de ce moteur.', drumNo: 'Le son de la piste de batterie est son kit : voir Kit batterie.',
+  place: 'place ', name: 'nom', kind: 'catégorie', keepBtn: 'Garder', kept: 'Gardé dans tes sons : ', otherEng: 'Pas le même moteur : choisis d\'abord un son de ce moteur.', drumNo: 'Le son de la piste PULSE est son kit : voir Kit batterie.',
   g: ['Moteur', 'Enveloppe', 'LFO', 'Voix', 'Insert', 'Slicer'], hear: 'Écouter'
 });
 const GROUPS = [[0, 8], [8, 16], [16, 27], [27, 36], [36, 41], [41, 45]];
@@ -1267,7 +1267,7 @@ async function midiFile(pat) {
       const ch = t === DRUM_T ? 9 : SHOWN.indexOf(t), ev = [], end = P.steps * 96;
       for (const n of P.notes) { const k = t === DRUM_T ? GM_PAD[n.note & 15] : n.note, off = Math.min(end, n.at + Math.max(1, t === DRUM_T ? 48 : n.len)); ev.push([n.at, 1, [0x90 | ch, k, clamp(n.vel, 1, 127)]], [off, 0, [0x80 | ch, k, 0]]); }
       ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      const nm = t === DRUM_T ? 'DRUMS' : 'TRACK ' + (SHOWN.indexOf(t) + 1), d = [0, 0xFF, 0x03, ...vlq(nm.length), ...[...nm].map(c => c.charCodeAt(0))];
+      const nm = trkName(t), d = [0, 0xFF, 0x03, ...vlq(nm.length), ...[...nm].map(c => c.charCodeAt(0))];
       let at = 0; for (const [tk, , m] of ev) { d.push(...vlq(tk - at), ...m); at = tk; }
       d.push(...vlq(Math.max(0, end - at)), 0xFF, 0x2F, 0); tracks.push(d);
     }
@@ -1750,7 +1750,7 @@ function drawHomeVals() {
 }
 
 /* Library: the FM-1's sounds and kits listed, your 32 sounds (renamed, moved, erased, their kind, saved to a file
- * and back) and your 16 favourites (first in PRESETS). Drum kit: the kits on the drum track, each pad's TUNE and
+ * and back) and your 16 favourites (first in PRESETS). Drum kit: the kits on the PULSE track, each pad's TUNE and
  * DECAY (ED_LIVE op 11), heard. */
 words({
   libTitle: 'Your sounds', libHelp: 'Your 32 places (EDIT 5 on the FM-1). Rename, choose the kind, move (↑), erase, put on the track chosen (▶). Nothing changes on the FM-1 until SEND.\nTO A FILE / FROM A FILE: all 32 (with your favourites and your theme), as the FM-1 keeps them.',
@@ -1758,7 +1758,7 @@ words({
   sent: 'Your sounds sent: the FM-1 saves them.', notUs: 'Not a file of your sounds (.s3u).', sureUs: 'Replace your 32 sounds, your favourites and your theme on the FM-1 by these?',
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (EDIT 6 on the FM-1). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', addFav: '+ favourite', favFull: '16 favourites already.',
   lists: 'The FM-1\'s lists', listsHelp: 'Its factory sounds (by kind, with their engine) and its drum kits. ▶: on the track chosen. ★: into your favourites.',
-  yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the drum track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
+  yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the PULSE track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0'
 }, {
   libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme la FM-1 les garde.',
@@ -1766,7 +1766,7 @@ words({
   sent: 'Tes sons envoyés : le FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).', sureUs: 'Remplacer tes 32 sons, tes favoris et ton thème sur le FM-1 par ceux-ci ?',
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (EDIT 6 sur le FM-1). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', addFav: '+ favori', favFull: 'Déjà 16 favoris.',
   lists: 'Les listes du FM-1', listsHelp: 'Ses sons d\'usine (par catégorie, avec leur moteur) et ses kits de batterie. ▶ : sur la piste choisie. ★ : dans tes favoris.',
-  yourKits: 'Tes kits :', kitsTitle: 'Kit batterie', kitsHelp: 'Clic sur un kit : la piste de batterie le joue. TES KITS : une case d\'échantillons comme kit (un break envoyé à la batterie : ses tranches sur les pads), au nom de son échantillon ; sur le FM-1, SOUNDS > YOUR KITS. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
+  yourKits: 'Tes kits :', kitsTitle: 'Kit batterie', kitsHelp: 'Clic sur un kit : la piste PULSE le joue. TES KITS : une case d\'échantillons comme kit (un break envoyé à la batterie : ses tranches sur les pads), au nom de son échantillon ; sur le FM-1, SOUNDS > YOUR KITS. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0'
 });
 const US_N = 32, US_REC = 80, US_LEN = 8 + US_N * US_REC, US_FV = US_LEN + 2 + 32, US_FILE = US_FV + 40;
@@ -1883,7 +1883,7 @@ liveHooks.push(st => KIT.upd(st));
 /* Samples: audio files into the pool's 24 slots (LoVE: pool.js; SLOOP's "FSMP" layout, IMA ADPCM at 22.05 kHz),
  * heard, trimmed, looped first. Projects: the one project of the FM-1 (3.3.5), file out and in; it and your sounds in one backup. */
 words({
-  smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the drum track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
+  smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the PULSE track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
   smpChoose: 'Choose audio files…', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['an instrument', 'a kit (16 pads)', 'a BREAK (slices)'], loop: 'loop', loops: ['no loop', 'loop'],
   quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', rev: 'REVERSE', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
@@ -1896,7 +1896,7 @@ words({
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
-  smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste de batterie comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur la FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
+  smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste PULSE comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur la FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
   smpChoose: 'Choisir des fichiers audio…', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['un instrument', 'un kit (16 pads)', 'un BREAK (tranches)'], loop: 'boucle', loops: ['sans boucle', 'en boucle'],
   quality: 'qualité', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● ENREGISTRER', smpRecStop: '■ STOP', noMic: 'Pas d\'entrée audio : ', rev: 'INVERSER', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'jusqu\'à', brkGrid: 'GRILLE', brkSnap: 'CALER 1/16', brkClear: 'EFFACER', bars: 'mesures', slicesN: ' tranches', max16: '16 tranches au plus.',
@@ -1947,7 +1947,7 @@ const GM_IN = [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
 /* 3.3.6: the samples, more complete: a break cut into slices for SLICE (AUTO on its hits, a GRID, or by hand), its bars
  * and tempo, a quality that fits long sounds (22, 16 or 11 kHz), the audio input recorded, REVERSE, a WAV out; once
  * sent, SLICE on a track, the break as its pattern, the tempo. A break is sent as a kit: a zone a slice, each its own
- * sound (SLOOP 2.8 and the drum track play them on the pads; SLICE plays zone k as slice k). */
+ * sound (SLOOP 2.8 and the PULSE track play them on the pads; SLICE plays zone k as slice k). */
 const RATES = [22050, 16000, 11025], CUTMIN = 256;
 /* the most samples (4 bits each) the chosen slot takes: its room in the pool (SLOOP: 80 KB) */
 const smax = () => ((POOL.ok ? slotRoom(SM.slot) : 0x14000) - 512) * 2 - 64;
@@ -2155,7 +2155,7 @@ async function uploadSamples() {
     if (mode === 2) await breakOnTrack(k, zones.length);
   } catch (e) { SM.prog.textContent = ''; fail(e); } finally { liveBusy--; }
 }
-/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the drum track, the slot as its kit (U1..U24:
+/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the PULSE track, the slot as its kit (U1..U24:
  * slice k on pad k). Its tempo, its pattern (slice k where it was: key k for SLICE, pad k for the drums) */
 async function breakOnTrack(k, nz) {
   const t = SM.tgt, bpm = bpmOf(), drums = t === DRUM_T;
@@ -2446,23 +2446,23 @@ async function restoreAll(f) {
  *     ear hears: K-weighted, the loud ones down to the quietest); the time used; FIT THE SLOT
  *   2 where it goes: (LoVE) one of the pool's 24 slots (pool.js), as long as the kit needs (up to 288 KB, ~26 s), what
  *     it holds now and what a send replaces
- *   3 send, then the drum track on it; the kit as a ZIP of WAVs, and back
+ *   3 send, then the PULSE track on it; the kit as a ZIP of WAVs, and back
  * A pad is a zone at its lane's GM note (engine/drum.c usr_zone), 22.05 kHz IMA ADPCM, as SLOOP 2.8 writes them. */
 words({
   tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples',
-  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
+  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE PULSE TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
-  mkSend: 'Send to {x}', mkUse: 'The drum track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long',
-  mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The drum track plays {x}.',
+  mkSend: 'Send to {x}', mkUse: 'The PULSE track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long',
+  mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The PULSE track plays {x}.',
   mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
   tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons',
-  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
+  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE PULSE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
   mkSend: 'Envoyer dans {x}', mkUse: 'La batterie sur {x}', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
-  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste de batterie joue {x}.',
+  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste PULSE joue {x}.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
 const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */
@@ -2724,11 +2724,11 @@ words({
   bplaced: ' voices put in B1 and on. Now: Save the bank to the FM-1.', bmore: ' (The file has more voices than the 27 slots: the rest is in the list, to put by hand.)', bunsaved: '● not saved on the FM-1 yet',
   ysaved: 'SYN kits saved on the FM-1.', ysave: 'Save the kits to the FM-1', crush: 'crush', kitN: 'SYN', btracks: ' track(s) play it',
   fhelp: 'Load a .syx: into an empty bank its voices go to B1-B27 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT 6/6), category DX7, by name. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B27); they stay only once saved. SLOOP 2.8\'s bank is never written: saving makes one of SLOOP 3\'s own.',
-  yhelp: 'Each change is heard at once (the drum track on that SYN kit); ▶ plays the sound. They stay only once saved. SLOOP 2.8\'s kits are never written.',
+  yhelp: 'Each change is heard at once (the PULSE track on that SYN kit); ▶ plays the sound. They stay only once saved. SLOOP 2.8\'s kits are never written.',
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
   theme: 'Your colour theme', themeHelp: 'Five shades, the background, the accent, a colour for each of the 5 tracks: then HOME > SCREEN > COLOR (YOURS) on the FM-1, or COLOR in Settings.\nThe previews show the main screen and a sound page as the FM-1 draws them.',
   tget: 'Read from the FM-1', tsend: 'Send to the FM-1', tok: 'Theme sent: COLOR > YOURS.', tname: 'name', tlab: ['shade 1', 'shade 2', 'shade 3', 'shade 4', 'text', 'background', 'accent', 'track 1', 'track 2', 'track 3', 'track 4'],
-  tTracks: 'The tracks (as the FM-1 shows them)', tTrk: ['1 SAMPLE', '2 PAD', '3 BASS', '4 DRUMS'], tScreen: 'The screen', tOther: 'Other',
+  tTracks: 'The tracks (as the FM-1 shows them)', tTrk: ['1 DUST', '2 HALO', '3 ACID', '4 PULSE'], tScreen: 'The screen', tOther: 'Other',
   tShadeUse: ['rules, separators', 'what is off, empty steps', 'labels', 'secondary text', 'values, curves'], tHiUse: 'kept with the theme (SLOOP 2.8.5 used it)',
   tPrevHome: 'Preview: the main screen', tPrevPage: 'Preview: a sound page (ENV)'
 }, {
@@ -2738,11 +2738,11 @@ words({
   bplaced: ' voix mises en B1 et suivantes. Maintenant : Enregistrer la banque sur le FM-1.', bmore: ' (Le fichier a plus de voix que les 27 cases : le reste est dans la liste, à placer à la main.)', bunsaved: '● pas encore enregistrée sur le FM-1',
   ysaved: 'Kits SYN enregistrés sur le FM-1.', ysave: 'Enregistrer les kits sur le FM-1', crush: 'crush', kitN: 'SYN', btracks: ' piste(s) la jouent',
   fhelp: 'Charge un .syx : dans une banque vide ses voix vont en B1-B27 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou EDIT 6/6), catégorie DX7, par leur nom. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B27) ; ils restent une fois enregistrés. La banque de SLOOP 2.8 n\'est jamais écrite : enregistrer crée celle de SLOOP 3.',
-  yhelp: 'Chaque changement s\'entend tout de suite (la piste de batterie sur ce kit SYN) ; ▶ joue le son. Ils restent une fois enregistrés. Les kits de SLOOP 2.8 ne sont jamais écrits.',
+  yhelp: 'Chaque changement s\'entend tout de suite (la piste PULSE sur ce kit SYN) ; ▶ joue le son. Ils restent une fois enregistrés. Les kits de SLOOP 2.8 ne sont jamais écrits.',
   nosyx: 'Pas des voix DX7 : une banque de 32 voix (4104 octets) ou une voix seule (163 octets).', bgot: ' voix dans le fichier', op: 'OP', voices: 'voix du fichier',
   theme: 'Ton thème de couleurs', themeHelp: 'Cinq teintes, le fond, l\'accent, une couleur pour chacune des 5 pistes : puis HOME > SCREEN > COLOR (YOURS) sur le FM-1, ou COULEUR dans Réglages.\nLes aperçus montrent l\'écran principal et une page de son comme le FM-1 les dessine.',
   tget: 'Lire depuis le FM-1', tsend: 'Envoyer au FM-1', tok: 'Thème envoyé : COLOR > YOURS.', tname: 'nom', tlab: ['teinte 1', 'teinte 2', 'teinte 3', 'teinte 4', 'texte', 'fond', 'accent', 'piste 1', 'piste 2', 'piste 3', 'piste 4'],
-  tTracks: 'Les pistes (comme le FM-1 les montre)', tTrk: ['1 SAMPLE', '2 PAD', '3 BASSE', '4 BATTERIE'], tScreen: 'L\'écran', tOther: 'Autre',
+  tTracks: 'Les pistes (comme le FM-1 les montre)', tTrk: ['1 DUST', '2 HALO', '3 ACID', '4 PULSE'], tScreen: 'L\'écran', tOther: 'Autre',
   tShadeUse: ['traits, séparations', 'ce qui est éteint, pas vides', 'étiquettes', 'texte secondaire', 'valeurs, courbes'], tHiUse: 'gardé avec le thème (SLOOP 2.8.5 l\'utilisait)',
   tPrevHome: 'Aperçu : l\'écran principal', tPrevPage: 'Aperçu : une page de son (ENV)'
 });
