@@ -3,7 +3,7 @@
  * QUANT and length, tools (copy, paste, shift, transpose, double, quantize, humanize, undo), MIDI files in and out.
  * Song: the song's lines. ED_PATTERN (wide), ED_NOTES2, ED_LOCKS, ED_SONG, ED_LIVE op 16. */
 words({
-  seqHelp: 'Click an empty place: a note (drums: a hit). Drag a note: move it; its right edge: its length. Shift-click: add to the selection; drag on empty ground with Shift: a box. Right-click or double-click a note: delete. Delete: the selection out.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
+  seqHelp: 'Two modes, as in Ableton (B switches). SELECT: click a note to select it (Shift: add or remove); drag it to move the selection (Alt: a copy; Ctrl held: off the grid); its right edge: the length, its left edge: the start; drag on empty ground: a box; a click on empty ground sets the insert marker; double-click: a note, or a note away. DRAW: click: a note; drag: notes painted along the grid; click or drag over notes: away. Right-click a note: away. Keys: arrows move (Shift ←→: length, Shift ↑↓: octave), Ctrl+C X V (at the marker) D (duplicate), Delete, Esc, Ctrl+Z / Ctrl+Y.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
   playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
   note: 'Note', cond: 'probability / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
   clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
@@ -11,9 +11,10 @@ words({
   midiIn: 'MIDI file in', midiOut: 'MIDI file out', midiHelp: 'IN: a .mid file\'s notes into this pattern (the first track with notes; the drums from channel 10 by their GM notes). OUT: the patterns of every track as a .mid file (the drums on channel 10).',
   midiPat: 'patterns ', midiBad: 'Not a MIDI file (or no notes in it).', midiGot: ' notes read into ', tooMany: ' (128 at most: the rest left out)',
   song: 'Song', songHelp: 'Each line: from that bar, these patterns, these tracks muted. LENGTH: the song\'s bars (then it loops). READ takes the FM-1\'s song; SEND writes it there (kept with the project once saved).\nSONG plays it (or the loop again); SONG REC records the patterns you play into it, from the next bar.',
+  mSel: '↖ SELECT', mDraw: '✎ DRAW', modeTip: 'B: select / draw',
   songRead: 'READ', songSend: 'SEND', songLen: 'LENGTH (bars)', addLine: '+ line', bar: 'bar', songSent: 'Song sent: ', lines: ' lines'
 }, {
-  seqHelp: 'Clic sur une place vide : une note (batterie : un coup). Glisse une note : la déplacer ; son bord droit : sa longueur. Maj-clic : ajouter à la sélection ; glisser sur le vide avec Maj : un cadre. Clic droit ou double-clic sur une note : la supprimer. Suppr : la sélection enlevée.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
+  seqHelp: 'Deux modes, comme dans Ableton (B pour passer de l\'un à l\'autre). SÉLECTION : clic sur une note pour la sélectionner (Maj : ajouter ou retirer) ; la glisser déplace la sélection (Alt : une copie ; Ctrl tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; un clic sur le vide pose le marqueur d\'insertion ; double-clic : une note, ou une note enlevée. DESSIN : clic : une note ; glisser : des notes peintes sur la grille ; clic ou glisser sur des notes : enlevées. Clic droit sur une note : enlevée. Touches : flèches pour déplacer (Maj ←→ : longueur, Maj ↑↓ : octave), Ctrl+C X V (au marqueur) D (dupliquer), Suppr, Échap, Ctrl+Z / Ctrl+Y.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
   note: 'Note', cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
@@ -21,6 +22,7 @@ words({
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
   midiPat: 'patterns ', midiBad: 'Pas un fichier MIDI (ou pas de notes dedans).', midiGot: ' notes lues dans ', tooMany: ' (128 au plus : le reste laissé)',
   song: 'Song', songHelp: 'Chaque ligne : à partir de cette mesure, ces patterns, ces pistes muettes. LONGUEUR : les mesures de la song (puis elle boucle). LIRE prend la song du FM-1 ; ENVOYER l\'y écrit (gardée avec le projet une fois sauvé).\nSONG la joue (ou de nouveau la boucle) ; SONG REC y enregistre les patterns que tu joues, à partir de la mesure suivante.',
+  mSel: '↖ SÉLECTION', mDraw: '✎ DESSIN', modeTip: 'B : sélection / dessin',
   songRead: 'LIRE', songSend: 'ENVOYER', songLen: 'LONGUEUR (mesures)', addLine: '+ ligne', bar: 'mesure', songSent: 'Song envoyée : ', lines: ' lignes'
 });
 const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null };
@@ -75,7 +77,9 @@ function drawSeqTools() {
   const lockItems = [...LK_MIX.map((n, i) => [48 + i, n])];
   if (R.d) R.d.p.forEach((p, k) => { if (p.name && p.max > p.min && k < 45) lockItems.push([k, p.name]); });
   const lk = select(lockItems, R.lockP, v => { R.lockP = +v; drawRoll(); });
-  row.append(el('span', 'dim', L('steps')), st, el('span', 'dim', L('grid')), gr, el('span', 'dim', L('len')), ln, el('span', 'dim', L('vel')), vl, el('span', 'dim', L('lockOf')), lk);
+  const md = el('span', 'seg'); md.title = L('modeTip');
+  md.append(button(L('mSel'), () => setMode('sel'), 'sm' + (R.mode !== 'draw' ? ' on' : ''), L('modeTip')), button(L('mDraw'), () => setMode('draw'), 'sm' + (R.mode === 'draw' ? ' on' : ''), L('modeTip')));
+  row.append(md, el('span', 'dim', L('steps')), st, el('span', 'dim', L('grid')), gr, el('span', 'dim', L('len')), ln, el('span', 'dim', L('vel')), vl, el('span', 'dim', L('lockOf')), lk);
   if (!drumT()) row.append(button('▲ oct', () => { R.lo = Math.min(127 - R.rows + 1, R.lo + 12); drawRoll(); }, 'sm'), button('▼ oct', () => { R.lo = Math.max(0, R.lo - 12); drawRoll(); }, 'sm'));
   const row2 = el('div', 'tools');
   const ed = (f, lk2) => () => { if (!R.P) return; snapshot(); f(); drawRoll(); rollSend(lk2); };
@@ -128,6 +132,7 @@ function drawRoll() {
     if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#FFFFFF'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
     if (n.cond) { g.fillStyle = '#FF4FB0'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
   }
+  if (R.mode !== 'draw' && R.ins > 0 && R.ins < steps * 96) { g.fillStyle = '#FF4FB0'; const ix = X0 + R.ins / 96 * G.sw; g.fillRect(ix, 0, 1, G.H1); g.beginPath(); g.moveTo(ix - 4, 0); g.lineTo(ix + 5, 0); g.lineTo(ix + 0.5, 6); g.fill(); }
   if (R.box) { g.strokeStyle = '#FF4FB0'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
   /* velocities */
   g.fillStyle = '#121216'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#A4A4AE'; g.fillText('VEL', 4, G.vy + 14);
@@ -142,33 +147,69 @@ function drawRoll() {
   for (const s of others) g.fillRect(X0 + s * G.sw + G.sw / 2 - 2, G.ky + 2, 4, 4);
   drawInspector();
 }
+/* (LoVE, Loup: "a select mode and a draw mode, at least as good as Ableton's") two modes, B switches (remembered):
+ * SELECT: click a note: it (Shift: added or taken off); drag: the selection moved (Alt: a copy moved; Ctrl or Cmd held: off the grid), its
+ * right edge: lengths, its left edge: starts (the ends kept); drag on empty ground: a box (Shift: added); a click on
+ * empty ground: the insert marker (where Ctrl+V pastes); double-click: a note, or a note away.
+ * DRAW: click: a note (its length: LEN); drag: notes painted along the grid, at the pointer's pitch; click or drag
+ * over notes: away. Right-click: away, in both. Keys: arrows move (Shift ←→: length, Shift ↑↓: octave), Ctrl+C X V D,
+ * Esc: nothing selected. */
+try { R.mode = localStorage.getItem('love.rollMode') === 'draw' ? 'draw' : 'sel'; } catch (e) { R.mode = 'sel'; }
+R.ins = 0; R.nclip = null;
+function setMode(m) { R.mode = m; try { localStorage.setItem('love.rollMode', m); } catch (e) {} drawSeqTools(); drawRoll(); }
+const gridT = () => R.grid > 1 ? R.grid : 24;
+const noteEnd = n => n.at + (drumT() ? 96 : n.len);
+function noteBox(n, G) {
+  const r = R.lo + R.rows - 1 - n.note; if (r < 0 || r >= R.rows) return null;
+  const x = X0 + n.at / 96 * G.sw, w = drumT() ? Math.max(4, G.sw * 0.8) : Math.max(3, n.len / 96 * G.sw - 1);
+  return { x, y: r * G.rh, w, h: G.rh };
+}
 function hitNote(x, y, G) {
-  for (let i = R.P.notes.length - 1; i >= 0; i--) { const n = R.P.notes[i], r = R.lo + R.rows - 1 - n.note; if (r < 0 || r >= R.rows) continue;
-    const nx = X0 + n.at / 96 * G.sw, w = drumT() ? Math.max(4, G.sw * 0.8) : Math.max(3, n.len / 96 * G.sw - 1);
-    if (x >= nx && x <= nx + w + 1 && y >= r * G.rh && y < (r + 1) * G.rh) return { n, edge: !drumT() && x > nx + w - 6 }; }
+  for (let i = R.P.notes.length - 1; i >= 0; i--) { const n = R.P.notes[i], B = noteBox(n, G); if (!B) continue;
+    if (x >= B.x && x <= B.x + B.w + 1 && y >= B.y && y < B.y + B.h) {
+      const ew = Math.min(6, B.w / 3);
+      return { n, edge: !drumT() && x > B.x + B.w - ew, start: !drumT() && B.w > 14 && x < B.x + ew }; } }
   return null;
 }
+function audition(n) { noteOut(R.t, n.note, n.vel, 1); setTimeout(() => noteOut(R.t, n.note, 0, 0), 150); }
+function noteAt(tick, note, len) {   /* a note made (128 at most), or null */
+  if (R.P.notes.length >= 128) return null;
+  const n = { at: tick, len: drumT() ? 72 : len, note, vel: R.vel, cond: 0, rat: 1 }; R.P.notes.push(n); return n;
+}
+const rowNote = (y, G) => R.lo + R.rows - 1 - Math.floor(y / G.rh);
 function rollEvents(cv) {
   const pos = ev => { const rc = cv.getBoundingClientRect(); return [ev.clientX - rc.left, ev.clientY - rc.top]; };
   const snap = t => R.grid > 1 ? Math.floor(t / R.grid) * R.grid : Math.round(t);
+  const T2 = () => R.P.steps * 96;
+  const tickOf = (x, G) => clamp((x - X0) / G.sw * 96, 0, T2() - 1);
   cv.addEventListener('contextmenu', ev => ev.preventDefault());
   cv.addEventListener('pointerdown', ev => {
     if (!R.P || !info) return; const [x, y] = pos(ev), G = rollGeom(); if (x < X0) return; cv.setPointerCapture(ev.pointerId);
-    const T2 = R.P.steps * 96, tick = clamp((x - X0) / G.sw * 96, 0, T2 - 1);
+    const tick = tickOf(x, G);
     if (y < G.H1) {
       const h = hitNote(x, y, G);
       if (ev.button === 2) { if (h) { snapshot(); R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); drawRoll(); rollSend(); } return; }
+      if (R.mode === 'draw' && !(h && (h.edge || h.start))) {
+        snapshot();
+        if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); R.drag = { kind: 'erase' }; drawRoll(); rollSend(); return; }
+        const note = rowNote(y, G); if (note < 0 || note > 127) return;
+        const n = noteAt(snap(tick), note, R.len); if (!n) return; R.sel.clear(); R.sel.add(n); audition(n);
+        R.drag = { kind: 'paint', cells: new Set([note + ':' + n.at]), first: n, last: note }; drawRoll(); rollSend(); return;
+      }
       if (h) {
-        if (ev.shiftKey) { R.sel.has(h.n) ? R.sel.delete(h.n) : R.sel.add(h.n); } else if (!R.sel.has(h.n)) { R.sel.clear(); R.sel.add(h.n); }
-        snapshot(); R.drag = { kind: h.edge ? 'len' : 'move', x0: x, y0: y, orig: [...R.sel].map(n => [n, n.at, n.note, n.len]), moved: false };
-        noteOut(R.t, h.n.note, h.n.vel, 1); setTimeout(() => noteOut(R.t, h.n.note, 0, 0), 150);
-      } else if (ev.shiftKey) { R.box = { x0: x, y0: y, x1: x, y1: y }; R.drag = { kind: 'box' }; }
-      else {
-        const note = R.lo + R.rows - 1 - Math.floor(y / G.rh); if (note < 0 || note > 127) return;
-        snapshot(); const n = { at: snap(tick), len: drumT() ? 72 : R.len, note, vel: R.vel, cond: 0, rat: 1 };
-        if (R.P.notes.length >= 128) return; R.P.notes.push(n); R.sel.clear(); R.sel.add(n);
-        R.drag = { kind: drumT() ? 'none' : 'len', x0: x, y0: y, orig: [[n, n.at, n.note, n.len]], moved: false, fresh: true };
-        noteOut(R.t, note, R.vel, 1); setTimeout(() => noteOut(R.t, note, 0, 0), 150); drawRoll(); rollSend();
+        const dup = ev.altKey;
+        if (ev.shiftKey && !dup) { R.sel.has(h.n) ? R.sel.delete(h.n) : R.sel.add(h.n); drawRoll(); if (!R.sel.has(h.n)) return; }
+        else if (!R.sel.has(h.n)) { R.sel.clear(); R.sel.add(h.n); }
+        snapshot();
+        if (dup && !h.edge && !h.start) {   /* (Ableton: Alt-drag, a copy moved; the notes left where they were) */
+          const cp = []; for (const n of R.sel) { if (R.P.notes.length >= 128) break; const c = { ...n }; R.P.notes.push(c); cp.push(c); }
+          R.sel = new Set(cp);
+        }
+        R.drag = { kind: h.edge ? 'len' : h.start ? 'start' : 'move', x0: x, y0: y, orig: [...R.sel].map(n => [n, n.at, n.note, n.len]), moved: false, dup: dup && !h.edge && !h.start };
+        audition(h.n);
+      } else {
+        if (!ev.shiftKey) R.sel.clear();
+        R.ins = snap(tick); R.box = { x0: x, y0: y, x1: x, y1: y }; R.drag = { kind: 'box', keep: new Set(R.sel) };
       }
       drawRoll(); return;
     }
@@ -176,24 +217,75 @@ function rollEvents(cv) {
     if (y >= G.ky) { const s = Math.floor((x - X0) / G.sw); if (ev.button === 2) { snapshot(); R.P.locks = R.P.locks.filter(l => !(l.step === s && l.param === R.lockP)); drawRoll(); rollSend(true); return; } snapshot(); R.drag = { kind: 'lock' }; lockAt(x, y, G); }
   });
   cv.addEventListener('pointermove', ev => {
-    const D = R.drag; if (!D) return; const [x, y] = pos(ev), G = rollGeom(), T2 = R.P.steps * 96;
-    if (D.kind === 'move') { const dt = (x - D.x0) / G.sw * 96, dn = -Math.round((y - D.y0) / G.rh); for (const [n, at, note] of D.orig) { n.at = clamp(R.grid > 1 ? Math.round((at + dt) / R.grid) * R.grid : Math.round(at + dt), 0, T2 - 1); n.note = drumT() ? clamp(note + dn, 0, 15) : clamp(note + dn, 0, 127); } D.moved = true; drawRoll(); }
-    else if (D.kind === 'len') { const dt = (x - D.x0) / G.sw * 96; for (const [n, , , len] of D.orig) n.len = clamp(R.grid > 1 ? Math.max(R.grid, Math.round((len + dt) / R.grid) * R.grid) : Math.round(len + dt), 12, T2); D.moved = true; drawRoll(); }
-    else if (D.kind === 'box') { R.box.x1 = x; R.box.y1 = y; drawRoll(); }
+    const D = R.drag; const [x, y] = pos(ev); if (!R.P) return; const G = rollGeom();
+    if (!D) {   /* the pointer tells what a press would do */
+      let c = 'default';
+      if (x >= X0 && y < G.H1) { const h = hitNote(x, y, G);
+        if (h && (h.edge || h.start)) c = 'ew-resize'; else if (R.mode === 'draw') c = h ? 'not-allowed' : 'crosshair';
+        else if (h) c = ev.altKey ? 'copy' : 'move'; }
+      else if (y >= G.vy) c = 'ns-resize';
+      if (cv.style.cursor !== c) cv.style.cursor = c; return;
+    }
+    const T = T2(), gr = ev.ctrlKey || ev.metaKey ? 1 : R.grid;   /* (Ctrl or Cmd held: off the grid, as Ableton's) */
+    if (D.kind === 'move') { const dt = (x - D.x0) / G.sw * 96, dn = -Math.round((y - D.y0) / G.rh);
+      if (Math.abs(x - D.x0) + Math.abs(y - D.y0) < 3 && !D.moved) return;
+      const lo = Math.min(...D.orig.map(o => o[2])), hi = Math.max(...D.orig.map(o => o[2])), top = drumT() ? 15 : 127, d2 = clamp(dn, -lo, top - hi);
+      for (const [n, at, note] of D.orig) { n.at = clamp(gr > 1 ? Math.round((at + dt) / gr) * gr : Math.round(at + dt), 0, T - 1); n.note = note + d2; } D.moved = true; drawRoll(); }
+    else if (D.kind === 'len') { const dt = (x - D.x0) / G.sw * 96; for (const [n, at, , len] of D.orig) n.len = clamp(gr > 1 ? Math.max(gr, Math.round((at + len + dt) / gr) * gr - at) : Math.round(len + dt), 12, T); D.moved = true; drawRoll(); }
+    else if (D.kind === 'start') { const dt = (x - D.x0) / G.sw * 96;
+      for (const [n, at, , len] of D.orig) { const end = at + len; let a = gr > 1 ? Math.round((at + dt) / gr) * gr : Math.round(at + dt); a = clamp(a, 0, end - 12); n.at = a; n.len = end - a; } D.moved = true; drawRoll(); }
+    else if (D.kind === 'box') { R.box.x1 = x; R.box.y1 = y;
+      const [a, b] = [Math.min(R.box.x0, x), Math.max(R.box.x0, x)], [c, d] = [Math.min(R.box.y0, y), Math.max(R.box.y0, y)];
+      R.sel = new Set(D.keep); for (const n of R.P.notes) { const B = noteBox(n, G); if (B && B.x <= b && B.x + B.w >= a && B.y <= d && B.y + B.h >= c) R.sel.add(n); } drawRoll(); }
+    else if (D.kind === 'erase') { if (y >= G.H1 || x < X0) return; const h = hitNote(x, y, G); if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); drawRoll(); } }
+    else if (D.kind === 'paint') { if (y >= G.H1 || x < X0) return;
+      const g = R.grid > 1 ? R.grid : 96, note = rowNote(y, G), at = Math.floor(tickOf(x, G) / g) * g, k = note + ':' + at;
+      if (note < 0 || note > 127 || D.cells.has(k)) return; D.cells.add(k);
+      if (!drumT() && D.first.len > g) D.first.len = g;   /* (painting: each note a grid's step) */
+      if (R.P.notes.some(n => n.note === note && n.at === at)) return;
+      const n = noteAt(at, note, Math.min(R.len, g)); if (n) { R.sel.add(n); if (note !== D.last) audition(n); D.last = note; } drawRoll(); }
     else if (D.kind === 'vel') velAt(x, y, G);
     else if (D.kind === 'lock') lockAt(x, y, G);
   });
   const end = () => {
     const D = R.drag; R.drag = null; if (!D) return;
-    if (D.kind === 'box') { const G = rollGeom(), [a, b] = [Math.min(R.box.x0, R.box.x1), Math.max(R.box.x0, R.box.x1)], [c, d] = [Math.min(R.box.y0, R.box.y1), Math.max(R.box.y0, R.box.y1)];
-      for (const n of R.P.notes) { const nx = X0 + n.at / 96 * G.sw, ny = (R.lo + R.rows - 1 - n.note) * G.rh + G.rh / 2; if (nx >= a && nx <= b && ny >= c && ny <= d) R.sel.add(n); } R.box = null; drawRoll(); return; }
-    if (D.kind === 'move' && !D.moved) { R.hist.pop(); return; }
-    if (D.kind === 'move' || D.kind === 'len' || D.kind === 'vel') { R.P.notes.sort((a, b) => a.at - b.at); rollSend(); }
+    if (D.kind === 'box') { R.box = null; drawRoll(); return; }
+    if ((D.kind === 'move' || D.kind === 'start' || D.kind === 'len') && !D.moved) { if (D.dup) restore(R.hist.pop()); else R.hist.pop(); return; }   /* (a click: no copy left on its note) */
+    if (D.kind === 'move' || D.kind === 'len' || D.kind === 'start' || D.kind === 'vel' || D.kind === 'paint' || D.kind === 'erase') { R.P.notes.sort((a, b) => a.at - b.at); drawRoll(); rollSend(); }
     if (D.kind === 'lock') rollSend(true);
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('dblclick', ev => { const [x, y] = pos(ev), G = rollGeom(); if (y >= G.H1) return; const h = hitNote(x, y, G); if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); drawRoll(); rollSend(); } });
+  cv.addEventListener('dblclick', ev => { if (!R.P || R.mode === 'draw') return; const [x, y] = pos(ev), G = rollGeom(); if (y >= G.H1 || x < X0) return; const h = hitNote(x, y, G); snapshot();
+    if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); }
+    else { const note = rowNote(y, G); if (note < 0 || note > 127) { R.hist.pop(); return; } const n = noteAt(snap(tickOf(x, G)), note, R.len); if (!n) { R.hist.pop(); return; } R.sel.clear(); R.sel.add(n); audition(n); R.P.notes.sort((a, b) => a.at - b.at); }
+    drawRoll(); rollSend(); });
   cv.addEventListener('wheel', ev => { if (drumT() || ev.offsetY > rollGeom().H1) return; ev.preventDefault(); R.lo = clamp(R.lo + (ev.deltaY < 0 ? 2 : -2), 0, 127 - R.rows + 1); drawRoll(); }, { passive: false });
+}
+/* the selection's keys (Ableton's): copy, cut, paste at the insert marker, duplicate after itself, arrows */
+function selCopy() { const S = [...R.sel]; if (!S.length) return false; const a = Math.min(...S.map(n => n.at)), b = Math.max(...S.map(noteEnd));
+  R.nclip = { n: S.map(n => ({ ...n, at: n.at - a })), span: Math.ceil((b - a) / gridT()) * gridT() }; return true; }
+function selPaste(at) {
+  if (!R.nclip) return; const T = R.P.steps * 96, got = [];
+  for (const c of R.nclip.n) { if (R.P.notes.length >= 128) break; const t = at + c.at; if (t >= T) continue; const n = { ...c, at: t }; R.P.notes.push(n); got.push(n); }
+  R.sel = new Set(got); R.ins = Math.min(T - 1, at + R.nclip.span); R.P.notes.sort((a, b) => a.at - b.at);
+}
+function rollKey(ev) {
+  const k = ev.key, mod = ev.ctrlKey || ev.metaKey, S = [...R.sel], ed = f => { ev.preventDefault(); snapshot(); f(); drawRoll(); rollSend(); };
+  if (!mod && !ev.altKey && (k === 'b' || k === 'B')) { ev.preventDefault(); setMode(R.mode === 'draw' ? 'sel' : 'draw'); return; }
+  if (k === 'Escape') { R.sel.clear(); drawRoll(); return; }
+  if (mod && (k === 'c' || k === 'C')) { if (selCopy()) ev.preventDefault(); return; }
+  if (mod && (k === 'x' || k === 'X')) { if (selCopy()) ed(() => { R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); R.sel.clear(); }); return; }
+  if (mod && (k === 'v' || k === 'V')) { if (R.nclip) ed(() => selPaste(R.ins)); return; }
+  if (mod && (k === 'd' || k === 'D')) { if (S.length && selCopy()) ed(() => selPaste(Math.min(...S.map(n => n.at)) + R.nclip.span)); else ev.preventDefault(); return; }
+  if (!S.length || !/^Arrow/.test(k) || mod) return;
+  const T = R.P.steps * 96, g = gridT();
+  if (k === 'ArrowLeft' || k === 'ArrowRight') { const d = k === 'ArrowLeft' ? -g : g;
+    if (ev.shiftKey) { if (!drumT()) ed(() => { for (const n of S) n.len = clamp(n.len + d, 12, T); }); else ev.preventDefault(); }
+    else { const lo = Math.min(...S.map(n => n.at)), hi = Math.max(...S.map(n => n.at)); if (lo + d < 0 || hi + d > T - 1) { ev.preventDefault(); return; } ed(() => { for (const n of S) n.at += d; R.P.notes.sort((a, b) => a.at - b.at); }); }
+    return; }
+  const d = (k === 'ArrowUp' ? 1 : -1) * (ev.shiftKey && !drumT() ? 12 : 1), top = drumT() ? 15 : 127;
+  const lo = Math.min(...S.map(n => n.note)), hi = Math.max(...S.map(n => n.note)); if (lo + d < 0 || hi + d > top) { ev.preventDefault(); return; }
+  ed(() => { for (const n of S) n.note += d; }); audition(S[0]);
 }
 function velAt(x, y, G) {
   const v = clamp(Math.round((G.vy + VH - y) / (VH - 4) * 127), 1, 127), tick = (x - X0) / G.sw * 96;
@@ -244,10 +336,12 @@ liveHooks.push(st => {
   if (!R.drag) drawRoll();
 });
 if (typeof window !== 'undefined') window.addEventListener('keydown', ev => {
-  if (!$('tab_seq').classList.contains('on') || /INPUT|SELECT/.test(ev.target.tagName) || !R.P) return;
+  if (!$('tab_seq').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName) || !R.P) return;
   if ((ev.key === 'Delete' || ev.key === 'Backspace') && R.sel.size) { snapshot(); R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); R.sel.clear(); drawRoll(); rollSend(); ev.preventDefault(); }
-  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z') { ev.preventDefault(); if (R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z' && !ev.shiftKey) { ev.preventDefault(); if (R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }
+  if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'y' || (ev.shiftKey && (ev.key === 'z' || ev.key === 'Z')))) { ev.preventDefault(); if (R.fut.length) { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.fut.pop()); } return; }
   if ((ev.ctrlKey || ev.metaKey) && ev.key === 'a') { ev.preventDefault(); R.sel = new Set(R.P.notes); drawRoll(); }
+  rollKey(ev);
 });
 /* ---------------------------------------------------------------- MIDI files */
 function vlq(v) { const b = [v & 127]; while ((v >>= 7)) b.unshift((v & 127) | 128); return b; }

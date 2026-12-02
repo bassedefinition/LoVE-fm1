@@ -83,6 +83,7 @@ h3 .help{margin-left:auto}
 .list div.hd{color:var(--acc);font-weight:700;cursor:default;background:var(--panel)}
 /* the sequencer */
 canvas.roll{width:100%;background:#09080e;border-radius:8px;display:block;touch-action:none;cursor:crosshair}
+.seg{display:inline-flex;gap:0}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:7px 0 0 7px}.seg .btn:last-child{border-radius:0 7px 7px 0;margin-left:-1px}
 .tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0}
 .pop{position:fixed;z-index:50;background:var(--panel);border:1px solid #4a4062;border-radius:10px;padding:10px;box-shadow:0 8px 30px #000a;min-width:220px}
 table.tb{border-collapse:collapse;font-size:12px;width:100%}table.tb td,table.tb th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left}

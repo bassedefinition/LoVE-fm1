@@ -76,6 +76,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(await pg.evaluate(() => !!R.P), 'SEQ: the pattern read');
   await pg.evaluate(async () => { R.pt = 5; await rollLoad(); });
   const cv = await pg.$('#tab_seq canvas.roll'); const cb = await cv.boundingBox();
+  await pg.click('#tab_seq .seg .btn >> nth=1'); check(await pg.evaluate(() => R.mode === 'draw'), 'SEQ: the DRAW mode by its button');
   await pg.mouse.click(cb.x + 58 + 30, cb.y + 100); await pg.waitForTimeout(200); await pg.mouse.click(cb.x + 58 + 200, cb.y + 60); await pg.waitForTimeout(800);
   let P = await pg.evaluate(async () => (await patRead(R.t, 5)).notes.length); check(P === 2, 'SEQ: two notes drawn, on the FM-1 (' + P + ')');
   await pg.evaluate(() => { R.sel = new Set([R.P.notes[0]]); drawInspector(); });
@@ -100,10 +101,66 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await pg.evaluate(() => { snapshot(); R.P.notes = []; R.P.locks = []; rollSend(true); }); await pg.waitForTimeout(700);
   await pg.evaluate(() => { const o = JSON.parse(R.hist.pop()); R.P.notes = o.n; R.P.locks = o.l; rollSend(true); }); await pg.waitForTimeout(700);
   P = await pg.evaluate(async () => (await patRead(R.t, 5)).notes.length); check(P === 2, 'SEQ: undo sends the notes back');
+  /* (LoVE, Loup: "a select mode and a draw mode, at least as good as Ableton's") on pattern 4 */
+  { await pg.evaluate(async () => { R.pt = 3; await rollLoad(); snapshot(); R.P.notes = []; R.P.steps = 16; R.grid = 96; R.len = 96; R.lo = 48; drawRoll(); rollSend(true); });
+    await pg.waitForTimeout(400);
+    const at = (tick, note) => pg.evaluate(([t, n]) => { const G = rollGeom(), rc = R.cv.getBoundingClientRect(); return [rc.left + X0 + (t + 48) / 96 * G.sw, rc.top + (R.lo + R.rows - 1 - n) * G.rh + G.rh / 2]; }, [tick, note]);
+    const notes = () => pg.evaluate(() => R.P.notes.map(n => [n.at, n.note, n.len]).sort((a, b) => a[0] - b[0] || a[1] - b[1]));
+    const fm1 = async () => { await pg.waitForTimeout(600); return pg.evaluate(async () => (await patRead(R.t, 3)).notes.map(n => [n.at, n.note, n.len]).sort((a, b) => a[0] - b[0] || a[1] - b[1])); };
+    const drag = async (a, b, mods = []) => { for (const m of mods) await pg.keyboard.down(m); await pg.mouse.move(...a); await pg.mouse.down(); await pg.mouse.move(...b, { steps: 8 }); await pg.mouse.up(); for (const m of mods) await pg.keyboard.up(m); await pg.waitForTimeout(100); };
+    await pg.evaluate(() => setMode('draw'));
+    /* DRAW: a drag paints four notes along the grid */
+    await drag(await at(0, 60), await at(3 * 96, 60));
+    let N = await fm1(); check(JSON.stringify(N) === JSON.stringify([[0, 60, 96], [96, 60, 96], [192, 60, 96], [288, 60, 96]]), 'SEQ DRAW: a drag paints 4 notes on the grid, on the FM-1 (' + JSON.stringify(N) + ')');
+    /* DRAW: a click on a note takes it away */
+    { const p = await at(96, 60); await pg.mouse.click(...p); }
+    N = await notes(); check(N.length === 3 && !N.some(n => n[0] === 96), 'SEQ DRAW: a click on a note takes it away');
+    /* B: back to SELECT */
+    await pg.mouse.move(5, 5); await pg.keyboard.press('b'); check(await pg.evaluate(() => R.mode === 'sel' && localStorage.getItem('love.rollMode') === 'sel'), 'SEQ: B switches to SELECT (remembered)');
+    /* SELECT: a click on empty ground draws nothing; a box selects two notes */
+    { const p = await at(8 * 96, 70); await pg.mouse.click(...p); }
+    check((await notes()).length === 3 && await pg.evaluate(() => R.ins === 768), 'SEQ SELECT: a click on empty ground: no note, the insert marker there');
+    { const a = await at(-40, 62), b = await at(2 * 96, 58); await drag(a, b); }
+    check(await pg.evaluate(() => R.sel.size === 2 && [...R.sel].every(n => n.at === 0 || n.at === 192)), 'SEQ SELECT: a box selects the notes it touches');
+    /* arrows: up a semitone, then Shift+→ a step longer */
+    await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('Shift+ArrowRight');
+    N = await fm1(); check(N.filter(n => n[1] === 61 && n[2] === 192).length === 2 && N.some(n => n[0] === 288 && n[1] === 60), 'SEQ SELECT: ↑ and Shift+→ on the selection, on the FM-1 (' + JSON.stringify(N) + ')');
+    /* Ctrl+D: the selection again after itself */
+    await pg.keyboard.press('Control+d');
+    N = await notes(); check(N.length === 5 && N.filter(n => n[1] === 61).map(n => n[0]).join() === '0,192,384,576', 'SEQ SELECT: Ctrl+D duplicates after the selection (' + JSON.stringify(N) + ')');
+    /* the selection dragged by one of its notes: the whole group moves, on the grid */
+    { const p = await at(384, 61), q = await at(480, 63); await drag(p, q); }
+    N = await notes(); check(N.filter(n => n[1] === 63).map(n => n[0]).join() === '480,672' && !N.some(n => n[1] === 61 && n[0] >= 384), 'SEQ SELECT: the selection dragged together (' + JSON.stringify(N) + ')');
+    /* drag a note's right edge: the selection's lengths */
+    await pg.keyboard.press('Escape'); check(await pg.evaluate(() => R.sel.size === 0), 'SEQ SELECT: Esc: nothing selected');
+    { const p = await pg.evaluate(() => { const G = rollGeom(), rc = R.cv.getBoundingClientRect(), n = R.P.notes.find(n => n.at === 288); const B = noteBox(n, G); return [rc.left + B.x + B.w - 2, rc.top + B.y + B.h / 2, rc.left + B.x + B.w - 2 + G.sw * 2]; });
+      await drag([p[0], p[1]], [p[2], p[1]]); }
+    N = await notes(); check(N.some(n => n[0] === 288 && n[1] === 60 && n[2] === 288), 'SEQ SELECT: its right edge dragged: 2 steps longer (' + JSON.stringify(N) + ')');
+    /* Alt-drag: a copy moved, the note left */
+    { const a = await at(288, 60), b = await at(10 * 96, 64); await drag(a, b, ['Alt']); }
+    N = await fm1(); check(N.length === 6 && N.some(n => n[0] === 288 && n[1] === 60) && N.some(n => n[0] === 960 && n[1] === 64 && n[2] === 288), 'SEQ SELECT: Alt-drag copies, on the FM-1 (' + JSON.stringify(N) + ')');
+    /* a plain drag moves; Ctrl+X then Ctrl+V at the marker */
+    { const a = await at(960, 64), b = await at(12 * 96, 64); await drag(a, b); }
+    N = await notes(); check(N.some(n => n[0] === 1152 && n[1] === 64) && !N.some(n => n[0] === 960), 'SEQ SELECT: a drag moves the note');
+    { const a = await at(1152, 64), q = await at(1152 + 40, 64); await drag(a, q, ['Control']); }
+    N = await notes(); check(N.some(n => n[1] === 64 && n[0] > 1152 && n[0] % 96 !== 0), 'SEQ SELECT: Ctrl held: moved off the grid (' + JSON.stringify(N) + ')');
+    await pg.keyboard.press('Control+x'); check((await notes()).length === 5, 'SEQ SELECT: Ctrl+X cuts');
+    { const p = await at(4 * 96, 50); await pg.mouse.click(...p); } await pg.keyboard.press('Control+v');
+    N = await fm1(); check(N.length === 6 && N.some(n => n[0] === 384 && n[1] === 64), 'SEQ SELECT: Ctrl+V pastes at the insert marker, on the FM-1 (' + JSON.stringify(N) + ')');
+    /* double-click on empty ground: a note; on it again: away */
+    { const p = await at(14 * 96, 55); await pg.mouse.dblclick(...p); }
+    check((await notes()).some(n => n[0] === 1344 && n[1] === 55), 'SEQ SELECT: double-click on empty ground: a note');
+    { const p = await at(14 * 96, 55); await pg.mouse.dblclick(...p); }
+    check(!(await notes()).some(n => n[0] === 1344), 'SEQ SELECT: double-click on a note: away');
+    /* undo all the way back, redo once */
+    await pg.keyboard.press('Control+z'); check((await notes()).some(n => n[0] === 1344), 'SEQ: Ctrl+Z');
+    await pg.keyboard.press('Control+y'); check(!(await notes()).some(n => n[0] === 1344), 'SEQ: Ctrl+Y');
+    await shot('seq-modes');
+    await pg.evaluate(async () => { R.pt = 5; await rollLoad(); }); }
   await shot('seq');
   /* the drums grid */
   await pg.evaluate(async () => { R.t = DRUM_T; R.pt = 6; drawSeq(); await rollLoad(); }); await pg.waitForTimeout(400);
-  const cv2 = await pg.$('#tab_seq canvas.roll'); const c2 = await cv2.boundingBox(); await pg.mouse.click(c2.x + 70, c2.y + 10); await pg.waitForTimeout(700);
+  await pg.evaluate(() => setMode('draw')); const cv2 = await pg.$('#tab_seq canvas.roll'); const c2 = await cv2.boundingBox(); await pg.mouse.click(c2.x + 70, c2.y + 10); await pg.waitForTimeout(700);
   P = await pg.evaluate(async () => (await patRead(DRUM_T, 6)).notes); check(P.length === 1 && P[0].note === 15, 'SEQ: a drum hit on the grid (' + JSON.stringify(P) + ')'); await shot('seq-drums');
   /* a MIDI file out, then in */
   const mid = await pg.evaluate(() => { let got = null; const keep = save; save = (b, n) => { got = Array.from(b); }; return midiFile(5).then(() => { save = keep; return got; }); });
