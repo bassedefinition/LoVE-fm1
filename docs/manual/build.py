@@ -85,7 +85,7 @@ def page(lang, toc_pages=None):
   <div class="cv-bars"><i></i><i></i><i></i><i></i></div>
   <div class="cv-title">{L["title"]}</div>
   <div class="cv-sub">{L["sub"]}</div>
-  <div class="cv-tracks">SAMPLE · PAD · BASS · DRUMS</div>
+  <div class="cv-tracks">DUST · HALO · ACID · PULSE</div>
   <div class="cv-foot">{L["fork"]}</div>
 </section>'''
     tocs = f'<section class="toc"><h2 class="toch">{L["toc"]}</h2><ol>{"".join(rows)}</ol></section>'
