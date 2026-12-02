@@ -2999,6 +2999,18 @@ COLD static void ed_request(void)
             }
             ed_send(cmd, 9 + 17 * SMP_NUSR); return;
         }
+        if (sub == 5) {                                       /* (LoVE) READ k off(u32) n(u16 <= 384) -> k off total(u32: header and data) bytes: a backup */
+            if (n < 8 || k >= SMP_NUSR) { ed_err(ED_ERR_BAD); return; }
+            if (!smp_user_nz(k) || ed_sm.on || ed_sm.phase) { ed_err(ED_ERR_NONE); return; }
+            if (!flash_xip_on()) { ed_err(ED_ERR_BUSY); return; }
+            const uint8_t *h = WIN_AT(pool.at[k]);
+            uint32_t off = ed_r32(r + 2), m = (uint32_t)(r[6] | r[7] << 8), total = 512u + (uint32_t)(h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24);
+            if (total > pool.size[k] || off > total || m > 384u) { ed_err(ED_ERR_BAD); return; }
+            if (m > total - off) m = total - off;
+            ed_w32(r + 2, off); ed_w32(r + 6, total);
+            for (uint32_t i = 0; i < m; i++) r[10 + i] = h[off + i];
+            ed_send(cmd, 10 + m); return;
+        }
         if (k >= SMP_NUSR || !flash_ok) { ed_err(ED_ERR_BAD); return; }
         if (saving || ed_bk.on || ed_bk.phase || ed_wr.on || ed_sm.phase) { ed_err(ED_ERR_BUSY); return; }
         ed_rep[0] = (uint8_t)sub; ed_rep[1] = (uint8_t)k; ed_rep_n = 2; ed_rep_cmd = cmd;
