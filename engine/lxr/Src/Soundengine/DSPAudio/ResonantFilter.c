@@ -163,6 +163,12 @@ IN_ITCM_RAM void SVF_calcBlockZDF(ResonantFilter* filter, const uint8_t type, in
 	const float ff 	= f*f;
 
 	if(type== FILTER_OFF) return;
+	/* (LoVE, modified) the states flushed once a block: with no input (an int16 0) they decay for ever, into the
+	 * denormals (the twin's monkey with TWIN_DENORM=1) */
+	if (filter->a > -1e-20f && filter->a < 1e-20f) filter->a = 0;
+	if (filter->b > -1e-20f && filter->b < 1e-20f) filter->b = 0;
+	if (filter->s1 > -1e-20f && filter->s1 < 1e-20f) filter->s1 = 0;
+	if (filter->s2 > -1e-20f && filter->s2 < 1e-20f) filter->s2 = 0;
 	if(type == FILTER_NAIVE_2_POLE)
 	{
 

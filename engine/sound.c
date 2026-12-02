@@ -6,6 +6,7 @@
  *   G3 every gain smoothed                      G4 stealing by audibility, protected tracks last
  *   G5 only a note's owner ends it */
 #include "engine.h"
+#include "fastmath.h"
 
 #ifndef __PI32V2__
 float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];        /* (the PC tests read the last block's mix) */
@@ -129,7 +130,8 @@ GB_SMALL void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem)
         gb_patch_default(&k->patch, ENG_FM6);
     }
     sm_init(&s->master, 0.8f, 30.0f);
-    s->lim_gain = 1.0f; s->mix_gain = 1.0f;
+    s->lim_gain = 1.0f; s->mix_gain = 1.0f; s->glue = 0.0f; s->glue_excl = 0; s->glue_gain = 1.0f; s->glue_env = 0.0f; s->mono_lp = 0.0f; s->lim_env = 0.0f;
+    for (int i = 0; i < 6; i++) s->send_hp[i] = 0.0f;
     master_init(s, punch_mem);
     fx_init(s, fx_mem, punch_mem ? punch_mem + GB_HIST + 2 * GB_MODL + GB_CHO : 0);   /* (after: master_init clears its memory) */
     gb_tables_init();
@@ -555,18 +557,50 @@ GB_HOT void snd_render(gb_sound *s, int32_t *out)
     snd_mix(s, &bus0, 0, out);
 }
 
-/* DIST (SPEC-SON): a low cut, a gain of 1x .. 8x (exponential), an asymmetric soft clip */
+/* DIST (SPEC-SON): a low cut, a gain of 1x .. 8x (exponential), an asymmetric soft clip.
+ * (LoVE) and the DC the asymmetric clip makes, taken off after it (one pole, ~14 Hz, as the inserts do: trackfx.c).
+ * Taking c0 off removes the bias' offset in silence only: a loud note shifts the mean (measured on a 100 Hz sine:
+ * -20 to -25 dB under its peak at DRIVE 96..127), a slow thump at each note that ate the limiter's room.
+ * (LoVE) the clip with first-order antiderivative anti-aliasing (ADAA): the mean of the curve between two inputs,
+ * (F(x) - F(x')) / (x - x'), in place of the curve at x. Measured on a 6 kHz sine, DRIVE 96..127: the aliases
+ * 10 dB lower (-14..-17 dB -> -24..-27 dB under the harmonics), for a divide a sample; half a sample later */
+GB_INLINE float dist_q(float a, float b)              /* the curve's mean between a and b, both in [-1.5, 1.5] */
+{
+    /* (F(a) - F(b)) / (a - b) worked out: (a + b) / 2 - (a + b)(a^2 + b^2) / 27, no divide and no cancellation
+     * when a is near b (a divide there loses the float's digits: -70 dB of noise) */
+    float sm = a + b;
+    return 0.5f * sm - sm * (a * a + b * b) * (1.0f / 27.0f);
+}
+GB_INLINE float dist_adaa(float x, float *xp)
+{
+    float p = *xp;
+    *xp = x;
+    if (gb_absf(x) <= 1.5f && gb_absf(p) <= 1.5f) return dist_q(x, p);
+    if (x > 1.5f && p > 1.5f) return 1.0f;
+    if (x < -1.5f && p < -1.5f) return -1.0f;
+    /* across a knee: the mean over each piece (-1 below, the curve, +1 above), weighted by its length; every
+     * length >= 0, so nothing cancels however near the knee the two inputs are */
+    float lo = gb_minf(x, p), hi = gb_maxf(x, p), sum = 0.0f, len = 0.0f;
+    if (lo < -1.5f) { float l = gb_minf(hi, -1.5f) - lo; sum -= l; len += l; }
+    float a = gb_maxf(lo, -1.5f), b = gb_minf(hi, 1.5f);
+    if (b > a) { float l = b - a; sum += l * dist_q(a, b); len += l; }
+    if (hi > 1.5f) { float l = hi - gb_maxf(lo, 1.5f); sum += l; len += l; }
+    return len > 0.0f ? sum / len : gb_softclip(x);
+}
 GB_HOT static void dist_block(float *l, float *r, int v, float *st)
 {
     float g = gb_exp2f((float)v * (3.0f / 127.0f)), mk = 1.0f / (1.0f + (g - 1.0f) * 0.35f), bias = 0.12f;
     float c0 = gb_softclip(bias), a = 0.0028f;                         /* (~20 Hz) */
-    float hl = st[0], hr = st[1];
+    float hl = st[0], hr = st[1], dl = st[2], dr = st[3], pl = st[4], pr = st[5];
+    if (pl == 0.0f && pr == 0.0f) pl = pr = bias;                      /* (its first block: silence before it) */
     for (int n = 0; n < GB_BLOCK; n++) {
         hl += (l[n] - hl) * a; hr += (r[n] - hr) * a;
-        l[n] = (gb_softclip((l[n] - hl) * g + bias) - c0) * mk;
-        r[n] = (gb_softclip((r[n] - hr) * g + bias) - c0) * mk;
+        float yl = (dist_adaa((l[n] - hl) * g + bias, &pl) - c0) * mk;
+        float yr = (dist_adaa((r[n] - hr) * g + bias, &pr) - c0) * mk;
+        dl += (yl - dl) * (1.0f / 512.0f); dr += (yr - dr) * (1.0f / 512.0f);
+        l[n] = yl - dl; r[n] = yr - dr;
     }
-    st[0] = gb_flush(hl); st[1] = gb_flush(hr);
+    st[0] = gb_flush(hl); st[1] = gb_flush(hr); st[2] = gb_flush(dl); st[3] = gb_flush(dr); st[4] = pl; st[5] = pr;
 }
 static float duck_gain(const gb_sound *s, float pos)
 {
@@ -595,6 +629,59 @@ static void drum_speaker(float *l, float *r, float *st)
     st[0] = gb_flush(l1); st[1] = gb_flush(l2); st[2] = gb_flush(h1); st[3] = gb_flush(h2);
 }
 
+/* (LoVE) the master's lows in mono: below ~120 Hz the side (l - r) is taken off (one pole), so the kick and the bass
+ * stay one in a mono speaker or a club's system, and a wide chorus cannot cancel them */
+static void mono_lows(float *l, float *r, float *st)
+{
+    float lp = *st;
+    for (int n = 0; n < GB_BLOCK; n++) {
+        float m = 0.5f * (l[n] + r[n]), sd = 0.5f * (l[n] - r[n]);
+        lp += (sd - lp) * 0.0170f;                                     /* (~120 Hz) */
+        sd -= lp;
+        l[n] = m + sd; r[n] = m - sd;
+    }
+    *st = gb_flush(lp);
+}
+/* (LoVE) the reverb's and the chorus's sends cut below ~150 Hz (one pole): the kick and the bass do not fill them.
+ * Each result goes through + GB_BIAS - GB_BIAS: what is far below hearing (under ~1e-25) becomes an exact 0, with no
+ * operation on a denormal on the way; a send's last trace no longer reaches the reverb's input as one (the twin's
+ * monkey, TWIN_DENORM=1: fx.c reverb_block, its input) */
+static void send_lowcut(float *rl, float *rr, float *cl, float *st, int cho)
+{
+    float a = st[0], b = st[1], c = st[2];
+    for (int n = 0; n < GB_BLOCK; n++) {
+        a += (rl[n] - a) * 0.0211f; rl[n] = ((rl[n] - a) + GB_BIAS) - GB_BIAS;
+        b += (rr[n] - b) * 0.0211f; rr[n] = ((rr[n] - b) + GB_BIAS) - GB_BIAS;
+    }
+    if (cho) for (int n = 0; n < GB_BLOCK; n++) { c += (cl[n] - c) * 0.0211f; cl[n] = ((cl[n] - c) + GB_BIAS) - GB_BIAS; }
+    st[0] = gb_flush(a); st[1] = gb_flush(b); st[2] = gb_flush(c);
+}
+/* (LoVE) GLUE: a bus compressor on the tracks' dry mix, before the effects and the limiter. Its detector hears every
+ * track (the excluded ones too: the kick drives it, as on a Digitakt II); its gain falls on the others only, then the
+ * excluded are added back untouched. 2:1, attack ~10 ms, release ~100 ms (the envelope a sample, the gain a block),
+ * threshold 0 .. -24 dBFS with the amount, half the reduction made up. Off (0): returns before anything */
+static void glue_block(gb_sound *s, float *ml, float *mr, const float *xl, const float *xr, int x_any)
+{
+    float env = s->glue_env, pk = 0.0f;
+    const float att = 0.0023f, rel = 0.00023f;                         /* (10 ms, 100 ms at 44.1 kHz) */
+    for (int n = 0; n < GB_BLOCK; n++) {
+        float a = gb_maxf(gb_absf(ml[n] + xl[n]), gb_absf(mr[n] + xr[n]));
+        env += (a - env) * (a > env ? att : rel);
+        if (env > pk) pk = env;
+    }
+    s->glue_env = gb_flush(env);
+    float want = 1.0f;
+    if (s->glue > 0.0f && pk > 1e-5f) {
+        float thr_db = -24.0f * s->glue, lv_db = 6.0206f * fm_log2f(pk), over = lv_db - thr_db;
+        float db = 6.0f * s->glue - (over > 0.0f ? 0.5f * over : 0.0f);          /* 2:1, then +6 dB at full made up */
+        want = gb_exp2f(db * (1.0f / 6.0206f));
+    }
+    float g0 = s->glue_gain, g1 = g0 + (want - g0) * 0.5f, dg = (g1 - g0) * (1.0f / GB_BLOCK);
+    for (int n = 0; n < GB_BLOCK; n++) { g0 += dg; ml[n] *= g0; mr[n] *= g0; }
+    s->glue_gain = g1;
+    if (x_any) for (int n = 0; n < GB_BLOCK; n++) { ml[n] += xl[n]; mr[n] += xr[n]; }
+}
+
 GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
 {
     uint32_t live = b->live;
@@ -617,8 +704,10 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
     /* the strips: level, pan, mute, sends; all smoothed (G3). The pan's sine at the block's two ends only, the
      * gains between them linear; a track with no voice this block is skipped (its smoothing still moves) */
     float ml[GB_BLOCK], mr[GB_BLOCK], dl[GB_BLOCK], dr[GB_BLOCK], rl[GB_BLOCK], rr[GB_BLOCK], cl[GB_BLOCK];
+    float xl[GB_BLOCK], xr[GB_BLOCK];                                  /* (LoVE) the tracks GLUE leaves untouched, dry */
+    int glue_on = s->glue > 0.0f || s->glue_gain < 0.9999f, x_any = 0;
     GB_UNROLL4
-    for (int n = 0; n < GB_BLOCK; n++) { ml[n] = mr[n] = dl[n] = dr[n] = rl[n] = rr[n] = cl[n] = 0.0f; }
+    for (int n = 0; n < GB_BLOCK; n++) { ml[n] = mr[n] = dl[n] = dr[n] = rl[n] = rr[n] = cl[n] = xl[n] = xr[n] = 0.0f; }
     int cho_any = 0;
     /* DUCK: the synth tracks' gain at the block's two ends (the kick's 1/8: down at once, back as a square) */
     float duck0 = duck_gain(s, s->duck_pos), duck1 = duck_gain(s, s->duck_pos + (float)GB_BLOCK);
@@ -662,8 +751,10 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
             float dgr = (lv1 * gb_sin_turn(pn1 * 0.25f) - gr) * (1.0f / GB_BLOCK);
             float *tl = trk_l[t], *tr = trk_r[t];
             /* in three short loops rather than one long one: few pointers each, nothing spilled (16 registers) */
+            float *sl_ = ml, *sr_ = mr;
+            if (glue_on && ((s->glue_excl >> t) & 1u)) { sl_ = xl; sr_ = xr; x_any = 1; }
             GB_UNROLL4
-            for (int n = 0; n < GB_BLOCK; n++) { gl += dgl; gr += dgr; tl[n] *= gl; tr[n] *= gr; ml[n] += tl[n]; mr[n] += tr[n]; }
+            for (int n = 0; n < GB_BLOCK; n++) { gl += dgl; gr += dgr; tl[n] *= gl; tr[n] *= gr; sl_[n] += tl[n]; sr_[n] += tr[n]; }
             { float pk = gb_maxf(gb_absf(tl[0]), gb_absf(tr[0])); for (int n = 8; n < GB_BLOCK; n += 8) pk = gb_maxf(pk, gb_maxf(gb_absf(tl[n]), gb_absf(tr[n]))); if (pk > k->meter) k->meter = pk; }
             if (ds > 0.0f || dsd != 0.0f) {
                 GB_UNROLL4
@@ -684,12 +775,15 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
         sm_end(&k->level, sl); sm_end(&k->pan, sp); sm_end(&k->send_dly, sd); sm_end(&k->send_rev, sr); sm_end(&k->filt, sf); sm_end(&k->send_cho, sc);
     }
     sm_end(&s->throw_dly, std_); sm_end(&s->throw_rev, str_);
+    if (glue_on) glue_block(s, ml, mr, xl, xr, x_any);
+    send_lowcut(rl, rr, cl, s->send_hp, cho_any || s->cho_ph != 0.0f);
     float dry_l[GB_BLOCK], dry_r[GB_BLOCK];
     texture_mix(s, ml, mr, duck0, duck1);                              /* (the bed, dry) */
     master_pre(s, ml, mr, dl, dr, rl, rr, dry_l, dry_r);
     fx_render(s, dl, dr, rl, rr, ml, mr);
     if (cho_any || s->cho_ph != 0.0f) chorus_block(s, cl, ml, mr);   /* (once started it runs on: its tail) */
     master_post(s, ml, mr, dry_l, dry_r);
+    mono_lows(ml, mr, &s->mono_lp);
     if (s->vis_ring) {                                                 /* (the visualiser: two frames averaged, 8 bits) */
         int8_t *v = s->vis_ring; unsigned w = s->vis_w;
         for (int n = 0; n < GB_BLOCK; n += 2) {
@@ -728,7 +822,11 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
     }
     const float ceil_ = 0.891f;                                        /* -1 dBFS */
     float want = pk > ceil_ ? ceil_ / pk : 1.0f;
-    float g0 = s->lim_gain, g1 = want < g0 ? want : g0 + (want - g0) * 0.02f;   /* down at once, up slowly (~70 ms) */
+    /* down at once, up slowly: ~70 ms after a short peak; (LoVE) after a long hold (a kick and a 303 pressing
+     * together for 0.2 s and more), up to ~290 ms, so the lows are not pumped by the release itself */
+    s->lim_env = want < 0.98f ? gb_minf(s->lim_env + 1.0f, 400.0f) : gb_maxf(s->lim_env - 4.0f, 0.0f);
+    float rel = s->lim_env > 138.0f ? 0.005f : s->lim_env > 69.0f ? 0.01f : 0.02f;
+    float g0 = s->lim_gain, g1 = want < g0 ? want : g0 + (want - g0) * rel;
     float dg = (g1 - g0) * (1.0f / GB_BLOCK);
     /* the soft knee is needed only when something can still pass the ceiling (the first samples of a sudden
      * peak, as the gain comes down): known for the whole block, so the usual block has no test per sample */

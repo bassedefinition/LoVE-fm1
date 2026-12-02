@@ -101,6 +101,7 @@ GB_SMALL void snd_panic(gb_sound *s)
 states:
     memset(s->rev_lp, 0, sizeof s->rev_lp);
     s->dly_lp[0] = s->dly_lp[1] = 0.0f; s->lim_gain = 1.0f; s->lim_env = 0.0f;
+    s->mono_lp = 0.0f; memset(s->send_hp, 0, sizeof s->send_hp); s->glue_env = 0.0f; s->glue_gain = 1.0f;
     memset(s->lc, 0, sizeof s->lc); memset(s->mfilt_st, 0, sizeof s->mfilt_st);
     s->du_hold[0] = s->du_hold[1] = s->du_lp[0] = s->du_lp[1] = 0.0f; s->du_click = 0.0f;
     for (int t = 0; t < GB_NTRACK; t++) { memset(s->trk[t].filt_st, 0, sizeof s->trk[t].filt_st); memset(s->trk[t].dist_st, 0, sizeof s->trk[t].dist_st); }
