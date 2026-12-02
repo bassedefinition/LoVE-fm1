@@ -133,7 +133,8 @@ uint32_t smp_seek(int zone, uint32_t k)
     return first[h->nzones + first[zone] + k];
 }
 
-static const gb_pd ED[8] = { { 0, 11, 0 }, { -24, 24, 0 }, { 0, 127, 0 }, { 0, 1, 1 }, { 0, 127, 127 }, { 0, 0, 0 },
+static const gb_pd ED[8] = { { 0, 8, 0 },   /* (LoVE: the bank's 5 sets, PIANO HORNS PERC gone, then USR1..4) */
+                              { -24, 24, 0 }, { 0, 127, 0 }, { 0, 1, 1 }, { 0, 127, 127 }, { 0, 0, 0 },
                              { 0, 127, 0 }, { 0, 0, 0 } };
 #define SS(v) (v)->s.smp
 static void smp_start(gb_voice *v, const gb_patch *p, int fresh)

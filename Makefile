@@ -1,7 +1,16 @@
 # The PC side: tests and the demo render (the FM-1 build comes with hal/fm1)
 CC ?= cc
 CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off
-ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/drumkits.c engine/fm6.c engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c engine/texture.c engine/engines.c engine/acid.c engine/bass303.c
+.DEFAULT_GOAL := test
+ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/drumkits.c engine/fm6.c engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c engine/texture.c engine/engines.c engine/acid.c engine/bass303.c build/liblxr.a
+# (LoVE) the LXR engine (engine/lxr: the LXR firmware by Erica Synths via Tack), with its own flags: Tack's FM-1 shim
+# (fm1_prefix.h: double is float; shim/math.h: fastmath), so the PC computes the device's samples
+LXRSRC = $(sort $(wildcard engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c)) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
+         engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c engine/lxr/kits.c
+LXRFLAGS = -O2 -std=gnu11 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Iengine/lxr -Iengine/lxr/shim -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine \
+           -DNUM_PATTERN=16 -DREAL_FS=44100.f -fsingle-precision-constant -fcommon -ffp-contract=off -w
+build/liblxr.a: $(LXRSRC) engine/lxr/love_lxr.h
+	mkdir -p build/lxr && for f in $(LXRSRC); do $(CC) $(LXRFLAGS) -c $$f -o build/lxr/$$(echo $$f | tr / _).o || exit 1; done && ar rcs $@ build/lxr/*.o
 .PHONY: test demo clean levels fuzz twin denorm fonts
 test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots
 	./build/sound_test

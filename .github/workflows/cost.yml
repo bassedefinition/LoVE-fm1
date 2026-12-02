@@ -1,0 +1,70 @@
+name: cost
+# What the drum engine (LXR, through Tack) and LoVE's own engines cost: x86 instructions a block under callgrind
+# (Tack's method: 103,287 a block read CPU 42 on the FM-1, ~2.1 cycles an instruction, 522,449 cycles a block),
+# and the LXR engine's size built for the FM-1. Results in the run's summary.
+on:
+  push:
+    paths: ['tools/cost/**', '.github/workflows/cost.yml', 'engine/**']
+  workflow_dispatch:
+env:
+  TACK_SHA: 277abd9472f7d01b47c84d1b34de525a3624abc4
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind libsamplerate0-dev
+      - name: Tack at its pin
+        run: |
+          git init tack && cd tack
+          git fetch --depth 1 https://github.com/oikoaudio/tack $TACK_SHA && git checkout FETCH_HEAD
+      - name: The benches (-O2, no vectorising, as Tack estimated)
+        run: |
+          cmake -S tools/cost -B build/cost -DTACK=$PWD/tack -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_C_FLAGS="-g -fno-tree-vectorize" -DCMAKE_CXX_FLAGS="-g -fno-tree-vectorize"
+          cmake --build build/cost --target lxr_bench wt_check -j4
+          make build/liblxr.a
+          cc -O2 -g -fno-tree-vectorize -std=c11 -ffp-contract=off -o build/sloop_bench tools/cost/sloop_bench.c \
+             engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/drumkits.c engine/fm6.c \
+             engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c \
+             engine/texture.c engine/engines.c engine/acid.c engine/bass303.c build/liblxr.a -lm
+      - name: The wavetables' harmonics
+        run: |
+          { echo "## LXR wavetables"; build/cost/wt_check; } | tee -a $GITHUB_STEP_SUMMARY
+      - name: Count
+        run: |
+          echo "| Case | x86 instructions a block | FM-1 estimate (one core) |" > rows.md
+          echo "|---|---|---|" >> rows.md
+          : > detail.md
+          for s in idle kick busy; do
+            valgrind --tool=callgrind --collect-atstart=no --callgrind-out-file=cg.lxr.$s build/cost/lxr_bench $s
+            sh tools/cost/callgrind_row.sh "LXR $s" cg.lxr.$s 2000
+          done
+          for s in pad acid drum all; do
+            valgrind --tool=callgrind --collect-atstart=no --callgrind-out-file=cg.sloop.$s build/sloop_bench $s
+            sh tools/cost/callgrind_row.sh "LoVE $s" cg.sloop.$s 2000
+          done
+          { echo "## CPU"; cat rows.md; echo; cat detail.md; } | tee -a $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: callgrind
+          path: cg.*
+  size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tack at its pin, with fm1-base
+        run: |
+          git init tack && cd tack
+          git fetch --depth 1 https://github.com/oikoaudio/tack $TACK_SHA && git checkout FETCH_HEAD
+          git submodule update --init --depth 1 third_party/fm1-base
+      - name: The pi32v2 LLVM toolchain (pi32v2-23.1.5-2)
+        run: |
+          curl -fLo toolchain.tar.xz https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.5-2/pi32v2-llvm-23.1.5-2-linux-x64.tar.xz
+          echo 'cb896562418a2be93edb9bac26af4bc81a106a32974002a78e6b9fc203c93990  toolchain.tar.xz' | sha256sum -c
+          mkdir toolchain && tar -xJf toolchain.tar.xz -C toolchain --strip-components=1
+          ls toolchain/bin
+      - name: Size
+        run: |
+          { echo "## LXR for the FM-1, size"; python3 tools/cost/lxr_size.py tack $PWD/toolchain/bin; } | tee -a $GITHUB_STEP_SUMMARY

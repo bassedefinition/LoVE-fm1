@@ -5,13 +5,15 @@
  * .bootbss: m-bootloader's own RAM (SPEC 11.8: from 0x01C02000, its code, data and stack while it runs). It called
  * us on that stack, and the firmware never returns: once app_main runs on our stack, nothing there is used again.
  * Only buffers whose contents are written before they are read go there: the project's bytes for a save or a
- * load, the audio halves and mix buses (written each block), the screen's tile (drawn whole each time). */
+ * load, the audio halves and mix buses (written each block), the screen's tile (drawn whole each time).
+ * (LoVE) the LXR engine's wavetables and transients (100 KB) are read from the flash window: an LXR kit is silent
+ * while a save has it off, as SLOOP's sampled kits are (engine/drum.c). */
 ENTRY(_start)
 MEMORY {
   boot (rw)  : ORIGIN = 0x01C02000, LENGTH = 0x9000
   low  (rw)  : ORIGIN = 0x01C0B000, LENGTH = 0x25000
   slot (rwx) : ORIGIN = 0x01C30000, LENGTH = 0x4FD80
-  xip  (rx)  : ORIGIN = 0x02000400, LENGTH = 0x3B000   /* the flash window: the area from 0x400 (the projects at 0x40000) */
+  xip  (rx)  : ORIGIN = 0x02000400, LENGTH = 0x49C00   /* the flash window: the area from 0x400 (LoVE: 60 KB more for the code; the bank at 0x5C000) */
 }
 SECTIONS {
   /* the interface's code and its tables, run and read from the flash window (3.0B10): never while a save has the
@@ -21,6 +23,8 @@ SECTIONS {
     */preset_data.o(.text* .rodata*) */engdesc.o(.text* .rodata*) */project.o(.text* .rodata*) */harmony.o(.text* .rodata*)
     */project.o(.text* .rodata*) */main.o(.rodata*) */sloopflash.o(.text* .rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */demo_song.o(.text* .rodata*) */drumkits.o(.text* .rodata*)
     *(.xtext*)
+    /* (LoVE) last: tables only, so the code above stays within a call's reach of the RAM (+-2 MB on this core) */
+    */lxr_Src_Soundengine_DSPAudio_wavetable.o(.rodata*) */lxr_Src_Soundengine_DSPAudio_transientTables.o(.rodata*)
     . = ALIGN(4);
   } > xip
   .entry : { KEEP(*(.entry)) } > slot

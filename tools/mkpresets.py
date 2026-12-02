@@ -33,13 +33,22 @@ if os.path.exists(lv):
         if '\t' in line: n, g = line.rstrip('\n').split('\t'); gains[n] = float(g)
 
 rows, smap = [], [[] for _ in range(12)]
+# (LoVE) the bank without PIANO, HORNS and PERC (tools/bankdrop.py: the room for the LXR engine): SLOOP's set numbers
+# to the bank's, None for a set that is gone (its sounds go too); the user slots after the sets
+SETS_OLD = ['PIANO', 'BASS', 'VIBES', 'HORNS', 'STRGS', 'FLUTE', 'SCRCH', 'PERC', 'USR1', 'USR2', 'USR3', 'USR4']
+SETS_GONE = {'PIANO', 'HORNS', 'PERC'}
+SETS_NEW = [x for x in SETS_OLD if x not in SETS_GONE]
+SET_MAP = [None if x in SETS_GONE else SETS_NEW.index(x) for x in SETS_OLD]
 for e in facts['engines']:
     for k, p in enumerate(e['presets']):
+        if ENG[e['index']] == 'ENG_SAMPLE':
+            if SET_MAP[p['e'][0]] is None: smap[e['index']].append(0xFF); continue
+            p = dict(p, e=[SET_MAP[p['e'][0]]] + list(p['e'][1:]))
         if ENG[e['index']] is None: smap[e['index']].append(0xFF); continue
         smap[e['index']].append(len(rows))
         rows.append((p['name'], ENG[e['index']], KIND[kind_of.get((e['index'], p['name']), 'FX')], p))
 # the drum kits, SLOOP's: its General MIDI sampled kit and four treatments, then its 32 synthesised kits (E0: the kit)
-KITS = facts['drum_kits'][:5] + [k['name'] for k in facts['synth_kits']]
+KITS = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2'] + [k['name'] for k in facts['synth_kits']]
 
 def c(v): return str(int(v))
 out = ['/* SPDX-License-Identifier: GPL-3.0-only',

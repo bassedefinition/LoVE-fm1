@@ -667,12 +667,14 @@ COLD static void new_project(int with_loop)
     Q.note_on = sq_on; Q.note_off = sq_off; Q.locks = sq_locks; Q.switched = sq_switched;
     for (int t = 0; t < NTRK; t++) Q.t[t].quant = 100;   /* (3.3.7) a take on the steps, as SLOOP 2.8 recorded (QUANT OFF: as played) */
     static const float LVL[NTRK] = { 0.45f, 0.45f, 0.45f, 0.45f, 0.45f };   /* (4.0.11, Sam: the 4 synths at the same level; 3.4.0: the drums too, their kits louder (engine/drum.c); the sounds' own levels: presets.c) */
-    /* SLOOP's: 808 BOOM, RHODES, LOFI FLUTE (SAMPLE); the kit; a pad on track 5 (SLOOP's engine order, place) */
-    static const uint8_t SOUND0[NTRK][2] = { { 0, 0 }, { 1, 0 }, { 4, 5 }, { 0xFF, 0 }, { 0, 13 } };
+    /* (LoVE: SLOOP's engines 0 and 1 are cut, so their 808 BOOM and RHODES are not here: gb_presets[-1] at power-on)
+     * ROUND BASS, SOFT PAD (FM6), LOFI FLUTE (SAMPLE); the kit; GLASS BELL on track 5 (SLOOP's engine order, place) */
+    static const uint8_t SOUND0[NTRK][2] = { { 9, 2 }, { 9, 4 }, { 4, 5 }, { 0xFF, 0 }, { 9, 1 } };
     snd_all_off(&S);
     for (int t = 0; t < NTRK; t++) {
         int np = SOUND0[t][0] == 0xFF ? preset_step(-1, 1, 0) : preset_of_sloop(SOUND0[t][0], SOUND0[t][1]);
-        if (np < 0) np = preset_of_sloop(0, 13);                           /* (an engine not here yet) */
+        if (np < 0) np = preset_of_sloop(9, 0);                            /* (an engine not here yet) */
+        if (np < 0) np = 0;
         preset_of[t] = np;
         S.trk[t].patch.engine = gb_presets[np].engine;
         preset_apply(&S, t, np); harm[t].transpose = 0; preset_extras(t, np);
@@ -4639,7 +4641,7 @@ COLD static int save_now(void)
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
     /* the projects: SPI0 taken from the flash window (we run from RAM), the last project back */
-    smp_bank_set((const uint8_t *)(uintptr_t)(FLASH_WIN + 0x45400u));   /* the sample bank (flash 0x49400 since 3.4.2, tools/mkfw.py BANK_AT), checked once */
+    smp_bank_set((const uint8_t *)(uintptr_t)(FLASH_WIN + 0x5C000u));   /* the sample bank (LoVE: flash 0x60000; 0x49400 since 3.4.2; tools/mkfw.py BANK_AT), checked once */
     BOOT_STEP(8);
     flash_ok = flash_open() == 0;
     if (flash_ok) {

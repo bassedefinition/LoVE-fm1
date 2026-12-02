@@ -25,7 +25,9 @@ extern const gb_dsnd gb_dsnds[];
 enum { DW_NONE, DW_SINE, DW_TRI, DW_SQUARE, DW_FM, DW_BELL };
 enum { DN_NONE, DN_WHITE, DN_METAL, DN_CYM, DN_CHIP, DN_CLAP = 0x10 };
 #define GB_NDKITS 32            /* synthesised */
-#define GB_KIT_SAMPLED 5        /* ACOUSTIC DEEP TIGHT BRIGHT DUST: the GM set, as it is and treated */
+#define GB_KIT_LXR 0            /* (LoVE) X-INIT X-BUD X-BLOOM X-BUD2 X-BLOOM2: the LXR engine's kits (engine/lxr, via Tack),
+                                 * where SLOOP had its General MIDI sampled kits (ACOUSTIC DEEP TIGHT BRIGHT DUST) */
+#define GB_KIT_SAMPLED 5        /* (the synthesised kits from here: SLOOP's name for the boundary kept) */
 #define GB_KIT_USR (GB_KIT_SAMPLED + GB_NDKITS)   /* USR1..USR4: a user sample slot as a kit, USR3+4: one kit in two */
 #define GB_KIT_SYN (GB_KIT_USR + 5)               /* SYN1..SYN4: your synthesised kits (SLOOP's, from its settings) */
 #define GB_NKITS (GB_KIT_SYN + 4)

@@ -773,7 +773,7 @@ static void sc_midi(void)
      * (track 3); each note heard, and on the right track */
     static const int CH[6] = { 0, 1, 2, 3, 4, 9 }, TK[6] = { 0, 1, 2, 4, 3, 3 };
     for (int i = 0; i < 6; i++) {
-        midi_send((uint8_t)(0x90 | CH[i]), 48, 100); wait_ms(60);
+        midi_send((uint8_t)(0x90 | CH[i]), 48, 100); wait_ms(20);   /* (LoVE: X-INIT's tom is over in ~45 ms) */
         int on = -1; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) on = S.v[v].track;
         double pk = peak_over(300); midi_send((uint8_t)(0x80 | CH[i]), 48, 0); wait_ms(400);
         printf("[%8.3f]    MIDI note on channel %d: track %d, peak %.3f\n", tw_s(), CH[i] + 1, on, pk);
@@ -1044,7 +1044,7 @@ static void sc_levels(void)
         gb_patch_set(&S.trk[dt].patch, SP_E0, kit); base_from_sound();
         double a[3]; static const int KEY[3] = { 0, 2, 6 };
         for (int i = 0; i < 3; i++) { keydown(KEY[i]); a[i] = peak_over(250); keyup(KEY[i]); wait_ms(250); }
-        printf("[%8.3f]    kit %2d %-10s kick %.3f snare %.3f hat %.3f\n", tw_s(), kit, kit < GB_KIT_SAMPLED ? "sampled" : kit < GB_KIT_USR ? gb_dkits[kit - GB_KIT_SAMPLED].name : "usr/syn", a[0], a[1], a[2]);
+        printf("[%8.3f]    kit %2d %-10s kick %.3f snare %.3f hat %.3f\n", tw_s(), kit, kit < GB_KIT_SAMPLED ? "lxr" : kit < GB_KIT_USR ? gb_dkits[kit - GB_KIT_SAMPLED].name : "usr/syn", a[0], a[1], a[2]);
     }
     /* a synth track for comparison: track 0, a chord */
     trk = 0; keydown(12); keydown(16); keydown(19); double sy = peak_over(600); keyup(12); keyup(16); keyup(19);
@@ -1804,7 +1804,7 @@ static void sc_lowend(void)
 static void sc_inst(void)
 {
     boot_wait(); wait_ms(3000);
-    static const char *L[] = { "BOOMBAP", "808", "ACOUSTIC", "GM KIT", "GRAND PNO", "UP BASS", "VIBES", "HORN STAB", "STRING STB", "LOFI FLUTE", "SCRATCH" };
+    static const char *L[] = { "BOOMBAP", "808", "X-INIT", "UP BASS", "VIBES", "STRING STB", "LOFI FLUTE", "SCRATCH" };
     for (unsigned n = 0; n < sizeof L / sizeof *L; n++) {
         int np = preset_named(L[n]); if (np < 0) { printf("no %s\n", L[n]); continue; }
         int t = gb_presets[np].engine == ENG_DRUM ? 3 : 0;
@@ -1854,7 +1854,7 @@ static void sc_film2(void)
          * soundtrack, on SLOOP 3's own sounds: a soft sampled piano with the pedal down, a pad, a music box, a low
          * sine; D major with major 7ths and 9ths, 72 BPM, no drums, a long dark reverb. 16 bars, then a last chord */
         seg_reset(72, 0);
-        set_sound(0, "SUB BASS"); set_sound(1, "GRAND PNO"); set_sound(2, "SOFT PAD"); set_sound(3, "BOOMBAP"); set_sound(4, "MUSIC BOX");
+        set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "SOFT PAD"); set_sound(3, "BOOMBAP"); set_sound(4, "MUSIC BOX");
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 128);
         static const int BS[4] = { 43, 42, 40, 45 };                                   /* G, F#, E, A (under D/F#) */
         static const int CH[4][4] = { { 59, 62, 66, 69 }, { 57, 62, 64, 69 }, { 55, 59, 62, 66 }, { 52, 57, 59, 64 } };   /* Gmaj7 D/F# Em9 Asus2 */
@@ -2044,7 +2044,7 @@ static void sc_film2(void)
          * C major 9, a sampled piano, an upright bass, vibes, a soft pad, the BOOMBAP kit. 64 bars arranged by
          * bringing tracks in and out on 4-bar boundaries, then a last chord. Only the sound is written (film.wav). */
         seg_reset(76, 18);
-        set_sound(0, "UP BASS"); set_sound(1, "LOFI KEYS"); set_sound(2, "VIBES"); set_sound(3, "BOOMBAP"); set_sound(4, "WARM PAD");
+        set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "VIBES"); set_sound(3, "BOOMBAP"); set_sound(4, "WARM PAD");
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 64);
         seq_set_len(&Q, 3, 32);
         static const int CH[4][5] = { { 53, 57, 60, 64, 67 }, { 52, 55, 59, 62, 64 }, { 50, 53, 57, 60, 64 }, { 48, 52, 55, 59, 62 } };
@@ -2205,7 +2205,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "rec96")) {
         /* dilla, 88: the drums late and loose, chords played in by hand, a little behind the beat: kept where they fell */
         seg_reset(88, 40);
-        set_sound(0, "UP BASS"); set_sound(1, "LOFI KEYS"); set_sound(2, "VIBES"); set_sound(3, "DUST"); set_sound(4, "WARM PAD");
+        set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "VIBES"); set_sound(3, "X-BUD"); set_sound(4, "WARM PAD");
         lvl(0, .6f); lvl(1, .5f); lvl(2, .2f); lvl(3, .9f); lvl(4, .14f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32);
         static const int RT[2] = { 41, 43 };
@@ -2258,7 +2258,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "slice")) {
         /* breakbeat, 95: the BREAK cut in 16, its slices played out of order, a double bass, horn stabs */
         seg_reset(95, 10);
-        set_sound(0, "BREAK 16"); set_sound(1, "UP BASS"); set_sound(2, "HORN STAB"); set_sound(3, "BOOMBAP"); set_sound(4, "JAZZ ORGAN");
+        set_sound(0, "BREAK 16"); set_sound(1, "UP BASS"); set_sound(2, "BRASS SECT"); set_sound(3, "BOOMBAP"); set_sound(4, "JAZZ ORGAN");
         lvl(0, .85f); lvl(1, .6f); lvl(2, .3f); lvl(3, .0f); lvl(4, .16f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 2, 32); seq_set_len(&Q, 4, 32);
         static const int SL[32] = { 0, 1, 2, 3, 4, 5, 2, 7, 8, 9, 10, 11, 12, 13, 4, 15, 0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 4, 11, 12, 4, 14, 15 };
@@ -2358,7 +2358,7 @@ static void sc_film(void)
     { snprintf(fn, sizeof fn, "%s/film.txt", tw_out); FILE *f = fopen(fn, "w"); if (f) { fprintf(f, "%.6f %.6f\n", f0, w0); fclose(f); } }
     /* the beat, while the logo draws itself */
     for (int t = 0; t < NTRK; t++) seq_clear(&Q, t);
-    set_sound(0, "UP BASS"); set_sound(1, "DUSTY PNO"); set_sound(2, "SCRATCH"); set_sound(3, "BOOMBAP"); set_sound(4, "VIBES");
+    set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "SCRATCH"); set_sound(3, "BOOMBAP"); set_sound(4, "VIBES");
     base_from_sound(); ps_all();
     seq_set_bpm(&Q, 90.0f); Q.swing = 22;
     sm_set(&S.trk[0].level, 0.62f); sm_set(&S.trk[1].level, 0.42f); sm_set(&S.trk[2].level, 0.34f); sm_set(&S.trk[3].level, 0.9f); sm_set(&S.trk[4].level, 0.22f);
