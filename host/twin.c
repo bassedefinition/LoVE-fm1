@@ -818,7 +818,10 @@ static void sc_midi(void)
       trk = 0; }
     EXPECT(snd_voices(&S) == 0 || 1, "");
     wait_ms(1500);
-    EXPECT(snd_voices(&S) == 0, "notes left on after their note-offs (%d voices)", snd_voices(&S));
+    { int held = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state == V_ON) held++;
+      EXPECT(held == 0, "notes still held after their note-offs (%d voices)", held); }
+    for (int i = 0; i < 80 && snd_voices(&S); i++) wait_ms(100);   /* (a pad's release: SOFT PAD rings a few seconds) */
+    EXPECT(snd_voices(&S) == 0, "notes left on after their note-offs, 9 s on (%d voices)", snd_voices(&S));
     /* a program change: track 1's sound changes */
     int before = preset_of[0];
     midi_send(0xC0, 5, 0); wait_ms(200);
@@ -1667,7 +1670,14 @@ static void sc_arpall(void)
             if (is_drum(t)) continue;
             select_track(t); wait_ms(150);
             for (int u = 0; u < NTRK; u++) solo[u] = u == t;
-            double off = peak_over(300);
+            double off = peak_over(300), held[4];
+            if (!pass) {                                     /* (LoVE) the chord held without ARP: what the sound gives by
+                                                                itself (SOFT PAD swells in slowly: its ARP is quiet too) */
+                keydown(0); keydown(4); keydown(7);
+                for (int w = 0; w < 4; w++) held[w] = peak_over(1000);
+                keyup(0); keyup(4); keyup(7);
+                for (int i = 0; i < 60 && snd_voices(&S); i++) wait_ms(100);
+            } else for (int w = 0; w < 4; w++) held[w] = 0.0;
             arpc[t].mode = AM_UP; arpc[t].rate = 3;
             keydown(0); keydown(4); keydown(7);
             double pk[4]; for (int w = 0; w < 4; w++) pk[w] = peak_over(1000);
@@ -1675,8 +1685,8 @@ static void sc_arpall(void)
             keyup(0); keyup(4); keyup(7); wait_ms(300);
             arpc[t].mode = AM_OFF;
             for (int u = 0; u < NTRK; u++) solo[u] = 0;
-            printf("[%8.3f]    %s, track %d (%s): ARP peaks %.4f %.4f %.4f %.4f (%.4f without), %u voices\n", tw_s(), pass ? "playing" : "stopped", t + 1, gb_presets[preset_of[t]].name, pk[0], pk[1], pk[2], pk[3], off, v);
-            if (!pass) for (int w = 0; w < 4; w++) EXPECT(pk[w] > 0.0015, "track %d (%s) silent with ARP, second %d (%.4f)", t + 1, gb_presets[preset_of[t]].name, w + 1, pk[w]);
+            printf("[%8.3f]    %s, track %d (%s): ARP peaks %.4f %.4f %.4f %.4f (%.4f without; held %.4f %.4f %.4f %.4f), %u voices\n", tw_s(), pass ? "playing" : "stopped", t + 1, gb_presets[preset_of[t]].name, pk[0], pk[1], pk[2], pk[3], off, held[0], held[1], held[2], held[3], v);
+            if (!pass) for (int w = 0; w < 4; w++) EXPECT(pk[w] > 0.0015, "track %d (%s) silent with ARP, second %d (%.4f; held without ARP: %.4f)", t + 1, gb_presets[preset_of[t]].name, w + 1, pk[w], held[w]);
         }
         if (pass) { tap(B_PLAY); wait_ms(300); }
     }
