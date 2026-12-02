@@ -4,14 +4,16 @@
  * A slot is sent as BEGIN (its whole size: the FM-1 finds it a place), DATA, END (the header). Shared by the samples,
  * the kit maker and the library. */
 words({
-  poolTitle: 'Sample memory', poolFree: '{f} KB free of {t} KB · the longest place: {l} KB', poolOld: 'This FM-1 has the 4 slots of SLOOP: install LoVE for the pool of 24.',
+  poolTitle: 'Sample memory', poolFree: '{f} KB free of {t} KB (about {s} s at 22 kHz) · the longest place: {l} KB ({ls} s)', poolOld: 'This FM-1 has the 4 slots of SLOOP: install LoVE for the pool of 24.',
   poolFull: 'Not enough room in one place: {n} KB wanted, {l} KB at most for this slot. Empty a slot, or shorten the sound.',
-  poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here'
+  poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here ({ms} s)'
 }, {
-  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko · la plus grande place : {l} Ko', poolOld: 'Ce FM-1 a les 4 cases de SLOOP : installe LoVE pour le pool de 24.',
+  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Ce FM-1 a les 4 cases de SLOOP : installe LoVE pour le pool de 24.',
   poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
-  poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici'
+  poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici ({ms} s)'
 });
+/* KB of the pool as seconds of sound: IMA ADPCM, 4 bits a sample, at 22.05 kHz */
+const poolSec = kb => Math.floor(kb * 2048 / 22050);
 const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = 'var(--t1)';   /* (KB from the pool's start: app/pool.c) */
 const POOL = { ok: false, old: false, total: 0, free: 0, largest: 0, slots: [] };
 const slotLabel = k => { const s = POOL.slots[k]; return s && s.nz && s.name ? s.name : 'U' + (k + 1); };
@@ -46,7 +48,7 @@ async function sendSlot(k, h, data, prog) {
 function poolMap(sel, onPick) {
   const w = el('div', 'poolmap');
   const head = el('div', 'row'); head.append(el('b', '', L('poolTitle')));
-  if (POOL.ok) head.append(el('span', 'dim', POOL.old ? L('poolOld') : L('poolFree').replace('{f}', POOL.free).replace('{t}', POOL.total).replace('{l}', POOL.largest)));
+  if (POOL.ok) head.append(el('span', 'dim', POOL.old ? L('poolOld') : L('poolFree').replace('{f}', POOL.free).replace('{t}', POOL.total).replace('{l}', POOL.largest).replace('{s}', poolSec(POOL.free)).replace('{ls}', poolSec(POOL.largest))));
   w.appendChild(head);
   if (!POOL.ok || POOL.old) return w;
   const bar = el('div', ''); bar.style.cssText = 'display:flex;gap:6px;margin:6px 0 2px;height:34px';
@@ -73,7 +75,7 @@ function slotGrid(sel, onPick) {
   for (let k = 0; k < (POOL.slots.length || POOL_N); k++) {
     const s = POOL.slots[k], d = el('div', 'slot' + (k === sel ? ' on' : '')); d.style.cursor = 'pointer';
     d.append(el('b', '', 'U' + (k + 1) + ' '), el('span', s && s.nz ? '' : 'dim', s && s.nz ? s.name : L('emptySlot')), el('br'),
-      el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
+      el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most).replace('{ms}', poolSec(s.most)) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
     d.lastChild.style.fontSize = '11px';
     d.onclick = () => onPick(k); g.appendChild(d);
   }

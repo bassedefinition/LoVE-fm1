@@ -538,6 +538,10 @@ static void loop_stack_test(void)
     seq_queue(&S, -1, 1);
     CHECK(S.t[0].next == SEQ_NONE && S.t[1].next == SEQ_NONE, "a pattern every track is on: no change");
     seq_play(&S, 0);
+    /* STOP then PLAY: the patterns stay where they were, never back to pattern 1 (LoVE: groovebox lessons) */
+    seq_play(&S, 1);
+    CHECK(S.t[0].cur == 1 && S.t[1].cur == 1, "PLAY after STOP keeps pattern 2 (%d %d)", S.t[0].cur + 1, S.t[1].cur + 1);
+    seq_play(&S, 0);
 
     /* a chain (the current pattern's end): tracks of 16 and 12 steps change at the lead's end, together */
     reset(120.0f);

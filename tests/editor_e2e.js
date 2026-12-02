@@ -138,6 +138,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await pg.evaluate(() => act(11, 4, 5, (-3) & 255)); await pg.waitForTimeout(400); s = await LVs(); check(s.pads[4].tune === 5 && s.pads[4].dec === -3, 'KITS: a pad\'s TUNE and DECAY');
   /* SAMPLES, PROJECTS, banks, theme */
   await tab('samples'); await pg.waitForTimeout(500); check(await pg.evaluate(() => SM.slots && SM.slots.length === 24 && POOL.total === 372), 'SAMPLES: the pool\'s 24 slots read'); await shot('samples');
+  check(await pg.evaluate(() => /KB free of 372 KB \(about \d+ s at 22 kHz\).*KB \(\d+ s\)/.test(document.querySelector('.poolmap').textContent)), 'SAMPLES: the room left told in seconds too');
   await tab('projects'); await shot('projects');
   const pj = await pg.evaluate(() => fileRead(2, 0).then(d => d.length)); check(pj > 100, 'PROJECTS: the project now read (' + pj + ' B)');
   /* 3.3.5: the one project: the project now written to the FM-1 (through its flash as it comes), read back the same */
