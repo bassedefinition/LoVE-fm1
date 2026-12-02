@@ -703,8 +703,8 @@ static void run(bass303_t *b, float *out, int n)
     const float sq_dc = b->sq_dc, sq_h2 = 0.5f * b->sq_h;
     const float out_gain = b->amp_scaler;
     const int square = b->wave;
-    /* (LoVE) ANALOG: tanh(t d) / d, d = 0.5 .. 3 with the amount; below ~0.3 the curve is the line (Open303) */
-    const float an = b->analog, an_d = 0.5f + 2.5f * an, an_i = 1.0f / an_d;
+    /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
+    const float an = b->analog, an_d = 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
     float os[BASS303_OS];
     bass303_morph_mix_t mix;
     if (square == BASS303_WAVE_MORPH) morph_prepare(&mix, b->morph);
