@@ -18,7 +18,7 @@ els.log = el(); els.log.appendChild = d => logs.push(d.textContent);
 const navigator = { language: 'en' };
 let sent = [];
 const out = { send: d => sent.push(d) };
-const ctx = new Function('document', 'navigator', 'out_', 'logs', js + '\n;out = out_; return { vUnpack, vPack, vFrom155, syxVoices, bankRead, bankWrite, F, Y, XB, crc32, set ask(f) { ask = f; } };')(document, navigator, out, logs);
+const ctx = new Function('document', 'navigator', 'out_', 'logs', js + '\n;out = out_; return { vUnpack, vPack, vFrom155, syxVoices, bankRead, bankWrite, F, XB, crc32, set ask(f) { ask = f; } };')(document, navigator, out, logs);
 let fails = 0; const check = (c, w) => { if (!c) { console.log('FAIL ' + w); fails++; } };
 // 1. pack <-> unpack, every value in range
 for (let n = 0; n < 200; n++) {

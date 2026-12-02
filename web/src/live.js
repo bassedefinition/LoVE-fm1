@@ -338,7 +338,7 @@ function liveKey(ev, down) {
     const m = /^Digit([1-8])$/.exec(c); if (m) { act(6, 255, +m[1] - 1); ev.preventDefault(); return; }
   }
   if (c === 'KeyF') { act(15, down ? 1 : 0); return; }
-  if (down && (c === 'ArrowLeft' || c === 'ArrowRight')) { ev.preventDefault(); const i = SHOWN.indexOf(curTrk), j = clamp(i + (c === 'ArrowLeft' ? -1 : 1), 0, 4); act(9, SHOWN[j]); return; }
+  if (down && (c === 'ArrowLeft' || c === 'ArrowRight')) { ev.preventDefault(); const i = SHOWN.indexOf(curTrk), j = clamp(i + (c === 'ArrowLeft' ? -1 : 1), 0, NTRK - 1); act(9, SHOWN[j]); return; }
   if (c === 'ArrowUp' || c === 'ArrowDown') { ev.preventDefault(); btnDown(c === 'ArrowUp' ? BTN.OCTU : BTN.OCTD, down ? 1 : 0); return; }
   const k = PC_KEYS.indexOf(c);
   if (k >= 0 && !ev.shiftKey) { ev.preventDefault(); if (down) { if (pcHeld.has(k)) return; pcHeld.add(k); } else pcHeld.delete(k); const key = LIVE.kb && LIVE.kb.keys[k]; if (key) (down ? key.hold.d : key.hold.u)(); }

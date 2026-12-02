@@ -19,9 +19,9 @@ def lst(names):
     return lists[key]
 for ours, si in ENG:
     if si is None:
-        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2'] + [k['name'] for k in facts['synth_kits']] + facts['drum_kits'][5:]   # (LoVE) the LXR kits (engine/lxr) for the GM ones
+        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2', 'USR1', 'USR2', 'USR3', 'USR4', 'USR3+4']   # (LoVE) the LXR kits (engine/lxr), then your slots (engine/drum.h)
         rows.append('    [%s] = { "DRUMS", { "KIT", "SOUNDS" }, { { "KIT", PF_LIST, %d, %s }, { "TUNE", PF_SEMI, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, '
-                    '{ "DRIVE", PF_PCT, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },' % (ours, len(kits), lst(kits)))
+                    '{ "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },' % (ours, len(kits), lst(kits)))
         continue
     e = facts['engines'][si]
     ps, cut, res = [], -1, -1
@@ -32,7 +32,7 @@ for ours, si in ENG:
         if (d['names'] or lab in ('SET', 'SRC')) and fmt in ('PF_LIST', 'PF_NUM'):
             fmt = 'PF_LIST'
             names = d['names'][:d['max'] - d['min'] + 1] if d['max'] is not None else d['names']
-            if lab == 'PTCH': names = names[:35]                # (FM6: the 8 factory patches, the bank's 27)
+            if lab == 'PTCH': names = names[:35] + ['P%d' % (k + 1) for k in range(96)]   # (FM6: the 8 factory patches, the bank's 27; LoVE: the 96 DX7 pads, app/love_pads.c)
             if lab in ('SET', 'SRC'): names = [x for x in facts['sample_sets'] if x not in ('PIANO', 'HORNS', 'PERC')] + ['USR1', 'USR2', 'USR3', 'USR4']   # (the bank's sets; LoVE: tools/bankdrop.py)
             n, ch = len(names), lst(names)
         ps.append('{ "%s", %s, %d, %s }' % (lab, fmt, n, ch))

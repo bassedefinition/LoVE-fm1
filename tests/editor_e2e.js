@@ -230,7 +230,6 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(mk.pre === 3041 && mk.kit === 41, 'KIT FROM SAMPLES: the drum track on USR3+4 (' + mk.pre + ', kit ' + mk.kit + ')');
   check(mk.zn === 2 && mk.zback[0] === '01 KICK.wav' && mk.zback[2] === '03 SNARE.wav', 'KIT FROM SAMPLES: a ZIP out and back on its pads');
   await shot('mkkit');
-  await tab('drumsynth'); await pg.click('#tab_drumsynth .tools .btn >> nth=0'); await pg.waitForTimeout(1200); check(await pg.evaluate(() => !!Y.img), 'DRUM SYNTH: the kits read'); await shot('drumsynth');
   await tab('fm6'); await pg.click('#tab_fm6 .tools .btn >> nth=0'); await pg.waitForTimeout(1500); check(await pg.evaluate(() => !!F.img), 'FM6: the bank read'); await shot('fm6');
   /* 3.2: a .syx loaded with the bank not read yet: read first, the file's voices put in B1.. at once; saved; then on
    * the FM-1 a voice is a sound (2000 + k) that a track takes, and the editor names it */

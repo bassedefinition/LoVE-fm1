@@ -10,13 +10,13 @@ for f in engine/sound.c engine/fx.c engine/common.c engine/drum.c engine/fm6.c e
 done
 # the interface and the projects: small rather than fast (they run between audio blocks, with time to spare); the
 # master bus too (its loops run once a block, on the mix: not per voice); the hardware's drivers
-for f in engine/drumkits.c engine/fm6_patches.c engine/slice.c hal/fm1/irq.c hal/fm1/board.c hal/fm1/cpu1.c hal/fm1/adc.c hal/fm1/panel.c hal/fm1/flash.c hal/fm1/usb.c hal/fm1/uart.c hal/fm1/sys.c \
+for f in engine/fm6_patches.c engine/slice.c hal/fm1/irq.c hal/fm1/board.c hal/fm1/cpu1.c hal/fm1/adc.c hal/fm1/panel.c hal/fm1/flash.c hal/fm1/usb.c hal/fm1/uart.c hal/fm1/sys.c \
          engine/master.c seq/seq.c app/store.c app/harmony.c app/arp.c app/midi.c app/psound.c fw/main.c; do
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Os/') -c $f -o $O/o/$(basename $f .c).o
 done
 # what runs seldom, or once a screen: the smallest (3.1.6: the room for the visualiser)
-for f in engine/slice_scan.c app/demo_song.c app/fonts.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c \
-         app/xbank.c app/engdesc.c app/project.c app/gfx.c app/vis.c app/ui.c app/edproto.c; do
+for f in engine/slice_scan.c app/fonts.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c \
+         app/xbank.c app/engdesc.c app/project.c app/gfx.c app/vis.c app/ui.c app/edproto.c app/love_pads.c; do
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Oz/') -c $f -o $O/o/$(basename $f .c).o
 done
 # (LoVE) the LXR engine (engine/lxr: the LXR firmware by Erica Synths, via Tack) with Tack's FM-1 flags: its shim
@@ -68,7 +68,7 @@ python3 tools/mkeditor.py web/editor.html > /dev/null
 cp web/editor.html $O/editor-sloop3.html
 # the page against a simulated m-bootloader: the package it serves, decrypted, is fw.area (tests/install_sim.js)
 node tests/install_sim.js $O/installer-fm1.html $O/fw.area | tail -1
-# the web editor's FM6 bank and SYN kits (tests/editor_test.js)
+# the web editor's FM6 bank (tests/editor_test.js)
 node tests/editor_test.js web/editor.html | tail -1
 # the whole editor in Chromium against the PC twin (tests/editor_e2e.js; EDITOR_E2E=0 to skip)
 if [ "${EDITOR_E2E:-1}" = 1 ] && [ -x build/twin ]; then node tests/editor_e2e.js web/editor.html build/e2e | tail -1; fi

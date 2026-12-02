@@ -7,7 +7,7 @@ words({
   sent: 'Your sounds sent: the FM-1 saves them.', notUs: 'Not a file of your sounds (.s3u).', sureUs: 'Replace your 32 sounds, your favourites and your theme on the FM-1 by these?',
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (EDIT 6 on the FM-1). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', addFav: '+ favourite', favFull: '16 favourites already.',
   lists: 'The FM-1\'s lists', listsHelp: 'Its factory sounds (by kind, with their engine) and its drum kits. ▶: on the track chosen. ★: into your favourites.',
-  yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the drum track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name, and your SYN kits; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
+  yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the drum track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0'
 }, {
   libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme SLOOP 3 les garde.',
@@ -15,7 +15,7 @@ words({
   sent: 'Tes sons envoyés : le FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).', sureUs: 'Remplacer tes 32 sons, tes favoris et ton thème sur le FM-1 par ceux-ci ?',
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (EDIT 6 sur le FM-1). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', addFav: '+ favori', favFull: 'Déjà 16 favoris.',
   lists: 'Les listes du FM-1', listsHelp: 'Ses sons d\'usine (par catégorie, avec leur moteur) et ses kits de batterie. ▶ : sur la piste choisie. ★ : dans tes favoris.',
-  yourKits: 'Tes kits :', kitsTitle: 'Kit batterie', kitsHelp: 'Clic sur un kit : la piste de batterie le joue. TES KITS : une case d\'échantillons comme kit (un break envoyé à la batterie : ses tranches sur les pads), au nom de son échantillon, et tes kits SYN ; sur le FM-1, SOUNDS > YOUR KITS. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
+  yourKits: 'Tes kits :', kitsTitle: 'Kit batterie', kitsHelp: 'Clic sur un kit : la piste de batterie le joue. TES KITS : une case d\'échantillons comme kit (un break envoyé à la batterie : ses tranches sur les pads), au nom de son échantillon ; sur le FM-1, SOUNDS > YOUR KITS. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0'
 });
 const US_N = 32, US_REC = 80, US_LEN = 8 + US_N * US_REC, US_FV = US_LEN + 2 + 32, US_FILE = US_FV + 40;
@@ -57,7 +57,7 @@ function drawLibrary() {
       const tds = [nm, kd, el('span', 'dim', used ? ENGINES[rec[1]] || '?' : ''),
         button('↑', () => { if (k) { [LIB.recs[k - 1], LIB.recs[k]] = [LIB.recs[k], LIB.recs[k - 1]]; LIB.fav = LIB.fav.map(v => v === 1000 + k ? 999 + k : v === 999 + k ? 1000 + k : v); drawLibrary(); } }, 'sm'),
         button(L('erase'), () => { rec.fill(0); LIB.fav = LIB.fav.filter(v => v !== 1000 + k); drawLibrary(); }, 'sm red'),
-        button(L('onTrack'), () => act(10, curTrk, (1000 + k) & 255, (1000 + k) >> 8), 'sm'),
+        button(L('onTrack'), () => act(10, trkOfEng(rec[1]), (1000 + k) & 255, (1000 + k) >> 8), 'sm'),
         button('★', () => addFav(1000 + k), 'sm')];
       if (!used) kd.style.visibility = 'hidden';
       for (const x of tds) { const td = el('td'); td.appendChild(x); tr.appendChild(td); }
@@ -81,27 +81,26 @@ function drawLibrary() {
       const kn = (NAMES.kinds[p.kind] || {}).name || ''; if (f && !p.name.includes(f) && !kn.includes(f)) continue;
       if (p.kind !== last) { last = p.kind; ll.appendChild(el('div', 'hd', kn)); }
       const d = el('div'); const n = el('span', '', p.name); n.style.flex = '1';
-      d.append(n, el('span', 'cat', ENGINES[p.eng] || ''), button('▶', () => act(10, kn === 'KIT' ? DRUM_T : curTrk === DRUM_T ? 0 : curTrk, p.i & 255, p.i >> 8), 'sm'), button('★', () => addFav(p.i), 'sm')); ll.appendChild(d);
+      d.append(n, el('span', 'cat', ENGINES[p.eng] || ''), button('▶', () => act(10, trkOfEng(p.eng), p.i & 255, p.i >> 8), 'sm'), button('★', () => addFav(p.i), 'sm')); ll.appendChild(d);
     }
   };
   q.oninput = draw; draw();
 }
 function addFav(v) { if (!LIB.f) { log(L('read') + '…', 'bad'); return; } if (LIB.fav.length >= 16) { log(L('favFull'), 'bad'); return; } if (!LIB.fav.includes(v)) LIB.fav.push(v); drawLibrary(); }
 /* the drum kit */
-const KIT = { knobs: [] }, UK_BASE = 3000, KIT_USR = 37, KIT_SYN = 42;   /* (fw/main.c UK_BASE; engine/drum.h GB_KIT_USR, GB_KIT_SYN) */
+const KIT = { knobs: [] }, UK_BASE = 3000, KIT_USR = 5;   /* (fw/main.c UK_BASE; engine/drum.h GB_KIT_USR) */
 function drawKits() {
   const P = $('tab_kits'); P.innerHTML = '';
   const cards = el('div', 'cards'); P.appendChild(cards);
   const c = card(cards, L('kitsTitle'), '', L('kitsHelp'), 'wide');
   const kl = el('div', 'row'); c.appendChild(kl); KIT.btns = [];
   for (const p of NAMES.presets.filter(p => (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
-  /* (3.3.6) your kits: USR1-4 (a sample slot as a kit, by its sample's name) and SYN1-4, as on the FM-1 (SOUNDS, YOUR KITS) */
+  /* (3.3.6) your kits: USR1-4 (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
   const ul = el('div', 'row'); ul.style.marginTop = '8px'; ul.append(el('span', 'dim', L('yourKits'))); c.appendChild(ul);
   const ukBtn = (kit, name, ok) => { const v = UK_BASE + kit, b = button(name, () => act(10, DRUM_T, v & 255, v >> 8), 'sm'); b.dataset.i = v; b.disabled = !ok; ul.appendChild(b); KIT.btns.push(b); };
   (async () => { let sl = null; try { const b = await ask(ED.SAMPLE, [0]); sl = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; sl.push({ nz: b[o], name: str(b, o + 1, 8) }); } } catch (e) {}
     for (let k = 0; k < 4; k++) { const s = sl && sl[k]; ukBtn(KIT_USR + k, s && s.nz ? s.name + ' (USR' + (k + 1) + ')' : 'USR' + (k + 1) + ' · ' + L('empty'), !!(s && s.nz)); }
     { const a3 = sl && sl[2] && sl[2].nz, a4 = sl && sl[3] && sl[3].nz; ukBtn(KIT_USR + 4, 'USR3+4' + (a3 || a4 ? '' : ' · ' + L('empty')), !!(a3 || a4)); }   /* (4.0.3: one kit over two slots) */
-    for (let k = 0; k < 4; k++) ukBtn(KIT_SYN + k, 'SYN' + (k + 1), true);
     if (LV) KIT.upd(LV); })();
   const g = el('div', 'drumpads'); g.style.marginTop = '12px'; c.appendChild(g); KIT.knobs = [];
   PADS.forEach((n, p) => {

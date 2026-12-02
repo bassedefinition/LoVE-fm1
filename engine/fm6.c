@@ -12,7 +12,7 @@
 #include "fm6.h"
 
 static const gb_pd ED[8] = { { 0, 32, 0 }, { -7, 7, 0 }, { -64, 63, 0 }, { -16, 16, 0 }, { -64, 63, 0 }, { -7, 7, 0 },
-                             { 0, 127, 0 }, { 0, FM6_NFACTORY + FM6_NBANK - 1, 0 } };
+                             { 0, 127, 0 }, { 0, FM6_NPTCH - 1, 0 } };
 
 /* the 32 algorithms: for each operator (OP1..OP6), the operators that modulate it (bits), the carriers, the
  * operator with the feedback and the one it comes from (the same, or a loop: 4 into 6, 5 into 6) */
@@ -78,10 +78,10 @@ static int scale_kbd(int note, const fm6_op *o)
 static int scale_rate(int note, int sens) { int x = note / 3 - 7; x = x < 0 ? 0 : x > 31 ? 31 : x; return (sens * x) >> 3; }
 
 /* a track's patch, through the macros (made once a block when anything changed: one core) */
-typedef struct { fm6_patch p; float dt[6]; int8_t e[8]; uint8_t ok, alg; int8_t uid; } eff_t;
+typedef struct { fm6_patch p; float dt[6]; int16_t e[8]; uint8_t ok, alg; int16_t uid; } eff_t;
 /* the bank's voices in use (B1..B27), a track each */
 fm6_patch fm6_user[GB_NTRACK];
-volatile int8_t fm6_user_id[GB_NTRACK] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+volatile int16_t fm6_user_id[GB_NTRACK] = { -1, -1, -1, -1, -1, -1, -1, -1 };
 /* the classic packed voice: six operators of 17 bytes (OP6 first), then the pitch envelope, the algorithm, the
  * feedback and key sync, the LFO, the transpose, the name */
 GB_SMALL void fm6_user_set(int t, int ptch, const uint8_t *m)
@@ -104,7 +104,7 @@ GB_SMALL void fm6_user_set(int t, int ptch, const uint8_t *m)
     p->lks = m[116] & 1; p->lfw = (m[116] >> 1) & 7; p->lpms = (m[116] >> 4) & 7; p->trnsp = m[117] > 48 ? 24 : m[117];
     if (p->lfw > 5) p->lfw = 0;
     p->name = "BANK";
-    fm6_user_id[t] = (int8_t)ptch;
+    fm6_user_id[t] = (int16_t)ptch;
 }
 static eff_t EF[GB_NTRACK];
 typedef struct { float ph, delay, held, v, d; uint32_t rnd, t; } lfo_t;
@@ -125,8 +125,8 @@ GB_SMALL static void fm6_block(const gb_patch *gp, int t, float beat)
 {
     (void)beat;
     eff_t *E = &EF[t];
-    int8_t e[8]; for (int k = 0; k < 8; k++) e[k] = (int8_t)gb_ev(gp, k);
-    int8_t uid = e[7] >= FM6_NFACTORY && fm6_user_id[t] == e[7] ? e[7] : -1;
+    int16_t e[8]; for (int k = 0; k < 8; k++) e[k] = (int16_t)gb_ev(gp, k);
+    int16_t uid = e[7] >= FM6_NFACTORY && fm6_user_id[t] == e[7] ? e[7] : -1;
     int same = E->ok && E->uid == uid; for (int k = 0; k < 8 && same; k++) same = E->e[k] == e[k];
     if (!same) {
         const fm6_patch *src = e[7] < FM6_NFACTORY ? &fm6_factory[e[7]] : uid >= 0 ? &fm6_user[t] : &fm6_init_voice;   /* (a bank slot not read yet: the init voice) */
@@ -201,13 +201,25 @@ static void env_step(env_t *e, const fm6_op *o, int down, float outlevel, int rs
 typedef struct { uint32_t ph[6]; env_t env[6]; float g[6], out[6], fb0, fb1, pe, pe_t, pe_inc, dc; int16_t ol[6]; uint8_t pe_ix, down, rs[6], live; } note_t;
 _Static_assert(sizeof(note_t) <= sizeof(((gb_voice *)0)->s), "an FM6 voice in the voice's state");
 #define N(v) ((note_t *)(void *)(v)->s.raw)
-static float pe_semis(int l) { float s = (float)(l - 50) * (1.0f / 50.0f); return s * (12.0f + 36.0f * s * s); }
+/* the pitch envelope as the DX7 does it (msfa's tables, Dexed's core): a level's pitch in 1/32 octave, a rate's
+ * speed in 1/21.3 octave a second */
+static const int8_t PE_LV[100] = {
+    -128, -116, -104, -95, -85, -76, -68, -61, -56, -52, -49, -46, -43, -41, -39, -37, -35, -33, -32, -31, -30, -29, -28,
+    -27, -26, -25, -24, -23, -22, -21, -20, -19, -18, -17, -16, -15, -14, -13, -12, -11, -10, -9, -8, -7, -6, -5, -4, -3,
+    -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+    30, 31, 32, 33, 34, 35, 38, 40, 43, 46, 49, 53, 58, 65, 73, 82, 92, 103, 115, 127 };
+static const uint8_t PE_RT[100] = {
+    1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 16, 16, 17, 18, 18, 19, 20,
+    21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 33, 34, 36, 37, 38, 39, 41, 42, 44, 46, 47, 49, 51, 53, 54, 56, 58, 60, 62, 64,
+    66, 68, 70, 72, 74, 76, 79, 82, 85, 88, 91, 94, 98, 102, 106, 110, 115, 120, 125, 130, 135, 141, 147, 153, 159, 165,
+    171, 178, 185, 193, 202, 211, 232, 243, 254, 255 };
+static float pe_semis(int l) { return (float)PE_LV[l > 99 ? 99 : l] * (12.0f / 32.0f); }
 static void pe_advance(note_t *n, const fm6_patch *p, int ix)
 {
     n->pe_ix = (uint8_t)ix;
     if (ix >= 4) return;
     n->pe_t = pe_semis(p->pl[ix]);
-    n->pe_inc = 0.004f * gb_exp2f((float)p->pr[ix] * 0.12f);
+    n->pe_inc = (float)PE_RT[p->pr[ix] > 99 ? 99 : p->pr[ix]] * (12.0f / 21.3f) * ((float)GB_BLOCK / GB_SR);   /* semitones a block */
 }
 GB_SMALL static void fm6_start(gb_voice *v, const gb_patch *gp, int fresh)
 {

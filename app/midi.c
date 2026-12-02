@@ -88,19 +88,17 @@ int midi_is_soft_key(const midi_parser *p)
 }
 
 /* ---------------------------------------------------------------- channels, drums */
-/* the tracks as the player sees them (fw/main.c POS): synths 1-4 = tracks 0 1 2 4, the drums (track 3) 5th; a swap,
- * so it maps both ways */
-static const int8_t MIDI_SHOWN[5] = { 0, 1, 2, 4, 3 };
+/* (LoVE) the 4 tracks in order: 1 SAMPLE, 2 PAD, 3 BASS, 4 DRUMS (fw/main.c POS), channel = track */
 int midi_track_of(const midi_cfg *c, int ch, int sel, int ntrk)
 {
     if (c->in == MIDI_IN_OFF || ch < 0 || ch > 15) return -1;
     if (c->in == MIDI_IN_SEL) return sel;
     if (ch == 9) return MIDI_DRUM_TRACK;
-    if (ch < ntrk) return ch < 5 ? MIDI_SHOWN[ch] : ch;
+    if (ch < ntrk) return ch;
     return sel;
 }
-/* the synths shown 1-4 on channels 1-4, the drums on 10 (and on 5, their place on the screen) */
-int midi_ch_of_track(int t) { return t == MIDI_DRUM_TRACK ? 9 : t < 5 ? MIDI_SHOWN[t] : t; }
+/* SAMPLE PAD BASS on channels 1-3, the drums on 10 (and on 4, their place on the screen) */
+int midi_ch_of_track(int t) { return t == MIDI_DRUM_TRACK ? 9 : t; }
 
 /* the 16 sounds (fw/main.c PAD): KICK KICK2 SNARE CLAP HAT OPEN PEDAL RIM SNR2 TOM-L TOM-H CRASH RIDE SHAKE CONGA BELL */
 static const uint8_t GM_OUT[16] = { 36, 35, 38, 39, 42, 46, 44, 37, 40, 41, 48, 49, 51, 70, 63, 56 };

@@ -87,38 +87,6 @@ int main(int argc, char **argv)
 {
     smp_bank_load("assets/samples.bin");
     int check = argc > 1 && !strcmp(argv[1], "check");
-    if (argc > 1 && !strcmp(argv[1], "drumtrims")) {            /* (3.4.1) SLOOP's synthesised kits, each key against the
-                                                                 * same key of the other kits: tools/drumtrims.txt */
-        static double L[64][16]; int ki[64], nk = 0;
-        for (int i = 0; i < gb_npresets; i++) {
-            if (gb_presets[i].engine != ENG_DRUM || gb_presets[i].e[0] < GB_KIT_SAMPLED || gb_presets[i].e[0] >= GB_KIT_USR) continue;
-            ki[nk] = i;
-            for (int r = 0; r < 16; r++) { double l = kloud(i, r, 1); L[nk][r] = l > 1e-9 ? 20 * log10(l) : -999.0; }
-            nk++;
-        }
-        double band = argc > 2 ? atof(argv[2]) : 1.5;
-        /* (the kits as built carry the trims already: what is found now is added to them) */
-        static char tn[1024][16]; static int tr[1024]; static double tv[1024]; int tk = 0;
-        { FILE *g = fopen("tools/drumtrims.txt", "r"); char ln[128];
-          while (g && fgets(ln, sizeof ln, g) && tk < 1024) if (ln[0] != '#' && sscanf(ln, "%15[^\t]\t%d\t%lf", tn[tk], &tr[tk], &tv[tk]) == 3) tk++;
-          if (g) fclose(g); }
-        FILE *f = fopen("tools/drumtrims.txt", "w");
-        fprintf(f, "# (3.4.1) each synthesised kit's keys brought within %.1f dB of the same key in the other kits (the median), K-weighted:\n# kit, key (0-15), dB. Written by build/level_tool drumtrims; read by tools/mkdrumkits.py\n", band);
-        int nt = 0;
-        for (int r = 0; r < 16; r++) {
-            static double v[64]; int n = 0; for (int k = 0; k < nk; k++) if (L[k][r] > -900) v[n++] = L[k][r];
-            if (!n) continue;
-            qsort(v, n, sizeof(double), cmp); double med = v[n / 2];
-            for (int k = 0; k < nk; k++) {
-                if (L[k][r] < -900) continue;
-                double d = L[k][r] - med, t = d > band ? band - d : d < -band ? -band - d : 0.0;
-                for (int j = 0; j < tk; j++) if (tr[j] == r && !strcmp(tn[j], gb_presets[ki[k]].name)) t += tv[j];
-                if (fabs(t) >= 0.25) { fprintf(f, "%s\t%d\t%+.2f\n", gb_presets[ki[k]].name, r, t); nt++; }
-            }
-        }
-        fclose(f); printf("tools/drumtrims.txt: %d keys trimmed (%d kits)\n", nt, nk);
-        return 0;
-    }
     if (argc > 1 && !strcmp(argv[1], "peaks")) {                /* (3.4.1) each sound's peak, full velocity, C2..C6, the track at 1 */
         for (int i = 0; i < gb_npresets; i++) {
             if (gb_presets[i].engine == ENG_DRUM) continue;

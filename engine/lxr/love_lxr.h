@@ -18,6 +18,12 @@ int llxr_kit_size(void);                 /* bytes a kit holds (its parameters) *
 void llxr_load_kit(const uint8_t *kit);  /* a whole kit (as the device loads one) */
 void llxr_init_kit(uint8_t *kit);        /* the factory init kit's values */
 void llxr_set_param(int param, int value);
+/* (LoVE) a sound's own shape on the engine its trigger plays, just before llxr_trigger: its decay in steps from the
+ * kit's (-4 .. +3), and the LLXR_NSHAPE offsets (TONE, RESO, DRIVE, PUNCH; -64 .. 63) added to the kit's */
+#define LLXR_NSHAPE 4
+#define LLXR_DEC_MAX 112                 /* the longest a sound's own decay takes one (higher: some never end) */
+void llxr_shape(int trig, int dsteps, const int8_t *off);
+int llxr_has_shape(int trig, int k);      /* does that engine have it (PUNCH: the 3 drums and the snare) */
 int llxr_get_param(int param);
 void llxr_block(void);                    /* once a block, before llxr_render: the LFOs, the modulations, the envelopes */
 void llxr_trigger(int trig, int note, int vel);   /* note 60: the voice's own pitch; vel 1..127 */

@@ -685,24 +685,9 @@ static void sc_editor(void)                   /* the editor reads and writes pro
     raw[0] = 0; EXPECT(tw_ed_busy(ED_LOAD, raw, 1, rep, &rn, 3000) == ED_LOAD, "LOAD");
     wait_ms(300);
     EXPECT(proj == 0, "the project opened is not the one (%d)", proj + 1);
-    /* the SYN kits as they play, read and written back */
-    static uint8_t img[XB_SYN_LEN];
-    for (uint32_t off = 0; off < XB_SYN_LEN; ) {
-        raw[0] = 1; raw[1] = 1; raw[2] = (uint8_t)off; raw[3] = (uint8_t)(off >> 8); raw[4] = 128; raw[5] = 1;
-        int r = tw_ed(ED_BANK, raw, 6, rep, &rn, 2000); EXPECT(r == ED_BANK, "BANK read %u", off); if (r != ED_BANK) return;
-        memcpy(img + off, rep + 6, rn - 6); off += rn - 6;
-    }
-    EXPECT(!xb_check(img, XB_SYN_LEN, 0, 0), "the SYN image read does not check");
-    raw[0] = 2; raw[1] = 1; raw[2] = (uint8_t)XB_SYN_LEN; raw[3] = (uint8_t)(XB_SYN_LEN >> 8);
-    EXPECT(tw_ed(ED_BANK, raw, 4, rep, &rn, 2000) == ED_BANK, "BANK begin");
-    for (uint32_t off = 0; off < XB_SYN_LEN; off += 300) {
-        uint32_t k = XB_SYN_LEN - off < 300 ? XB_SYN_LEN - off : 300;
-        raw[0] = 3; raw[1] = 1; raw[2] = (uint8_t)off; raw[3] = (uint8_t)(off >> 8); memcpy(raw + 4, img + off, k);
-        EXPECT(tw_ed(ED_BANK, raw, 4 + k, rep, &rn, 2000) == ED_BANK, "BANK data %u", off);
-    }
-    m = msg_mark();
-    raw[0] = 4; raw[1] = 1; EXPECT(tw_ed(ED_BANK, raw, 2, rep, &rn, 5000) == ED_BANK, "BANK end");
-    EXPECT(said_since(m, "SYN KITS SAVED"), "no SYN KITS SAVED");
+    /* (LoVE) SLOOP 3's SYN kits are gone: the editor's request for them refused */
+    raw[0] = 1; raw[1] = 1; raw[2] = 0; raw[3] = 0; raw[4] = 128; raw[5] = 1;
+    EXPECT(tw_ed(ED_BANK, raw, 6, rep, &rn, 2000) != ED_BANK, "a SYN kits' read not refused");
     /* your colour theme (SLOOP 2.7's 40 bytes), chosen at once, kept after a restart (host/twin.sh) */
     uint8_t th[40]; memcpy(th, "THM2", 4); memcpy(th + 4, "TWIN    ", 8);
     for (int i = 12; i < 36; i++) th[i] = (uint8_t)(i * 37);
@@ -724,7 +709,7 @@ static void sc_import(void)
     shot("import-tracks");
     printf("[%8.3f]    imported: %.0f BPM; ", tw_s(), Q.bpm);
     for (int t = 0; t < NTRK; t++) printf("T%d %s (%d events) ", t + 1, gb_engines[S.trk[t].patch.engine]->name, seq_count(&Q, t));
-    printf("\n[%8.3f]    USR1..4 zones: %d %d %d %d; SYN %d, FM6 %d (used 0x%X); your sounds: ", tw_s(), smp_user_nz(0), smp_user_nz(1), smp_user_nz(2), smp_user_nz(3), syn_src, fm6_src, fm6_bank_used);
+    printf("\n[%8.3f]    USR1..4 zones: %d %d %d %d; FM6 %d (used 0x%X); your sounds: ", tw_s(), smp_user_nz(0), smp_user_nz(1), smp_user_nz(2), smp_user_nz(3), fm6_src, fm6_bank_used);
     int nu = 0; for (int k = 0; k < US_N; k++) if (us_used(k)) { nu++; printf("%s, ", us_name(k)); }
     printf("(%d)\n", nu);
     check_project_roundtrip("after the import");
@@ -769,23 +754,24 @@ static void sc_midi(void)
     boot_wait();
     out_count(0, 1);
     /* notes in on each channel: synths 1..4, drums 10 */
-    /* (4.0.8, Sam: MIDI with the 5th track) channels 1-4: the synths shown 1-4 (tracks 0 1 2 4), 5 and 10: the drums
-     * (track 3); each note heard, and on the right track */
-    static const int CH[6] = { 0, 1, 2, 3, 4, 9 }, TK[6] = { 0, 1, 2, 4, 3, 3 };
-    for (int i = 0; i < 6; i++) {
-        midi_send((uint8_t)(0x90 | CH[i]), 48, 100); wait_ms(20);   /* (LoVE: X-INIT's tom is over in ~45 ms) */
+    /* (LoVE) channels 1-3: SAMPLE PAD BASS (tracks 0 1 2), 4 and 10: the drums (track 3); each note heard, and on
+     * the right track */
+    static const int CH[5] = { 0, 1, 2, 3, 9 }, TK[5] = { 0, 1, 2, 3, 3 };
+    for (int i = 0; i < 5; i++) {
+        int nn = TK[i] == 3 ? 36 : 48;               /* (LoVE: the drums' kick, X-INIT's loudest; its tom is over in ~45 ms) */
+        midi_send((uint8_t)(0x90 | CH[i]), (uint8_t)nn, 100); wait_ms(20);
         int on = -1; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) on = S.v[v].track;
-        double pk = peak_over(300); midi_send((uint8_t)(0x80 | CH[i]), 48, 0); wait_ms(400);
+        double pk = peak_over(300); midi_send((uint8_t)(0x80 | CH[i]), (uint8_t)nn, 0); wait_ms(400);
         printf("[%8.3f]    MIDI note on channel %d: track %d, peak %.3f\n", tw_s(), CH[i] + 1, on, pk);
         EXPECT(pk > 0.002, "a note on channel %d not heard (%.4f)", CH[i] + 1, pk);
         EXPECT(on == TK[i], "a note on channel %d played track %d, not %d", CH[i] + 1, on, TK[i]);
     }
-    /* out: each track on its channel (KEYS: what the keys play): synth 4 (track 4) on 4, the drums on 10 */
+    /* out: each track on its channel (KEYS: what the keys play): SAMPLE PAD BASS on 1-3, the drums on 10 */
     MC.out = MIDI_OUT_KEYS;
     { static uint8_t pk[4096][4]; tw_usb_take_out(pk, 4096);
       for (int t = 0; t < NTRK; t++) { trk = t; wait_ms(100); tapkey(white_key[4]); wait_ms(150);
         uint32_t n = tw_usb_take_out(pk, 4096); int ch = -1; for (uint32_t i = 0; i < n; i++) if ((pk[i][1] & 0xF0) == 0x90 && pk[i][3]) ch = pk[i][1] & 15;
-        EXPECT(ch == midi_ch_of_track(t) && ch == (t == 3 ? 9 : t == 4 ? 3 : t), "track %d's keys out on channel %d, not %d", t, ch + 1, midi_ch_of_track(t) + 1); }
+        EXPECT(ch == midi_ch_of_track(t) && ch == (t == 3 ? 9 : t), "track %d's keys out on channel %d, not %d", t, ch + 1, midi_ch_of_track(t) + 1); }
       trk = 0; }
     EXPECT(snd_voices(&S) == 0 || 1, "");
     wait_ms(1500);
@@ -820,14 +806,14 @@ static void sc_midi(void)
     check_project_roundtrip("after MIDI");
 }
 /* (3.4.2, Sam: "confirm every track works with MIDI, and the rest of the MIDI system, before publishing") on each of the
- * 5 tracks' channels: CC 7 and CC 11 the level, CC 10 the pan, the sends, the bend, the sustain pedal, a program change
+ * 4 tracks' channels: CC 7 and CC 11 the level, CC 10 the pan, the sends, the bend, the sustain pedal, a program change
  * (the drums: a kit); MIDI LEARN of CC 1 and CC 11 and the keys' pressure; the sequencer's notes out on each track's
  * channel; REMOTE (PLAY) and the FX channel (a punch-in) */
 static void sc_midi2(void)
 {
     boot_wait(); wait_ms(500);
-    static const int CH[5] = { 0, 1, 2, 3, 9 }, TK[5] = { 0, 1, 2, 4, 3 };
-    for (int i = 0; i < 5; i++) {
+    static const int CH[4] = { 0, 1, 2, 9 }, TK[4] = { 0, 1, 2, 3 };
+    for (int i = 0; i < 4; i++) {
         int c = CH[i], t = TK[i]; gb_track *k = &S.trk[t];
         midi_send((uint8_t)(0xB0 | c), 7, 20); wait_ms(150); float l7 = k->level.tgt;
         midi_send((uint8_t)(0xB0 | c), 11, 100); wait_ms(150); float l11 = k->level.tgt;
@@ -842,7 +828,9 @@ static void sc_midi2(void)
         int still = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state == V_ON && S.v[v].track == t) still = 1;
         /* a program change: the synths a sound, the drums a kit */
         int p0 = preset_of[t], k0 = (int)(k->patch.p[SP_E0] * 255.0f + 0.5f);
-        midi_send((uint8_t)(0xC0 | c), 3, 0); wait_ms(200);
+        int pg = 3;                                  /* (program 3, unless it is the track's sound already) */
+        if (!is_drum(t) && midi_nth_preset(t, pg, 0) == p0) pg = 2;   /* (LoVE: the track's own sounds) */
+        midi_send((uint8_t)(0xC0 | c), (uint8_t)pg, 0); wait_ms(200);
         int pc = is_drum(t) ? (int)(k->patch.p[SP_E0] * 255.0f + 0.5f) != k0 || k0 == 3 : preset_of[t] != p0;
         printf("[%8.3f]    channel %2d, track %d: CC7 %.2f, CC11 %.2f, pan %.2f, sends %.2f %.2f, bend %d, sustain %d/%d, program %d\n", tw_s(), c + 1, t + 1, l7, l11, pan, rev, dly, pb, held, !still, pc);
         EXPECT(fabsf(l7 - 20 / 127.0f) < 0.01f && fabsf(l11 - 100 / 127.0f) < 0.01f, "channel %d: CC 7 / CC 11 not the level (%.2f %.2f)", c + 1, l7, l11);
@@ -877,7 +865,7 @@ static void sc_midi2(void)
       uint32_t n = tw_usb_take_out(pk, 4096); int seen[16] = { 0 };
       for (uint32_t i = 0; i < n; i++) if ((pk[i][1] & 0xF0) == 0x90 && pk[i][3]) seen[pk[i][1] & 15]++;
       printf("[%8.3f]    notes out by channel: 1:%d 2:%d 3:%d 4:%d 10:%d\n", tw_s(), seen[0], seen[1], seen[2], seen[3], seen[9]);
-      for (int i = 0; i < 5; i++) EXPECT(seen[CH[i]] > 0, "the sequencer sent nothing on channel %d", CH[i] + 1); }
+      for (int i = 0; i < 4; i++) EXPECT(seen[CH[i]] > 0, "the sequencer sent nothing on channel %d", CH[i] + 1); }
     /* REMOTE (channel 16): CC 112 is PLAY; the FX channel (15): a note holds its punch-in */
     m_rmch = 16; m_fxch = 15;
     midi_send(0xBF, 112, 127); wait_ms(100); midi_send(0xBF, 112, 0); wait_ms(400); int rp = Q.playing;
@@ -985,7 +973,7 @@ static void sc_play(void)
         char nm[32]; snprintf(nm, sizeof nm, "slice-%d", i + 1); shot(nm);
     }
     /* the arpeggiator: a chord held, notes come one after another */
-    apply_preset(0, preset_named("RHODES") >= 0 ? preset_named("RHODES") : 0);
+    apply_preset(0, preset_named("TINE EP") >= 0 ? preset_named("TINE EP") : 0);
     arpc[0].mode = AM_UP; arpc[0].rate = 3;
     tap(B_PLAY); wait_ms(300);
     uint32_t v0 = 0; keydown(0); keydown(4); keydown(7);
@@ -1044,7 +1032,7 @@ static void sc_levels(void)
         gb_patch_set(&S.trk[dt].patch, SP_E0, kit); base_from_sound();
         double a[3]; static const int KEY[3] = { 0, 2, 6 };
         for (int i = 0; i < 3; i++) { keydown(KEY[i]); a[i] = peak_over(250); keyup(KEY[i]); wait_ms(250); }
-        printf("[%8.3f]    kit %2d %-10s kick %.3f snare %.3f hat %.3f\n", tw_s(), kit, kit < GB_KIT_SAMPLED ? "lxr" : kit < GB_KIT_USR ? gb_dkits[kit - GB_KIT_SAMPLED].name : "usr/syn", a[0], a[1], a[2]);
+        printf("[%8.3f]    kit %2d %-10s kick %.3f snare %.3f hat %.3f\n", tw_s(), kit, gb_dkit_names[kit], a[0], a[1], a[2]);
     }
     /* a synth track for comparison: track 0, a chord */
     trk = 0; keydown(12); keydown(16); keydown(19); double sy = peak_over(600); keyup(12); keyup(16); keyup(19);
@@ -1207,8 +1195,8 @@ static void sc_editor2(void)
     live(7, 1, 0, 0, rep); EXPECT(rep[1 + 13] == 1, "LIVE: the punch-in"); wait_ms(300); live(7, 255, 0, 0, rep);
     live(8, 100, 0, 0, rep); wait_ms(100); EXPECT(fabsf(S.master.tgt - 0.5f * (100.f / 126.f) * (100.f / 126.f)) < 0.01f, "LIVE: master");
     live(8, 127, 0, 0, rep);
-    live(9, 4, 0, 0, rep); EXPECT(trk == 4, "LIVE: select");
-    int np = preset_named("RHODES"); live(10, 4, np & 255, np >> 8, rep); EXPECT(preset_of[4] == np, "LIVE: preset (%d %d)", preset_of[4], np);
+    live(9, 3, 0, 0, rep); EXPECT(trk == 3, "LIVE: select");
+    int np = preset_named("GLASS BELL"); live(10, 1, np & 255, np >> 8, rep); EXPECT(np >= 0 && preset_of[1] == np, "LIVE: preset (%d %d)", preset_of[1], np);
     live(13, 1250 & 255, 1250 >> 8, 30, rep); EXPECT(fabsf(Q.bpm - 125.0f) < 0.01f && Q.swing == 30, "LIVE: bpm swing");
     live(12, 1, 0, 0, rep); wait_ms(100); EXPECT(S.throw_rev.tgt > 0.5f, "LIVE: throw"); live(12, 0, 0, 0, rep);
     /* the virtual panel: GLO held + white key 1 mutes track 1 (as on the FM-1) */
@@ -1629,7 +1617,7 @@ static void sc_songeng(void)
 {
     boot_wait(); wait_ms(800);
     select_track(0); wait_ms(150);
-    int rh = preset_named("RHODES"); EXPECT(rh >= 0, "no RHODES");
+    int rh = preset_named("GLASS BELL"); EXPECT(rh >= 0, "no GLASS BELL");   /* (LoVE: FM6, a quick attack, after the SAMPLE track's LOFI FLUTE) */
     for (int w = 0; w < 2; w++) {
         seq_queue(&Q, 0, w); wait_ms(100);
         Q.t[0].pat[w].n = 0; Q.t[0].pat[w].nlock = 0; seq_step_toggle(&Q, 0, 0, 48, 110);
@@ -1722,10 +1710,10 @@ static void sc_selwalk(void)
     static const uint8_t BT[] = { BTN_EDIT, BTN_FX, BTN_LFO, BTN_ENV, BTN_SEL, BTN_ARP, BTN_GLO, BTN_SEQ };
     for (int pass = 0; pass < 2; pass++) {
         if (pass) { for (int t = 0; t < NTRK; t++) if (is_drum(t)) trk = t; }
-        else { set_sound(0, "SAW BASS"); trk = 0; }
+        else { set_sound(0, "UP BASS"); trk = 0; }
         for (unsigned g = 0; g < sizeof BT; g++) {
             const uint8_t *l; int n = grp_of(BT[g], &l), want[12], m = 0;
-            for (int i = 0; i < n; i++) if (pg_shown(l[i]) && l[i] != PG_SONG2 && !(is_drum(trk) && (l[i] == PG_STEPS || l[i] == PG_KIT || l[i] == PG_DSOUND))) want[m++] = l[i];
+            for (int i = 0; i < n; i++) if (pg_shown(l[i]) && l[i] != PG_SONG2 && !(is_drum(trk) && (l[i] == PG_STEPS || l[i] == PG_KIT || l[i] == PG_DSOUND || l[i] == PG_DSHAPE))) want[m++] = l[i];
             if (is_drum(trk) && (BT[g] == BTN_EDIT || BT[g] == BTN_SEQ)) continue;          /* (the drums' own screen: drums285) */
             tap(B_HOME); wait_ms(150); tap(BT[g]); wait_ms(150);
             for (int k = 0; k < m + 1; k++) { turn(ENC_SELECT, -1); wait_ms(80); }
@@ -1734,13 +1722,11 @@ static void sc_selwalk(void)
             turn(ENC_SELECT, 1); wait_ms(80); EXPECT(sticky == want[m - 1], "button %d track %d: SELECT past the last: page %d", BT[g], trk, sticky);
         }
     }
-    tap(B_HOME);    /* (4.0.8) your theme: the 5th track's colour (synth 4) from bytes 34-35; an older theme (0 there): its default */
+    tap(B_HOME);    /* your theme (LoVE: 4 tracks): the drums' colour from bytes 28-29 */
     { uint8_t t[40] = { 0x54, 0x48, 0x4D, 0x32, 'T', 'W', 'I', 'N' }; for (int k = 0; k < 5; k++) { t[12 + 2 * k] = (uint8_t)(k * 40); t[13 + 2 * k] = (uint8_t)(k * 40); }
-      t[34] = 0x1F; t[35] = 0xF8;                                        /* (magenta) */
+      t[28] = 0x1F; t[29] = 0xF8;                                        /* (magenta) */
       uint32_t c = crc32_ieee(0, t, 36); t[36] = (uint8_t)c; t[37] = (uint8_t)(c >> 8); t[38] = (uint8_t)(c >> 16); t[39] = (uint8_t)(c >> 24);
-      memcpy(us_theme, t, 40); scr_color = UI_NTHEMES; color_apply(); EXPECT(TRK_COL[4] == 0xF81F, "your theme: synth 4's colour %04X", TRK_COL[4]);
-      t[34] = t[35] = 0; c = crc32_ieee(0, t, 36); t[36] = (uint8_t)c; t[37] = (uint8_t)(c >> 8); t[38] = (uint8_t)(c >> 16); t[39] = (uint8_t)(c >> 24);
-      memcpy(us_theme, t, 40); color_apply(); EXPECT(TRK_COL[4] == RGB(240, 110, 200), "an older theme: synth 4 not its default (%04X)", TRK_COL[4]);
+      memcpy(us_theme, t, 40); scr_color = UI_NTHEMES; color_apply(); EXPECT(TRK_COL[3] == 0xF81F, "your theme: the drums' colour %04X", TRK_COL[3]);
       scr_color = 0; color_apply(); }
 }
 /* (4.0.3) the tour: every page and layer as the firmware fills it, as text (title, sub, the knobs, the tiles), for the
@@ -1756,7 +1742,7 @@ static void dumpv(const char *tag)
 static void sc_tour(void)
 {
     boot_wait(); wait_ms(1500);
-    set_sound(0, "SAW BASS"); trk = 0; wait_ms(300); tap(B_PLAY); wait_ms(1500); shot("home"); tap(B_PLAY); wait_ms(300);
+    set_sound(0, "UP BASS"); trk = 0; wait_ms(300); tap(B_PLAY); wait_ms(1500); shot("home"); tap(B_PLAY); wait_ms(300);
     gb_patch_set(&S.trk[0].patch, SP_SLCR, 1); gb_patch_set(&S.trk[0].patch, SP_SLPAT, 3); base_of_track(0);
     static const struct { int b, n; const char *nm; } G[] = { { B_EDIT, 7, "EDIT" }, { B_FX, 8, "FX" }, { B_LFO, 4, "LFO" }, { B_ENV, 3, "ENV" },
         { B_SEL, 3, "SEL" }, { B_ARP, 3, "ARP" }, { B_GLO, 10, "GLO" }, { B_SAVE, 5, "SAVE" }, { B_SEQ, 4, "SEQ" } };
@@ -1786,7 +1772,7 @@ static void sc_lowend(void)
     for (int t = 0; t < NTRK; t++) for (int p = 0; p < 8; p++) Q.t[t].pat[p].n = 0;
     press(BTN_GLO); wait_ms(700); shot("mix-glo"); release(BTN_GLO); wait_ms(300);   /* (4.0.2: SLOOP 3's MIX, GLO held) */
     shot("home"); press(BTN_FX); wait_ms(700); shot("punch"); locked = 1u << BTN_FX; wait_ms(300); shot("punch-lock"); locked = 0; release(BTN_FX); wait_ms(300);
-    set_sound(0, "SUB BASS"); set_sound(3, "808");
+    set_sound(0, "DEEP BASS"); set_sound(3, "X-INIT");
     static const int N[4] = { 21, 33, 45, 57 };
     for (int i = 0; i < 4; i++) note(0, i * 4, N[i], 110, 3);
     wav_on("low-bass"); tap(BTN_PLAY); wait_ms(4000); tap(BTN_PLAY); wait_ms(600); tw_wav_close();
@@ -1804,7 +1790,7 @@ static void sc_lowend(void)
 static void sc_inst(void)
 {
     boot_wait(); wait_ms(3000);
-    static const char *L[] = { "BOOMBAP", "808", "X-INIT", "UP BASS", "VIBES", "STRING STB", "LOFI FLUTE", "SCRATCH" };
+    static const char *L[] = { "X-INIT", "X-BUD", "X-BLOOM", "UP BASS", "VIBES", "STRING STB", "LOFI FLUTE", "SCRATCH" };
     for (unsigned n = 0; n < sizeof L / sizeof *L; n++) {
         int np = preset_named(L[n]); if (np < 0) { printf("no %s\n", L[n]); continue; }
         int t = gb_presets[np].engine == ENG_DRUM ? 3 : 0;
@@ -1854,7 +1840,7 @@ static void sc_film2(void)
          * soundtrack, on SLOOP 3's own sounds: a soft sampled piano with the pedal down, a pad, a music box, a low
          * sine; D major with major 7ths and 9ths, 72 BPM, no drums, a long dark reverb. 16 bars, then a last chord */
         seg_reset(72, 0);
-        set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "SOFT PAD"); set_sound(3, "BOOMBAP"); set_sound(4, "MUSIC BOX");
+        set_sound(0, "DEEP BASS"); set_sound(1, "TINE EP"); set_sound(2, "ACID 303"); set_sound(3, "X-BUD");
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 128);
         static const int BS[4] = { 43, 42, 40, 45 };                                   /* G, F#, E, A (under D/F#) */
         static const int CH[4][4] = { { 59, 62, 66, 69 }, { 57, 62, 64, 69 }, { 55, 59, 62, 66 }, { 52, 57, 59, 64 } };   /* Gmaj7 D/F# Em9 Asus2 */
@@ -1919,7 +1905,7 @@ static void sc_film2(void)
          * brass hook in the chorus only. FM bass in octaves, a poly synth on a pushed 3-3-2, the 80S kit with a big
          * reverb, a glass pad. 16 sections, then the last chord. Only the sound is written (film.wav, marks.txt) */
         seg_reset(116, 0);
-        set_sound(0, "FM BASS"); set_sound(1, "80S POLY"); set_sound(2, "SYN BRASS"); set_sound(3, "80S"); set_sound(4, "RADIO");
+        set_sound(0, "DEEP BASS"); set_sound(1, "BRASS SECT"); set_sound(2, "ACID SQR"); set_sound(3, "X-BLOOM");
         static const int CHV[6][3] = { { 57, 60, 64 }, { 57, 60, 65 }, { 55, 60, 64 }, { 55, 59, 62 }, { 57, 60, 65 }, { 55, 59, 62 } };   /* Am F C G F G */
         static const int CHC[6][3] = { { 57, 60, 65 }, { 55, 59, 62 }, { 57, 60, 64 }, { 57, 60, 64 }, { 57, 60, 65 }, { 56, 59, 64 } };   /* F G Am Am F E */
         static const int RTV[6] = { 45, 41, 48, 43, 41, 43 }, RTC[6] = { 41, 43, 45, 45, 41, 40 };
@@ -1966,8 +1952,8 @@ static void sc_film2(void)
         for (int t = 0; t < NTRK; t++) lvl(t, 0.0f);
         film_wait(400);
         /* the station ident: a radio tuned in (its hiss, 0.9 s), then three brass hits */
-        mark("ident"); lvl(4, 0.32f); trk = 4; tw_keys |= 1u << (64 - 53); wait_ms(900); tw_keys = 0; lvl(4, 0.0f); wait_ms(150);
-        set_sound(4, "GLASS PAD"); base_from_sound(); ps_all(); HIST.n_undo = HIST.n_redo = 0;
+        mark("ident"); lvl(4, 0.32f); trk = 1; tw_keys |= 1u << (64 - 53); wait_ms(900); tw_keys = 0; lvl(4, 0.0f); wait_ms(150);
+        base_from_sound(); ps_all(); HIST.n_undo = HIST.n_redo = 0;
         sm_set(&S.trk[4].send_rev, 0.5f); sm_set(&S.trk[4].send_cho, 0.4f);
         trk = 2; lvl(2, 0.5f);
         static const int H1[4] = { 55, 59, 62, 67 }, H3[4] = { 57, 60, 64, 69 };
@@ -2044,7 +2030,7 @@ static void sc_film2(void)
          * C major 9, a sampled piano, an upright bass, vibes, a soft pad, the BOOMBAP kit. 64 bars arranged by
          * bringing tracks in and out on 4-bar boundaries, then a last chord. Only the sound is written (film.wav). */
         seg_reset(76, 18);
-        set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "VIBES"); set_sound(3, "BOOMBAP"); set_sound(4, "WARM PAD");
+        set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 64);
         seq_set_len(&Q, 3, 32);
         static const int CH[4][5] = { { 53, 57, 60, 64, 67 }, { 52, 55, 59, 62, 64 }, { 50, 53, 57, 60, 64 }, { 48, 52, 55, 59, 62 } };
@@ -2108,7 +2094,7 @@ static void sc_film2(void)
     if (!strcmp(seg, "engine")) {
         /* jazz-hop, 84: Rhodes chords that ring over each other, a deep bass, a flute line, the LO-FI kit */
         seg_reset(84, 30);
-        set_sound(0, "DEEP BASS"); set_sound(1, "RHODES"); set_sound(2, "LOFI FLUTE"); set_sound(3, "LO-FI"); set_sound(4, "KALIMBA");
+        set_sound(0, "DEEP BASS"); set_sound(1, "TINE EP"); set_sound(2, "SCREAM 303"); set_sound(3, "X-BUD2");
         lvl(0, .6f); lvl(1, .5f); lvl(2, .26f); lvl(3, .85f); lvl(4, .2f);
         static const int CH[4][5] = { { 50, 57, 60, 64, 67 }, { 55, 58, 62, 65, 69 }, { 52, 55, 59, 62, 66 }, { 57, 61, 64, 67, 71 } };   /* Dm9 Gm9 Em7b5 A7(9) */
         static const int RT[4] = { 38, 43, 40, 45 };
@@ -2129,7 +2115,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "tracks5")) {
         /* g-funk, 94: a funk bass, the whiny lead, a clavinet, a warm pad and the 4th synth: five tracks */
         seg_reset(94, 18);
-        set_sound(0, "FUNK BASS"); set_sound(1, "CLAV"); set_sound(2, "G-FUNK LD"); set_sound(3, "80S"); set_sound(4, "WARM PAD");
+        set_sound(0, "UP BASS"); set_sound(1, "WOOD BARS"); set_sound(2, "ACID 303"); set_sound(3, "X-BLOOM");
         lvl(0, .62f); lvl(1, .36f); lvl(2, .3f); lvl(3, .85f); lvl(4, .22f);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 59, 62, 65 } };    /* Am7, G7 */
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 32);
@@ -2152,7 +2138,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "patterns")) {
         /* trap, 140: pattern 1 the intro, pattern 2 the drop, each with its own sound (bell, then pluck) */
         seg_reset(140, 0);
-        set_sound(0, "808 BOOM"); set_sound(1, "TRAP BELL"); set_sound(2, "DARK STR"); set_sound(3, "TRAP"); set_sound(4, "SINE PAD");
+        set_sound(0, "DEEP BASS"); set_sound(1, "GLASS BELL"); set_sound(2, "DEEP 303"); set_sound(3, "X-BLOOM2");
         lvl(0, .7f); lvl(1, .3f); lvl(2, .24f); lvl(3, .85f); lvl(4, .16f);
         static const int BL[] = { 0, 75, 3, 72, 6, 70, 8, 72, 11, 67, 14, 70, -1 };
         /* pattern 1: the bells, the pad, hats and a soft kick */
@@ -2171,7 +2157,7 @@ static void sc_film2(void)
         seq_step_ratchet(&Q, 3, 6, 3); seq_step_ratchet(&Q, 3, 14, 4); drum(15, 4, 70); seq_step_ratchet(&Q, 3, 15, 2);
         for (int t = 0; t < NTRK; t++) Q.t[t].cur = 0;
         base_from_sound(); ps_all();
-        set_sound(1, "TRAP PLUCK"); base_from_sound(); ps_take(&PS, 1, 1, &S.trk[1].patch, base[1], preset_of[1]);
+        set_sound(1, "NYLON PICK"); base_from_sound(); ps_take(&PS, 1, 1, &S.trk[1].patch, base[1], preset_of[1]);
         set_sound(1, "TRAP BELL"); base_from_sound(); ps_take(&PS, 1, 0, &S.trk[1].patch, base[1], preset_of[1]);
         HIST.n_undo = HIST.n_redo = 0;
         seg_film_open(); tap(B_PLAY); mark("play");
@@ -2182,7 +2168,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "steps128")) {
         /* drill, 142: an 808 line that slides across 128 steps (eight bars), the DRILL kit, dark strings */
         seg_reset(142, 0);
-        set_sound(0, "808 SLIDE"); set_sound(1, "CELLO BOW"); set_sound(2, "TUBE BELL"); set_sound(3, "DRILL"); set_sound(4, "DARK STR");
+        set_sound(0, "808 SLIDE"); set_sound(1, "CELLO BOW"); set_sound(2, "TUBE BELL"); set_sound(3, "DRILL");
         lvl(0, .7f); lvl(1, .24f); lvl(2, .18f); lvl(3, .82f); lvl(4, .16f);
         seq_set_len(&Q, 0, 128); seq_set_len(&Q, 1, 128); seq_set_len(&Q, 2, 32); seq_set_len(&Q, 4, 128); seq_set_len(&Q, 3, 32);
         static const int RT[8] = { 42, 42, 45, 40, 42, 42, 47, 45 };
@@ -2205,7 +2191,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "rec96")) {
         /* dilla, 88: the drums late and loose, chords played in by hand, a little behind the beat: kept where they fell */
         seg_reset(88, 40);
-        set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "VIBES"); set_sound(3, "X-BUD"); set_sound(4, "WARM PAD");
+        set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
         lvl(0, .6f); lvl(1, .5f); lvl(2, .2f); lvl(3, .9f); lvl(4, .14f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32);
         static const int RT[2] = { 41, 43 };
@@ -2238,7 +2224,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "cond")) {
         /* phonk, 130: the cowbell melody, hats at 50 %, a crash on the 1st of every 4 loops, a fill on the 4th */
         seg_reset(130, 0);
-        set_sound(0, "808 DIRTY"); set_sound(1, "TUBE BELL"); set_sound(2, "DARK STR"); set_sound(3, "PHONK"); set_sound(4, "SINE PAD");
+        set_sound(0, "808 DIRTY"); set_sound(1, "TUBE BELL"); set_sound(2, "DARK STR"); set_sound(3, "PHONK");
         lvl(0, .7f); lvl(1, .26f); lvl(2, .18f); lvl(3, .88f); lvl(4, .12f);
         seq_set_len(&Q, 0, 16); seq_set_len(&Q, 3, 16); seq_set_len(&Q, 2, 16);
         note(0, 0, 40, 120, 4); note(0, 6, 40, 110, 2); note(0, 10, 43, 110, 3); note(0, 14, 38, 100, 2);
@@ -2258,7 +2244,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "slice")) {
         /* breakbeat, 95: the BREAK cut in 16, its slices played out of order, a double bass, horn stabs */
         seg_reset(95, 10);
-        set_sound(0, "BREAK 16"); set_sound(1, "UP BASS"); set_sound(2, "BRASS SECT"); set_sound(3, "BOOMBAP"); set_sound(4, "JAZZ ORGAN");
+        set_sound(0, "BREAK 16"); set_sound(1, "UP BASS"); set_sound(2, "BRASS SECT"); set_sound(3, "X-BUD");
         lvl(0, .85f); lvl(1, .6f); lvl(2, .3f); lvl(3, .0f); lvl(4, .16f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 2, 32); seq_set_len(&Q, 4, 32);
         static const int SL[32] = { 0, 1, 2, 3, 4, 5, 2, 7, 8, 9, 10, 11, 12, 13, 4, 15, 0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 4, 11, 12, 4, 14, 15 };
@@ -2280,7 +2266,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "save")) {
         /* golden era, 92: BOOMBAP, an organ, an upright bass; the song, the 8 projects, a save */
         seg_reset(92, 26);
-        set_sound(0, "UP BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "VIBES"); set_sound(3, "BOOMBAP"); set_sound(4, "SOFT KEYS");
+        set_sound(0, "UP BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
         lvl(0, .62f); lvl(1, .3f); lvl(2, .2f); lvl(3, .9f); lvl(4, .2f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32); seq_set_len(&Q, 2, 32);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 58, 62, 65 } };
@@ -2298,7 +2284,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "hands") || !strcmp(seg, "vis6") || !strcmp(seg, "vis4")) {
         /* (launch video 3.3.6) the golden-era beat: HOME, SAVE and REC held (the keys that light); or the six visualisers */
         seg_reset(92, 26);
-        set_sound(0, "UP BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "VIBES"); set_sound(3, "BOOMBAP"); set_sound(4, "SOFT KEYS");
+        set_sound(0, "UP BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
         lvl(0, .62f); lvl(1, .3f); lvl(2, .2f); lvl(3, .9f); lvl(4, .2f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32); seq_set_len(&Q, 2, 32);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 58, 62, 65 } };
@@ -2310,7 +2296,7 @@ static void sc_film2(void)
         }
         base_from_sound(); ps_all(); HIST.n_undo = HIST.n_redo = 0;
         if (seg[0] == 'h') {
-            trk = 4;
+            trk = 1;
             seg_film_open(); tap(B_PLAY); mark("play"); film_wait(2000);
             press(B_HOME); mark("home"); film_wait(4500); release(B_HOME); film_wait(1200);
             press(B_SAVE); mark("save"); film_wait(4500); release(B_SAVE); film_wait(1200);
@@ -2330,7 +2316,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "screen")) {
         /* the same golden-era beat: SOUNDS turned through, the pictures of a sound */
         seg_reset(92, 26);
-        set_sound(0, "UP BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "VIBES"); set_sound(3, "BOOMBAP"); set_sound(4, "SOFT KEYS");
+        set_sound(0, "UP BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
         lvl(0, .62f); lvl(1, .3f); lvl(2, .2f); lvl(3, .9f); lvl(4, .2f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32); seq_set_len(&Q, 2, 32);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 58, 62, 65 } };
@@ -2358,7 +2344,7 @@ static void sc_film(void)
     { snprintf(fn, sizeof fn, "%s/film.txt", tw_out); FILE *f = fopen(fn, "w"); if (f) { fprintf(f, "%.6f %.6f\n", f0, w0); fclose(f); } }
     /* the beat, while the logo draws itself */
     for (int t = 0; t < NTRK; t++) seq_clear(&Q, t);
-    set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "SCRATCH"); set_sound(3, "BOOMBAP"); set_sound(4, "VIBES");
+    set_sound(0, "UP BASS"); set_sound(1, "TINE EP"); set_sound(2, "SCRATCH"); set_sound(3, "X-BUD");
     base_from_sound(); ps_all();
     seq_set_bpm(&Q, 90.0f); Q.swing = 22;
     sm_set(&S.trk[0].level, 0.62f); sm_set(&S.trk[1].level, 0.42f); sm_set(&S.trk[2].level, 0.34f); sm_set(&S.trk[3].level, 0.9f); sm_set(&S.trk[4].level, 0.22f);
@@ -2389,7 +2375,7 @@ static void sc_film(void)
     trk = 1; tap(B_EDIT); film_wait(2500); tap(B_EDIT); film_wait(2500);   /* the sound's pages: pictures of the sound */
     for (int i = 0; i < 6; i++) { turn(ENC_KNOB1, i < 3 ? 3 : -3); film_wait(350); }
     tap(B_HOME); film_wait(400);
-    trk = 4; turn(ENC_PRESETS, 1); film_wait(1200); turn(ENC_PRESETS, 1); film_wait(1200); turn(ENC_PRESETS, -2); film_wait(3000);   /* SOUNDS */
+    trk = 1; turn(ENC_PRESETS, 1); film_wait(1200); turn(ENC_PRESETS, 1); film_wait(1200); turn(ENC_PRESETS, -2); film_wait(3000);   /* SOUNDS */
     trk = 3; tap(B_SEQ); film_wait(8000);                    /* the drums' steps */
     tap(B_HOME); trk = 1; tap(B_SEQ); film_wait(500); tap(B_SEQ); film_wait(7500);   /* NOTES */
     tap(B_HOME); film_wait(400);
@@ -2478,7 +2464,7 @@ static void sc_ukit(void)
     trk = dt; tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
     int want = UK_BASE + GB_KIT_USR + 1, found = 0, kits = 0;
     for (int i = 0; i < 60 && !found; i++) { turn(ENC_PRESETS, 1); if (preset_of[trk] == want) found = 1; else if (preset_of[trk] >= 0 && preset_of[trk] < gb_npresets) kits++; }
-    EXPECT(found && kits >= 30, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);
+    EXPECT(found && kits >= 4, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);   /* (LoVE: the 5 LXR kits) */
     EXPECT(sticky == PG_SND && sb_cat == SB_UKIT && !strcmp(snd_name(preset_of[trk]), "TWIN"), "YOUR KITS: '%s' (cat %d)", snd_name(preset_of[trk]), sb_cat);
     EXPECT((int)gb_ev(&S.trk[trk].patch, 0) == GB_KIT_USR + 1, "the kit is not USR2 (%d)", (int)gb_ev(&S.trk[trk].patch, 0));
     shot("ukit");
@@ -2518,6 +2504,7 @@ static void sc_sounds(void)
     EXPECT(!strcmp(fb_name(0), "TWIN VC 1") && !strcmp(fb_name(19), "TWIN VC 20"), "the voices' names: '%s' '%s'", fb_name(0), fb_name(19));
     /* PRESETS on TRACKS: SOUNDS shows where the knob is, the keys play as ever, and it goes back by itself (on the
      * visualiser: the sound changes, the visualiser stays) */
+    select_track(1); wait_ms(150);                       /* (LoVE: the PAD track, FM6's: the DX7 voices) */
     tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
     int before = sticky, p0 = preset_of[trk];
     turn(ENC_PRESETS, 1); wait_ms(200);
@@ -2533,19 +2520,19 @@ static void sc_sounds(void)
     EXPECT(sticky == before, "SOUNDS did not go back by itself (page %d)", sticky);
     /* PRESETS walks every sound once: the factory synth sounds, the 20 voices */
     {
-        static uint8_t seen[3000]; int n = 0, start = preset_of[trk], back = 0, bank = 0;
+        static uint8_t seen[3000]; int n = 0, start = preset_of[trk], back = 0, bank = 0, pads = 0;
         memset(seen, 0, sizeof seen);
         for (int i = 0; i < 400 && !back; i++) {
             tw_enc[ENC_PRESETS] += 1; wait_ms(12);
             int f = preset_of[trk];
             if (f == start && i) { back = 1; break; }
             EXPECT(f >= 0 && f < 3000, "PRESETS: sound %d", f);
-            if (f >= 0 && f < 3000 && !seen[f]) { seen[f] = 1; n++; if (f >= FB_BASE) bank++; }
+            if (f >= 0 && f < 3000 && !seen[f]) { seen[f] = 1; n++; if (f >= LP_BASE) pads++; else if (f >= FB_BASE) bank++; }
         }
-        int nf = 0; for (int i = 0; i < gb_npresets; i++) nf += gb_presets[i].engine != ENG_DRUM;
+        int nf = 0; for (int i = 0; i < gb_npresets; i++) nf += trk_takes(trk, gb_presets[i].engine);   /* (LoVE: the track's own) */
         int nu = 0; for (int k = 0; k < US_N; k++) nu += us_used(k);
-        printf("[%8.3f]    PRESETS all round: %d sounds (%d factory, %d of yours, %d DX7 voices)\n", tw_s(), n + 1, nf, nu, bank);
-        EXPECT(back && bank == 20 && n + 1 >= nf + nu + 20, "PRESETS all round: %d sounds, %d voices, back %d", n + 1, bank, back);
+        printf("[%8.3f]    PRESETS all round: %d sounds (%d factory, %d of yours, %d DX7 voices, %d pads)\n", tw_s(), n + 1, nf, nu, bank, pads);
+        EXPECT(back && bank == 20 && pads == LOVE_PADS_N && n + 1 >= nf + nu + 20 + LOVE_PADS_N, "PRESETS all round: %d sounds, %d voices, %d pads, back %d", n + 1, bank, pads, back);
         for (int i = 0; i < 30; i++) { tw_enc[ENC_PRESETS] -= 1; wait_ms(12); }
         wait_ms(4600);
     }
@@ -2580,9 +2567,9 @@ static void sc_sounds(void)
     wait_saved(4000);
     EXPECT(sb_goto(K_PAD + 1), "no PAD category");
     wait_ms(200); shot("sounds-pad");
-    tapkey(white_key[4]); wait_ms(100);
+    tapkey(white_key[0]); wait_ms(100);   /* (LoVE: SOFT PAD, until the DX7 pads) */
     int pad = preset_of[trk];
-    EXPECT(pad >= 0 && pad < gb_npresets && gb_presets[pad].kind == K_PAD, "PAD's fifth key: sound %d", pad);
+    EXPECT(pad >= 0 && pad < gb_npresets && gb_presets[pad].kind == K_PAD, "PAD's first key: sound %d", pad);
     m = msg_mark(); turn(ENC_KNOB4, 1); turn(ENC_KNOB4, 1);
     EXPECT(said_since(m, "ALREADY A FAVOURITE"), "a favourite added twice");
     EXPECT(sb_goto(SB_FAV), "no FAVS category");
@@ -2595,9 +2582,19 @@ static void sc_sounds(void)
     wait_ms(2000); wait_saved(4000);
     /* SELECT walks the pages, category after category; left of the first: EDIT 5/6 */
     { int cats = 0, last = -1; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); if (sb_cat == SB_FAV && i) break; }
-      printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 10, "SELECT: %d categories", cats); }
+      printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FM6's 6 kinds, YOURS, DX7) */
     EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); turn(ENC_SELECT, -1); EXPECT(sticky == PG_VOICE2, "SELECT left of SOUNDS: page %d", sticky);
     turn(ENC_SELECT, 1); EXPECT(sticky == PG_SND, "SELECT right of VOICE 2: page %d", sticky);
+    /* (LoVE) the DX7 pads: a category a bank, 32 each; a key: that pad, read from the flash, heard */
+    { EXPECT(sb_goto(SB_LP0), "no PADS HISTO category"); wait_ms(200); shot("sounds-pads");
+      EXPECT(sb_n == 32 && sb_o[0] == LP_BASE && W.tile[0].text && !strncmp(W.tile[0].text, lp_nm[0], 8), "PADS HISTO: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "-");
+      tapkey(white_key[1]); wait_ms(150);
+      EXPECT(preset_of[trk] == LP_BASE + 1 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 1 && fm6_user_id[trk] == FM6_NFACTORY + FM6_NBANK + 1, "pad 2 not on the track (%d %d %d)", preset_of[trk], fm6_ptch(trk), fm6_user_id[trk]);
+      keydown(white_key[7]); double pp = peak_over(1500); keyup(white_key[7]); wait_ms(1500);
+      printf("[%8.3f]    pad %s: peak %.4f\n", tw_s(), lp_nm[1], pp);
+      EXPECT(pp > 0.002, "pad 2 not heard (%.4f)", pp);
+      turn(ENC_SELECT, 1); turn(ENC_SELECT, 1); wait_ms(100);
+      EXPECT(sb_cat == SB_LP0 + 1 && sb_pg == 0, "SELECT after PADS HISTO's 2 pages: category %d page %d", sb_cat, sb_pg); }
     /* the drum track: the kits */
     tap(B_HOME); wait_ms(200);
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }
@@ -2606,8 +2603,8 @@ static void sc_sounds(void)
     EXPECT(sticky == PG_SND && sb_cat == K_KIT + 1 && preset_of[trk] != k0 && gb_presets[preset_origin(preset_of[trk])].kind == K_KIT, "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);
     shot("sounds-kits");
     tap(B_EDIT); wait_ms(100); EXPECT(sticky == PG_SND && sb_back < 0, "EDIT did not keep SOUNDS");
-    int k1 = preset_of[trk]; tapkey(white_key[7]); wait_ms(100);
-    EXPECT(preset_of[trk] != k1 && preset_of[trk] == sb_o[7], "the eighth key did not choose its kit");
+    int k1 = preset_of[trk]; tapkey(white_key[3]); wait_ms(100);   /* (LoVE: 5 kits) */
+    EXPECT(preset_of[trk] != k1 && preset_of[trk] == sb_o[3], "the fourth key did not choose its kit");
     wait_ms(6000); EXPECT(sticky == PG_SND, "EDIT's SOUNDS went away by itself");
     for (int i = 0; i < NTRK && is_drum(trk); i++) { turn(ENC_ALGORITHM, -1); wait_ms(100); }
     /* the lights: HOME > LIGHTS on, every button glows faint in every frame, none is ever a full light for it */
@@ -2796,6 +2793,32 @@ static void sc_savepat(void)
         tap(B_PLAY); wait_ms(6000);                                   /* (stopped: the other bank prepared meanwhile) */
     }
 }
+/* (LoVE) each drum sound's own shape, as an Elektron track: EDIT on the drums walks GRID KIT SOUND SHAPE; on SHAPE
+ * the 4 knobs are the chosen sound's TONE RESO DRIVE PUNCH, that sound alone; kept by the project */
+static void sc_shape(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;
+    while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
+    tap(B_SEQ); wait_ms(300);
+    tapkey(3); wait_ms(150);                                       /* (the grid: a black key picks SNARE) */
+    for (int i = 0; i < 3; i++) { tap(B_EDIT); wait_ms(200); }
+    EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not SHAPE (page %d, view %d %d)", sticky, V.page, V.dpage);
+    gb_patch *p = &S.trk[dt].patch;
+    turn(ENC_KNOB1, -5); wait_ms(100); turn(ENC_KNOB4, 3); wait_ms(100);
+    EXPECT(p->dx[2][GB_DX_TONE] == -10 && p->dx[2][GB_DX_PUNCH] == 6 && p->dx[0][GB_DX_TONE] == 0, "SHAPE: the snare's TONE %d (-10), PUNCH %d (6), the kick's TONE %d (0)",
+           p->dx[2][GB_DX_TONE], p->dx[2][GB_DX_PUNCH], p->dx[0][GB_DX_TONE]);
+    EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "TONE") && V.knob[3].label && !strcmp(V.knob[3].label, "PUNCH"), "SHAPE: the knobs' names");
+    shot("shape");
+    save_project(0); wait_saved(5000);
+    p->dx[2][GB_DX_TONE] = 0; p->dx[2][GB_DX_PUNCH] = 0;
+    load_project(0); wait_ms(300);
+    EXPECT(S.trk[dt].patch.dx[2][GB_DX_TONE] == -10 && S.trk[dt].patch.dx[2][GB_DX_PUNCH] == 6, "the project opened again: the snare's shape %d %d (-10 6)",
+           S.trk[dt].patch.dx[2][GB_DX_TONE], S.trk[dt].patch.dx[2][GB_DX_PUNCH]);
+    tap(B_EDIT); wait_ms(200);
+    EXPECT(sticky == PG_STEPS, "EDIT on SHAPE: not back to the grid (page %d)", sticky);
+}
 static void sc_drums285(void)
 {
     boot_wait();
@@ -2953,7 +2976,7 @@ static void sc_freetake(void)
     }
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };

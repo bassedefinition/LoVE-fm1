@@ -1,4 +1,4 @@
-/* Your FM6 bank (B1-B27: DX7 voices) and your SYN kits (the drum synth's 4 kits), app/xbank.h, ED_BANK; your
+/* Your FM6 bank (B1-B27: DX7 voices), app/xbank.h, ED_BANK (LoVE: SLOOP 3's SYN kits gone); your
  * colour theme (ED_THEME). As in the editor of 3.1.4, laid out again. */
 words({
   fm6: 'Your FM6 bank (B1-B27)', syn: 'Your SYN kits (SYN1-4)', bread: 'Read from the FM-1', bload: 'Load DX7 voices (.syx)', fsave: 'Save the bank to the FM-1',
@@ -11,7 +11,7 @@ words({
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
   theme: 'Your colour theme', themeHelp: 'Five shades, the background, the accent, a colour for each of the 5 tracks: then HOME > SCREEN > COLOR (YOURS) on the FM-1, or COLOR in Settings.\nThe previews show the main screen and a sound page as the FM-1 draws them.',
   tget: 'Read from the FM-1', tsend: 'Send to the FM-1', tok: 'Theme sent: COLOR > YOURS.', tname: 'name', tlab: ['shade 1', 'shade 2', 'shade 3', 'shade 4', 'text', 'background', 'accent', 'track 1', 'track 2', 'track 3', 'track 4'],
-  tTracks: 'The tracks (as the FM-1 shows them)', tTrk: ['track 1', 'track 2', 'track 3', 'track 4', 'drums (5)'], tScreen: 'The screen', tOther: 'Other',
+  tTracks: 'The tracks (as the FM-1 shows them)', tTrk: ['1 SAMPLE', '2 PAD', '3 BASS', '4 DRUMS'], tScreen: 'The screen', tOther: 'Other',
   tShadeUse: ['rules, separators', 'what is off, empty steps', 'labels', 'secondary text', 'values, curves'], tHiUse: 'kept with the theme (SLOOP 2.8.5 used it)',
   tPrevHome: 'Preview: the main screen', tPrevPage: 'Preview: a sound page (ENV)'
 }, {
@@ -25,7 +25,7 @@ words({
   nosyx: 'Pas des voix DX7 : une banque de 32 voix (4104 octets) ou une voix seule (163 octets).', bgot: ' voix dans le fichier', op: 'OP', voices: 'voix du fichier',
   theme: 'Ton thème de couleurs', themeHelp: 'Cinq teintes, le fond, l\'accent, une couleur pour chacune des 5 pistes : puis HOME > SCREEN > COLOR (YOURS) sur le FM-1, ou COULEUR dans Réglages.\nLes aperçus montrent l\'écran principal et une page de son comme le FM-1 les dessine.',
   tget: 'Lire depuis le FM-1', tsend: 'Envoyer au FM-1', tok: 'Thème envoyé : COLOR > YOURS.', tname: 'nom', tlab: ['teinte 1', 'teinte 2', 'teinte 3', 'teinte 4', 'texte', 'fond', 'accent', 'piste 1', 'piste 2', 'piste 3', 'piste 4'],
-  tTracks: 'Les pistes (comme le FM-1 les montre)', tTrk: ['piste 1', 'piste 2', 'piste 3', 'piste 4', 'batterie (5)'], tScreen: 'L\'écran', tOther: 'Autre',
+  tTracks: 'Les pistes (comme le FM-1 les montre)', tTrk: ['1 SAMPLE', '2 PAD', '3 BASSE', '4 BATTERIE'], tScreen: 'L\'écran', tOther: 'Autre',
   tShadeUse: ['traits, séparations', 'ce qui est éteint, pas vides', 'étiquettes', 'texte secondaire', 'valeurs, courbes'], tHiUse: 'gardé avec le thème (SLOOP 2.8.5 l\'utilisait)',
   tPrevHome: 'Aperçu : l\'écran principal', tPrevPage: 'Aperçu : une page de son (ENV)'
 });
@@ -162,41 +162,10 @@ function fm6Syx() {                                    /* a DX7 32-voice bank: B
   let s = 0; for (let i = 6; i < 4102; i++) s += d[i];
   d[4102] = (128 - (s & 127)) & 127; d[4103] = 0xF7; return d;
 }
-/* ---- the SYN kits: 16 sounds of 22 bytes, our pads' order */
-const SYF = [['WAVE', 0, 5, ['-', 'SINE', 'TRI', 'SQR', 'FM', 'BELL']], ['NOISE', 0, 4, ['-', 'WHITE', 'METAL', 'CYM', 'CHIP']], ['NOTE', 0, 127], ['/16', 0, 15], ['BEND', 0, 96], ['BT', 0, 127],
-  ['HOLD', 0, 255], ['DEC', 0, 127], ['TONE', 0, 127], ['T2', 0, 255], ['T2LV', 0, 127], ['CLICK', 0, 127], ['NLEV', 0, 127], ['NHOLD', 0, 255], ['NDEC', 0, 127],
-  ['FLT', 0, 255], ['CUT', 0, 127], ['FENV', -128, 127], ['HPF', 0, 127], ['CHIP', 0, 127], ['DRIVE', 0, 127], ['LVL', -128, 127]];
-const Y = { img: null, kit: 0, src: 0, pad: 0 };
-const yKit = k => Y.img.subarray(16 + XB.KIT * k, 16 + XB.KIT * (k + 1));
-let yTry = 0;
-function yChanged() { clearTimeout(yTry); yTry = setTimeout(() => ask(14, [5, Y.kit, ...yKit(Y.kit)]).catch(fail), 80); }
-function yGet(p, f) { const b = yKit(Y.kit)[4 + 22 * p + f]; return f === 17 ? (b << 24) >> 24 : f === 21 ? b - 128 : f === 1 ? b & 15 : b; }
-function ySet(p, f, v) { const a = yKit(Y.kit), i = 4 + 22 * p + f; a[i] = f === 17 ? v & 255 : f === 21 ? (v + 128) & 255 : f === 1 ? (a[i] & 0x10) | (v & 15) : v & 255; yChanged(); }
-const yPlay = p => { noteOut(DRUM_T, p, 110, 1); setTimeout(() => noteOut(DRUM_T, p, 0, 0), 300); };
-function drawSyn() {
-  const P = $('tab_drumsynth'); P.innerHTML = '';
-  const c = card(P, L('syn'), '', L('yhelp'), 'wide');
-  const r = el('div', 'tools'); const info2 = el('span', 'dim', Y.img ? L('ysrc')[Y.src] || '' : '');
-  const ks = select([0, 1, 2, 3].map(k => [k, L('kitN') + (k + 1)]), Y.kit, v => { Y.kit = +v; drawSyn(); });
-  const bs = button(L('ysave'), async () => { try { await bankWrite(1, Y.img); Y.src = 2; log(L('ysaved'), 'ok'); drawSyn(); } catch (e) { fail(e); } }, 'pri'); bs.disabled = !Y.img;
-  r.append(button(L('bread'), async () => { try { const i = await ask(14, [0]); Y.src = i[6]; Y.img = await bankRead(1); drawSyn(); } catch (e) { fail(e); } }), ks, bs, info2);
-  c.appendChild(r); if (!Y.img) return;
-  const cr = knob({ label: L('crush'), min: 0, max: 255, value: yKit(Y.kit)[0], onChange: v => { yKit(Y.kit)[0] = v; yChanged(); } }); r.appendChild(cr);
-  /* the 16 pads, then the one chosen in full */
-  const pg = el('div', 'drumpads'); pg.style.marginTop = '8px';
-  PADS.forEach((n, p) => { const d = el('div', 'pad' + (p === Y.pad ? ' cur' : ''), n); d.style.setProperty('--c', TCOL[DRUM_T]); d.onclick = () => { Y.pad = p; yPlay(p); drawSyn(); }; pg.appendChild(d); });
-  c.appendChild(pg);
-  const p = Y.pad, ed = el('div', 'knobs'); ed.style.marginTop = '10px';
-  SYF.forEach(([n, mn, mx, names], f) => ed.appendChild(knob({ label: n, min: mn, max: mx, value: yGet(p, f), bip: mn < 0, color: TCOL[DRUM_T], fmt: names ? v => names[v] : undefined, onChange: v => { ySet(p, f, v); soon('yp', () => yPlay(p), 150); } })));
-  const cl = el('label', 'dim'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(yKit(Y.kit)[4 + 22 * p + 1] & 0x10);
-  cb.onchange = () => { const a = yKit(Y.kit); a[4 + 22 * p + 1] = (a[4 + 22 * p + 1] & 15) | (cb.checked ? 0x10 : 0); yChanged(); yPlay(p); }; cl.append(cb, ' CLAP');
-  const h = el('h2', '', PADS[p]); h.style.color = TCOL[DRUM_T];
-  c.append(h, ed, cl, button('▶ ' + PADS[p], () => yPlay(p), 'sm'));
-}
-/* ---- your theme (SLOOP 2.7's 40 bytes; 4.0.8: bytes 34-35 the 4th synth's colour, SLOOP 3's 5th track). TH.trk in the
- * order the FM-1 shows them: synths 1-4, the drums 5th (the bytes keep SLOOP's: synths 1-3 at 22 24 26, the drums at 28) */
-const TH = { name: 'MINE', c: ['#283c50', '#3c5a78', '#7896b4', '#b4c8dc', '#ffffff'], bg: '#08080c', hi: '#ffd23c', trk: ['#287cff', '#1ecc70', '#ffc618', '#f06ec8', '#ff621a'] };
-const TH_AT = [22, 24, 26, 34, 28];
+/* ---- your theme (SLOOP 2.7's 40 bytes). TH.trk: LoVE's 4 tracks, SAMPLE PAD BASS DRUMS, at bytes 22 24 26 28
+ * (bytes 34-35, SLOOP 3's 5th track, left 0) */
+const TH = { name: 'MINE', c: ['#283c50', '#3c5a78', '#7896b4', '#b4c8dc', '#ffffff'], bg: '#08080c', hi: '#ffd23c', trk: ['#287cff', '#1ecc70', '#ffc618', '#ff621a'] };
+const TH_AT = [22, 24, 26, 28];
 const to565 = h => { const v = parseInt(h.slice(1), 16), r = v >> 16, g = v >> 8 & 255, b = v & 255; return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3; };
 const from565 = c => '#' + [((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 function themeBytes() {
@@ -227,10 +196,10 @@ function drawHomePreview(cv, z) {
   R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#000000', 17);
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
-  /* the five tracks */
-  const NM = [['ROUND BASS', 'FM6'], ['SOFT PAD', 'FM6'], ['LOFI FLUTE', 'SAMPLE'], ['TINE EP', 'FM6'], ['808', 'DRUMS']];
-  const PAT = [0x8888, 0x2222, 0x0101, 0x1111, 0x5555], LV = [80, 60, 45, 55, 85];
-  for (let i = 0; i < 5; i++) {
+  /* the four tracks */
+  const NM = [['LOFI FLUTE', 'SAMPLE'], ['SOFT PAD', 'FM6'], ['ACID 303', 'ACID'], ['X-INIT', 'DRUMS']];   /* (LoVE: fw/main.c new_project) */
+  const PAT = [0x0101, 0x2222, 0x8888, 0x5555], LV = [45, 60, 80, 85];
+  for (let i = 0; i < 4; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;
     R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#000000' : col, 14);
     const nw = T(34, y + 1, NM[i][0], s ? '#ffffff' : G(4), 13); T(40 + nw, y + 1, NM[i][1], s ? col : G(3), 13);
@@ -264,7 +233,7 @@ function drawTheme() {
   const r = el('div', 'tools'); const nm = el('input', 'txt'); nm.maxLength = 8; nm.value = TH.name; nm.oninput = () => TH.name = nm.value;
   r.append(button(L('tget'), async () => { try { const b = await ask(ED.THEME, []); const t = b.slice(1, 41);
     if (t[0] === 0x54 && t[1] === 0x48 && t[2] === 0x4D && t[3] === 0x32) { TH.name = str(t, 4, 8); for (let i = 0; i < 5; i++) TH.c[i] = from565(u16(t, 12 + 2 * i));
-      for (let i = 0; i < 5; i++) { const v = u16(t, TH_AT[i]); if (v) TH.trk[i] = from565(v); } TH.bg = from565(u16(t, 30)); TH.hi = from565(u16(t, 32)); drawTheme(); } } catch (e) { fail(e); } }),
+      for (let i = 0; i < TH_AT.length; i++) { const v = u16(t, TH_AT[i]); if (v) TH.trk[i] = from565(v); } TH.bg = from565(u16(t, 30)); TH.hi = from565(u16(t, 32)); drawTheme(); } } catch (e) { fail(e); } }),
     button(L('tsend'), async () => { try { await ask(ED.THEME, themeBytes()); log(L('tok'), 'ok'); } catch (e) { fail(e); } }, 'pri'), el('span', 'dim', L('tname')), nm);
   c.appendChild(r);
   const row = el('div', 'row'); row.style.alignItems = 'flex-start'; row.style.gap = '20px'; c.appendChild(row);

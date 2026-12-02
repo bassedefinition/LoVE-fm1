@@ -21,7 +21,7 @@ SECTIONS {
   .xtext : {
     */ui.o(.text* .rodata*) */gfx.o(.text* .rodata*) */fonts.o(.text* .rodata*) */presets.o(.text* .rodata*)
     */preset_data.o(.text* .rodata*) */engdesc.o(.text* .rodata*) */project.o(.text* .rodata*) */harmony.o(.text* .rodata*)
-    */project.o(.text* .rodata*) */main.o(.rodata*) */sloopflash.o(.text* .rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */demo_song.o(.text* .rodata*) */drumkits.o(.text* .rodata*)
+    */project.o(.text* .rodata*) */main.o(.rodata*) */sloopflash.o(.text* .rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */love_pads.o(.rodata*)
     *(.xtext*)
     /* (LoVE) last: tables only, so the code above stays within a call's reach of the RAM (+-2 MB on this core) */
     */lxr_Src_Soundengine_DSPAudio_wavetable.o(.rodata*) */lxr_Src_Soundengine_DSPAudio_transientTables.o(.rodata*)

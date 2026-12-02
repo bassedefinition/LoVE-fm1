@@ -200,15 +200,16 @@ static void project_tests(void)
     for (int t = 0; t < SEQ_NTRK; t++) { S1.trk[t].patch.engine = (uint8_t)(t == 0 ? ENG_DRUM : ENG_SAMPLE); S1.trk[t].patch.p[3] = 0.1f * (float)t; sm_set(&S1.trk[t].level, 0.05f * (float)t); }
     seq_set_len(&Q1, 3, 96); seq_queue(&Q1, 1, 7);
     for (int i = 0; i < 40; i++) seq_step_toggle(&Q1, i % SEQ_NTRK, i % 16, 30 + i, 50 + i);
-    Q1.t[2].mute = 1; Q1.t[4].quant = 70;
-    seq_queue(&Q1, 4, 6); seq_step_toggle(&Q1, 4, 3, 99, 99);
-    seq_step_cond(&Q1, 4, 3, SEQ_CHANCE + 3); seq_step_ratchet(&Q1, 4, 3, 3); seq_lock_set(&Q1, 4, 3, 6, 77); seq_lock_set(&Q1, 4, 3, 7, 200);
+    Q1.t[2].mute = 1; Q1.t[3].quant = 70;
+    seq_queue(&Q1, 3, 6); seq_step_toggle(&Q1, 3, 3, 99, 99);
+    seq_step_cond(&Q1, 3, 3, SEQ_CHANCE + 3); seq_step_ratchet(&Q1, 3, 3, 3); seq_lock_set(&Q1, 3, 3, 6, 77); seq_lock_set(&Q1, 3, 3, 7, 200);
     Q1.song_n = 2; Q1.song_len = 8; Q1.song[1].bar = 4; Q1.song[1].mute = 5; Q1.song[1].pat[2] = 3;
     X1.dly_div = 5; for (int t = 0; t < SEQ_NTRK; t++) X1.preset[t] = (uint8_t)(t * 3); S1.dly_fb = 0.61f; S1.rev_fb = 0.9f; Q1.swing = 37; Q1.t[3].swing = 12; X1.harm[2][0] = 2; X1.harm[2][1] = 7; X1.harm[2][3] = 3; X1.harm[2][4] = 64 + 5;
     S1.dust = 0.37f; S1.duck = 0.5f; sm_set(&S1.mfilt, -0.42f); X1.fade = 9; X1.strum[1] = 40; X1.vlead[2] = 1; memset(X1.home, 0xFF, sizeof X1.home); X1.home[3] = 7; X1.home[39] = 0; for (int i = 0; i < 8; i++) X1.tex[i] = (uint8_t)(i + 3); for (int i = 0; i < 4; i++) X1.fxv[i] = (uint8_t)(10 * i + 5); for (int i = 0; i < 8; i++) X1.midi[i] = (uint8_t)(i < 5 ? i % 3 : 0xFF); S1.trk[3].patch.dtune[2] = -5; S1.trk[3].patch.ddec[15] = 3; S1.trk[3].patch.ddec[14] = gb_dpack(-2, -7); S1.trk[3].patch.dmute = 0x8001; Q1.t[2].div = SEQ_DIV_8T; Q1.t[1].gate = 60; sm_set(&S1.trk[2].send_cho, 0.4f); sm_set(&S1.trk[3].filt, 0.25f); sm_set(&S1.trk[1].filt, -1.0f);
     /* each pattern's own sound: track 1's pattern 3 another cutoff and engine, the drums' pattern 6 a tune */
     for (int t = 0; t < SEQ_NTRK; t++) ps_fill(&PS1, t, 0, &S1.trk[t].patch, S1.trk[t].patch.p, 5);
     PS1.s[0][2].p[6] = 200; PS1.s[0][2].engine = ENG_FM6; PS1.s[0][2].preset = -9; PS1.d[5].dtune[3] = -7; PS1.d[5].dmute = 0x0102;
+    S1.trk[3].patch.dx[4][GB_DX_TONE] = -30; S1.trk[3].patch.dx[15][GB_DX_PUNCH] = 63; PS1.d[5].dx[2][GB_DX_RESO] = 12;   /* (18) the drums' shapes */
     X1.ps = &PS1; X2.ps = &PS2;
     int n = project_save(&Q1, &S1, &X1, buf, sizeof buf);
     printf("  %d bytes\n", n);
@@ -222,7 +223,7 @@ static void project_tests(void)
             "a project of 16: the drums %f (0.3), a synth %f (0.05)", S2.trk[0].level.tgt, S2.trk[1].level.tgt);
       sm_set(&S1.trk[0].level, 0.0f); }
     CHECK(project_load(&Q2, &S2, &X2, buf, (uint32_t)n) == 0, "load failed");
-    CHECK(Q2.bpm == 133.0f && Q2.t[2].mute == 1 && Q2.t[4].quant == 70 && Q2.t[4].cur == 6 && Q2.t[3].pat[0].steps == 96, "settings lost");
+    CHECK(Q2.bpm == 133.0f && Q2.t[2].mute == 1 && Q2.t[3].quant == 70 && Q2.t[3].cur == 6 && Q2.t[3].pat[0].steps == 96, "settings lost");
     int same = 1;
     for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
         const seq_pat *a = &Q1.t[t].pat[i], *b = &Q2.t[t].pat[i];
@@ -232,11 +233,13 @@ static void project_tests(void)
     CHECK(same, "the patterns differ");
     CHECK(Q2.song_n == 2 && Q2.song_len == 8 && Q2.song[1].bar == 4 && Q2.song[1].mute == 5 && Q2.song[1].pat[2] == 3, "the song differs");
     CHECK(S2.trk[3].patch.p[3] == S1.trk[3].patch.p[3] && S2.trk[0].patch.engine == ENG_DRUM && S2.trk[5].level.tgt == S1.trk[5].level.tgt, "the sounds differ");
-    CHECK(X2.dly_div == 5 && X2.preset[4] == 12 && S2.dly_fb == 0.61f && S2.rev_fb == 0.9f && Q2.swing == 37 && Q2.t[3].swing == 12, "the effects, presets or swing differ");
+    CHECK(X2.dly_div == 5 && X2.preset[3] == 9 && S2.dly_fb == 0.61f && S2.rev_fb == 0.9f && Q2.swing == 37 && Q2.t[3].swing == 12, "the effects, presets or swing differ");
     CHECK(S2.dust > 0.3699f && S2.dust < 0.3701f && S2.duck > 0.4999f && S2.duck < 0.5001f && S2.mfilt.tgt > -0.4201f && S2.mfilt.tgt < -0.4199f && X2.fade == 9
           && S2.trk[3].filt.tgt > 0.2499f && S2.trk[3].filt.tgt < 0.2501f && S2.trk[1].filt.tgt < -0.9999f && S2.trk[0].filt.tgt == 0.0f, "the master bus or the track filters differ");
     CHECK(Q2.t[2].div == SEQ_DIV_8T && Q2.t[0].div == SEQ_DIV_16 && Q2.t[1].gate == 60 && Q2.t[0].gate == 100 && S2.trk[2].send_cho.tgt > 0.399f && S2.trk[2].send_cho.tgt < 0.401f, "DIV, GATE or the chorus differ");
     CHECK(S2.trk[3].patch.dtune[2] == -5 && S2.trk[3].patch.ddec[15] == 3 && S2.trk[3].patch.dmute == 0x8001 && S2.trk[0].patch.dtune[2] == 0, "the drums' sounds differ");
+    CHECK(S2.trk[3].patch.dx[4][GB_DX_TONE] == -30 && S2.trk[3].patch.dx[15][GB_DX_PUNCH] == 63 && S2.trk[3].patch.dx[4][GB_DX_RESO] == 0 && S2.trk[0].patch.dx[4][GB_DX_TONE] == 0
+          && PS2.d[5].dx[2][GB_DX_RESO] == 12 && PS2.d[4].dx[2][GB_DX_RESO] == 0, "the drum sounds' shapes (18) differ");
     CHECK(GB_DDEC(S2.trk[3].patch.ddec[14]) == -2 && gb_dlev(S2.trk[3].patch.ddec[14]) == -7, "a drum sound's level (3.4.2) not kept");
     CHECK(X2.strum[1] == 40 && X2.vlead[2] == 1 && X2.strum[0] == 0, "STRUM or VLEAD differ");
     CHECK(X2.home[3] == 7 && X2.home[39] == 0 && X2.home[0] == 0xFF, "the device's settings differ");
@@ -339,20 +342,13 @@ static void raw_tests(void)
     while ((r = store_step()) == 1) { }
     CHECK(r == -1, "a write over unerased bytes found by the read back");
 }
-/* your FM6 bank and SYN kits as images (app/xbank.c): every field of a sound back as it was, a damaged image refused */
+/* your FM6 bank as an image (app/xbank.c), a damaged image refused (LoVE: no SYN kits; their image's header still known) */
 static void xbank_tests(void)
 {
     static uint8_t img[XB_SYN_LEN > XB_FM6_LEN ? XB_SYN_LEN : XB_FM6_LEN];
-    gb_dsnd a = { DW_BELL, DN_CYM | DN_CLAP, 1234, 77, 99, 200, 127, 64, 33, 100, 120, 5, 6, 7, 0x8A, 110, -40, 12, 90, 111, -37 }, b;
-    uint8_t p[22]; xb_dsnd_pack(&a, p); xb_dsnd_unpack(p, &b);
-    CHECK(!memcmp(&a, &b, sizeof a), "a SYN sound: every field back");
-    drum_syn_default();
-    for (int k = 0; k < 4; k++) xb_kit_pack(gb_dsyn[k], gb_dsyn_crush[k], img + 16 + k * XB_KIT_LEN);
+    for (uint32_t i = 16; i < XB_SYN_LEN; i++) img[i] = (uint8_t)(i * 5);
     xb_head(img, 0, 0, XB_SYN_LEN);
-    CHECK(!xb_check(img, XB_SYN_LEN, 0, 0) && xb_check(img, XB_SYN_LEN, 1, 0), "the SYN image checks out (and is not an FM6 bank)");
-    gb_dsnd back[16]; uint8_t cr;
-    xb_kit_unpack(img + 16 + 2 * XB_KIT_LEN, back, &cr);
-    CHECK(!memcmp(back, gb_dsyn[2], sizeof back) && cr == gb_dsyn_crush[2], "a kit back as it was");
+    CHECK(!xb_check(img, XB_SYN_LEN, 0, 0) && xb_check(img, XB_SYN_LEN, 1, 0), "SLOOP 3's SYN image checks out (and is not an FM6 bank)");
     img[100] ^= 1; CHECK(xb_check(img, XB_SYN_LEN, 0, 0), "a damaged SYN image refused");
     for (uint32_t i = 16; i < XB_FM6_LEN; i++) img[i] = (uint8_t)(i * 7);
     xb_head(img, 1, 0x0400005u, XB_FM6_LEN);
@@ -382,11 +378,12 @@ static void max_tests(void)
         pt->n = SEQ_PATEV; pt->nlock = SEQ_LOCKS;
         for (int l = 0; l < SEQ_LOCKS; l++) { pt->lk[l].step = (uint8_t)(prnd() % 128u); pt->lk[l].param = (uint8_t)(prnd() % 64u); pt->lk[l].value = (uint8_t)prnd(); }
         gb_patch lp = S1.trk[t].patch; lp.engine = (uint8_t)(prnd() % 8u); float own[GB_NPARAM]; for (int k = 0; k < GB_NPARAM; k++) own[k] = (float)(prnd() % 256u) / 255.0f;
-        for (int k = 0; k < 16; k++) { lp.dtune[k] = (int8_t)(prnd() % 16u) - 8; lp.ddec[k] = (int8_t)(prnd() % 8u) - 4; }
+        for (int k = 0; k < 16; k++) { lp.dtune[k] = (int8_t)(prnd() % 16u) - 8; lp.ddec[k] = (int8_t)(prnd() % 8u) - 4; for (int j = 0; j < GB_DX_N; j++) lp.dx[k][j] = (int8_t)(1 + prnd() % 60u); }
         ps_take(&P1, t, i, &lp, own, (int)(prnd() % 1000u));
     }
     Q1.song_n = SEQ_SONG; Q1.song_len = 0xFFFF;
     for (int i = 0; i < SEQ_SONG; i++) { Q1.song[i].bar = (uint16_t)(i * 9); Q1.song[i].mute = 31; for (int t = 0; t < SEQ_NTRK; t++) Q1.song[i].pat[t] = (uint8_t)(prnd() % SEQ_NPAT); }
+    for (int t = 0; t < SEQ_NTRK; t++) for (int k = 0; k < 16; k++) for (int j = 0; j < GB_DX_N; j++) S1.trk[t].patch.dx[k][j] = (int8_t)(-1 - (int)(prnd() % 60u));   /* (18) every drum sound shaped */
     /* (4.0) each track's current pattern as last saved: full too, and different (format 16) */
     static seq_pat K1[SEQ_NTRK], K2[SEQ_NTRK];
     for (int t = 0; t < SEQ_NTRK; t++) {

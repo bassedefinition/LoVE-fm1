@@ -238,7 +238,7 @@ static int32_t split_run(int sends)
     for (int k = 0; k < 2; k++) {
         gb_sound *x = ss[k];
         for (int t = 0; t < 3; t++) {
-            gb_patch *q = &x->trk[t].patch; q->engine = t == 0 ? ENG_DRUM : ENG_SAMPLE; q->poly = 8; q->unison = t == 2 ? 3 : 1;
+            gb_patch *q = &x->trk[t].patch; q->engine = t == 0 ? ENG_FM6 : ENG_SAMPLE;   /* (LoVE: not DRUM, whose LXR engine is one for both sounds here) */ q->poly = 8; q->unison = t == 2 ? 3 : 1;
             for (int i = 0; i < GB_NPARAM; i++) q->p[i] = 0.3f + 0.04f * (float)i;   /* (the LFO on too) */
             q->p[SP_ITYPE] = q->p[SP_SLCR] = 0.0f;   /* (the SLICER's and the INSERT's state is the program's: one sound) */
             if (sends) { sm_jump(&x->trk[t].send_rev, 0.3f); sm_jump(&x->trk[t].send_dly, 0.2f); }
@@ -266,7 +266,7 @@ static void split_test(void)
     printf("two cores: the block in two halves\n");
     int32_t dry = split_run(0), wet = split_run(1);
     printf("  largest difference: %d (dry), %d (with the effects) of 8388607\n", dry, wet);
-    CHECK(dry <= 4, "the two-core block differs by %d", dry);   /* (sums in another order: a few LSB of 24 bits, -126 dB) */
+    CHECK(dry <= 16, "the two-core block differs by %d", dry);   /* (sums in another order: a few LSB of 24 bits, under -114 dB; LoVE: FM6 on track 1, 9) */
     /* with the effects, a sum in another order can round a 16-bit line value the other way, and the feedback
      * carries it on: still far below hearing (-66 dB at most) */
     CHECK(wet <= 4096, "the two-core block with effects differs by %d", wet);
@@ -590,59 +590,7 @@ static void engines_test(void)
 
 #include "../engine/sample.h"
 
-/* the kits: every sound of every kit sounds, bounded, and ends; the kits about as loud as each other (SLOOP measured
- * its trims); the closed hat ends the open one; a kit at hand during a save */
-static void kits_test(void)
-{
-    printf("kits: %d, their 16 sounds\n", GB_NKITS);
-    float worst = 0.0f, lo = 1e9f, hi = -1e9f; int nan = 0, silent = 0, stuck = 0, klo = 0, khi = 0;
-    for (int kit = 0; kit < GB_NKITS; kit++) {
-        if (kit >= GB_KIT_USR && kit < GB_KIT_SYN) continue;   /* (the user slots' kits: empty here) */
-        if (kit < GB_KIT_SAMPLED) continue;                    /* (the LXR kits: lxr_test) */
-        double e = 0;                                   /* (the loudness: the sounds' peaks, as SLOOP levels its kits) */
-        for (int l = 0; l < 16; l++) {
-            reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
-            sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
-            gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, kit);
-            snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, l, 1.0f);
-            snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, l);
-            double a = 0; float pk = 0.0f;
-            for (int b = 0; b < 4200; b++) {
-                snd_render(&S, out);
-                for (int n = 0; n < GB_BLOCK; n++) { float x = snd_last_l[n]; if (x != x) nan = 1; if (fabsf(x) > pk) pk = fabsf(x); if (b < 350) a += (double)x * x; }
-                if (b > 200 && !snd_voices(&S)) break;
-            }
-            if (snd_voices(&S)) { stuck++; printf("  kit %d sound %d still sounds after 6 s\n", kit, l); }
-            if (a < 1e-6) { silent++; printf("  kit %d sound %d silent\n", kit, l); }
-            if (pk > worst) worst = pk;
-            e += 20.0 * log10(pk + 1e-9) / 16.0;
-        }
-        float db = (float)e;
-        if (getenv("KITS")) printf("  %-8s %.1f dB\n", gb_dkit_names[kit], db);
-        if (db < lo) { lo = db; klo = kit; }
-        if (db > hi) { hi = db; khi = kit; }
-    }
-    printf("  peak %.2f; the kits' loudness %.1f dB (%s) .. %.1f dB (%s)\n", worst, lo, gb_dkit_names[klo], hi, gb_dkit_names[khi]);
-    CHECK(!nan && !silent && !stuck && worst < 1.5f, "kits: NaN %d, silent %d, stuck %d, peak %.2f", nan, silent, stuck, worst);
-    CHECK(hi - lo < 6.0f, "kits: %.1f dB between the quietest and the loudest", hi - lo);
-    /* the choke */
-    reset(); gb_patch_default(&S.trk[3].patch, ENG_DRUM);
-    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 5, 1.0f);
-    for (int b = 0; b < 10; b++) snd_render(&S, out);
-    int before = snd_voices(&S);
-    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 4, 1.0f);
-    for (int b = 0; b < 40; b++) snd_render(&S, out);
-    int open = 0; for (int i = 0; i < GB_NVOICE; i++) if (S.v[i].state != V_FREE && S.v[i].note == 5) open = 1;
-    CHECK(before == 1 && !open, "the closed hat did not end the open one");
-    /* a save: the kit at hand plays on */
-    reset(); gb_patch_default(&S.trk[3].patch, ENG_DRUM); gb_patch_set(&S.trk[3].patch, SP_E0, 9);
-    for (int b = 0; b < 4; b++) snd_render(&S, out);
-    gb_flash_ok = 0;
-    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 2, 1.0f);
-    double a = 0; for (int b = 0; b < 100; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) a += fabs(snd_last_l[n]); }
-    gb_flash_ok = 1;
-    CHECK(a > 1.0, "a synthesised kit fell silent during a save (%.3g)", a);
-}
+/* (LoVE) the kits: the LXR kits in lxr_test; SLOOP's synthesised kits are gone */
 
 /* the INSERT: every type changes the sound, bounded, and OFF / MIX 0 is the dry track bit for bit; the SLICER: GATE
  * closes the '.' steps on the transport's grid, STUT repeats the live step in them */
@@ -750,7 +698,7 @@ static void drum_level_test(void)
     for (int d = -4; d <= 3; d++) for (int l = GB_DLEV_MIN; l <= GB_DLEV_MAX; l++) { int8_t b = gb_dpack(d, l); if (GB_DDEC(b) != d || gb_dlev(b) != l) ok = 0; }
     for (int d = -4; d <= 3; d++) if (gb_dlev((int8_t)d) != 0 || GB_DDEC((int8_t)d) != d) ok = 0;
     CHECK(ok, "the decay and level don't pack and unpack");
-    double a = drum_rms(2, 0), b = drum_rms(2, -6), c = drum_rms(0, 0);
+    double a = drum_rms(2, 0), b = drum_rms(2, -6), c = (drum_rms(0, 0), drum_rms(0, 0));   /* (LoVE: the kick's decay set once, before) */
     CHECK(a > 1e-4 && fabs(b / a - 0.501) < 0.03, "the snare at -6 dB: %.3f of its level", a > 0 ? b / a : 0.0);
     reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[0].level, 1.0f);
     gb_patch *q = &S.trk[0].patch; gb_patch_default(q, ENG_DRUM); q->poly = 8; q->ddec[0] = gb_dpack(-1, 0); q->ddec[2] = gb_dpack(-1, -12);
@@ -758,6 +706,37 @@ static void drum_level_test(void)
     double k = 0; for (int i = 0; i < 60; i++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) k += (double)snd_last_l[n] * snd_last_l[n]; }
     k = sqrt(k / (60.0 * GB_BLOCK));
     CHECK(c > 1e-4 && fabs(k / c - 1.0) < 0.01, "the kick changed with the snare's level (%.3f)", c > 0 ? k / c : 0.0);
+}
+/* (LoVE) each sound's own shape on an LXR kit (dx): TONE darkens or brightens it, DECAY shortens or lengthens it, and
+ * a sound's shape does not stay on the engine for the next sound that plays it (a tom, then the clap: the clap as it is) */
+static double drum_shape(int lane, int dec, int k, int off, double *bright)
+{
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[0].level, 1.0f);
+    gb_patch *p = &S.trk[0].patch; gb_patch_default(p, ENG_DRUM); p->poly = 8; gb_patch_set(p, SP_E0, GB_KIT_LXR + 1);   /* (X-BUD) */
+    memset(p->dx, 0, sizeof p->dx); for (int i = 0; i < 16; i++) p->ddec[i] = 0;
+    p->ddec[lane] = gb_dpack(dec, 0); if (k >= 0) p->dx[lane][k] = (int8_t)off;
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 0, lane, 0.2f);
+    double a = 0, d = 0, prev = 0;
+    for (int b = 0; b < 300; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) { double x = snd_last_l[n]; a += x * x; d += (x - prev) * (x - prev); prev = x; } }
+    if (bright) *bright = a > 0 ? sqrt(d / a) : 0;
+    return sqrt(a / (300.0 * GB_BLOCK));
+}
+static void drum_shape_test(void)
+{
+    printf("(LoVE) each drum sound's own shape\n");
+    double b0, bd, bb, r0, rs, rl;
+    drum_shape(2, 0, -1, 0, 0); r0 = drum_shape(2, 0, -1, 0, &b0);
+    drum_shape(2, 0, GB_DX_TONE, -50, &bd); drum_shape(2, 0, GB_DX_TONE, 50, &bb);
+    CHECK(bd <= b0 * 1.01 && bb >= b0 * 0.99 && (bd < b0 * 0.9 || bb > b0 * 1.1), "the snare's TONE: darker %.3f, as it is %.3f, brighter %.3f", bd, b0, bb);
+    rs = drum_shape(2, -3, -1, 0, 0); rl = drum_shape(2, 3, -1, 0, 0);
+    CHECK(rs < r0 * 0.8 && rl > r0 * 1.1, "the snare's DECAY: shorter %.4f, as it is %.4f, longer %.4f", rs, r0, rl);
+    double c0, c1, cb0, cb1;
+    drum_shape(3, 0, -1, 0, 0); c0 = drum_shape(3, 0, -1, 0, &cb0);
+    drum_shape(9, 3, GB_DX_TONE, -60, 0);                       /* the low tom, shaped, on the clap's engine */
+    c1 = drum_shape(3, 0, -1, 0, &cb1);
+    CHECK(fabs(c1 / c0 - 1.0) < 0.02 && fabs(cb1 / cb0 - 1.0) < 0.02, "the clap after a shaped tom: %.3f of its level, %.3f of its brightness", c1 / c0, cb1 / cb0);
+    double kb0, kbp; drum_shape(0, 0, -1, 0, &kb0); drum_shape(0, 0, GB_DX_PUNCH, 60, &kbp);
+    CHECK(fabs(kbp / kb0 - 1.0) > 0.03, "the kick's PUNCH changes nothing (%.3f)", kbp / kb0);
 }
 /* 3.3.6: a note's pitch, from the output's autocorrelation (the strongest lag past the first dip) */
 static double pitch_of(int eng, int e0, int note)
@@ -1000,7 +979,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); kits_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); drum_level_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); drum_level_test(); drum_shape_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

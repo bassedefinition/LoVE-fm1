@@ -473,14 +473,15 @@ static void page_drums(const ui_view *v)
         { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "DRUMS"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
         ts(194, 41, "GRID", page == 0 ? WHITE : G3);
         ts(194, 55, "KIT", page == 1 ? WHITE : G3);
-        ts(194, 69, "SOUND", page == 2 ? WHITE : G3);
-        rect(188, 45 + page * 14, 3, 9, dc);
+        if (page == 3) { pend = 70; ts(193, 69, "SHAPE", WHITE); }   /* (LoVE) SOUND, then its SHAPE */
+        else ts(194, 69, "SOUND", page == 2 ? WHITE : G3);
+        rect(188, 45 + (page > 2 ? 2 : page) * 14, 3, 9, dc);
     }
     if (gfx_visible(0, 84, GFX_W, 100)) {               /* KIT, SOUND: the 16 pads, lit on each hit (the GRID: page_drums3) */
         for (int i = 0; i < 16; i++) {
             int x = 2 + (i % 4) * 60, y = 84 + (i / 4) * 25, lit = v->pad_hit == i;
             rect(x, y, 56, 23, lit ? dc : G1);
-            if (page == 2 && i == v->drum_sel) frame1(x, y, 56, 23, WHITE);
+            if (page >= 2 && i == v->drum_sel) frame1(x, y, 56, 23, WHITE);
             if ((v->pad_mute >> i) & 1) rect(x + 3, y + 3, 4, 4, TE_RED);
             tsc(x + 28, y + 4, v->pad_names ? cut(b, v->pad_names[i], 6, 54) : "", lit ? RGB(0, 0, 0) : i == v->drum_sel ? WHITE : G3);
         }

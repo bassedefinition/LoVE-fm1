@@ -42,12 +42,12 @@ int main(void)
 
     /* channels */
     midi_cfg c; midi_cfg_default(&c);
-    CHECK(midi_track_of(&c, 0, 2, 5) == 0 && midi_track_of(&c, 3, 2, 5) == 4 && midi_track_of(&c, 4, 2, 5) == MIDI_DRUM_TRACK, "channels 1, 4, 5: the synths shown 1 and 4, the drums shown 5th");
-    CHECK(midi_track_of(&c, 9, 0, 5) == MIDI_DRUM_TRACK, "channel 10: the drums");
-    CHECK(midi_track_of(&c, 12, 2, 5) == 2, "channel 13: the track selected");
-    c.in = MIDI_IN_SEL; CHECK(midi_track_of(&c, 0, 4, 5) == 4 && midi_track_of(&c, 9, 4, 5) == 4, "SEL: all to the track selected");
-    c.in = MIDI_IN_OFF; CHECK(midi_track_of(&c, 0, 4, 5) == -1, "OFF");
-    CHECK(midi_ch_of_track(0) == 0 && midi_ch_of_track(3) == 9 && midi_ch_of_track(4) == 3, "out channels: synth 4 on 4, the drums on 10");
+    CHECK(midi_track_of(&c, 0, 2, 4) == 0 && midi_track_of(&c, 2, 0, 4) == 2 && midi_track_of(&c, 3, 2, 4) == MIDI_DRUM_TRACK, "channels 1, 3, 4: SAMPLE, BASS, the drums");
+    CHECK(midi_track_of(&c, 9, 0, 4) == MIDI_DRUM_TRACK, "channel 10: the drums");
+    CHECK(midi_track_of(&c, 12, 2, 4) == 2, "channel 13: the track selected");
+    c.in = MIDI_IN_SEL; CHECK(midi_track_of(&c, 0, 1, 4) == 1 && midi_track_of(&c, 9, 1, 4) == 1, "SEL: all to the track selected");
+    c.in = MIDI_IN_OFF; CHECK(midi_track_of(&c, 0, 1, 4) == -1, "OFF");
+    CHECK(midi_ch_of_track(0) == 0 && midi_ch_of_track(2) == 2 && midi_ch_of_track(3) == 9, "out channels: SAMPLE PAD BASS on 1-3, the drums on 10");
     c.in = 9; c.sync = 7; c.out = 3; c.clk_out = 5; c.dmap = 2; midi_cfg_check(&c);
     CHECK(c.in == MIDI_IN_TRACKS && c.sync == MIDI_SYNC_INT && c.out == MIDI_OUT_KEYS && c.clk_out == 1 && c.dmap == MIDI_DMAP_GM, "a bad file brought in range");
 

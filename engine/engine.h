@@ -83,6 +83,9 @@ GB_INLINE int gb_prio(const float *p) { return gb_pv(p, SP_PRIO); }
 GB_INLINE float gb_time_ms(float v) { return gb_exp2f(v * (13.287712f / 127.0f)); }        /* 10000^(v/127) */
 GB_INLINE float gb_lfo_hz(float v) { return 0.05f * gb_exp2f(v * (9.6438562f / 127.0f)); } /* 0.05 x 800^(v/127) */
 GB_INLINE float gb_cut_hz(float v) { return 30.0f * gb_exp2f(v * (9.0588936f / 127.0f)); } /* 30 x 533^(v/127) */
+enum { GB_DX_TONE, GB_DX_RESO, GB_DX_DRIVE, GB_DX_PUNCH, GB_DX_N };
+#define GB_DX_MIN (-64)
+#define GB_DX_MAX 63
 typedef struct {
     uint8_t engine;                 /* index in gb_engines[] */
     uint8_t poly;                   /* the most voices this track takes (POLY) */
@@ -92,6 +95,8 @@ typedef struct {
     int8_t dtune[16], ddec[16];     /* DRUM: each sound's tune (semitones, -8 .. +7) and decay (-4 .. +3 steps): GB_DDEC,
                                      * and (3.4.2, issue #25) its level in the bits above (gb_dlev, dB) */
     uint16_t dmute;                 /* DRUM: the sounds the sequencer does not play (bit = sound) */
+    int8_t dx[16][GB_DX_N];         /* (LoVE) DRUM, an LXR kit: each sound's TONE, RESO, DRIVE, PUNCH, added to the kit's
+                                     * values (-64 .. 63, 0: the kit's own), as an Elektron track's own sound */
     float p[GB_NPARAM];             /* the sound's parameters, 0..1 (SP_*) */
 } gb_patch;
 /* (3.4.2, issue #25) a drum sound's decay and level, in its ddec byte: the decay in the low 3 bits (-4 .. +3, as
@@ -128,32 +133,15 @@ typedef struct gb_voice {
     float fine;                         /* UNISON: this voice's detune, semitones */
     int16_t kill;                       /* frames left in the KILL fade */
     uint32_t seed;
-    union {                             /* the engine's own state */
-        struct { float ph[2], ic1, ic2; uint32_t nz; } va;
+    union {                             /* the engine's own state (LoVE: SLOOP 3's cut engines gone; FM6 and ACID use raw) */
         struct { uint8_t smp, eng; uint32_t gen; float gain; } dlxr;   /* (LoVE) DRUM, an LXR kit's sound (smp 3, drum.c) */
-        struct {                        /* DRUM, a synthesised kit's sound (drum.h) */
-            uint8_t smp, crush, bursts, fmode;
-            gb_dsnd d;
-            int16_t holdn;
-            uint32_t ph, ph2, ph3, inc, mph[6], minc[6], t, hold, nhold, rnd, lfsr, cacc, cinc;
-            float pe, kpe, amp, ka, nz, kn, ck, base, cut, f1, f2, fk, a1, a2, a3, hp1, hp2, ahp, cprev, held, gain;
-        } drum;
-        struct {                        /* DRUM, a sampled kit's sound */
-            uint8_t smp, kit, idx, ended;
+        struct {                        /* DRUM, your kit's sound (smp 1, drum.c) */
+            uint8_t smp, idx, ended;
             uint16_t zone; int16_t pred;
             uint32_t pos;
-            float frac, s0, s1, step, lp, env, denv, dkf, gain;
+            float frac, s0, s1, step, denv, dkf, gain;
         } dsmp;
-        struct { uint32_t ph[4]; float fb[2], menv, mdk; } fm;
-        struct { uint32_t ph, lfsr, step, t; float hold, sweep, lp, vib, vamp; uint8_t arp; } lofi;
-        struct { uint32_t ph[3]; float dcw, edec; uint8_t w; } pd;
-        struct { uint32_t ph[9], nz; float gp[9], perc, clk, hp; uint8_t gate; } wheel;
-        struct { float ic1, ic2, b0, b1, b2, br, drift, dtg, dc, held; uint32_t ph, reg, rng; int16_t dcnt; uint8_t hold; } noise;
-        struct { uint32_t ph; float y[8], lp, talk, rv; } voice;
-        struct { uint32_t ph[3], nst; float ic1, ic2, nz, prev, drift; } trio;
-        struct { uint32_t tok; uint8_t slot, trig; } phys;
         struct { uint32_t pos; float frac, s0, s1, lp; int16_t pred; uint16_t zone; uint8_t idx, ended, primed; } smp;
-        struct { uint32_t tag; float cd, lp; uint16_t zone; } grain;
         struct {                        /* SLICE (slice.c): a slice of the material, forwards or backwards */
             uint32_t pos, a, b, tgt, ws;    /* the decoder's position; the slice [a, b); where the seek goes; the window */
             float frac, s0, s1, lp, dec, ramp;
@@ -358,6 +346,7 @@ void master_post(gb_sound *s, float *ml, float *mr, const float *dry_l, const fl
 void chorus_block(gb_sound *s, const float *in, float *ml, float *mr);
 void gb_svf_dj(float *l, float *r, float x, float *st, float q);   /* a one-knob filter, in place: -1 LP .. 0 off .. 1 HP */
 int drum_is_kick(int note);
+int drum_has_shape(const gb_patch *p, int lane, int k);   /* (LoVE) an LXR kit's sound: has it TONE RESO DRIVE PUNCH (k) */
 /* the float master of the last block, before the conversion (tests read it) */
 #ifndef __PI32V2__
 extern float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];
