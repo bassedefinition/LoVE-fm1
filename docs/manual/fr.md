@@ -49,7 +49,7 @@ LoVE avance vite. Chaque fonction porte donc un repère :
 
 - une **FM-1** avec **m-bootloader** installé (le filet de sécurité, chapitre suivant) ;
 - un câble **USB de données** (pas seulement de charge) ;
-- **Chrome ou Edge** sur un ordinateur, pour l'installation et l'éditeur web ;
+- **Chrome, Edge ou Opera** sur un ordinateur, pour l'installation et l'éditeur web (pas Safari, ni iPhone ou iPad : il leur manque le MIDI web) ;
 - pour jouer au contrôleur : un **MiniLab 3** et un câble **MIDI DIN 5 broches vers mini-jack TRS** (type A).
 
 ## Les branchements
@@ -93,7 +93,7 @@ LoVE s'installe comme SLOOP 3 : depuis une page web, en USB, **uniquement par m-
 
 ## Installer
 
-1. Ouvrez la page d'installation de LoVE (`installer-fm1.html`, produite par la compilation) dans Chrome ou Edge.
+1. Ouvrez la page d'installation de LoVE (`installer-fm1.html`, produite par la compilation) dans Chrome, Edge ou Opera. Elle est aux couleurs de LoVE et rappelle les crédits de SLOOP 3.
 2. Allumez la FM-1 en tenant <kbd>PLAY</kbd>, choisissez **MIDI MODE**, branchez l'USB, cliquez **Connect**. La page trouve la FM-1 toute seule.
 3. **Sauvegarde** : toute la mémoire (1 Mo) part dans vos téléchargements. Rien n'est écrit.
 4. **Installation** : environ une minute. Le paquet est lu et vérifié en entier avant que quoi que ce soit soit effacé. La FM-1 redémarre sur LoVE. Montez le MASTER doucement.
@@ -192,7 +192,7 @@ Ce tableau rassemble tout ce que font les boutons. Les chapitres des pistes dét
 | <kbd>LFO</kbd> | le LFO (RATE, WAVE, SYNC, FADE), ses destinations, son déclenchement | |
 | <kbd>SEL</kbd> | la tonalité, la gamme, KEYS, l'accord ; puis STRUM, VLEAD | **KEY** : une touche donne la tonalité du morceau |
 | <kbd>ARP</kbd> | l'arpégiateur (15 modes) | + une touche : le **roll** |
-| <kbd>GLO</kbd> | GLOBAL (tempo, swing, clic), TEXTURE, MIDI, REC ; <kbd>GLO</kbd> + F#3 : MIDI LEARN | **MIX** : mutes, solos, fill, tap tempo |
+| <kbd>GLO</kbd> | GLOBAL (tempo, swing, clic), MASTER, **DUCK**, TEXTURE, MIDI, REC (10 pages) ; <kbd>GLO</kbd> + F#3 : MIDI LEARN | **MIX** : mutes, solos, fill, tap tempo |
 | <kbd>SAVE</kbd> | SONG ; encore : PROJECT (KNOB 1 SAVE, 2 NEW, 3 LOAD) | les patterns 1–8 ; une touche tenue 1,5 s : sauvegarde dans ce pattern |
 | <kbd>PLAY</kbd> | lecture / arrêt | |
 | <kbd>REC</kbd> | enregistrement on / off | 2 s : la piste effacée |
@@ -674,7 +674,7 @@ En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'édit
 
 # L'éditeur web {: .ch-love }
 
-Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome ou Edge, branchez la FM-1 en USB, **Connect**. Les onglets, à gauche :
+Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome, Edge ou Opera sur ordinateur, branchez la FM-1 en USB, **Connect**. Les onglets, à gauche :
 
 | Onglet | Ce qu'il fait |
 |---|---|
@@ -699,7 +699,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 ## Le menu
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la version). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple LoVE 0.9.0 ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 
