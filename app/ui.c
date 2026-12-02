@@ -11,28 +11,29 @@
  * White is what you touch, red is recording. */
 #include "ui.h"
 #include "gfx.h"
+#include "charte.h"
 #include "vis.h"
 #include "../engine/engine.h"   /* (SP_*: which value is which) */
 
 /* ---------------------------------------------------------------- the colours */
 /* SLOOP 2.8.5's: the screen in five steps of one colour (MONO by default) on black, white the accent, its greys for the
  * tiles and the dials, the tracks' colours in three strengths */
-ui_palette ui_pal = { 0, RGB(40, 40, 40), RGB(80, 80, 80), RGB(40, 40, 40), RGB(226, 226, 226), RGB(130, 130, 130) };
-const char *const ui_theme_name[UI_NTHEMES] = { "MONO", "GREEN", "AMBER", "CYAN", "RED", "SOFT" };
+ui_palette ui_pal = { LV_N0, LV_N1, LV_N2, LV_N1, LV_N4, LV_N3 };   /* (LoVE: the charte's neutrals, app/charte.h) */
+const char *const ui_theme_name[UI_NTHEMES] = { "LOVE", "GREEN", "AMBER", "CYAN", "RED", "SOFT" };
 static const uint16_t PAL5[UI_NTHEMES][5] = {
-    { RGB(40, 40, 40), RGB(80, 80, 80), RGB(130, 130, 130), RGB(186, 186, 186), RGB(226, 226, 226) },
+    { LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 },   /* (LoVE: the charte's neutrals; was MONO, greys) */
     { RGB(0, 40, 12), RGB(0, 84, 30), RGB(16, 140, 54), RGB(56, 200, 92), RGB(120, 255, 146) },
     { RGB(60, 26, 0), RGB(110, 50, 0), RGB(170, 82, 0), RGB(225, 120, 8), RGB(255, 166, 40) },
     { RGB(0, 30, 50), RGB(0, 62, 96), RGB(16, 112, 160), RGB(56, 172, 222), RGB(140, 222, 255) },
     { RGB(52, 8, 8), RGB(100, 18, 14), RGB(170, 36, 26), RGB(226, 64, 48), RGB(255, 112, 92) },
     { RGB(36, 36, 44), RGB(70, 70, 84), RGB(120, 120, 140), RGB(176, 176, 196), RGB(220, 220, 236) } };
-static uint16_t P[5] = { RGB(40, 40, 40), RGB(80, 80, 80), RGB(130, 130, 130), RGB(186, 186, 186), RGB(226, 226, 226) };
+static uint16_t P[5] = { LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 };
 void ui_theme_own(const uint16_t c[5], uint16_t bg)
 {
     for (int k = 0; k < 5; k++) P[k] = c[k];
     ui_pal.bg = bg; ui_pal.line = c[0]; ui_pal.panel = c[0]; ui_pal.panel2 = c[1]; ui_pal.dim = c[2]; ui_pal.txt = c[4];
 }
-void ui_theme(int i) { ui_theme_own(PAL5[i >= 0 && i < UI_NTHEMES ? i : 0], 0); }
+void ui_theme(int i) { ui_theme_own(PAL5[i >= 0 && i < UI_NTHEMES ? i : 0], i > 0 && i < UI_NTHEMES ? 0 : LV_N0); }   /* (LOVE on the charte's ground) */
 #define BG      ui_pal.bg
 #define C_LINE  P[0]                       /* rules, separators */
 #define C_DIM   P[1]                       /* inactive, empty steps, units */
@@ -40,8 +41,8 @@ void ui_theme(int i) { ui_theme_own(PAL5[i >= 0 && i < UI_NTHEMES ? i : 0], 0); 
 #define C_AMB   P[3]                       /* secondary text */
 #define C_HI    P[4]                       /* values, curves */
 #define WHITE   RGB(255, 255, 255)
-#define TE_RED  RGB(255, 44, 52)           /* recording, erasing */
-#define GREEN   RGB(60, 220, 110)
+#define TE_RED  LV_REC           /* recording, erasing */
+#define GREEN   LV_WHITE
 static uint16_t G(int k)                   /* the greys of the tiles: 1 tiles, 2 empty steps, 3 labels, 4 secondary */
 {
     static const uint8_t A[5] = { 0, 3, 7, 15, 25 };
@@ -52,7 +53,7 @@ static uint16_t G(int k)                   /* the greys of the tiles: 1 tiles, 2
 #define G3 G(3)
 #define G4 G(4)
 /* the knobs' colours, SLOOP 2.8.5's (the colours of tracks 1 .. 4) */
-const uint16_t ui_knob_col[4] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26) };
+const uint16_t ui_knob_col[4] = LV_TRACKS;
 static uint16_t scale565(uint16_t c, int num, int den)
 {
     int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
@@ -144,7 +145,7 @@ static void dials(const ui_view *v, int y0, const char *msg, int bad)
         int cx = 30 + 60 * k;
         char b[24];
         if (!kn->label || !kn->label[0]) continue;
-        if (kn->dial && kn->bar >= 0) dial3(cx, y0 + 12, 11, 4, kn->bar, ui_knob_col[k], hot(v, k) ? RGB(255, 210, 60) : WHITE);   /* (4.0.1: SLOOP 3's dials) */
+        if (kn->dial && kn->bar >= 0) dial3(cx, y0 + 12, 11, 4, kn->bar, ui_knob_col[k], hot(v, k) ? LV_ROSE : WHITE);   /* (4.0.1: SLOOP 3's dials) */
         else gfx_rframe(cx - 11, y0 + 1, 22, 22, 11, 2, gfx_mix(BG, ui_knob_col[k], 12));
         tsc(cx, y0 + 24, cut(b, kn->label, 7, 58), G3);
         tsc(cx, y0 + 40, cut(b, kn->value, 7, 58), hot(v, k) ? WHITE : G4);
@@ -176,7 +177,7 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
         if (v->pat_badge >= 0) {
             int nx = v->pat_next < 8;
             char sb[2] = { (char)('1' + ((nx ? v->pat_next : v->pat_badge) & 7)), 0 };
-            uint16_t bc = nx ? RGB(255, 198, 24) : v->playing ? tcol(v) : dimc(tcol(v));
+            uint16_t bc = nx ? LV_ROSE : v->playing ? tcol(v) : dimc(tcol(v));
             if (!nx || v->blink) { rect(210, 1, 28, 22, bc); tm(224 - wm(sb) / 2, 1, sb, RGB(0, 0, 0)); }
             else { frame1(210, 1, 28, 22, bc); tm(224 - wm(sb) / 2, 1, sb, bc); }
         }
@@ -190,7 +191,7 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
             int nx = v->pat_next < 8;
             char sb[3] = { (char)('1' + ((nx ? v->pat_next : v->pat_badge) & 7)), 0, 0 };
             int bw = ws(sb) + 8, bx = tx - bw - 6;
-            uint16_t bc = nx ? RGB(255, 198, 24) : v->playing ? tcol(v) : dimc(tcol(v));
+            uint16_t bc = nx ? LV_ROSE : v->playing ? tcol(v) : dimc(tcol(v));
             if (!nx || v->blink) { rect(bx, 3, bw, 14, bc); ts(bx + 4, 5, sb, RGB(0, 0, 0)); }
             else { frame1(bx, 3, bw, 14, bc); ts(bx + 4, 5, sb, bc); }
         }
@@ -387,7 +388,7 @@ static void long_info(const char *s)
     rect(0, 0, 240, 44, BG);
     fit3(&font_s, 4, 3, 232, font_s.cap, a, WHITE, 0);
     if (lb) fit3(&font_s, 4, 22, 232, font_s.cap, b, WHITE, 0);
-    rect(4, 41, 232, 2, RGB(255, 210, 60));
+    rect(4, 41, 232, 2, LV_ROSE);
 }
 static void page_frame(const ui_view *v)
 {
@@ -712,7 +713,7 @@ static void page_menu(const ui_view *v)
 #define PANEL  G1
 #define PANEL2 G2
 #define LINE   gfx_mix(BG, WHITE, 9)
-#define YEL    RGB(255, 210, 60)
+#define YEL    LV_ROSE
 #define FOOT_Y 180
 static void fit3(const gfx_font *big, int x, int y, int w, int h, const char *s, uint16_t c, int align)
 {
@@ -804,7 +805,7 @@ static void info_line3(const char *info, int x, int y, int w, int h)
 }
 
 /* (4.0.2, Sam) SLOOP 3's MIX (GLO held): its title, a track a column (mute above, solo below), its dials */
-#define CYAN RGB(80, 220, 255)
+#define CYAN LV_ROSE
 static void layer_title3(const ui_view *v)
 {
     if (!gfx_visible(0, 0, GFX_W, 46)) return;

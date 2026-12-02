@@ -66,6 +66,7 @@
 #include "../app/engdesc.h"
 #include "../app/sloopflash.h"
 #include "../app/pool.h"
+#include "../app/charte.h"
 #include "../app/midi.h"
 #include "../app/edproto.h"
 #include "../app/psound.h"
@@ -175,7 +176,7 @@ static uint32_t proj_at, saving_len, save_retry, home_arm_t; static int home_arm
  * a synth shown 4th, is gone: the order is the tracks' own) */
 static const uint8_t POS[NTRK] = { 0, 1, 2, 3 };
 #define MIX_SOLO 5                          /* MIX (GLO held): the solo keys, the row below the mutes (6-9) */
-static uint16_t TRK_COL[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26) };   /* (4.0: SLOOP 2.8.5's) */
+static uint16_t TRK_COL[NTRK] = LV_TRACKS;   /* (4.0: SLOOP 2.8.5's) */
 /* HOME > SCREEN > COLOR: the built-in palettes (app/ui.h), then your theme (UI_NTHEMES, when there is one: SLOOP 2.7's
  * theme, or the web editor's) with its tracks' colours */
 static uint8_t scr_color;
@@ -186,7 +187,7 @@ static int theme_ok(void)
 }
 COLD static void color_apply(void)
 {
-    static const uint16_t DEF[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26) };
+    static const uint16_t DEF[NTRK] = LV_TRACKS;
     for (int k = 0; k < NTRK; k++) TRK_COL[k] = DEF[k];
     if (scr_color >= UI_NTHEMES && theme_ok()) {         /* (no theme (yet): the first palette meanwhile) */
         const uint8_t *t = us_theme; uint16_t c[5];
@@ -1292,13 +1293,13 @@ COLD static void fill_view(ui_view *v)
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
     const seq_track *k = &Q.t[trk];
-    if (ft_on) { put_s(v->status, "TAKE")[0] = 0; v->status_col = RGB(255, 80, 80); }
-    else if (Q.recording) { put_s(v->status, "REC")[0] = 0; v->status_col = RGB(255, 80, 80); }
-    else if (Q.song_rec) { put_s(v->status, "SONG REC")[0] = 0; v->status_col = RGB(255, 80, 80); }
-    else if (Q.song_play && Q.playing) { p = put_s(v->status, "S "); p = put_u(p, seq_song_bar(&Q) + 1u); *p++ = '/'; p = put_u(p, Q.song_len); *p = 0; v->status_col = RGB(80, 220, 255); }
+    if (ft_on) { put_s(v->status, "TAKE")[0] = 0; v->status_col = LV_REC; }
+    else if (Q.recording) { put_s(v->status, "REC")[0] = 0; v->status_col = LV_REC; }
+    else if (Q.song_rec) { put_s(v->status, "SONG REC")[0] = 0; v->status_col = LV_REC; }
+    else if (Q.song_play && Q.playing) { p = put_s(v->status, "S "); p = put_u(p, seq_song_bar(&Q) + 1u); *p++ = '/'; p = put_u(p, Q.song_len); *p = 0; v->status_col = LV_ROSE; }
     else {
         p = v->status; *p++ = 'P'; p = put_u(p, k->cur + 1u);
-        if (k->next != SEQ_NONE) { p = put_s(p, "→"); p = put_u(p, k->next + 1u); v->status_col = v->blink ? RGB(255, 210, 60) : RGB(255, 255, 255); }
+        if (k->next != SEQ_NONE) { p = put_s(p, "→"); p = put_u(p, k->next + 1u); v->status_col = v->blink ? LV_ROSE : RGB(255, 255, 255); }
         *p = 0;
     }
     /* each track */
@@ -1350,12 +1351,12 @@ COLD static void fill_view(ui_view *v)
     if (layer < 0 && pg == PG_STEPS) layer = BTN_SEQ;                 /* (these pages are tiles too) */
     if (layer < 0 && pg == PG_SONG) layer = BTN_SAVE;
     if (rescue) {                                           /* RESCUE (OCT- at power-on): what each key does */
-        v->page = UI_LAYER; v->title_col = RGB(255, 80, 80);
+        v->page = UI_LAYER; v->title_col = LV_REC;
         put_s(v->title, "RESCUE")[0] = 0; put_s(v->sub, "SAFE START · YOUR PROJECT IS KEPT")[0] = 0;
         for (int i = 0; i < 16; i++) tile(v, i, "", T_NONE, 0, 0);
-        tile(v, 0, "PLAY", T_ON, 0, RGB(80, 240, 120)); tile(v, 1, "START", T_DIM, 0, 0); tile(v, 2, "EMPTY", T_DIM, 0, 0);
+        tile(v, 0, "PLAY", T_ON, 0, LV_WHITE); tile(v, 1, "START", T_DIM, 0, 0); tile(v, 2, "EMPTY", T_DIM, 0, 0);
         tile(v, 4, "REC", T_RED, 0, 0); tile(v, 5, "USB", T_DIM, 0, 0); tile(v, 6, "DOWNLD", T_DIM, 0, 0); tile(v, 7, "MODE", T_DIM, 0, 0);
-        tile(v, 8, "OFF,", T_FRAME, 0, RGB(255, 210, 60)); tile(v, 9, "PLAY", T_FRAME, 0, RGB(255, 210, 60)); tile(v, 10, "ON:", T_FRAME, 0, RGB(255, 210, 60)); tile(v, 11, "MIDI", T_FRAME, 0, RGB(255, 210, 60));
+        tile(v, 8, "OFF,", T_FRAME, 0, LV_ROSE); tile(v, 9, "PLAY", T_FRAME, 0, LV_ROSE); tile(v, 10, "ON:", T_FRAME, 0, LV_ROSE); tile(v, 11, "MIDI", T_FRAME, 0, LV_ROSE);
         for (int i = 0; i < 4; i++) v->knob[i].label = 0;
         return;
     }
@@ -1385,7 +1386,7 @@ COLD static void fill_view(ui_view *v)
         knob(v, 3, "QUANT", b, qv, 0);
         if (countin) for (int i = 0; i < 4; i++) v->knob[i].label = 0;
     } else if (layer < 0 && pg == PG_SONG2) {              /* SONG 2/2: the song's entries (as SLOOP's SONG screen) */
-        v->page = UI_SONG; v->title_col = RGB(80, 220, 255);
+        v->page = UI_SONG; v->title_col = LV_ROSE;
         put_s(v->title, "SONG")[0] = 0;
         p = put_s(v->sub, Q.song_rec ? "2/3 · SONG REC" : Q.song_play ? "2/3 · SONG" : "2/3 · LOOP");
         p = put_s(p, scope_one ? " · THIS TRACK" : " · ALL"); *p = 0;
@@ -1417,7 +1418,7 @@ COLD static void fill_view(ui_view *v)
         v->page = UI_LAYER; v->title_col = 0;
         for (int i = 0; i < 16; i++) tile(v, i, "", T_NONE, 0, 0);
         if (layer == BTN_FX) {                                  /* PUNCH: the 27 keys, the master bus */
-            v->page = UI_PUNCH; v->title_col = RGB(255, 150, 40);
+            v->page = UI_PUNCH; v->title_col = LV_ROSE;
             put_s(v->title, "PUNCH")[0] = 0;                  /* (4.0, as SLOOP 2.8.5) */
             *put_u(put_s(v->head_r, "FADE "), S.pk_fade) = 0;
             { int r = (held_btn >> BTN_OCT_DOWN) & 1u, e = (held_btn >> BTN_OCT_UP) & 1u;
@@ -1512,7 +1513,7 @@ COLD static void fill_view(ui_view *v)
                 int tm = POS[t], ts = MIX_SOLO + POS[t];
                 char a[4] = { (char)('1' + POS[t]), 0, 0, 0 }, s2[4] = { 'S', (char)('1' + POS[t]), 0, 0 };
                 tile(v, tm, a, Q.t[t].mute ? T_EMPTY : T_ON, TF_LEVEL, TRK_COL[t]); v->tile[tm].lvl = (uint8_t)level_of(t);
-                tile(v, ts, s2, solo[t] ? T_ON : T_EMPTY, TF_BAR, solo[t] ? RGB(255, 210, 60) : TRK_COL[t]);
+                tile(v, ts, s2, solo[t] ? T_ON : T_EMPTY, TF_BAR, solo[t] ? LV_ROSE : TRK_COL[t]);
             }
             tile(v, 10, "FILL", Q.fill ? T_WHITE : T_EMPTY, 0, 0);
             tile(v, 11, "BAR", Q.fill_bar ? T_WHITE : T_EMPTY, 0, 0);
@@ -1539,21 +1540,21 @@ COLD static void fill_view(ui_view *v)
             for (int i = 0; i < SEQ_NPAT; i++) {
                 *put_u(b, (uint32_t)i + 1) = 0;
                 if (i == k->cur) tile(v, i, b, T_ON, 0, TRK_COL[trk]);
-                else if (i == k->next) tile(v, i, b, T_FRAME, TF_BLINK, RGB(255, 210, 60));
+                else if (i == k->next) tile(v, i, b, T_FRAME, TF_BLINK, LV_ROSE);
                 else tile(v, i, b, k->pat[i].n ? T_DIM : T_EMPTY, 0, 0);
                 if (chain_on) for (int c = 0; c < chain_n; c++) if (chain[c] == i) v->tile[i].flags |= TF_BAR;
                 if (pat_key >= 0 && !pat_done && i == pat_w) {   /* (3.3.8) held: the tile fills, saved when full */
                     uint32_t ms = (time_ticks() - pat_t0) / lsb / 1000u;
-                    tile(v, i, b, T_GAUGE, 0, RGB(255, 210, 60)); v->tile[i].lvl = (uint8_t)(ms >= 1500u ? 100u : ms / 15u);
+                    tile(v, i, b, T_GAUGE, 0, LV_ROSE); v->tile[i].lvl = (uint8_t)(ms >= 1500u ? 100u : ms / 15u);
                 }
-                if (save_key == i && (saving || saved_kind)) tile(v, i, saving ? "SAVING" : saved_kind == 1 ? "SAVED" : "FAILED", saving ? T_GAUGE : saved_kind == 1 ? T_ON : T_RED, 0, saving ? RGB(255, 210, 60) : RGB(60, 220, 110));
+                if (save_key == i && (saving || saved_kind)) tile(v, i, saving ? "SAVING" : saved_kind == 1 ? "SAVED" : "FAILED", saving ? T_GAUGE : saved_kind == 1 ? T_ON : T_RED, 0, saving ? LV_ROSE : LV_WHITE);
                 if (save_key == i && saving) v->tile[i].lvl = (uint8_t)store_progress();
             }
-            tile(v, 12, Q.song_play ? "SONG" : "LOOP", Q.song_play ? T_ON : T_DIM, 0, RGB(80, 220, 255));   /* (4.0: SLOOP 2.8.5's 13 14 16) */
-            tile(v, 13, "SONG REC", Q.song_rec ? T_RED : T_FRAME, 0, RGB(255, 80, 80));
+            tile(v, 12, Q.song_play ? "SONG" : "LOOP", Q.song_play ? T_ON : T_DIM, 0, LV_ROSE);   /* (4.0: SLOOP 2.8.5's 13 14 16) */
+            tile(v, 13, "SONG REC", Q.song_rec ? T_RED : T_FRAME, 0, LV_REC);
             tile(v, 14, scope_one ? "TRACK" : "ALL", T_DIM, 0, 0);
-            tile(v, 15, "SONG", T_FRAME, 0, RGB(80, 220, 255));
-            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm, "AGAIN", T_FRAME, TF_BLINK, RGB(255, 198, 24));
+            tile(v, 15, "SONG", T_FRAME, 0, LV_ROSE);
+            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm, "AGAIN", T_FRAME, TF_BLINK, LV_ROSE);
             for (int i = 0; i < 4; i++) v->knob[i].label = 0;
             for (int i = 0; i < SEQ_NPAT; i++) if (i != k->cur && !ps_same(&PS, trk, i, k->cur)) v->tile[i].flags |= TF_DOT;
         } else if (layer == BTN_HOME && home_sec) {             /* the menu: a section's four settings */
@@ -1595,13 +1596,13 @@ COLD static void fill_view(ui_view *v)
                 *put_i(b, h->transpose) = 0; knob(v, 3, "TRANSP", b, 50 + h->transpose * 50 / 24, 0);
             }
         } else if (layer == BTN_ARP) {                           /* ROLL */
-            put_s(v->title, "ROLL")[0] = 0; v->title_col = RGB(80, 220, 255);
+            put_s(v->title, "ROLL")[0] = 0; v->title_col = LV_ROSE;
             put_s(v->sub, "KEY HELD · REPEATS")[0] = 0;
             for (int i = 0; i < 16; i++) { int n = is_drum(trk) ? i : note_of_key(white_key[i]); note_name(b, trk, n); tile(v, i, b, key_nn[white_key[i]] ? T_WHITE : T_EMPTY, 0, 0); }
             knob(v, 0, "RATE", ROLL_NAME[roll_rate], roll_rate * 25, 0);
             for (int i = 1; i < 4; i++) v->knob[i].label = 0;
         } else if (is_drum(trk) && dm_mode) {                    /* (3.3.8) EDIT, the drums' MUTE: a muted sound red, OFF */
-            put_s(v->title, "MUTE")[0] = 0; v->title_col = RGB(255, 80, 80);
+            put_s(v->title, "MUTE")[0] = 0; v->title_col = LV_REC;
             put_s(v->sub, "KEY: ITS SOUND · BLACK KEY: ERASE")[0] = 0;
             for (int i = 0; i < 16; i++) {
                 int off = (dm_live >> i) & 1u;
@@ -4719,7 +4720,7 @@ COLD __attribute__((noinline)) static void ui_round(void)
  * it stops. In RAM: it must not need the flash window. The panel first, then the second core, then the window's checks:
  * the RAM image's code against the window's copy of it (green: the same), then a call into the window's code */
 static void boot_mark(int n, uint16_t c) { lcd_fill(10 + (n - 1) * 11, 104, 8, 32, c); time_wait_us(400000); }
-static void boot_step(int n) { boot_mark(n, n % 5 ? RGB(255, 210, 60) : RGB(255, 255, 255)); }
+static void boot_step(int n) { boot_mark(n, n % 5 ? LV_ROSE : RGB(255, 255, 255)); }
 extern const uint32_t __text_end[];
 COLD __attribute__((noinline)) static int boot_xcall(int v) { return v * 3 + 1; }   /* (code in the window) */
 static void boot_window(int n)

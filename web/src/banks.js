@@ -99,7 +99,7 @@ let fTry = 0;
 function dxName(k) { return F.img && (F.used >>> k) & 1 ? fName(k) : 'DX7 ' + (k + 1); }   /* (a sound numbered 2000 + k: the FM-1's SOUNDS, 3.2) */
 async function fRead() { const i = await ask(14, [0]); F.src = i[1]; F.img = await bankRead(0); F.used = u32(F.img, 8) & 0x7FFFFFF; F.dirty = false; }
 function fChanged() { F.dirty = true; if (F.info) fInfo(); F.used |= 1 << F.sel; clearTimeout(fTry); fTry = setTimeout(() => ask(14, [6, F.sel, ...fVoice(F.sel)]).catch(fail), 120); drawFm6Slots(); }
-function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[F.src] || ''; F.info.style.color = F.dirty ? 'var(--warn, #ffb84d)' : ''; }
+function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[F.src] || ''; F.info.style.color = F.dirty ? 'var(--acc)' : ''; }
 function drawFm6() {
   const P = $('tab_fm6'); P.innerHTML = '';
   const c = card(P, L('fm6'), '', L('fhelp'), 'wide');
@@ -164,7 +164,7 @@ function fm6Syx() {                                    /* a DX7 32-voice bank: B
 }
 /* ---- your theme (SLOOP 2.7's 40 bytes). TH.trk: LoVE's 4 tracks, SAMPLE PAD BASS DRUMS, at bytes 22 24 26 28
  * (bytes 34-35, SLOOP 3's 5th track, left 0) */
-const TH = { name: 'MINE', c: ['#283c50', '#3c5a78', '#7896b4', '#b4c8dc', '#ffffff'], bg: '#08080c', hi: '#ffd23c', trk: ['#287cff', '#1ecc70', '#ffc618', '#ff621a'] };
+const TH = { name: 'MINE', c: ['#1B1B20', '#34343C', '#7A7A86', '#A4A4AE', '#CFCFD8'], bg: '#0A0A0C', hi: '#FF4FB0', trk: ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'] };   /* (LoVE: the charte) */
 const TH_AT = [22, 24, 26, 28];
 const to565 = h => { const v = parseInt(h.slice(1), 16), r = v >> 16, g = v >> 8 & 255, b = v & 255; return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3; };
 const from565 = c => '#' + [((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -181,7 +181,7 @@ const hexRGB = h => { const v = parseInt(h.slice(1), 16); return [v >> 16, v >> 
 const rgbHex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const mixC = (a, b, t) => { const x = hexRGB(a), y = hexRGB(b); return rgbHex(x.map((v, i) => v + (y[i] - v) * t)); };
 const dimC = c => rgbHex(hexRGB(c).map(v => v / 3));
-const KNOBC = ['#287cff', '#1ecc70', '#ffc618', '#ff621a'];
+const KNOBC = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'];   /* (LoVE: the charte, app/charte.h) */
 /* the FM-1's main screen (TRACKS, app/ui.c page_tracks), drawn here with these colours: 240 x 240, at scale z */
 function drawHomePreview(cv, z) {
   const g = cv.getContext('2d'), G = k => mixC(TH.bg, '#ffffff', [0, 3, 7, 15, 25][k] / 32), sel = 0;
@@ -192,8 +192,8 @@ function drawHomePreview(cv, z) {
   /* the header: the tempo, LOOP, the four beats, the pattern's square (the selected track's colour), the battery */
   const w = T(4, 3, '92', G(4), 28); T(6 + w, 20, 'BPM', G(3), 11);
   R(104, 7, 12, 12, G(3)); T(122, 5, 'LOOP', G(3), 12);
-  for (let k = 0; k < 4; k++) R(104 + k * 9, 26, 7, 7, k ? G(2) : '#ff2c34');
-  R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#000000', 17);
+  for (let k = 0; k < 4; k++) R(104 + k * 9, 26, 7, 7, k ? G(2) : '#FF2A3D');
+  R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#0A0A0C', 17);
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
   /* the four tracks */
@@ -201,7 +201,7 @@ function drawHomePreview(cv, z) {
   const PAT = [0x0101, 0x2222, 0x8888, 0x5555], LV = [45, 60, 80, 85];
   for (let i = 0; i < 4; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;
-    R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#000000' : col, 14);
+    R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#0A0A0C' : col, 14);
     const nw = T(34, y + 1, NM[i][0], s ? '#ffffff' : G(4), 13); T(40 + nw, y + 1, NM[i][1], s ? col : G(3), 13);
     for (let j = 0; j < 16; j++) { const on = (PAT[i] >> j) & 1, x = 34 + j * 10; R(x, y + 17, 8, 6, on ? (s ? col : dm) : G(1)); if (on && !s) R(x, y + 17, 8, 2, col); }
     R(198, y + 19, 38, 5, G(1)); R(198, y + 19, LV[i] * 38 / 100, 5, s ? col : G(3));

@@ -10,9 +10,9 @@ const L = k => (T[lang][k] !== undefined ? T[lang][k] : T.en[k] !== undefined ? 
 const $ = id => document.getElementById(id);
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; $('log').appendChild(d); $('log').scrollTop = 1e9; };
 words({
-  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'SLOOP', noport: 'No "SLOOP 3" MIDI port. Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome or Edge.',
-  found: 'Connected: SLOOP ', proto: ', protocol ', oldfw: 'This FM-1 runs an older SLOOP 3 (protocol 1): install 3.1.5 or later for LIVE, the sequencer, the song and the settings.',
-  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a SLOOP 3 file', 'flash error', 'no room that long in the sample memory'],
+  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'LoVE', noport: 'No FM-1 MIDI port ("FM-1 SLOOP 3"). Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome or Edge.',
+  found: 'Connected: LoVE ', proto: ', protocol ', oldfw: 'This FM-1 runs an older firmware (protocol 1): install LoVE for LIVE, the sequencer, the song and the settings.',
+  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a LoVE file', 'flash error', 'no room that long in the sample memory'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
   track: 'Track ', tnames: ['SAMPLE', 'PAD', 'BASS'], drums: 'DRUMS', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
@@ -20,9 +20,9 @@ words({
   tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings', tab_theme: 'Theme',
   learnHint: 'MIDI learn: tap a control of the page, then move a knob or press a pad on your controller. Right-click a control: forget it.', learned: 'Learned: ', learnWait: 'now move a knob or press a pad on the controller…'
 }, {
-  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'SLOOP', noport: 'Pas de port MIDI « SLOOP 3 ». Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome ou Edge.',
-  found: 'Connecté : SLOOP ', proto: ', protocole ', oldfw: 'Ce FM-1 a un SLOOP 3 plus ancien (protocole 1) : installe la 3.1.5 ou plus récente pour le LIVE, le séquenceur, la song et les réglages.',
-  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier SLOOP 3', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
+  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 SLOOP 3 »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome ou Edge.',
+  found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
+  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
   track: 'Piste ', tnames: ['SAMPLE', 'PAD', 'BASSE'], drums: 'BATTERIE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
@@ -63,7 +63,7 @@ let ask = function (cmd, raw = []) {
 const fail = e => log(L('bad') + (e && e.message || e), 'bad');
 /* ---------------------------------------------------------------- the device */
 const NTRK = 4, SHOWN = [0, 1, 2, 3], DRUM_T = 3;                  /* (LoVE) the 4 tracks: SAMPLE PAD BASS DRUMS */
-const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t5)'];   /* (by the track inside) */
+const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)'];   /* (LoVE: the charte's SAMPLE PAD BASS DRUMS) */   /* (by the track inside) */
 const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];   /* (LoVE: each track by its instrument) */
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (LoVE: the engines kept, engine.h ENG_* order) */
 const trkOfEng = e => [1, 3, 0, 0, 2][e] ?? 0;               /* (LoVE) each track its instrument: the track a sound goes to (fw/main.c trk_takes) */
@@ -138,7 +138,7 @@ function ctlIn(e) {                                    /* a controller's message
 function knob(o) {
   const el = document.createElement('div'); el.className = 'knob';
   const min = o.min ?? 0, max = o.max ?? 127, span = max - min || 1; let v = o.value ?? min;
-  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#2f2940" stroke-width="5" stroke-dasharray="75 26" transform="rotate(135 21 21)"/><path fill="none" stroke-width="5" stroke-linecap="round"/><line x1="21" y1="21" x2="21" y2="8" stroke="#efeaf7" stroke-width="2.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l"></div>';
+  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#34343C" stroke-width="5" stroke-dasharray="75 26" transform="rotate(135 21 21)"/><path fill="none" stroke-width="5" stroke-linecap="round"/><line x1="21" y1="21" x2="21" y2="8" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l"></div>';
   const arc = el.querySelector('path'), ln = el.querySelector('line'), vt = el.querySelector('.v'), lt = el.querySelector('.l');
   arc.setAttribute('stroke', o.color || 'var(--acc)'); lt.textContent = o.label || '';
   if (o.tip) el.title = o.tip;

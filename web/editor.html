@@ -1,17 +1,21 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SLOOP 3 editor</title>
+<title>LoVE editor</title>
 <style>
-:root{--bg:#0b0a10;--bg2:#100e17;--panel:#16131f;--panel2:#1f1b2b;--panel3:#2a2439;--line:#2f2940;--ink:#efeaf7;--dim:#9a92ad;--dim2:#6d6680;
-  --acc:#ffd23c;--ok:#5ef08a;--bad:#ff6b6b;--warn:#ffb03c;--t1:#50a0ff;--t2:#50e678;--t3:#ffdc3c;--t4:#f078dc;--t5:#ff9628;--r:10px}
+/* (LoVE) the charte (app/charte.h, the FM-1's screen the same: tools/chartecheck.py): N0..N5 the neutrals, the tracks'
+ * four colours (one a track only), the signals: ROSE (LoVE's mark, chosen, queued), REC (records, erases) */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;700&display=swap');
+:root{--bg:#0A0A0C;--bg2:#111115;--panel:#1B1B20;--panel2:#24242A;--panel3:#34343C;--line:#2C2C33;--ink:#FFFFFF;--dim:#A4A4AE;--dim2:#7A7A86;
+  --acc:#FF4FB0;--ok:#CFCFD8;--bad:#FF2A3D;--warn:#FF4FB0;--t1:#3D7BFF;--t2:#22D39B;--t3:#FFD21F;--t4:#FF5A36;--r:8px;
+  --head:'Barlow Condensed','Arial Narrow',sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 .dim{color:var(--dim)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 /* the top bar */
 #top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
-#logo{font-weight:800;letter-spacing:.04em;font-size:18px}#logo span{color:var(--acc)}
+#logo{font-family:var(--head);font-weight:800;letter-spacing:.02em;font-size:24px;display:flex;align-items:center;gap:6px}#logo b{font-weight:800}#logo span{color:var(--acc)}#logo svg{width:16px;height:16px;fill:var(--acc)}
 #stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .chip{background:var(--panel2);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--dim)}.chip b{color:var(--ink)}
 #devmsg{min-width:180px;font-weight:600;color:var(--ok)}#devmsg.badm{color:var(--bad)}
@@ -19,12 +23,12 @@ button,select,input{font:inherit;color:inherit}
 #app{flex:1;display:flex;min-height:0}
 /* the tabs */
 #tabs{width:168px;background:var(--bg2);border-right:1px solid var(--line);padding:8px 6px;overflow:auto;flex:none}
-#tabs button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-radius:8px;padding:9px 10px;margin:1px 0;cursor:pointer;color:var(--dim);font-weight:600;text-align:left}
+#tabs button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-radius:8px;padding:9px 10px;margin:1px 0;cursor:pointer;color:var(--dim);font-family:var(--head);font-size:16px;letter-spacing:.02em;font-weight:600;text-align:left}
 #tabs button:hover{background:var(--panel);color:var(--ink)}#tabs button.on{background:var(--panel2);color:var(--acc)}
 #tabs button i{font-style:normal;width:18px;text-align:center}
 #main{flex:1;overflow:auto;padding:14px 16px 30px}
 section.tab{display:none}section.tab.on{display:block}
-h2{font-size:17px;margin:2px 0 10px}h3{font-size:12px;margin:0 0 8px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+h2{font-family:var(--head);font-weight:700;font-size:22px;letter-spacing:.02em;margin:2px 0 10px}h3{font-family:var(--head);font-weight:600;font-size:14px;margin:0 0 8px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
 h3 .help{margin-left:auto}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
@@ -32,9 +36,9 @@ h3 .help{margin-left:auto}
 .sub{font-size:12px;color:var(--dim);margin:-4px 0 8px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .btn{background:var(--panel3);border:1px solid #3d3552;border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:600;font-size:13px;user-select:none;white-space:nowrap}
-.btn:hover{border-color:#5a4f78}.btn.on{background:var(--acc);color:#1a1400;border-color:var(--acc)}
-.btn.pri{background:var(--acc);color:#1a1400;border-color:var(--acc)}.btn.red{background:#5a1f26;border-color:#7a2b33}.btn.red.on{background:var(--bad);color:#200}
-.btn.grn.on{background:var(--ok);color:#022;border-color:var(--ok)}
+.btn:hover{border-color:#7A7A86}.btn.on{background:var(--acc);color:#0A0A0C;border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:#0A0A0C;border-color:var(--acc)}.btn.red{background:#3A1218;border-color:#6A1A26}.btn.red.on{background:var(--bad);color:#200}
+.btn.grn.on{background:#FFFFFF;color:#0A0A0C;border-color:#FFFFFF}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.sm{padding:3px 8px;font-size:12px}.btn.big{padding:10px 18px;font-size:15px}
 .help{background:none;border:1px solid var(--line);border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;color:var(--dim);cursor:pointer}
@@ -50,7 +54,7 @@ h3 .help{margin-left:auto}
 .fader .fill{position:absolute;left:0;right:0;bottom:0;border-radius:6px;opacity:.28}
 .fader .cap{position:absolute;left:3px;right:3px;height:14px;background:var(--ink);border-radius:4px}
 .meter{width:8px;height:150px;background:var(--bg2);border-radius:4px;position:relative;overflow:hidden}
-.meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--ok),#e6f05a 75%,var(--bad))}
+.meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,#CFCFD8,#FFFFFF 75%,var(--bad))}
 /* the mixer */
 .strips{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
 .strip{background:var(--panel2);border-radius:9px;padding:8px;min-width:150px;display:flex;flex-direction:column;gap:6px;border-top:3px solid var(--c,#888)}
@@ -69,7 +73,7 @@ h3 .help{margin-left:auto}
 #kb{position:relative;height:120px;user-select:none;touch-action:none;margin-top:6px}
 #kb .w,#kb .b{position:absolute;top:0;border-radius:0 0 6px 6px;cursor:pointer}
 #kb .w{height:120px;background:#e8e4f0;border:1px solid #888}#kb .b{height:74px;background:#1a1722;z-index:2;border:1px solid #000}
-#kb .w.down{background:var(--acc)}#kb .b.down{background:#a07f10}#kb span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;color:#666}
+#kb .w.down{background:var(--acc)}#kb .b.down{background:#B83A80}#kb span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;color:#666}
 /* scenes */
 .scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .scene{height:44px;border-radius:8px;background:var(--panel2);border:1px solid #3a3450;cursor:pointer;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px}
@@ -100,7 +104,7 @@ body.simple .adv{display:none}
 </style></head>
 <body>
 <div id="top">
-  <div id="logo">SLOOP <span>3</span> <small class="dim" data-t="editor"></small></div>
+  <div id="logo"><b>Lo<span>V</span>E</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg> <small class="dim" data-t="editor"></small></div>
   <button class="btn pri" id="con" data-t="connect"></button>
   <div id="stat">
     <span class="chip"><span data-t="fw"></span> <b id="s_ver">-</b></span>
@@ -150,9 +154,9 @@ const L = k => (T[lang][k] !== undefined ? T[lang][k] : T.en[k] !== undefined ? 
 const $ = id => document.getElementById(id);
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; $('log').appendChild(d); $('log').scrollTop = 1e9; };
 words({
-  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'SLOOP', noport: 'No "SLOOP 3" MIDI port. Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome or Edge.',
-  found: 'Connected: SLOOP ', proto: ', protocol ', oldfw: 'This FM-1 runs an older SLOOP 3 (protocol 1): install 3.1.5 or later for LIVE, the sequencer, the song and the settings.',
-  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a SLOOP 3 file', 'flash error', 'no room that long in the sample memory'],
+  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'LoVE', noport: 'No FM-1 MIDI port ("FM-1 SLOOP 3"). Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome or Edge.',
+  found: 'Connected: LoVE ', proto: ', protocol ', oldfw: 'This FM-1 runs an older firmware (protocol 1): install LoVE for LIVE, the sequencer, the song and the settings.',
+  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a LoVE file', 'flash error', 'no room that long in the sample memory'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
   track: 'Track ', tnames: ['SAMPLE', 'PAD', 'BASS'], drums: 'DRUMS', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
@@ -160,9 +164,9 @@ words({
   tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings', tab_theme: 'Theme',
   learnHint: 'MIDI learn: tap a control of the page, then move a knob or press a pad on your controller. Right-click a control: forget it.', learned: 'Learned: ', learnWait: 'now move a knob or press a pad on the controller…'
 }, {
-  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'SLOOP', noport: 'Pas de port MIDI « SLOOP 3 ». Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome ou Edge.',
-  found: 'Connecté : SLOOP ', proto: ', protocole ', oldfw: 'Ce FM-1 a un SLOOP 3 plus ancien (protocole 1) : installe la 3.1.5 ou plus récente pour le LIVE, le séquenceur, la song et les réglages.',
-  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier SLOOP 3', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
+  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 SLOOP 3 »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome ou Edge.',
+  found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
+  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
   track: 'Piste ', tnames: ['SAMPLE', 'PAD', 'BASSE'], drums: 'BATTERIE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
@@ -203,7 +207,7 @@ let ask = function (cmd, raw = []) {
 const fail = e => log(L('bad') + (e && e.message || e), 'bad');
 /* ---------------------------------------------------------------- the device */
 const NTRK = 4, SHOWN = [0, 1, 2, 3], DRUM_T = 3;                  /* (LoVE) the 4 tracks: SAMPLE PAD BASS DRUMS */
-const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t5)'];   /* (by the track inside) */
+const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)'];   /* (LoVE: the charte's SAMPLE PAD BASS DRUMS) */   /* (by the track inside) */
 const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];   /* (LoVE: each track by its instrument) */
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (LoVE: the engines kept, engine.h ENG_* order) */
 const trkOfEng = e => [1, 3, 0, 0, 2][e] ?? 0;               /* (LoVE) each track its instrument: the track a sound goes to (fw/main.c trk_takes) */
@@ -278,7 +282,7 @@ function ctlIn(e) {                                    /* a controller's message
 function knob(o) {
   const el = document.createElement('div'); el.className = 'knob';
   const min = o.min ?? 0, max = o.max ?? 127, span = max - min || 1; let v = o.value ?? min;
-  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#2f2940" stroke-width="5" stroke-dasharray="75 26" transform="rotate(135 21 21)"/><path fill="none" stroke-width="5" stroke-linecap="round"/><line x1="21" y1="21" x2="21" y2="8" stroke="#efeaf7" stroke-width="2.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l"></div>';
+  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#34343C" stroke-width="5" stroke-dasharray="75 26" transform="rotate(135 21 21)"/><path fill="none" stroke-width="5" stroke-linecap="round"/><line x1="21" y1="21" x2="21" y2="8" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l"></div>';
   const arc = el.querySelector('path'), ln = el.querySelector('line'), vt = el.querySelector('.v'), lt = el.querySelector('.l');
   arc.setAttribute('stroke', o.color || 'var(--acc)'); lt.textContent = o.label || '';
   if (o.tip) el.title = o.tip;
@@ -444,7 +448,7 @@ words({
   poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
   poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici'
 });
-const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = '#3D7BFF';   /* (KB from the pool's start: app/pool.c) */
+const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = 'var(--t1)';   /* (KB from the pool's start: app/pool.c) */
 const POOL = { ok: false, old: false, total: 0, free: 0, largest: 0, slots: [] };
 const slotLabel = k => { const s = POOL.slots[k]; return s && s.nz && s.name ? s.name : 'U' + (k + 1); };
 async function readPool() {
@@ -899,7 +903,7 @@ async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.
 function drawSound() {
   const P = $('tab_sound'); P.innerHTML = '';
   const tr = el('div', 'row'); tr.style.marginBottom = '10px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); b.style.borderColor = TCOL[t]; tr.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === SND.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } tr.appendChild(b); }
   P.appendChild(tr);
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,2fr) minmax(280px,1fr)'; P.appendChild(cards);
   const left = el('div'), right = el('div'); left.style.cssText = right.style.cssText = 'display:flex;flex-direction:column;gap:12px;min-width:0'; cards.append(left, right);
@@ -1005,7 +1009,7 @@ liveHooks.push(st => {                                  /* the sound changed on 
 words({
   seqHelp: 'Click an empty place: a note (drums: a hit). Drag a note: move it; its right edge: its length. Shift-click: add to the selection; drag on empty ground with Shift: a box. Right-click or double-click a note: delete. Delete: the selection out.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
   playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
-  note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
+  note: 'Note', cond: 'probability / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
   clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
   trkSet: 'Track', trkHelp: 'DIV: how long a step is, for this track. GATE: the notes\' length (100 %: as written). SWING: this track\'s own. QUANT: how much what you play is put on the steps.',
   midiIn: 'MIDI file in', midiOut: 'MIDI file out', midiHelp: 'IN: a .mid file\'s notes into this pattern (the first track with notes; the drums from channel 10 by their GM notes). OUT: the patterns of every track as a .mid file (the drums on channel 10).',
@@ -1015,7 +1019,7 @@ words({
 }, {
   seqHelp: 'Clic sur une place vide : une note (batterie : un coup). Glisse une note : la déplacer ; son bord droit : sa longueur. Maj-clic : ajouter à la sélection ; glisser sur le vide avec Maj : un cadre. Clic droit ou double-clic sur une note : la supprimer. Suppr : la sélection enlevée.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
-  note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
+  note: 'Note', cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
   trkSet: 'Piste', trkHelp: 'DIV : la durée d\'un pas, pour cette piste. GATE : la longueur des notes (100 % : telle qu\'écrite). SWING : celui de la piste. QUANT : combien ce que tu joues est posé sur les pas.',
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
@@ -1046,7 +1050,7 @@ function rollSend(locks) {
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
   const top = el('div', 'row'); top.style.marginBottom = '8px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; top.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === R.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
@@ -1106,17 +1110,17 @@ function drawRoll() {
   const G = rollGeom(), dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   if (cv.width !== Math.round(G.W * dpr) || cv.height !== Math.round(G.H * dpr)) { cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr); cv.style.height = G.H + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#ffd23c';
-  g.fillStyle = '#09080e'; g.fillRect(0, 0, G.W, G.H);
+  const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#FF4FB0';
+  g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, G.W, G.H);
   for (let r = 0; r < R.rows; r++) {
     const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && [1, 3, 6, 8, 10].includes(k);
-    g.fillStyle = black ? '#100e17' : '#1a1724'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
-    g.fillStyle = '#a49cb6'; g.font = '11px system-ui';
+    g.fillStyle = black ? '#131317' : '#1B1B20'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
+    g.fillStyle = '#A4A4AE'; g.font = '11px system-ui';
     const lab = drumT() ? PADS[n] : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
     if (lab) g.fillText(lab, 4, y + G.rh * 0.72);
   }
   const steps = R.P.steps;
-  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#5a5070' : s % 4 === 0 ? '#3a3450' : '#211d2c'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
+  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#7A7A86' : s % 4 === 0 ? '#34343C' : '#25252B'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
   /* the playhead */
   if (LV && LV.t[R.t].cur === R.P.pt && LV.t[R.t].step !== 255) { g.fillStyle = '#ffffff22'; g.fillRect(X0 + LV.t[R.t].step * G.sw, 0, G.sw, G.H1); }
   for (const n of R.P.notes) {
@@ -1124,21 +1128,21 @@ function drawRoll() {
     const x = X0 + n.at / 96 * G.sw, w = drumT() ? Math.max(4, G.sw * 0.8) : Math.max(3, n.len / 96 * G.sw - 1), sel = R.sel.has(n);
     g.globalAlpha = 0.4 + 0.6 * n.vel / 127; g.fillStyle = sel ? '#ffffff' : col; g.fillRect(x + 1, r * G.rh + 1, w - 1, G.rh - 3); g.globalAlpha = 1;
     const rat = (n.rat || 1) & 7; if (rat > 1) { g.fillStyle = '#000a'; for (let i = 1; i < rat; i++) g.fillRect(x + 1 + (w - 1) * i / rat, r * G.rh + 2, 1, G.rh - 5); }
-    if (n.rat & SEQ_ACCENT) { g.fillStyle = '#ff6b6b'; g.fillRect(x + 1, r * G.rh + 1, 3, G.rh - 3); }
-    if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#5ef08a'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
-    if (n.cond) { g.fillStyle = '#ffb03c'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
+    if (n.rat & SEQ_ACCENT) { g.fillStyle = '#FF2A3D'; g.fillRect(x + 1, r * G.rh + 1, 3, G.rh - 3); }
+    if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#FFFFFF'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
+    if (n.cond) { g.fillStyle = '#FF4FB0'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
   }
-  if (R.box) { g.strokeStyle = '#ffd23c'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
+  if (R.box) { g.strokeStyle = '#FF4FB0'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
   /* velocities */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#a49cb6'; g.fillText('VEL', 4, G.vy + 14);
+  g.fillStyle = '#121216'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#A4A4AE'; g.fillText('VEL', 4, G.vy + 14);
   for (const n of R.P.notes) { const h = n.vel / 127 * (VH - 4), x = X0 + n.at / 96 * G.sw; g.fillStyle = R.sel.has(n) ? '#fff' : col; g.fillRect(x + 1, G.vy + VH - h, Math.max(2, Math.min(6, G.sw * 0.3)), h); }
   /* the locks of the value chosen */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
+  g.fillStyle = '#121216'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
   const lname = R.lockP >= 48 ? LK_MIX[R.lockP - 48] : R.d && R.d.p[R.lockP] ? R.d.p[R.lockP].name : '#' + R.lockP;
-  g.fillStyle = '#a49cb6'; g.fillText(lname.slice(0, 8), 4, G.ky + 14);
-  for (let s = 0; s < steps; s++) { g.fillStyle = '#1a1724'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
-  for (const l of R.P.locks) if (l.param === R.lockP) { const h = l.value / 255 * (KH - 4); g.fillStyle = '#ffb03c'; g.fillRect(X0 + l.step * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
-  const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = '#ffb03c66';
+  g.fillStyle = '#A4A4AE'; g.fillText(lname.slice(0, 8), 4, G.ky + 14);
+  for (let s = 0; s < steps; s++) { g.fillStyle = '#1B1B20'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
+  for (const l of R.P.locks) if (l.param === R.lockP) { const h = l.value / 255 * (KH - 4); g.fillStyle = '#FF4FB0'; g.fillRect(X0 + l.step * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
+  const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = '#FF4FB066';
   for (const s of others) g.fillRect(X0 + s * G.sw + G.sw / 2 - 2, G.ky + 2, 4, 4);
   drawInspector();
 }
@@ -1436,7 +1440,7 @@ function drawHomeVals() {
   const b = HOME.r; if (!b) return; const o = 32;
   const val = id => id < 32 ? b[id] : id <= 40 ? b[o + id - 32] : id === 41 ? b[o + 9] : id <= 45 ? b[o + 10 + id - 42] : id === 49 ? (b[o + 20 + b[o + 19]] || 0) : b[o + 14 + id - 46];   /* (49: 3.3.6, after the maxima) */
   for (const c of SET.ctl) { const vs = c.vals(); fill(c.s, vs.map((t, i) => [i, t]).filter(([, t]) => t !== '')); c.s.value = val(c.id); }
-  if (SET.info) SET.info.textContent = L('calOk') + (b[o + 17] ? 'OK' : '-') + ' · ' + L('learnt') + b[o + 18] + L('ccs') + (info ? ' · SLOOP ' + info.ver : '');
+  if (SET.info) SET.info.textContent = L('calOk') + (b[o + 17] ? 'OK' : '-') + ' · ' + L('learnt') + b[o + 18] + L('ccs') + (info ? ' · LoVE ' + info.ver : '');
   if (MIX.fx) { MIX.fx[0].set(val(41)); for (let i = 0; i < 4; i++) MIX.fx[1 + i].set(val(42 + i)); }
 }
 
@@ -1444,7 +1448,7 @@ function drawHomeVals() {
  * and back) and your 16 favourites (first in PRESETS). Drum kit: the kits on the drum track, each pad's TUNE and
  * DECAY (ED_LIVE op 11), heard. */
 words({
-  libTitle: 'Your sounds', libHelp: 'Your 32 places (EDIT 5 on the FM-1). Rename, choose the kind, move (↑), erase, put on the track chosen (▶). Nothing changes on the FM-1 until SEND.\nTO A FILE / FROM A FILE: all 32 (with your favourites and your theme), as SLOOP 3 keeps them.',
+  libTitle: 'Your sounds', libHelp: 'Your 32 places (EDIT 5 on the FM-1). Rename, choose the kind, move (↑), erase, put on the track chosen (▶). Nothing changes on the FM-1 until SEND.\nTO A FILE / FROM A FILE: all 32 (with your favourites and your theme), as the FM-1 keeps them.',
   read: 'READ', send: 'SEND TO THE FM-1', toFile: 'TO A FILE', fromFile: 'FROM A FILE', erase: 'erase', onTrack: '▶ track', empty: '(empty)',
   sent: 'Your sounds sent: the FM-1 saves them.', notUs: 'Not a file of your sounds (.s3u).', sureUs: 'Replace your 32 sounds, your favourites and your theme on the FM-1 by these?',
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (EDIT 6 on the FM-1). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', addFav: '+ favourite', favFull: '16 favourites already.',
@@ -1452,7 +1456,7 @@ words({
   yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the drum track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0'
 }, {
-  libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme SLOOP 3 les garde.',
+  libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme la FM-1 les garde.',
   read: 'LIRE', send: 'ENVOYER AU FM-1', toFile: 'VERS UN FICHIER', fromFile: 'D\'UN FICHIER', erase: 'effacer', onTrack: '▶ piste', empty: '(vide)',
   sent: 'Tes sons envoyés : le FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).', sureUs: 'Remplacer tes 32 sons, tes favoris et ton thème sur le FM-1 par ceux-ci ?',
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (EDIT 6 sur le FM-1). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', addFav: '+ favori', favFull: 'Déjà 16 favoris.',
@@ -1583,7 +1587,7 @@ words({
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ hear', stopIt: '■', files: ' file(s)', noAudio: 'This file could not be read as audio: ',
   projTitle: 'Your project', projHelp: 'The FM-1 keeps one project, at its fullest (8 patterns of up to 128 steps on every track, each its own sound). Keep the others here, as files.\n⇩ FILE: the project saved on the FM-1. ⇧ FILE: a file in its place (what was there is replaced), then opened. OPEN: the saved one again (what is not saved is lost).\nTHE PROJECT NOW: as it is, even unsaved. BACKUP: the project and your sounds in one file; RESTORE writes them back.',
   cur: 'saved', used: 'saved', emptyP: 'nothing saved yet', dl: '⇩ file', up: '⇧ file', openP: 'OPEN', now: '⇩ THE PROJECT NOW', backup: 'BACKUP ALL', restore: 'RESTORE…',
-  sureP: 'Replace the project on the FM-1 by this file? Keep it first as a file (⇩) if you want it again.', got: 'Saved: ', wrote: 'Sent: the FM-1 saved it and opened it.', opened: 'Opened: the saved project', bkDone: 'Backup: ', bkBad: 'Not a SLOOP 3 backup (.s3b).',
+  sureP: 'Replace the project on the FM-1 by this file? Keep it first as a file (⇩) if you want it again.', got: 'Saved: ', wrote: 'Sent: the FM-1 saved it and opened it.', opened: 'Opened: the saved project', bkDone: 'Backup: ', bkBad: 'Not a LoVE backup (.s3b).',
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
@@ -1596,7 +1600,7 @@ words({
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ écouter', stopIt: '■', files: ' fichier(s)', noAudio: 'Ce fichier n\'a pas pu être lu comme de l\'audio : ',
   projTitle: 'Ton projet', projHelp: 'Le FM-1 garde un projet, au plus plein (8 patterns jusqu\'à 128 pas sur chaque piste, chacun avec son son). Garde les autres ici, en fichiers.\n⇩ FICHIER : le projet sauvé sur le FM-1. ⇧ FICHIER : un fichier à sa place (ce qui y était est remplacé), puis ouvert. OUVRIR : le projet sauvé à nouveau (ce qui n\'est pas sauvé est perdu).\nLE PROJET MAINTENANT : tel qu\'il est, même non sauvé. SAUVEGARDE : le projet et tes sons dans un fichier ; RESTAURER les réécrit.',
   cur: 'sauvé', used: 'sauvé', emptyP: 'rien de sauvé encore', dl: '⇩ fichier', up: '⇧ fichier', openP: 'OUVRIR', now: '⇩ LE PROJET MAINTENANT', backup: 'TOUT SAUVEGARDER', restore: 'RESTAURER…',
-  sureP: 'Remplacer le projet du FM-1 par ce fichier ? Garde-le d\'abord en fichier (⇩) si tu le veux encore.', got: 'Enregistré : ', wrote: 'Envoyé : le FM-1 l\'a sauvé et ouvert.', opened: 'Ouvert : le projet sauvé', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde SLOOP 3 (.s3b).',
+  sureP: 'Remplacer le projet du FM-1 par ce fichier ? Garde-le d\'abord en fichier (⇩) si tu le veux encore.', got: 'Enregistré : ', wrote: 'Envoyé : le FM-1 l\'a sauvé et ouvert.', opened: 'Ouvert : le projet sauvé', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde LoVE (.s3b).',
   sureBk: 'Écrire cette sauvegarde sur le FM-1 : son projet et tes sons ? Ce qui y est maintenant est remplacé.', restored: 'Restauré : ',
   oldBk: 'Une sauvegarde d\'avant 3.3.5, avec {n} projets : {list}. Le FM-1 n\'en garde plus qu\'un. Lequel y va ? (les autres restent dans le fichier)', oneP: 'PROJET'
 });
@@ -1735,17 +1739,17 @@ async function loadFiles(files) {
 function drawWave() {
   const cv = SM.cv; if (!cv) return; const W = cv.clientWidth || 800, H = 150, dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#09080e'; g.fillRect(0, 0, W, H); const x = SM.x; if (!x) return;
+  g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, W, H); const x = SM.x; if (!x) return;
   const n = x.length, px = i => i / n * W;
-  if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? '#ffd23c30' : k & 1 ? '#ffffff08' : '#ffffff14'; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
+  if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? '#FF4FB030' : k & 1 ? '#ffffff08' : '#ffffff14'; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
   else if (!SM.mode) { g.fillStyle = '#ffffff10'; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
-  g.strokeStyle = '#50a0ff'; g.beginPath();
+  g.strokeStyle = '#3D7BFF'; g.beginPath();
   for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * H / 2); g.lineTo(i + 0.5, H / 2 - mn * H / 2); }
   g.stroke();
   const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = '11px system-ui'; g.fillText(t, px(i) + 4, 12); };
-  if (SM.mode !== 1) { mark(SM.a, '#5ef08a', L('start')); mark(SM.b, '#ff6b6b', L('end')); }
-  if (!SM.mode && SM.loop) mark(SM.ls, '#ffd23c', L('lstart'));
-  if (SM.mode === 2) { SM.cuts.forEach(c => { g.fillStyle = '#ffd23c'; g.fillRect(px(c) - 1, 0, 2, H); }); g.font = 'bold 11px system-ui'; g.fillStyle = '#ffd23c';
+  if (SM.mode !== 1) { mark(SM.a, '#FFFFFF', L('start')); mark(SM.b, '#FF2A3D', L('end')); }
+  if (!SM.mode && SM.loop) mark(SM.ls, '#FF4FB0', L('lstart'));
+  if (SM.mode === 2) { SM.cuts.forEach(c => { g.fillStyle = '#FF4FB0'; g.fillRect(px(c) - 1, 0, 2, H); }); g.font = 'bold 11px system-ui'; g.fillStyle = '#FF4FB0';
     const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) g.fillText(String(k + 1), px(bd[k]) + 4, H - 6); }
 }
 function sliceAt(i) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) if (i >= bd[k] && i < bd[k + 1]) return k; return -1; }
@@ -2140,7 +2144,7 @@ async function restoreAll(f) {
  *   3 send, then the drum track on it; the kit as a ZIP of WAVs, and back
  * A pad is a zone at its lane's GM note (engine/drum.c usr_zone), 22.05 kHz IMA ADPCM, as SLOOP 2.8 writes them. */
 words({
-  tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples (as SLOOP 2.8.5)',
+  tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples',
   mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
@@ -2148,7 +2152,7 @@ words({
   mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The drum track plays {x}.',
   mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
-  tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons (comme SLOOP 2.8.5)',
+  tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons',
   mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
@@ -2156,7 +2160,7 @@ words({
   mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste de batterie joue {x}.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
-const KN = ['KICK', 'KICK 2', 'SNARE', 'CLAP', 'HAT', 'OPEN HAT', 'PEDAL', 'RIM', 'SNARE 2', 'LOW TOM', 'HI TOM', 'CRASH', 'RIDE', 'SHAKER', 'CONGA', 'COWBELL'];
+const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */
 const KKEY = ['F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
 const KR = 22050, KFADE = Math.round(KR * 0.004), KGMIN = -24;
 const KD = { name: 'KIT', dest: 0, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
@@ -2336,7 +2340,7 @@ function kWave(cv, p) {
   const w = cv.width = Math.max(60, cv.clientWidth || 150), h = cv.height = 40, g = cv.getContext('2d'), x = p.x, n = x.length, keep = kLen(p) * kRate(p);
   g.clearRect(0, 0, w, h);
   for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.max(a + 1, Math.floor((i + 1) / w * n)); let pk = 0; for (let j = a; j < b && j < n; j += 2) pk = Math.max(pk, Math.abs(x[j]));
-    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#3a3450'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
+    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#34343C'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
 }
 function drawMkKit() {
   const P = $('tab_mkkit'); if (!P) return; P.innerHTML = '';
@@ -2507,7 +2511,7 @@ let fTry = 0;
 function dxName(k) { return F.img && (F.used >>> k) & 1 ? fName(k) : 'DX7 ' + (k + 1); }   /* (a sound numbered 2000 + k: the FM-1's SOUNDS, 3.2) */
 async function fRead() { const i = await ask(14, [0]); F.src = i[1]; F.img = await bankRead(0); F.used = u32(F.img, 8) & 0x7FFFFFF; F.dirty = false; }
 function fChanged() { F.dirty = true; if (F.info) fInfo(); F.used |= 1 << F.sel; clearTimeout(fTry); fTry = setTimeout(() => ask(14, [6, F.sel, ...fVoice(F.sel)]).catch(fail), 120); drawFm6Slots(); }
-function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[F.src] || ''; F.info.style.color = F.dirty ? 'var(--warn, #ffb84d)' : ''; }
+function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[F.src] || ''; F.info.style.color = F.dirty ? 'var(--acc)' : ''; }
 function drawFm6() {
   const P = $('tab_fm6'); P.innerHTML = '';
   const c = card(P, L('fm6'), '', L('fhelp'), 'wide');
@@ -2572,7 +2576,7 @@ function fm6Syx() {                                    /* a DX7 32-voice bank: B
 }
 /* ---- your theme (SLOOP 2.7's 40 bytes). TH.trk: LoVE's 4 tracks, SAMPLE PAD BASS DRUMS, at bytes 22 24 26 28
  * (bytes 34-35, SLOOP 3's 5th track, left 0) */
-const TH = { name: 'MINE', c: ['#283c50', '#3c5a78', '#7896b4', '#b4c8dc', '#ffffff'], bg: '#08080c', hi: '#ffd23c', trk: ['#287cff', '#1ecc70', '#ffc618', '#ff621a'] };
+const TH = { name: 'MINE', c: ['#1B1B20', '#34343C', '#7A7A86', '#A4A4AE', '#CFCFD8'], bg: '#0A0A0C', hi: '#FF4FB0', trk: ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'] };   /* (LoVE: the charte) */
 const TH_AT = [22, 24, 26, 28];
 const to565 = h => { const v = parseInt(h.slice(1), 16), r = v >> 16, g = v >> 8 & 255, b = v & 255; return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3; };
 const from565 = c => '#' + [((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -2589,7 +2593,7 @@ const hexRGB = h => { const v = parseInt(h.slice(1), 16); return [v >> 16, v >> 
 const rgbHex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const mixC = (a, b, t) => { const x = hexRGB(a), y = hexRGB(b); return rgbHex(x.map((v, i) => v + (y[i] - v) * t)); };
 const dimC = c => rgbHex(hexRGB(c).map(v => v / 3));
-const KNOBC = ['#287cff', '#1ecc70', '#ffc618', '#ff621a'];
+const KNOBC = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'];   /* (LoVE: the charte, app/charte.h) */
 /* the FM-1's main screen (TRACKS, app/ui.c page_tracks), drawn here with these colours: 240 x 240, at scale z */
 function drawHomePreview(cv, z) {
   const g = cv.getContext('2d'), G = k => mixC(TH.bg, '#ffffff', [0, 3, 7, 15, 25][k] / 32), sel = 0;
@@ -2600,8 +2604,8 @@ function drawHomePreview(cv, z) {
   /* the header: the tempo, LOOP, the four beats, the pattern's square (the selected track's colour), the battery */
   const w = T(4, 3, '92', G(4), 28); T(6 + w, 20, 'BPM', G(3), 11);
   R(104, 7, 12, 12, G(3)); T(122, 5, 'LOOP', G(3), 12);
-  for (let k = 0; k < 4; k++) R(104 + k * 9, 26, 7, 7, k ? G(2) : '#ff2c34');
-  R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#000000', 17);
+  for (let k = 0; k < 4; k++) R(104 + k * 9, 26, 7, 7, k ? G(2) : '#FF2A3D');
+  R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#0A0A0C', 17);
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
   /* the four tracks */
@@ -2609,7 +2613,7 @@ function drawHomePreview(cv, z) {
   const PAT = [0x0101, 0x2222, 0x8888, 0x5555], LV = [45, 60, 80, 85];
   for (let i = 0; i < 4; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;
-    R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#000000' : col, 14);
+    R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#0A0A0C' : col, 14);
     const nw = T(34, y + 1, NM[i][0], s ? '#ffffff' : G(4), 13); T(40 + nw, y + 1, NM[i][1], s ? col : G(3), 13);
     for (let j = 0; j < 16; j++) { const on = (PAT[i] >> j) & 1, x = 34 + j * 10; R(x, y + 17, 8, 6, on ? (s ? col : dm) : G(1)); if (on && !s) R(x, y + 17, 8, 2, col); }
     R(198, y + 19, 38, 5, G(1)); R(198, y + 19, LV[i] * 38 / 100, 5, s ? col : G(3));

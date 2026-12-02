@@ -13,7 +13,7 @@ def main():
     for bad in ('</script', '<!--'):
         assert bad not in js.lower(), bad
     html = ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
-            '<title>SLOOP 3 editor</title>\n<style>\n' + rd('editor.css') + '</style></head>\n<body>\n' + rd('body.html') +
+            '<title>LoVE editor</title>\n<style>\n' + rd('editor.css') + '</style></head>\n<body>\n' + rd('body.html') +
             '<script>\n"use strict";\n' + js + '</script></body></html>\n')
     with open(out, 'w', encoding='utf-8') as f: f.write(html)
     print('%s: %d bytes' % (out, len(html.encode())))
