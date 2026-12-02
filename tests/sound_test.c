@@ -503,6 +503,19 @@ static void acid303_filter_test(void)
     printf("  RESO 127 peaks: clean %.3f, analog .5 %.3f, analog 1 %.3f; RESO 0 analog 1 %.3f\n", clean, half, full, low);
     CHECK(full < half && half < clean, "303: ANALOG does not squeeze the resonance (%g %g %g)", clean, half, full);
     CHECK(full > 0.2f * clean && low < 2.0f, "303: ANALOG too strong or unbounded (%g, %g)", full, low);
+    /* the switch on the track (FILTER TYPE on ACID): PUR by default, ANALOG+ squeezes the resonance */
+    float tk[2];
+    for (int a = 0; a < 2; a++) {
+        reset(); sm_jump(&S.master, 1.0f);
+        gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_ACID);
+        gb_patch_set(p, SP_E1, 127); if (a) gb_patch_set(p, SP_FTYPE, 2);
+        sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36, 0.8f);
+        tk[a] = 0.0f;
+        for (int b = 0; b < 60; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) if (fabsf(snd_last_l[n]) > tk[a]) tk[a] = fabsf(snd_last_l[n]); }
+    }
+    printf("  the track's switch, RESO 127 peaks: PUR %.3f, ANALOG+ %.3f\n", tk[0], tk[1]);
+    CHECK(tk[1] < 0.95f * tk[0] && tk[1] > 0.2f * tk[0], "303: the track's ANALOG switch (%g, %g)", tk[0], tk[1]);
 }
 static void acid_test(void)
 {

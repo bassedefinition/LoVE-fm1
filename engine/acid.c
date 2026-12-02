@@ -68,7 +68,10 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
     int i = SLOT(v);
     if (i >= ACID_N || acid_trk[i] != v->track) { for (int k = 0; k < GB_BLOCK; k++) out[k] = 0.0f; return 0; }   /* (its 303 went to another track) */
     bass303_t *b = &acid[i];
-    (void)p;
+    /* (LoVE, Loup 2026-12-02: "laisse un switch pour l'autre mode") the filter's mode, on the track's FILTER TYPE
+     * (free on ACID): 0 PUR (Open303 exactly, the default), 1 ANALOG (the squeeze at half), 2 ANALOG+ (full) */
+    static const float AN[3] = { ACID_ANALOG, 0.5f, 1.0f };
+    bass303_set_analog(b, AN[gb_pv(p->p, SP_FTYPE) % 3]);
     pots(b, acid_pf[i], m->ke, m->cut);
     if (v->state == V_ON && v->note != acid_note[i]) {       /* LEGATO: the voice layer moved the note, the 303 slides */
         bass303_note_on(b, v->note, v->vel > 1.0f, 1);
