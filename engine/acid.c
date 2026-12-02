@@ -13,7 +13,7 @@
 
 #define ACID_N 2
 #ifndef ACID_ANALOG
-#define ACID_ANALOG 0.5f                     /* (LoVE) bass303_set_analog: 0 .. 1 */
+#define ACID_ANALOG 0.0f                     /* (LoVE) bass303_set_analog: 0 .. 1; Loup prefers Open303 pure (2026-12-02) */
 #endif
 static bass303_t acid[ACID_N];
 static uint8_t acid_trk[ACID_N] = { 0xFF, 0xFF }, acid_note[ACID_N];
@@ -51,7 +51,7 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
     if (acid_trk[i] != v->track) {        /* a 303 of its own: from power-on */
         bass303_init(b);
         bass303_set(b, BASS303_DRVTYPE, BASS303_DRV_SOFT);
-        bass303_set_analog(b, ACID_ANALOG);   /* (LoVE) the filter's squelch: half way (0 = Open303 exactly) */
+        bass303_set_analog(b, ACID_ANALOG);   /* (LoVE) the filter's squelch: off, Open303 exactly (Loup's choice) */
         acid_trk[i] = v->track;
     }
     SLOT(v) = (uint8_t)i;
