@@ -5,11 +5,13 @@
     python3 docs/manual/build.py [fr|en ...]
 
 The text lives in fr.md and en.md (Markdown, with a little HTML for the charte's blocks). The look is style.css, on
-the LoVE charte (palette, Barlow Condensed + Inter). The 96 DX7 pads' names come from docs/PADS-DX7.md, so the
-annex follows the firmware. Two passes: the PDF is printed once, the chapters' pages read back, then printed again
+the LoVE charte (palette, Barlow Condensed + Inter). The 96 DX7 pads' names come from docs/PADS-DX7.md, and the buttons' map from controls.py, so both
+follow the firmware. Two passes: the PDF is printed once, the chapters' pages read back, then printed again
 with the page numbers in the contents."""
 import html, os, re, subprocess, sys, tempfile
 import markdown
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import controls
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -50,6 +52,9 @@ def body(lang):
         src = src.replace(f"@@PADS{i + 1}@@", p)
     # a bank docs/PADS-DX7.md doesn't have yet (its pull request not merged): its column says so
     src = re.sub(r"@@PADS\d+@@", LANG[lang]["nobank"], src)
+    # the buttons: the map, the index of the settings, the "get there" lines (docs/manual/controls.py, from fw/main.c)
+    src = src.replace("@@MAP@@", controls.map_html(lang)).replace("@@INDEX@@", controls.index_html(lang))
+    src = re.sub(r"@@PATH ([A-Z]+)\|?([^@]*)@@", lambda m: controls.path(lang, m.group(1), m.group(2).strip()), src)
     md = markdown.Markdown(extensions=["tables", "attr_list", "md_in_html", "sane_lists"])
     h = md.convert(src)
     # chapters: each <h1> opens a <section> of its colour, numbered (annexes lettered)

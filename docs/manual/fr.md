@@ -112,25 +112,27 @@ LoVE s'installe comme SLOOP 3 : depuis une page web, en USB, **uniquement par m-
 
 Sur la FM-1, chaque bouton a deux vies :
 
-- **tapé**, il ouvre ses **pages** (tapé encore : la page suivante ; <kbd>SELECT</kbd> les parcourt aussi). Les quatre potards <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées ;
+- **tapé**, il ouvre ses **pages** (tapé encore : la page suivante ; <kbd>SELECT</kbd> tourné les parcourt aussi ; en bas à droite de l'écran, la page et sa place, par exemple **GLUE 4/11**). Les quatre potards <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées ;
 - **tenu**, il ouvre sa **couche** : les 16 touches blanches deviennent 16 cases à l'écran (quatre rangées de quatre) et les potards ses quatre réglages. Couche tenue + <kbd>HOME</kbd> tapé : la couche reste ouverte (**LOCK**), les deux mains libres.
 
-## Les trois boutons de navigation
+## Les quatre commandes de navigation
 
 | Bouton | Rôle |
 |---|---|
-| <kbd>ALGORITHM</kbd> | choisit la **piste** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). Il s'arrête à la piste 1 et à la piste 4 |
-| <kbd>PRESETS</kbd> | change le **son** de la piste et ouvre **SOUNDS** (la liste des sons par catégorie) |
-| <kbd>SELECT</kbd> | la page suivante ou précédente du bouton tapé |
+| <kbd>ALGORITHM</kbd> (tourné) | choisit la **piste** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). Il s'arrête à la piste 1 et à la piste 4 |
+| <kbd>PRESETS</kbd> (tourné) | change le **son** de la piste et ouvre **SOUNDS** (la liste des sons par catégorie) |
+| <kbd>SELECT</kbd> (tourné) | la page suivante ou précédente du bouton tapé |
 | <kbd>HOME</kbd> | tapé : l'écran **TRACKS** (les quatre pistes) ; tenu 0,7 s : le menu |
+
+Le chapitre *La carte des commandes* montre toutes les pages de chaque bouton.
 
 ## Votre premier groove en six gestes
 
 1. <kbd>HOME</kbd> : l'écran TRACKS. <kbd>ALGORITHM</kbd> jusqu'à **PULSE** (piste 4).
-2. <kbd>SEQ</kbd> tapé : la grille PULSE. Les **touches noires** choisissent le son (KICK, SNARE…), les **touches blanches** sont les 16 pas. Posez quatre kicks sur 1, 5, 9, 13.
+2. <kbd>SEQ</kbd> tapé : la grille de PULSE (**GRID**). Les **touches noires** choisissent le son (KICK, SNARE…), les **touches blanches** sont les 16 pas. Posez quatre kicks sur 1, 5, 9, 13.
 3. <kbd>PLAY</kbd>. Ajoutez une caisse claire sur 5 et 13, des charleys sur les pas pairs.
 4. <kbd>ALGORITHM</kbd> jusqu'à **ACID**. <kbd>REC</kbd> tapé : jouez une ligne sur les touches, elle s'enregistre sur la boucle. <kbd>REC</kbd> pour arrêter.
-5. Tournez <kbd>KNOB 1</kbd> (CUT) et <kbd>KNOB 3</kbd> (ENV) dans la page <kbd>EDIT</kbd> : c'est la 303.
+5. <kbd>EDIT</kbd> tapé jusqu'à la page **303** (1/6), tournez <kbd>KNOB 1</kbd> (CUT) et <kbd>KNOB 3</kbd> (ENV) : c'est la 303.
 6. <kbd>ALGORITHM</kbd> jusqu'à **HALO**, <kbd>PRESETS</kbd> : choisissez une nappe DX7 dans **PADS HISTO**, posez un accord.
 
 Le projet se sauvegarde tout seul (arrêté, après 2,5 s sans toucher à rien).
@@ -175,28 +177,38 @@ Avec le contrôle façon Push (chapitre *Le MiniLab 3*), l'écran devient celui 
 - **Page de piste** : le bandeau prend la couleur de la piste ; quatre traits disent la banque de paramètres ; huit cases suivent la disposition des encodeurs.
 - **Vue Session** : la grille 4 pistes × 8 lignes. Un cadre blanc montre les deux lignes sous les pads du MiniLab.
 
-# Les commandes de la FM-1 {: .ch-love }
+# La carte des commandes {: .ch-love }
 
-Ce tableau rassemble tout ce que font les boutons. Les chapitres des pistes détaillent les pages de chaque instrument.
+Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres suivants reprennent le chemin en tête de chaque réglage, dans un bandeau **Y ALLER**.
 
-| Bouton | Tapé | Tenu |
-|---|---|---|
-| <kbd>HOME</kbd> | l'écran **TRACKS** ; sur TRACKS, le visualiseur | 0,7 s : le **menu** (SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM). Tenu + touche blanche 1 OPEN, 3 NEW, 5 SAVE |
-| <kbd>ALGORITHM</kbd> | la piste précédente ou suivante | |
-| <kbd>PRESETS</kbd> | le son suivant ou précédent ; ouvre **SOUNDS** | |
-| <kbd>SELECT</kbd> | la page suivante du bouton tapé | |
-| <kbd>EDIT</kbd> | les pages du moteur (EDIT 1, EDIT 2, FILTER, VOICE, VOICE 2, SOUNDS) ; PULSE : grille, KIT, SOUND, SHAPE | **ERASE** : une touche efface ses notes ; KNOB décalage, longueur, transposition ; <kbd>OCT-</kbd> annuler, <kbd>OCT+</kbd> refaire |
-| <kbd>SEQ</kbd> | les pas, puis **NOTES** (piano roll), PATTERN, SONG ; PULSE : la grille PULSE | **STEPS** : DIV, SWING, longueur ; un pas tenu : ses réglages |
-| <kbd>FX</kbd> | SENDS, INSERT, SLICER, DELAY, REV · CHO, MASTER | **PUNCH** : une touche tenue joue un des 27 effets sur tout le mix |
-| <kbd>ENV</kbd> | l'enveloppe (ATK DEC SUS REL), puis sa destination | |
-| <kbd>LFO</kbd> | le LFO (RATE, WAVE, SYNC, FADE), ses destinations, son déclenchement | |
-| <kbd>SEL</kbd> | la tonalité, la gamme, KEYS, l'accord ; puis STRUM, VLEAD | **KEY** : une touche donne la tonalité du morceau |
-| <kbd>ARP</kbd> | l'arpégiateur (15 modes) | + une touche : le **roll** |
-| <kbd>GLO</kbd> | GLOBAL (tempo, swing, clic), MASTER, **DUCK**, **GLUE**, TEXTURE, MIDI, REC (11 pages) ; <kbd>GLO</kbd> + F#3 : MIDI LEARN | **MIX** : mutes, solos, fill, tap tempo |
-| <kbd>SAVE</kbd> | SONG ; encore : PROJECT (KNOB 1 SAVE, 2 NEW, 3 LOAD) | les patterns 1–8 ; une touche tenue 1,5 s : sauvegarde dans ce pattern |
-| <kbd>PLAY</kbd> | lecture / arrêt | |
-| <kbd>REC</kbd> | enregistrement on / off | 2 s : la piste effacée |
-| <kbd>OCT-</kbd> <kbd>OCT+</kbd> | l'octave du clavier | PULSE : frappe douce / forte |
+## Lire la carte
+
+- Un bouton **tapé** rouvre la page où vous l'aviez laissé ; **tapé encore**, il passe à la page suivante et revient à la première après la dernière. <kbd>SELECT</kbd> **tourné** recule ou avance d'une page.
+- **Le repère** : en bas à droite de l'écran, le nom de la page et sa place parmi celles du bouton, par exemple **GLUE 4/11**. Les numéros de cette carte sont les mêmes.
+- Une page ne s'affiche que sur les pistes qui l'ont : **FILTER** n'existe que sur ACID, et sur PULSE <kbd>EDIT</kbd> et <kbd>SEQ</kbd> ouvrent les pages de la batterie. Sur ACID, <kbd>EDIT</kbd> a donc 6 pages ; sur DUST et HALO, 5.
+- Sur chaque page, <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées en bas de l'écran, dans l'ordre de la carte.
+- Un bouton **tenu** ouvre sa **couche** (encadré rose sur la carte) : elle dure tant que le bouton est tenu.
+
+## Les commandes du MiniLab 3
+
+Le MiniLab 3 n'a pas de menus à lui : il joue les pistes et tourne les réglages de la FM-1. Pour qu'un de ses boutons ouvre une page de la FM-1, réglez-le en CC sur le canal **REMOTE** (<kbd>GLO</kbd> > **MIDI 2**, KNOB 3) : il appuie alors sur le bouton de la FM-1 correspondant. 64 ou plus : appuyé ; en dessous : relâché.
+
+| Sur le MiniLab 3 | Ce qu'il atteint sur la FM-1 |
+|---|---|
+| <kbd class="ml">Clavier</kbd> | les notes de la piste de son canal (1 DUST, 2 HALO, 3 ACID, 4 PULSE), ou la piste choisie en MIDI IN **SEL** |
+| <kbd class="ml">Pads</kbd> (canal 10, notes 36–51) | les 16 sons de PULSE (DR MAP **PADS**) ; les tranches quand DUST est en SLICE |
+| <kbd class="ml">Encodeurs</kbd> <kbd class="ml">Faders</kbd> | les réglages de la piste par CC (chapitre *Le MiniLab 3*) ; tout autre réglage par **MIDI LEARN** |
+| CC 102 · 103 · 104 · 105 | <kbd>FX</kbd> · <kbd>SEL</kbd> · <kbd>ENV</kbd> · <kbd>LFO</kbd> |
+| CC 106 · 107 · 108 · 109 | <kbd>EDIT</kbd> · <kbd>GLO</kbd> · <kbd>HOME</kbd> · <kbd>SAVE</kbd> |
+| CC 110 · 111 · 112 · 113 | <kbd>ARP</kbd> · <kbd>SEQ</kbd> · <kbd>PLAY</kbd> · <kbd>REC</kbd> |
+| CC 114 · 115 | <kbd>OCT-</kbd> · <kbd>OCT+</kbd> |
+| Notes 53–79 sur **FX CH** | les 27 punch-ins, comme <kbd>FX</kbd> tenu + une touche |
+
+Un bouton envoyé deux fois de suite fait comme un double tap : la page suivante. Un pad maintenu en CC fait un bouton tenu : sa couche.
+
+## Les boutons de la FM-1 {: .newpage }
+
+@@MAP@@
 
 **Les touches** : 27 touches de F3 à G5, dont 16 blanches. Sur les pistes mélodiques, elles jouent des notes ; sur PULSE, chaque touche blanche joue un des 16 sons ; dans une couche tenue, les 16 blanches sont les 16 cases de l'écran.
 
@@ -208,7 +220,9 @@ La piste DUST joue **vos sons**. Elle a deux moteurs, que l'on choisit avec le s
 
 ## Le moteur SAMPLE <b class="st ok">DISPONIBLE</b>
 
-<kbd>EDIT</kbd> tapé, page **SET** puis **TONE** :
+@@PATH EDIT|SET@@
+
+<kbd>EDIT</kbd> tapé, page **SET** (1/5) puis **TONE** (2/5) :
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -229,6 +243,10 @@ Le SLICE se joue **comme une MPC** :
 - pour **répéter une note**, utilisez le **ROLL** : <kbd>ARP</kbd> tenu + une touche.
 
 En MIDI sur le canal 1, la note 60 est la tranche 1. Le séquenceur joue les tranches dans l'ordre que vous écrivez.
+
+@@PATH EDIT|CUT@@
+
+<kbd>EDIT</kbd> tapé, page **CUT** (1/5 : SRC, DIV, STRT, PTCH) puis **PLAY** (2/5 : MODE, REV, DCAY, TONE) :
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -271,6 +289,8 @@ La piste HALO est une **FM à six opérateurs** (le moteur FM6), compatible avec
 
 ## Les 96 nappes DX7 <b class="st ok">DISPONIBLE</b>
 
+<p class="path"><span class="pl">Y ALLER</span><kbd>PRESETS</kbd> tourné, ou <kbd>EDIT</kbd> tapé jusqu'à <b>SOUNDS</b> <i>5/5</i></p>
+
 <kbd>PRESETS</kbd> ouvre **SOUNDS**. Les nappes sont rangées en trois catégories de 32 :
 
 | Catégorie | Origine | À savoir |
@@ -283,11 +303,13 @@ La piste HALO est une **FM à six opérateurs** (le moteur FM6), compatible avec
 
 Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis relâché. Chaque nappe a son **trim** pour sonner aussi fort que les autres. La liste complète est en annexe.
 
-**Autres façons de choisir une nappe** : le réglage **PTCH** de la page EDIT (P1 à P96) ; en MIDI, **Bank Select 9, 10 ou 11** (12 pour KEYS) puis un Program Change 0–31 sur le canal 2.
+**Autres façons de choisir une nappe** : le réglage **PTCH** (<kbd>EDIT</kbd> page **PATCH** 2/5, KNOB 4 : P1 à P128) ; en MIDI, **Bank Select 9, 10 ou 11** (12 pour KEYS) puis un Program Change 0–31 sur le canal 2.
 
 ## Les réglages FM <b class="st ok">DISPONIBLE</b>
 
-<kbd>EDIT</kbd> tapé, pages **OPS** puis **PATCH** :
+@@PATH EDIT|OPS@@
+
+<kbd>EDIT</kbd> tapé, pages **OPS** (1/5) puis **PATCH** (2/5) :
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -300,7 +322,7 @@ Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis rel�
 | DTUN | le désaccord entre voix (épaisseur) |
 | PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), P97–P128 (les KEYS) |
 
-Ensuite, comme sur toutes les pistes mélodiques : **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priorité), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> et <kbd>LFO</kbd>.
+<kbd>EDIT</kbd> tapé encore, comme sur DUST : **VOICE** 3/5 (VCE : POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DTUNE, PAN, MUTE), **SOUNDS** 5/5. L'enveloppe est sous <kbd>ENV</kbd>, le LFO sous <kbd>LFO</kbd>.
 
 ## Vos propres voix DX7
 
@@ -308,9 +330,11 @@ Dans l'éditeur web, onglet **FM6 bank** : **Load DX7 voices (.syx)**. Si la ban
 
 ## Accords, gamme et arpège <b class="st ok">DISPONIBLE</b>
 
-- <kbd>SEL</kbd> tapé : la tonalité (ROOT), la gamme (SCL : MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page 2 : **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **VLEAD** (conduite des voix).
+@@PATH SEL|SEL@@
+
+- <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCL : MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3, **QNT** à l'écran) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **TRANS** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **VLEAD** (conduite des voix).
 - <kbd>SEL</kbd> tenu : les accords sur les touches blanches, les **CHORD+** (7e, sus4, 9e, renversement…) sur les noires.
-- <kbd>ARP</kbd> : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE, puis SWG, PROB, HOLD.
+- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWG, PROB, HOLD, ORD.
 
 ## Le mode OMNI <b class="st plan">PRÉVU</b>
 
@@ -337,7 +361,9 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 ## Les réglages <b class="st ok">DISPONIBLE</b>
 
-<kbd>EDIT</kbd> tapé, pages **303**, **MORE** puis **FILTER** :
+@@PATH EDIT|303@@
+
+<kbd>EDIT</kbd> tapé, pages **303** (1/6), **MORE** (2/6) puis **FILTER** (3/6) ; ensuite VOICE, VOICE 2, SOUNDS :
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -397,13 +423,15 @@ Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur
 
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
-<kbd>SEQ</kbd> ou <kbd>EDIT</kbd> tapé sur PULSE :
+<p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> ou <kbd>EDIT</kbd> tapé : <b>GRID → KIT → SOUND → SHAPE</b> <i>puis, avec SEQ, PATTERN et SONG</i></p>
+
+Chaque tap passe à la page suivante :
 
 | Page | Ce qu'elle règle |
 |---|---|
-| **PULSE** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 HIT, 4 LEVEL ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
-| **KIT** | le kit, sa hauteur (TUNE), son DECAY |
-| **SOUND** | pour chaque son : TUNE, DEC et LEVEL (de −12 à +6 dB) |
+| **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 HIT, 4 LEVEL ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
+| **KIT** | KNOB 1 **KIT** le kit, 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
+| **SOUND** | KNOB 1 le son, puis son TUNE, son DEC et son LEVEL (de −12 à +6 dB) |
 | **SHAPE** | pour chaque son d'un kit LXR : **TONE**, **RESO**, **DRIVE**, **PUNCH** (ajoutés à ceux du kit). PUNCH, l'enveloppe de hauteur, sur les kicks, caisses claires, clap, rim, toms et conga |
 
 **Muter un son** : <kbd>EDIT</kbd> tenu + une touche noire : mode **MUTE**, les touches blanches mutent leur son (non sauvegardé).
@@ -424,9 +452,11 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 ## Écrire
 
+@@PATH SEQ|NOTES@@
+
 - **Pas à pas** : <kbd>SEQ</kbd> tenu, une touche par pas. Un pas tenu : KNOB note, vélocité, ratchet, nudge ; <kbd>PRESETS</kbd> un lock ; <kbd>OCT+</kbd> sa condition, <kbd>OCT-</kbd> l'efface.
-- **NOTES**, le piano roll plein écran : <kbd>SEQ</kbd> tapé deux fois. Les touches écrivent le pas ; KNOB STEP, NOTE, LEN, FORCE ; <kbd>PRESETS</kbd> le zoom (8, 16, 32, 64 pas) ; <kbd>OCT+</kbd> tenu, la fiche de la note : SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
-- **PATTERN** : LEN (longueur), DIV (vitesse), SWG (swing), GATE.
+- **NOTES**, le piano roll plein écran : <kbd>SEQ</kbd> tapé, page **NOTES** 1/2. Les touches écrivent le pas ; KNOB STEP, NOTE, LEN, FORCE ; <kbd>PRESETS</kbd> le zoom (8, 16, 32, 64 pas) ; <kbd>OCT+</kbd> tenu, la fiche de la note : SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
+- **PATTERN** : <kbd>SEQ</kbd> tapé encore, page 2/2 (sur PULSE, après SHAPE) : LEN (longueur), DIV (vitesse), SWG (swing), GATE.
 
 ## Enregistrer en jouant
 
@@ -449,7 +479,7 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 - <kbd>SAVE</kbd> tenu + touche 1–8 **tapée** : ce pattern, tel que sauvegardé, à la mesure suivante (à l'arrêt : tout de suite). Plusieurs touches tapées sans lâcher <kbd>SAVE</kbd> : une **chaîne**.
 - <kbd>SAVE</kbd> tenu + touche **tenue 1,5 s** : ce qui joue est sauvegardé dans ce pattern (un grand **✓ SAVED** le confirme).
-- **SONG** : <kbd>SAVE</kbd> tapé sur l'écran principal. Le morceau s'enregistre en direct (<kbd>SAVE</kbd> tenu + 14 SONG REC) ou s'écrit ligne par ligne (SONG 2/3 : LINE, PAT, BARS).
+- **SONG** : <kbd>SAVE</kbd> tapé sur l'écran **TRACKS** (ou <kbd>SEQ</kbd> tapé après PATTERN). Le morceau s'enregistre en direct (<kbd>SAVE</kbd> tenu + 14 SONG REC) ou s'écrit ligne par ligne (SONG 2/3 : LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
 **Ce qui joue est libre, les 8 patterns sont sûrs.** Ce que vous changez en jouant est gardé par la sauvegarde automatique ; un pattern ne change que quand vous le sauvegardez. Un pattern que vous quittez puis rejouez revient tel qu'il a été sauvegardé. Tant que le pattern qui joue a des changements non sauvegardés, l'écran affiche une étoile après son numéro (**P1\***). Le premier appui qui le quitterait (ou le remettrait comme sauvegardé) affiche seulement **P1 CHANGED: AGAIN TO LEAVE** ; un nouvel appui dans les 3 s part, et les changements sont perdus. Pour les garder, tenez la touche (sauvegarde). <b class="st ok">DISPONIBLE</b>
@@ -459,7 +489,9 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 ## La page MIX <b class="st ok">DISPONIBLE</b>
 
-<kbd>GLO</kbd> tenu : une colonne par piste.
+<p class="path"><span class="pl">Y ALLER</span><kbd>GLO</kbd> <b>tenu</b> <i>la couche MIX, tant que GLO est tenu</i></p>
+
+Une colonne par piste.
 
 | Touches | Rôle |
 |---|---|
@@ -472,14 +504,21 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 ## Les effets de piste et partagés
 
-<kbd>FX</kbd> tapé :
+@@PATH FX|FX@@
 
-- **SENDS** : envois DST, CHO, ECHO, REV de la piste ;
-- **INSERT** (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) et sa balance ;
-- **SLICER** : un hacheur rythmique de 16 pas (GATE ou STUT) ;
-- **DELAY** (TIME, FDBK, COLR, MIX), **REV · CHO** (SIZE, DAMP…), **MASTER**.
+<kbd>FX</kbd> tapé, sept pages :
+
+- **FX** 1/7 : les envois de la piste, DST, CHO, DLY, REV ;
+- **FILTER** 2/7 : le filtre de la piste, un seul bouton (gauche passe-bas, droite passe-haut) ;
+- **SLICER** 3/7 : un hacheur rythmique de 16 pas (GATE ou STUT) ;
+- **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) et **INSERT 2** 5/7, sa balance ;
+- **DLY** 6/7 (TIME, FDBK, COLR, MIX) et **REV/CHO** 7/7 (SIZE, DAMP, CRT, CDP), partagés par les pistes.
+
+Le bus master est sous <kbd>GLO</kbd> > **MASTER** 2/11 : VINYL, DUCK, FILT, ROLL.
 
 ## Les 27 punch-ins <b class="st ok">DISPONIBLE</b>
+
+<p class="path"><span class="pl">Y ALLER</span><kbd>FX</kbd> <b>tenu</b> <i>+ une touche</i></p>
 
 <kbd>FX</kbd> tenu + une touche : l'effet sur tout le mix tant que la touche est tenue. <kbd>FX</kbd> tenu + <kbd>HOME</kbd> verrouille la couche.
 
@@ -489,11 +528,17 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 2 **VINYL**, 3 **DUCK** (pompe sous le kick), 4 le filtre de la piste ; <kbd>SELECT</kbd> le fondu ; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
-**DUCK par piste** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **DUCK** (juste après MASTER). KNOB 1 à 3 règlent combien DUST, HALO et ACID pompent sous le kick (100 % : tout le DUCK, 0 : pas du tout), KNOB 4 **LEN** sa durée : 1/16, 1/8 (comme avant) ou 1/4. Gardé avec le projet.
+@@PATH GLO|DUCK@@
 
-**GLUE** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **GLUE** (juste après DUCK), un compresseur de bus qui soude les quatre pistes. KNOB 1 **GLUE** : la quantité, de 0 (éteint) à 100. KNOB 2 **TRACK** : la piste à régler (DUST, HALO, ACID ou PULSE). KNOB 3 **GLUED** : IN, la piste passe dans la colle ; OUT, elle n'est pas compressée mais pousse quand même le compresseur (PULSE en OUT fait respirer le reste sans que la batterie s'écrase). KNOB 4 **GR DB** : ce que GLUE et le limiteur retirent, en dB, en direct. Sur la page **TRACKS**, une petite barre GR apparaît dès que la réduction dépasse 0,5 dB. Gardé avec le projet ; un ancien projet s'ouvre avec GLUE éteint.
+**DUCK par piste** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **DUCK** 3/11 (juste après MASTER). KNOB 1 à 3 règlent combien DUST, HALO et ACID pompent sous le kick (100 % : tout le DUCK, 0 : pas du tout), KNOB 4 **LEN** sa durée : 1/16, 1/8 (comme avant) ou 1/4. Gardé avec le projet.
 
-**TEXTURE** (<kbd>GLO</kbd>, pages TEXTURE) : un fond sonore sous le mix.
+@@PATH GLO|GLUE@@
+
+**GLUE** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **GLUE** 4/11 (juste après DUCK), un compresseur de bus qui soude les quatre pistes. KNOB 1 **GLUE** : la quantité, de 0 (éteint) à 100. KNOB 2 **TRACK** : la piste à régler (DUST, HALO, ACID ou PULSE). KNOB 3 **GLUED** : IN, la piste passe dans la colle ; OUT, elle n'est pas compressée mais pousse quand même le compresseur (PULSE en OUT fait respirer le reste sans que la batterie s'écrase). KNOB 4 **GR DB** : ce que GLUE et le limiteur retirent, en dB, en direct. Sur la page **TRACKS**, une petite barre GR apparaît dès que la réduction dépasse 0,5 dB. Gardé avec le projet ; un ancien projet s'ouvre avec GLUE éteint.
+
+@@PATH GLO|TEXTURE@@
+
+**TEXTURE** (<kbd>GLO</kbd>, pages **TEXTURE** 7/11 : SRC, LEVEL, TONE, MOVE ; **TEXTURE 2** 8/11 : RATE, WHEN, DUCK) : un fond sonore sous le mix.
 
 <div class="tip" markdown="1">
 **Sur le petit haut-parleur de la FM-1** : <kbd>HOME</kbd> tenu, <kbd>SELECT</kbd> jusqu'à AUDIO, **SPEAKER LOWCUT ON**. Sans ce réglage, la batterie sonne très faible sur le haut-parleur. Au casque ou sur enceintes, laissez OFF.
@@ -503,7 +548,9 @@ Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 
 
 - **Un seul projet** vit sur la FM-1, garanti de tenir même plein (4 pistes × 8 patterns de 128 pas, chaque pattern avec son son, ses notes et ses locks, le morceau).
 - **Sauvegarde automatique** : à l'arrêt, après 2,5 s sans toucher, au plus toutes les 20 s, en mémoire flash, à l'abri d'une coupure de courant. Elle ne coupe jamais le son.
-- **Sauvegarder à la main** : sur l'écran principal, <kbd>SAVE</kbd>, encore <kbd>SAVE</kbd> (PROJECT), puis KNOB 1 ; ou <kbd>HOME</kbd> tenu + touche blanche 5.
+<p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> tapé (TRACKS), <kbd>SAVE</kbd> tapé deux fois : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
+
+- **Sauvegarder à la main** : sur l'écran TRACKS, <kbd>SAVE</kbd> (l'écran SONG), encore <kbd>SAVE</kbd> (PROJECT), puis KNOB 1 ; ou <kbd>HOME</kbd> tenu + touche blanche 5.
 - <kbd>HOME</kbd> tenu + touche blanche 1 **OPEN** (le projet sauvegardé), 3 **NEW** (un projet vide). NEW et OPEN demandent une confirmation si quelque chose serait perdu.
 
 ## Le gestionnaire de projets (éditeur web) <b class="st ok">DISPONIBLE</b>
@@ -709,18 +756,26 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 ## Le menu
 
+<p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
+
 <kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple LoVE 0.9.0 ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 
-| Réglage | Choix |
-|---|---|
-| MIDI IN | **TRACKS** (canal = piste, défaut), **SEL** (tout va à la piste choisie), OFF |
-| SYNC | **INT** (notre tempo) ou **EXT** (l'horloge reçue, USB ou TRS, avec START / STOP) |
-| OUT | OFF, **KEYS** (ce que jouent les touches), **SEQ** (le séquenceur aussi) ; DUST HALO ACID sur 1–3, la batterie sur 10 |
-| CLK OUT | l'horloge en USB (seulement en SYNC INT) |
-| Notes batterie | **GM** ou **PADS** (36–51) |
-| REMOTE, FX CH, BEND | les canaux des boutons à distance et des punch-ins ; l'ampleur du pitch bend |
+@@PATH GLO|MIDI@@
+
+Trois pages de <kbd>GLO</kbd> : **SYSTEM** 5/11 (OUT, SYNC, IN, CPU), **MIDI** 9/11 (IN, GOT, OUT, BEND), **MIDI 2** 10/11 (FX CH, DR MAP, REMOTE, CLOCK).
+
+| Réglage | Où | Choix |
+|---|---|---|
+| MIDI IN | MIDI · K1 | **TRACKS** (canal = piste, défaut), **SEL** (tout va à la piste choisie), OFF |
+| SYNC | SYSTEM · K2 | **INT** (notre tempo) ou **EXT** (l'horloge reçue, USB ou TRS, avec START / STOP) |
+| OUT | MIDI · K3 | OFF, **KEYS** (ce que jouent les touches), **SEQ** (le séquenceur aussi) ; DUST HALO ACID sur 1–3, la batterie sur 10 |
+| CLOCK | MIDI 2 · K4 | l'horloge en USB (seulement en SYNC INT) |
+| DR MAP | MIDI 2 · K2 | les notes de batterie : **GM** ou **PADS** (36–51) |
+| REMOTE | MIDI 2 · K3 | le canal des boutons à distance |
+| FX CH | MIDI 2 · K1 | le canal des punch-ins |
+| BEND | MIDI · K4 | l'ampleur du pitch bend |
 
 La FM-1 est aussi une **carte son USB** (44,1 ou 48 kHz) : enregistrez votre live directement dans l'ordinateur.
 
@@ -767,7 +822,13 @@ Si LoVE redémarre tout seul, **GLO > SYSTEM** affiche le rapport complet jusqu'
 
 Provenance détaillée et sources : `docs/PADS-DX7.md`. LoVE est gratuit et non commercial ; quiconque le redistribuerait commercialement doit retirer les banques HISTO et HOMMAGES (LIBRES et KEYS viennent de SynprezFM, GPL-3.0).
 
-# Annexe B · Crédits et licences {: .ch-love .annex }
+# Annexe B · Trouver un réglage {: .ch-love .annex }
+
+Chaque nom de réglage tel qu'il s'affiche au-dessus d'un potard, de A à Z, avec le bouton qui y mène, la page et sa place (le repère en bas à droite de l'écran), puis le potard : **K1** à **K4** pour <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd>. Quand une page n'existe que sur certaines pistes, elles sont nommées.
+
+@@INDEX@@
+
+# Annexe C · Crédits et licences {: .ch-love .annex }
 
 - **LoVE** : fork modifié de **SLOOP 3** (isod89, GPL-3.0), lui-même héritier de SLOOP 2.8 et de Felucca (Leo Kuroshita, Hügelton Instruments). LoVE est sous **GPL-3.0**, gratuit et non commercial.
 - **Batterie** : le moteur **LXR-02** de Sonic Potions, via le portage FM-1 **Tack** (oikoaudio) : GPL-3.0 et licence Sonic Potions, livrées avec LoVE.

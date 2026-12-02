@@ -1,0 +1,237 @@
+"""LoVE's manual: which FM-1 button opens which page, as fw/main.c has them (GRP_* and the pages' knobs).
+
+One source for both languages: build.py draws from it the map of the buttons (@@MAP@@), the "get there" line at the
+head of each menu (@@PATH BUTTON PAGE@@) and the index of the settings (@@INDEX@@). The page names and the knob labels
+are the screen's, the same in French and English. When a page moves in the firmware, change it here."""
+import html
+
+# a page: (name on screen, [KNOB 1..4 labels], French, English, the tracks it shows on or None for all: as pg_shown(),
+# only EDIT's pages and NOTES differ by track; the others are in every track's count)
+# a button: its pages in tap order; "count" says how the screen numbers them (the screens of their own aren't counted)
+SYNTH = ("DUST", "HALO", "ACID")
+
+EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
+    ("SET", ["SET", "TUNE", "BITS", "LOOP"], "DUST en SAMPLE : le jeu de samples, la hauteur, le grain, la boucle",
+     "DUST as SAMPLE: the sample set, pitch, grain, loop", ("DUST",)),
+    ("TONE", ["CUT", "", "DRV", ""], "DUST en SAMPLE : le filtre, la saturation", "DUST as SAMPLE: filter, drive", ("DUST",)),
+    ("CUT", ["SRC", "DIV", "STRT", "PTCH"], "DUST en SLICE : la source, les tranches, le départ, la hauteur",
+     "DUST as SLICE: source, slices, start, pitch", ("DUST",)),
+    ("PLAY", ["MODE", "REV", "DCAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
+    ("OPS", ["ALG", "FB", "MLVL", "MRAT"], "HALO : l'algorithme et les modulateurs", "HALO: algorithm and modulators", ("HALO",)),
+    ("PATCH", ["MEG", "VMOD", "DTUN", "PTCH"], "HALO : enveloppe, vélocité, désaccord, la voix DX7",
+     "HALO: envelope, velocity, detune, the DX7 voice", ("HALO",)),
+    ("303", ["CUT", "RES", "ENV", "DEC"], "ACID : le filtre et son enveloppe", "ACID: the filter and its envelope", ("ACID",)),
+    ("MORE", ["ACC", "WAVE", "DRIV", "SLID"], "ACID : accent, onde, saturation, glissé", "ACID: accent, wave, drive, slide", ("ACID",)),
+]
+
+BUTTONS = [
+    dict(key="HOME", count=False, pages=[
+        ("TRACKS", ["SWING", "LEVEL", "STEPS", "PAN"], "les quatre pistes ; tapé encore : le visualiseur (SELECT : son style)",
+         "the four tracks; tapped again: the visualiser (SELECT: its style)", None)],
+         hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
+                       "Tenu + touche blanche 1 OPEN, 3 NEW, 5 SAVE. Une couche tenue + HOME tapé : LOCK",
+               "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
+               "Held + white key 1 OPEN, 3 NEW, 5 SAVE. A layer held + HOME tapped: LOCK")),
+    dict(key="EDIT", count=True, engine=True, pages=[
+        ("FILTER", ["FILTER", "", "", ""], "ACID seulement : PUR, ANALOG, ANALOG+", "ACID only: PUR, ANALOG, ANALOG+", ("ACID",)),
+        ("VOICE", ["VCE", "GLIDE", "GLMOD", "PRIO"], "POLY, MONO, LEGATO ; le glide ; la priorité",
+         "POLY, MONO, LEGATO; glide; priority", SYNTH),
+        ("VOICE 2", ["TRIM", "DTUNE", "PAN", "MUTE"], "le niveau du son, le désaccord, le panoramique, le mute",
+         "the sound's level, detune, pan, mute", SYNTH),
+        ("SOUNDS", [], "les sons par catégorie, en tuiles ; les touches choisissent", "the sounds by category, as tiles; the keys choose", SYNTH)],
+         drums=("GRID → KIT → SOUND → SHAPE", "sur PULSE, EDIT ouvre les pages de la batterie (comme SEQ)",
+                "on PULSE, EDIT opens the drum pages (as SEQ does)"),
+         hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "
+                        "PULSE : + touche noire, MUTE d'un son",
+               "a key erases its notes; KNOB shift, length, transpose; OCT− undoes, OCT+ redoes. PULSE: + a black key, a sound's MUTE")),
+    dict(key="SEQ", count=True, pages=[
+        ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "le piano roll ; OCT+ tenu : la fiche de la note", "the piano roll; OCT+ held: the note's sheet", SYNTH),
+        ("PATTERN", ["LEN", "DIV", "SWG", "GATE"], "la longueur, la vitesse, le swing, la durée des notes", "length, speed, swing, note length", None),
+        ("SONG", [], "le morceau, sur un écran à lui (non compté)", "the song, on a screen of its own (not counted)", None)],
+         drums=("GRID → KIT → SOUND → SHAPE → PATTERN → SONG", "sur PULSE : la grille, le kit, chaque son, sa forme, puis PATTERN et SONG",
+                "on PULSE: the grid, the kit, each sound, its shape, then PATTERN and SONG"),
+         hold=("STEPS", "une touche par pas ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
+               "one key a step; a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
+    dict(key="FX", count=True, pages=[
+        ("FX", ["DST", "CHO", "DLY", "REV"], "les envois de la piste", "the track's sends", None),
+        ("FILTER", ["FILT", "", "", ""], "le filtre de la piste, un seul bouton (gauche passe-bas, droite passe-haut)",
+         "the track's one-knob filter (left low-pass, right high-pass)", None),
+        ("SLICER", ["SLCR", "PAT", "RATE", "DEPTH"], "le hacheur rythmique de la piste", "the track's rhythmic chopper", None),
+        ("INSERT", ["TYPE", "A", "B", "C"], "l'effet d'insert de la piste", "the track's insert effect", None),
+        ("INSERT 2", ["MIX", "", "", ""], "sa balance", "its balance", None),
+        ("DLY", ["TIME", "FDBK", "COLR", "MIX"], "le delay partagé", "the shared delay", None),
+        ("REV/CHO", ["SIZE", "DAMP", "CRT", "CDP"], "la reverb et le chorus partagés", "the shared reverb and chorus", None)],
+         hold=("PUNCH", "une touche tenue : un des 27 punch-ins sur tout le mix ; OCT− REV THROW, OCT+ ECHO THROW",
+               "a key held: one of the 27 punch-ins on the whole mix; OCT− REV THROW, OCT+ ECHO THROW")),
+    dict(key="ENV", count=True, pages=[
+        ("ENV", ["ATK", "DEC", "SUS", "REL"], "l'enveloppe du son", "the sound's envelope", None),
+        ("ENV DEST", ["FLT", "PIT", "SHP", "SYNC"], "où elle va : filtre, hauteur, forme", "where it goes: filter, pitch, shape", None)]),
+    dict(key="LFO", count=True, pages=[
+        ("LFO", ["RATE", "WAVE", "PHS", "FADE"], "le LFO", "the LFO", None),
+        ("LFO 2", ["SYNC", "TRIG", "POL", ""], "calé au tempo, redéclenché, polarité", "tempo sync, retrigger, polarity", None),
+        ("LFO DEST", ["PIT", "FLT", "SHP", "AMP"], "ses profondeurs : hauteur, filtre, forme, volume", "its depths: pitch, filter, shape, volume", None)]),
+    dict(key="SEL", count=True, pages=[
+        ("SEL", ["ROOT", "SCL", "QNT", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
+        ("SEL 2", ["TRANS", "STRUM", "VLEAD", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
+         hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
+    dict(key="ARP", count=True, pages=[
+        ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),
+        ("ARP 2", ["SWG", "PROB", "HOLD", "ORD"], "swing, probabilité, maintien, ordre", "swing, probability, hold, order", None)],
+         hold=("ROLL", "+ une touche : la note répétée sur la grille", "+ a key: the note repeated on the grid")),
+    dict(key="GLO", count=True, pages=[
+        ("GLOBAL", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),
+        ("MASTER", ["VINYL", "DUCK", "FILT", "ROLL"], "le bus master", "the master bus", None),
+        ("DUCK", ["DUST", "HALO", "ACID", "LEN"], "la pompe sous le kick, par piste", "the pump under the kick, per track", None),
+        ("GLUE", ["GLUE", "TRACK", "GLUED", "GR DB"], "le compresseur de bus", "the bus compressor", None),
+        ("SYSTEM", ["OUT", "SYNC", "IN", "CPU"], "le MIDI en bref, la charge", "MIDI at a glance, the load", None),
+        ("DRUMS", ["CH", "LVL", "REV", "DLY"], "la batterie au mix", "the drums in the mix", None),
+        ("TEXTURE", ["SRC", "LEVEL", "TONE", "MOVE"], "le fond sonore", "the sound bed", None),
+        ("TEXTURE 2", ["RATE", "WHEN", "DUCK", ""], "son mouvement, quand il joue", "its movement, when it plays", None),
+        ("MIDI", ["IN", "GOT", "OUT", "BEND"], "entrée, sortie, pitch bend", "in, out, pitch bend", None),
+        ("MIDI 2", ["FX CH", "DR MAP", "REMOTE", "CLOCK"], "les canaux des punch-ins et de REMOTE, les notes de batterie, l'horloge",
+         "the punch-in and REMOTE channels, the drum notes, the clock", None),
+        ("REC", ["TRACK", "START", "", ""], "changer de piste en enregistrant ; ce qui lance une prise",
+         "changing track while recording; what starts a take", None)],
+         hold=("MIX", "mutes, solos, fill, tap tempo ; KNOB 1–4 les niveaux. GLO + F#3 : MIDI LEARN",
+               "mutes, solos, fill, tap tempo; KNOB 1–4 the levels. GLO + F#3: MIDI LEARN")),
+    dict(key="SAVE", count=True, pages=[
+        ("PRESETS", ["SOUND", "ENG", "", "FAV"], "le son, son moteur, favori", "the sound, its engine, favourite", None),
+        ("USER", ["SLOT", "LOAD", "ERASE", "SAVE"], "vos sons : une case, charger, effacer, sauver", "your sounds: a slot, load, erase, save", None),
+        ("PATTERNS", ["PAT", "ERASE", "LOAD", "SAVE"], "un pattern : effacer, recharger, sauver", "a pattern: erase, reload, save", None),
+        ("TOOLS", ["CLRSQ", "INIT", "", "NEW"], "vider la séquence, son initial, projet neuf", "clear the sequence, initial sound, new project", None)],
+         home=("SONG → PROJECT", "sur TRACKS (ou les pages de PULSE) : l'écran SONG ; tapé encore : PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD",
+               "on TRACKS (or PULSE's pages): the SONG screen; tapped again: PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD"),
+         hold=("SONG", "touches 1–8 : les patterns (tapée : le suivant ; tenue 1,5 s : sauvegardé) ; 13 LOOP/SONG, 14 SONG REC, 15 TRACK/ALL",
+               "keys 1–8: the patterns (tapped: next up; held 1.5 s: saved); 13 LOOP/SONG, 14 SONG REC, 15 TRACK/ALL")),
+]
+
+OTHERS = {
+    "fr": [("ALGORITHM", "tourné : la piste (1 DUST, 2 HALO, 3 ACID, 4 PULSE), s'arrête aux bouts"),
+           ("PRESETS", "tourné : le son de la piste ; ouvre SOUNDS"),
+           ("SELECT", "tourné : la page précédente ou suivante du bouton ouvert ; une couche tenue : le tempo"),
+           ("KNOB 1–4", "les quatre valeurs affichées en bas de l'écran"),
+           ("PLAY", "lecture, arrêt"), ("REC", "enregistrement ; tenu 2 s : la piste effacée"),
+           ("OCT− OCT+", "l'octave ; PULSE : tenus, frappe douce ou forte")],
+    "en": [("ALGORITHM", "turned: the track (1 DUST, 2 HALO, 3 ACID, 4 PULSE), stops at the ends"),
+           ("PRESETS", "turned: the track's sound; opens SOUNDS"),
+           ("SELECT", "turned: the open button's previous or next page; with a layer held: the tempo"),
+           ("KNOB 1–4", "the four values along the bottom of the screen"),
+           ("PLAY", "play, stop"), ("REC", "record; held 2 s: the track erased"),
+           ("OCT− OCT+", "the octave; PULSE: held, soft or hard hits")],
+}
+
+T = {
+    "fr": dict(tap="TAPÉ", hold="TENU", drums="SUR PULSE", home="SUR TRACKS", go="Y ALLER", tapped="tapé", until="jusqu'à",
+               knob="KNOB", other="ENCODEURS ET AUTRES BOUTONS", engine="pages 1 et 2 : celles du moteur",
+               only="seulement", pages="pages"),
+    "en": dict(tap="TAPPED", hold="HELD", drums="ON PULSE", home="ON TRACKS", go="GET THERE", tapped="tapped", until="to",
+               knob="KNOB", other="ENCODERS AND OTHER BUTTONS", engine="pages 1 and 2: the engine's own",
+               only="only", pages="pages"),
+}
+
+
+def _btn(key):
+    return next(b for b in BUTTONS if b["key"] == key)
+
+
+def _pages(b, track):
+    """the button's pages on that track, in tap order"""
+    ps = list(b["pages"])
+    if b.get("engine"):
+        ps = [p for p in EDIT_ENGINE if track in p[4]][:2] + ps
+        if track == "DUST":   # SAMPLE (SET TONE) or SLICE (CUT PLAY): two pages either way
+            ps = [EDIT_ENGINE[0], EDIT_ENGINE[1]] + list(b["pages"])
+    return [p for p in ps if p[4] is None or track in p[4]]
+
+
+def _counted(b, track):
+    return [p for p in _pages(b, track) if p[0] != "SONG"]
+
+
+def where(key, page):
+    """'4/11' or, where the tracks differ, 'DUST HALO 3/5 · ACID 4/6'"""
+    b = _btn(key)
+    eng = [p for p in EDIT_ENGINE if p[0] == page and key == "EDIT"]
+    if eng:   # EDIT 1 or 2: the engine's page, numbered among five (ACID: six)
+        i = EDIT_ENGINE.index(eng[0]) % 2 + 1
+        return f"{i}/{6 if eng[0][4] == ('ACID',) else 5}"
+    pos = {}
+    for t in ("DUST", "HALO", "ACID", "PULSE"):
+        c = _counted(b, t)
+        for i, p in enumerate(c):
+            if p[0] == page and len(c) > 1:
+                pos.setdefault(f"{i + 1}/{len(c)}", []).append(t)
+    if len(pos) <= 1:
+        return next(iter(pos), "")
+    return " · ".join(f"{' '.join(ts)} {n}" for n, ts in pos.items())
+
+
+def path(lang, key, page):
+    L = T[lang]
+    w = where(key, page) if page else ""
+    tail = f" {L['until']} <b>{html.escape(page)}</b> <i>{w}</i>" if page else ""
+    return f'<p class="path"><span class="pl">{L["go"]}</span><kbd>{key}</kbd> {L["tapped"]}{tail}</p>'
+
+
+def _short(w):
+    """'DUST HALO 3/5 · ACID 4/6' -> '3/5 (ACID 4/6)'"""
+    if " · " not in w:
+        return w
+    a, b = w.split(" · ")
+    return f'{a.rsplit(" ", 1)[1]} ({b})'
+
+
+def _knobs(ks):
+    ks = [k for k in ks if k]
+    return f'<span class="kn">{" · ".join(html.escape(k) for k in ks)}</span>' if ks else ""
+
+
+def card(lang, b):
+    L = T[lang]
+    d = 2 if lang == "en" else 1
+    rows = []
+    if b.get("engine"):
+        rows.append(f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST : SET · TONE ou CUT · PLAY ; HALO : OPS · PATCH ; ACID : 303 · MORE)</em></li>'
+                    if lang == "fr" else
+                    f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST: SET · TONE or CUT · PLAY; HALO: OPS · PATCH; ACID: 303 · MORE)</em></li>')
+    for p in b["pages"]:
+        w = where(b["key"], p[0]) if b["count"] and p[0] != "SONG" else ""
+        extra = ""
+        if " · " in w:   # EDIT: ACID has a page more; SAVE: PULSE a page less
+            main, other = w.split(" · ")
+            w, extra = main.rsplit(" ", 1)[1], f" · {other}"
+        only = f' ({" ".join(p[4])} {L["only"]})' if p[4] and len(p[4]) == 1 else ""
+        rows.append(f'<li><b>{html.escape(p[0])}</b><i>{w}</i>{_knobs(p[1])}<em>{html.escape(p[d + 1])}{only}{extra}</em></li>')
+    out = [f'<div class="bcard"><div class="bh"><kbd>{b["key"]}</kbd></div>',
+           f'<div class="bl">{L["tap"]}</div><ol>{"".join(rows)}</ol>']
+    if b.get("home"):
+        out.append(f'<div class="bx"><span>{L["home"]}</span> <b>{b["home"][0]}</b> {html.escape(b["home"][d])}</div>')
+    if b.get("drums"):
+        out.append(f'<div class="bx"><span>{L["drums"]}</span> <b>{b["drums"][0]}</b> {html.escape(b["drums"][d])}</div>')
+    if b.get("hold"):
+        out.append(f'<div class="bx hold"><span>{L["hold"]}</span> <b>{b["hold"][0]}</b> {html.escape(b["hold"][d])}</div>')
+    return "".join(out) + "</div>"
+
+
+def map_html(lang):
+    cards = "".join(card(lang, b) for b in BUTTONS)
+    others = "".join(f"<li><kbd>{html.escape(k)}</kbd> {html.escape(v)}</li>" for k, v in OTHERS[lang])
+    return (f'<div class="bmap">{cards}<div class="bcard other"><div class="bl">{T[lang]["other"]}</div>'
+            f'<ul>{others}</ul></div></div>')
+
+
+def index_html(lang):
+    """every knob label, A to Z, and where it is"""
+    ent = {}
+    for b in BUTTONS:
+        pages = list(b["pages"]) + (EDIT_ENGINE if b.get("engine") else [])
+        for p in pages:
+            for i, k in enumerate(p[1]):
+                if not k:
+                    continue
+                w = where(b["key"], p[0]) if b["count"] else ""
+                tr = f' {"/".join(p[4])}' if p[4] and len(p[4]) < 3 else ""
+                ent.setdefault(k, []).append(f'<kbd>{b["key"]}</kbd> {html.escape(p[0])}{(" " + _short(w)) if w else ""}'
+                                              f'{tr} · K{i + 1}')
+    rows = "".join(f'<li><b>{html.escape(k)}</b> {" ; ".join(v)}</li>' for k, v in sorted(ent.items(), key=lambda e: e[0].lstrip("0123456789")))
+    return f'<ul class="kindex">{rows}</ul>'
