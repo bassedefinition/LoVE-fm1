@@ -146,10 +146,10 @@ power-on (SPEAKER LOWCUT ON: HOME > AUDIO).
 | ALGORITHM / PRESETS / SELECT | the track (it stops at track 1 and track 5) / its sound (**PRESETS opens SOUNDS**, above) / the next or previous page of the button you tapped (it stops at the ends) |
 | The main screen (TRACKS) | KNOB 1 **SWING**, KNOB 2 the track's **LEVEL**, KNOB 3 its **STEPS**, KNOB 4 its **PAN**. Top right: the playing pattern's number in a square, in the track's colour (yellow while it waits for the bar), the battery under it |
 | 5 tracks | the synths on 1–4 (the 4th, pink, is one more synth), the drums on 5. In MIDI: the synths on channels 1–4, the drums on 5 or 10 (out: 10) |
-| EDIT tapped | EDIT 1, EDIT 2 (the engine's values), FILTER (ANALOG), VOICE (VCE GLD GLMOD PRIO), VOICE 2 (TRIM DTUNE PAN MUTE), SOUNDS. The drums: the DRUMS grid, KIT, SOUND |
+| EDIT tapped | EDIT 1, EDIT 2 (the engine's values), FILTER (ANALOG), VOICE (VCE GLD GLMOD PRIO), VOICE 2 (TRIM DTUNE PAN MUTE), SOUNDS. The drums: the DRUMS grid, KIT, SOUND, SHAPE |
 | FX tapped | FX (DST CHO DLY REV), FILTER, SLICER (its 16 steps drawn, the one playing marked), INSERT, INSERT 2, DLY, REV · CHO |
 | LFO, ENV tapped | LFO, LFO 2, LFO DEST · ENV, ENV DEST |
-| SEQ tapped | NOTES (the full-screen piano roll), PATTERN (LEN DIV SWG GATE), SONG. The drums: the DRUMS grid, KIT, SOUND (each sound's TUNE, DEC and LEVEL, from -12 to +6 dB; the kit's level: MIX), PATTERN, SONG |
+| SEQ tapped | NOTES (the full-screen piano roll), PATTERN (LEN DIV SWG GATE), SONG. The drums: the DRUMS grid, KIT, SOUND (each sound's TUNE, DEC and LEVEL, from -12 to +6 dB; the kit's level: MIX), SHAPE (LoVE, on an LXR kit: each sound's TONE, RESO, DRIVE and PUNCH, added to the kit's own, as an Elektron track; PUNCH, the pitch envelope, on the kicks, snares, clap, rim, toms and conga only), PATTERN, SONG |
 | SEL tapped / held | SEL (ROOT SCL QNT CHORD), SEL 2 (TRN STRUM VLEAD; STRUM in ms, below 0 from the highest note down) / CHORD, SCALE, KEYS, TRANSPOSE; a key sets the key |
 | ARP tapped / held | ARP, ARP 2 / the roll: RATE |
 | GLO tapped | GLOBAL (BPM SWING CLICK), MASTER, SYSTEM, DRUMS, TEXTURE, TEXTURE 2, MIDI, MIDI 2, REC (TRACK: STOP or KEEP when you change track while recording; START: NOTE or CLICK); GLO + F#3: MIDI LEARN (CC 1, the mod wheel, and CC 11 can be learnt too; the keys' pressure acts as CC 1; CC 11 alone is the track's level) |

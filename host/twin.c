@@ -1713,7 +1713,7 @@ static void sc_selwalk(void)
         else { set_sound(0, "UP BASS"); trk = 0; }
         for (unsigned g = 0; g < sizeof BT; g++) {
             const uint8_t *l; int n = grp_of(BT[g], &l), want[12], m = 0;
-            for (int i = 0; i < n; i++) if (pg_shown(l[i]) && l[i] != PG_SONG2 && !(is_drum(trk) && (l[i] == PG_STEPS || l[i] == PG_KIT || l[i] == PG_DSOUND))) want[m++] = l[i];
+            for (int i = 0; i < n; i++) if (pg_shown(l[i]) && l[i] != PG_SONG2 && !(is_drum(trk) && (l[i] == PG_STEPS || l[i] == PG_KIT || l[i] == PG_DSOUND || l[i] == PG_DSHAPE))) want[m++] = l[i];
             if (is_drum(trk) && (BT[g] == BTN_EDIT || BT[g] == BTN_SEQ)) continue;          /* (the drums' own screen: drums285) */
             tap(B_HOME); wait_ms(150); tap(BT[g]); wait_ms(150);
             for (int k = 0; k < m + 1; k++) { turn(ENC_SELECT, -1); wait_ms(80); }
@@ -1722,13 +1722,11 @@ static void sc_selwalk(void)
             turn(ENC_SELECT, 1); wait_ms(80); EXPECT(sticky == want[m - 1], "button %d track %d: SELECT past the last: page %d", BT[g], trk, sticky);
         }
     }
-    tap(B_HOME);    /* (4.0.8) your theme: the 5th track's colour (synth 4) from bytes 34-35; an older theme (0 there): its default */
+    tap(B_HOME);    /* your theme (LoVE: 4 tracks): the drums' colour from bytes 28-29 */
     { uint8_t t[40] = { 0x54, 0x48, 0x4D, 0x32, 'T', 'W', 'I', 'N' }; for (int k = 0; k < 5; k++) { t[12 + 2 * k] = (uint8_t)(k * 40); t[13 + 2 * k] = (uint8_t)(k * 40); }
-      t[34] = 0x1F; t[35] = 0xF8;                                        /* (magenta) */
+      t[28] = 0x1F; t[29] = 0xF8;                                        /* (magenta) */
       uint32_t c = crc32_ieee(0, t, 36); t[36] = (uint8_t)c; t[37] = (uint8_t)(c >> 8); t[38] = (uint8_t)(c >> 16); t[39] = (uint8_t)(c >> 24);
-      memcpy(us_theme, t, 40); scr_color = UI_NTHEMES; color_apply(); EXPECT(TRK_COL[4] == 0xF81F, "your theme: synth 4's colour %04X", TRK_COL[4]);
-      t[34] = t[35] = 0; c = crc32_ieee(0, t, 36); t[36] = (uint8_t)c; t[37] = (uint8_t)(c >> 8); t[38] = (uint8_t)(c >> 16); t[39] = (uint8_t)(c >> 24);
-      memcpy(us_theme, t, 40); color_apply(); EXPECT(TRK_COL[4] == RGB(240, 110, 200), "an older theme: synth 4 not its default (%04X)", TRK_COL[4]);
+      memcpy(us_theme, t, 40); scr_color = UI_NTHEMES; color_apply(); EXPECT(TRK_COL[3] == 0xF81F, "your theme: the drums' colour %04X", TRK_COL[3]);
       scr_color = 0; color_apply(); }
 }
 /* (4.0.3) the tour: every page and layer as the firmware fills it, as text (title, sub, the knobs, the tiles), for the
@@ -2795,6 +2793,32 @@ static void sc_savepat(void)
         tap(B_PLAY); wait_ms(6000);                                   /* (stopped: the other bank prepared meanwhile) */
     }
 }
+/* (LoVE) each drum sound's own shape, as an Elektron track: EDIT on the drums walks GRID KIT SOUND SHAPE; on SHAPE
+ * the 4 knobs are the chosen sound's TONE RESO DRIVE PUNCH, that sound alone; kept by the project */
+static void sc_shape(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;
+    while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
+    tap(B_SEQ); wait_ms(300);
+    tapkey(3); wait_ms(150);                                       /* (the grid: a black key picks SNARE) */
+    for (int i = 0; i < 3; i++) { tap(B_EDIT); wait_ms(200); }
+    EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not SHAPE (page %d, view %d %d)", sticky, V.page, V.dpage);
+    gb_patch *p = &S.trk[dt].patch;
+    turn(ENC_KNOB1, -5); wait_ms(100); turn(ENC_KNOB4, 3); wait_ms(100);
+    EXPECT(p->dx[2][GB_DX_TONE] == -10 && p->dx[2][GB_DX_PUNCH] == 6 && p->dx[0][GB_DX_TONE] == 0, "SHAPE: the snare's TONE %d (-10), PUNCH %d (6), the kick's TONE %d (0)",
+           p->dx[2][GB_DX_TONE], p->dx[2][GB_DX_PUNCH], p->dx[0][GB_DX_TONE]);
+    EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "TONE") && V.knob[3].label && !strcmp(V.knob[3].label, "PUNCH"), "SHAPE: the knobs' names");
+    shot("shape");
+    save_project(0); wait_saved(5000);
+    p->dx[2][GB_DX_TONE] = 0; p->dx[2][GB_DX_PUNCH] = 0;
+    load_project(0); wait_ms(300);
+    EXPECT(S.trk[dt].patch.dx[2][GB_DX_TONE] == -10 && S.trk[dt].patch.dx[2][GB_DX_PUNCH] == 6, "the project opened again: the snare's shape %d %d (-10 6)",
+           S.trk[dt].patch.dx[2][GB_DX_TONE], S.trk[dt].patch.dx[2][GB_DX_PUNCH]);
+    tap(B_EDIT); wait_ms(200);
+    EXPECT(sticky == PG_STEPS, "EDIT on SHAPE: not back to the grid (page %d)", sticky);
+}
 static void sc_drums285(void)
 {
     boot_wait();
@@ -2952,7 +2976,7 @@ static void sc_freetake(void)
     }
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };

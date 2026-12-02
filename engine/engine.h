@@ -83,6 +83,9 @@ GB_INLINE int gb_prio(const float *p) { return gb_pv(p, SP_PRIO); }
 GB_INLINE float gb_time_ms(float v) { return gb_exp2f(v * (13.287712f / 127.0f)); }        /* 10000^(v/127) */
 GB_INLINE float gb_lfo_hz(float v) { return 0.05f * gb_exp2f(v * (9.6438562f / 127.0f)); } /* 0.05 x 800^(v/127) */
 GB_INLINE float gb_cut_hz(float v) { return 30.0f * gb_exp2f(v * (9.0588936f / 127.0f)); } /* 30 x 533^(v/127) */
+enum { GB_DX_TONE, GB_DX_RESO, GB_DX_DRIVE, GB_DX_PUNCH, GB_DX_N };
+#define GB_DX_MIN (-64)
+#define GB_DX_MAX 63
 typedef struct {
     uint8_t engine;                 /* index in gb_engines[] */
     uint8_t poly;                   /* the most voices this track takes (POLY) */
@@ -92,6 +95,8 @@ typedef struct {
     int8_t dtune[16], ddec[16];     /* DRUM: each sound's tune (semitones, -8 .. +7) and decay (-4 .. +3 steps): GB_DDEC,
                                      * and (3.4.2, issue #25) its level in the bits above (gb_dlev, dB) */
     uint16_t dmute;                 /* DRUM: the sounds the sequencer does not play (bit = sound) */
+    int8_t dx[16][GB_DX_N];         /* (LoVE) DRUM, an LXR kit: each sound's TONE, RESO, DRIVE, PUNCH, added to the kit's
+                                     * values (-64 .. 63, 0: the kit's own), as an Elektron track's own sound */
     float p[GB_NPARAM];             /* the sound's parameters, 0..1 (SP_*) */
 } gb_patch;
 /* (3.4.2, issue #25) a drum sound's decay and level, in its ddec byte: the decay in the low 3 bits (-4 .. +3, as
@@ -341,6 +346,7 @@ void master_post(gb_sound *s, float *ml, float *mr, const float *dry_l, const fl
 void chorus_block(gb_sound *s, const float *in, float *ml, float *mr);
 void gb_svf_dj(float *l, float *r, float x, float *st, float q);   /* a one-knob filter, in place: -1 LP .. 0 off .. 1 HP */
 int drum_is_kick(int note);
+int drum_has_shape(const gb_patch *p, int lane, int k);   /* (LoVE) an LXR kit's sound: has it TONE RESO DRIVE PUNCH (k) */
 /* the float master of the last block, before the conversion (tests read it) */
 #ifndef __PI32V2__
 extern float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];

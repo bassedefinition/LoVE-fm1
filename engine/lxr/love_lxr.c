@@ -20,7 +20,8 @@ void mixer_decimateBlock(const uint8_t voiceNr, int16_t* buffer);
 static uint8_t tail[LLXR_ENGINES];
 
 static int ready, kit_now = -1;
-void llxr_init(void) { lxr_host_init(); for (int e = 0; e < LLXR_ENGINES; e++) tail[e] = 0; ready = 1; kit_now = 0; }
+static uint8_t base[END_OF_SOUND_PARAMETERS];   /* the kit's own values, as loaded (what a sound's shape is relative to) */
+void llxr_init(void) { lxr_host_init(); lxr_host_initKit(base); for (int e = 0; e < LLXR_ENGINES; e++) tail[e] = 0; ready = 1; kit_now = 0; }
 void llxr_select_kit(int k)
 {
     if (!ready) llxr_init();
@@ -32,11 +33,40 @@ void llxr_select_kit(int k)
         for (int i = 0; i < END_OF_SOUND_PARAMETERS; i++) v[i] = i < n ? llxr_kits[k - 1][i] : 0;
     }
     lxr_host_loadKit(v);
+    for (int i = 0; i < END_OF_SOUND_PARAMETERS; i++) base[i] = v[i];
     kit_now = k;
 }
 int llxr_kit_size(void) { return LXR_HOST_NUM_PARAMS; }
 void llxr_load_kit(const uint8_t *kit) { lxr_host_loadKit(kit); }
 void llxr_init_kit(uint8_t *kit) { lxr_host_initKit(kit); }
+/* (LoVE) one sound's shape, set on its engine just before its hit (the engine plays one hit at a time, so each of the
+ * 16 sounds is its own, as an Elektron track): the decay in steps from the kit's, and TONE RESO DRIVE PUNCH added to
+ * the kit's values (PUNCH: the pitch envelope's depth, the 3 drums and the snare only) */
+#define NOPAR 0xFFFFu
+static const uint16_t P_DEC[LLXR_TRIGS] = { PAR_VELOD1, PAR_VELOD2, PAR_VELOD3, PAR_VELOD4, PAR_VELOD5, PAR_VELOD6_CLOSED, PAR_VELOD6_OPEN };
+static const uint16_t P_SHAPE[LLXR_NSHAPE][LLXR_ENGINES] = {
+    { PAR_FILTER_FREQ_1, PAR_FILTER_FREQ_2, PAR_FILTER_FREQ_3, PAR_FILTER_FREQ_4, PAR_FILTER_FREQ_5, PAR_FILTER_FREQ_6 },
+    { PAR_RESO_1, PAR_RESO_2, PAR_RESO_3, PAR_RESO_4, PAR_RESO_5, PAR_RESO_6 },
+    { PAR_DRIVE1, PAR_DRIVE2, PAR_DRIVE3, PAR_SNARE_DISTORTION, PAR_CYMBAL_DISTORTION, PAR_HAT_DISTORTION },
+    { PAR_MODAMNT1, PAR_MODAMNT2, PAR_MODAMNT3, PAR_MODAMNT4, NOPAR, NOPAR } };
+static void put(uint16_t p, int v)
+{
+    if (p == NOPAR) return;
+    v = v < 0 ? 0 : v > 127 ? 127 : v;
+    if (lxr_host_getParam(p) != (uint8_t)v) lxr_host_setParam(p, (uint8_t)v);
+}
+void llxr_shape(int trig, int dsteps, const int8_t *off)
+{
+    if (!ready || trig < 0 || trig >= LLXR_TRIGS) return;
+    int e = llxr_engine_of(trig);
+    {   /* the decay: shorter, a fifth of the kit's value a step down; longer, a quarter of the room up to LLXR_DEC_MAX */
+        int b = base[P_DEC[trig]], d = dsteps < -4 ? -4 : dsteps > 3 ? 3 : dsteps;
+        int v = d < 0 ? b + b * d / 5 : b > LLXR_DEC_MAX ? b : b + (LLXR_DEC_MAX - b) * d / 4;
+        put(P_DEC[trig], v);
+    }
+    for (int k = 0; k < LLXR_NSHAPE; k++) if (P_SHAPE[k][e] != NOPAR) put(P_SHAPE[k][e], base[P_SHAPE[k][e]] + (off ? off[k] : 0));
+}
+int llxr_has_shape(int trig, int k) { return trig >= 0 && trig < LLXR_TRIGS && k >= 0 && k < LLXR_NSHAPE && P_SHAPE[k][llxr_engine_of(trig)] != NOPAR; }
 void llxr_set_param(int param, int value) { if (param >= 0) lxr_host_setParam((uint16_t)param, (uint8_t)value); }
 int llxr_get_param(int param) { return param >= 0 ? lxr_host_getParam((uint16_t)param) : 0; }
 int llxr_engine_of(int trig) { return trig < 0 ? 0 : trig >= LLXR_ENGINES ? LLXR_ENGINES - 1 : trig; }
