@@ -2624,7 +2624,8 @@ static void sc_sounds(void)
     if (at2 >= 0) { tapkey(white_key[at2]); turn(ENC_KNOB4, -1); EXPECT(us_fav[at2] != pad, "FAV left did not remove it"); turn(ENC_KNOB4, 1); }
     wait_ms(2000); wait_saved(4000);
     /* SELECT walks the pages, category after category; left of the first: EDIT 5/6 */
-    { int cats = 0, last = -1; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); if (sb_cat == SB_FAV && i) break; }
+    { int cats = 0, last = -1, c0 = ui_cuts; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); wait_ms(60); if (sb_cat == SB_FAV && i) break; }
+      EXPECT(ui_cuts == c0, "(LoVE) every sound's name whole on its tile: %d cut, the last '%s'", ui_cuts - c0, ui_cut_last);
       printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FM6's 6 kinds, YOURS, DX7) */
     EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); turn(ENC_SELECT, -1); EXPECT(sticky == PG_VOICE2, "SELECT left of SOUNDS: page %d", sticky);
     turn(ENC_SELECT, 1); EXPECT(sticky == PG_SND, "SELECT right of VOICE 2: page %d", sticky);
