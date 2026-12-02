@@ -8,6 +8,11 @@
  * (pot ranges) and src/dsp/drive.h (Soft / RAT). */
 #include "bass303.h"
 #include "fastmath.h"
+#if defined(__clang__)
+#define B303_SMALL __attribute__((minsize))   /* (a knob moved: once a block at most; small rather than fast, LoVE's flash) */
+#else
+#define B303_SMALL
+#endif
 
 #define FSO (BASS303_SR * (float)BASS303_OS)    /* oversampled rate */
 
@@ -239,7 +244,7 @@ static void env_tables(bass303_t *b)
 }
 
 /* Open303::calculateEnvModScalerAndOffset, the measured mapping */
-static void calc_envmod(bass303_t *b)
+B303_SMALL static void calc_envmod(bass303_t *b)
 {
     float e = b->envmod_n;
     float c = fm_log2f(b->cutoff * (1.0f / 313.8152786f)) * (1.0f / 2.931683907f); /* log2(c1/c0) */
@@ -284,7 +289,7 @@ static inline float bq_run(bass303_bq_t *q, float x)
 }
 
 /* RAT op-amp: drive.h rat::State::update_op_amp_coeffs + the correction one-pole cutoff */
-static void rat_coeffs(bass303_t *b)
+B303_SMALL static void rat_coeffs(bass303_t *b)
 {
     const float R1 = 100000.0f, C1 = 1e-10f, Z1_B0 = 2.72149e-7f, Z1_B1 = 0.0027354f;
     const float Z1_A0 = 6.27638e-9f, Z1_A1 = 0.0000069f;
@@ -315,7 +320,7 @@ static void rat_coeffs(bass303_t *b)
 }
 
 void bass303_set(bass303_t *b, int i, int v) { bass303_setf(b, i, (float)v); }
-void bass303_setf(bass303_t *b, int i, float x)
+B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
 {
     float n;
     int v;

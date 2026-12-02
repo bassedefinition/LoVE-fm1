@@ -579,6 +579,38 @@ static void glue_test(void)
     CHECK(fabsf(on - off) > 0.02f * off, "glue: on did nothing (%g, %g)", off, on);
     CHECK(on == on && on < 1.5f, "glue: bounded (%g)", on);
 }
+/* (LoVE) the master's colour: a 303 held (RESO 0, open), its lows and highs measured after the master */
+static double c_rms;
+static void color_run(float tilt, float low, float drv, double *lo, double *hi, float *pk)
+{
+    reset(); sm_jump(&S.master, 1.0f);
+    gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_ACID); gb_patch_set(p, SP_E1, 0); gb_patch_set(p, SP_E0, 100);
+    sm_jump(&S.trk[1].level, 0.5f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
+    S.tilt = tilt; S.lowsh = low; S.odrive = drv;
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36, 0.8f);
+    float a = 0, b = 0; *lo = *hi = 0; *pk = 0; c_rms = 0;
+    for (int k = 0; k < 160; k++) {
+        snd_render(&S, out);
+        for (int n = 0; n < GB_BLOCK; n++) {
+            float x = snd_last_l[n];
+            a += (x - a) * 0.02f; b += (x - b) * 0.35f;             /* (~140 Hz; above ~3 kHz: x - b) */
+            if (k >= 40) { c_rms += x * x; *lo += a * a; *hi += (x - b) * (x - b); if (fabsf(x) > *pk) *pk = fabsf(x); }
+        }
+    }
+}
+static void color_test(void)
+{
+    printf("(LoVE) the master's colour: TILT, LOW, DRIVE\n");
+    double l0, h0, l1, h1, l2, h2, l3, h3; float p0, p1, p2, p3;
+    color_run(0, 0, 0, &l0, &h0, &p0); double r0 = c_rms;
+    color_run(0, 1, 0, &l1, &h1, &p1); color_run(1, 0, 0, &l2, &h2, &p2); color_run(0, 0, 1, &l3, &h3, &p3); double r3 = c_rms;
+    double dl = 10 * log10(l1 / l0), dt = 10 * log10((h2 / l2) / (h0 / l0));
+    double dd = 20 * log10(p0 / sqrt(r0 / 120 / GB_BLOCK)) - 20 * log10(p3 / sqrt(r3 / 120 / GB_BLOCK)), dv = 10 * log10(r3 / r0);
+    printf("  LOW +1: lows %+.1f dB; TILT +1: highs over lows %+.1f dB; DRIVE 1: crest %.1f dB lower, level %+.1f dB, peak %.3f (flat %.3f)\n", dl, dt, dd, dv, p3, p0);
+    CHECK(dl > 3.0 && dl < 7.0, "colour: LOW +1 (%g dB)", dl);
+    CHECK(dt > 3.0 && dt < 12.0, "colour: TILT +1 (%g dB)", dt);
+    CHECK(dd > 1.0 && fabs(dv) < 6.0 && p3 <= 0.9f && p3 == p3, "colour: DRIVE squeezes the peaks, its level kept, bounded (%g dB, %g dB, %g)", dd, dv, p3);
+}
 static void lxr_test(void)
 {
     printf("lxr: the LXR kits on the drum track\n");
@@ -670,8 +702,63 @@ static float tfx_play(int ity, int mix, int slcr, int pat, float *step_rms, floa
     return ref && step_rms ? d : worst;
 }
 static float tfx_ref[1378 * GB_BLOCK];
+/* (LoVE) the drives' aliases: a 1.5 kHz sine through SOFT HARD FOLD FUZZ at full DRIVE (TONE open, LEVEL 0 dB,
+ * MIX full), the energy off its harmonics (the aliases, folded back), dB under the whole */
+static double ins_alias(int ty)
+{
+    reset();
+    gb_patch *p = &S.trk[1].patch;
+    gb_patch_set(p, SP_ITYPE, ty); gb_patch_set(p, SP_IMIX, 127); gb_patch_set(p, SP_IA, 127); gb_patch_set(p, SP_IB, 127); gb_patch_set(p, SP_IC, 112);
+    S.trk[1].ks[KS_IA] = 127.0f; S.trk[1].ks[KS_IB] = 127.0f; S.trk[1].ks[KS_IC] = 112.0f;
+    enum { NA = 8192, SKIP = 4096 };
+    static float y[NA + SKIP];
+    float l[GB_BLOCK], r[GB_BLOCK]; const double f0 = 1503.0;
+    for (int b = 0; b < (NA + SKIP) / GB_BLOCK; b++) {
+        for (int n = 0; n < GB_BLOCK; n++) { int i = b * GB_BLOCK + n; l[n] = r[n] = 0.4f * (float)sin(6.283185307179586 * f0 * i / 44100.0); }
+        tfx_insert(&S, 1, l, r);
+        for (int n = 0; n < GB_BLOCK; n++) y[b * GB_BLOCK + n] = l[n];
+    }
+    double all = 0, off = 0;
+    for (int k = 1; k < NA / 2; k++) {
+        double re = 0, im = 0, w = 6.283185307179586 * k / NA;
+        for (int i = 0; i < NA; i++) { double h = 0.5 - 0.5 * cos(6.283185307179586 * i / NA), x = y[SKIP + i] * h; re += x * cos(w * i); im -= x * sin(w * i); }
+        double e = re * re + im * im, fk = k * 44100.0 / NA, hm = fk / f0;
+        all += e;
+        if (fabs(hm - floor(hm + 0.5)) * f0 > 30.0) off += e;
+    }
+    return 10.0 * log10(off / all);
+}
+/* (LoVE) SOFT PAD under a fast ARP (C E G, 80 ms notes, half gated): as loud as the chord held, near enough (the
+ * twin's arpall: each ARP note from silence never rose, 30 times quieter) */
+static float arp_pad(int arp)
+{
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
+    gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4); p->poly = 6;
+    static const int ch[3] = { 60, 64, 67 };
+    gb_owner o = GB_OWNER(arp ? OWN_ARP : OWN_KEY, 0);
+    if (!arp) for (int k = 0; k < 3; k++) snd_note_on(&S, o, 1, ch[k], 0.8f);
+    float pk = 0.0f;
+    for (int b = 0; b < 2000; b++) {
+        if (arp && b % 55 == 0) snd_note_on(&S, o, 1, ch[(b / 55) % 3], 0.8f);
+        if (arp && b % 55 == 27) snd_note_off(&S, o, 1, ch[(b / 55) % 3]);
+        snd_render(&S, out);
+        if (b > 1400) for (int n = 0; n < GB_BLOCK; n++) pk = gb_maxf(pk, fabsf(snd_last_l[n]));
+    }
+    return pk;
+}
 static void tfx_test(void)
 {
+    {
+        double a[4]; for (int t = 0; t < 4; t++) a[t] = ins_alias(1 + t);
+        printf("  aliases at full DRIVE, 1.5 kHz: SOFT %.1f, HARD %.1f, FOLD %.1f, FUZZ %.1f dB\n", a[0], a[1], a[2], a[3]);
+        /* (before the ADAA: -33.9, -25.9, -0.5, -27.0) */
+        CHECK(a[0] < -38.0 && a[1] < -32.0 && a[2] < -4.0 && a[3] < -33.0, "INSERT: the drives alias (%g %g %g %g)", a[0], a[1], a[2], a[3]);
+    }
+    {
+        float held = arp_pad(0), arp = arp_pad(1);
+        printf("  SOFT PAD peaks: the chord held %.4f, under a fast ARP %.4f\n", held, arp);
+        CHECK(arp > 0.3f * held, "SOFT PAD silent under the ARP (%g, held %g)", arp, held);
+    }
     printf("insert and slicer\n");
     float st[16];
     tfx_play(0, 127, 0, 1, 0, tfx_ref);                         /* the dry track */
@@ -1031,7 +1118,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); drum_level_test(); drum_shape_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

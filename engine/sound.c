@@ -271,6 +271,19 @@ static void poly_on(gb_sound *s, gb_owner o, int t, int note, float vel)
             if (again < 0 && !e->ownenv) again = i; else to_tail(s, i);
         }
     }
+    /* (LoVE) the ARP on FM6: the track's last ARP voice released plays the next note, its envelopes going on from
+     * their level (as a DX7 reassigns a voice: its EG starts the attack from where it is). A pad with a slow attack
+     * (SOFT PAD) swells under a fast ARP, as the held chord does; each note from silence never rose (30 times quieter,
+     * the twin's arpall). Its release tail gives way to the next note, as on the DX7 */
+    if (again < 0 && (o >> 8) == OWN_ARP && p->engine == ENG_FM6) {
+        uint32_t best = 0xFFFFFFFFu;
+        for (int i = 0; i < GB_NVOICE; i++) {
+            const gb_voice *v = &s->v[i];
+            if (v->state != V_REL || v->track != t || v->eng != ENG_FM6 || (v->owner >> 8) != OWN_ARP) continue;
+            uint32_t a = s->next_age - v->age;
+            if (a < best) { best = a; again = i; }
+        }
+    }
     if (again < 0) {                                                   /* the track's own limit: its oldest go first */
         int limit = gb_clampi(p->poly, 1, GB_NVOICE);
         while (track_voices(s, t) + 1 > limit) {
@@ -668,6 +681,48 @@ static void mono_lows(float *l, float *r, float *st)
     }
     *st = gb_flush(lp);
 }
+/* (LoVE) the master's colour (the groovebox lessons: an Elektron's master overdrive, a mastering tilt): TILT and LOW
+ * as two one-pole splits (the parts weighted, the sum flat at 0), then DRIVE: the DIST's curve, symmetric, with its
+ * antiderivative anti-aliasing, mixed in as it grows (no step from off), up to +18 dB in, gain^-0.75 out: a mix
+ * peaking near -10 dBFS keeps its loudness (measured on a saw: 0 dB rms), a quieter one comes up, a louder one down.
+ * The three values glide (~7 ms a block, then exactly on); all at 0 and settled: nothing runs */
+__attribute__((noinline)) GB_SMALL static void color_block(gb_sound *s, float *l, float *r)
+{
+    const float tg[3] = { gb_clampf(s->tilt, -1.0f, 1.0f), gb_clampf(s->lowsh, -1.0f, 1.0f), gb_clampf(s->odrive, 0.0f, 1.0f) };
+    float *v = s->col_v;
+    int on = 0;
+    for (int i = 0; i < 3; i++) {
+        float d = tg[i] - v[i];
+        on |= v[i] != 0.0f;
+        v[i] = gb_absf(d) < 1e-4f ? tg[i] : v[i] + d * 0.135f;
+        on |= v[i] != 0.0f;
+    }
+    if (!on) { s->col_st[0] = s->col_st[1] = s->col_st[2] = s->col_st[3] = 0.0f; s->od_x[0] = s->od_x[1] = 0.0f; return; }
+    /* the gains for this block (the values glide a block at a time: steps of a fraction of a dB) */
+    float lo = gb_db(-6.0f * v[0]), hi = gb_db(6.0f * v[0]), sh = gb_db(6.0f * v[1]) - 1.0f;
+    float g = gb_db(18.0f * v[2]), mk = gb_db(-13.5f * v[2]), w = gb_minf(v[2] * 8.0f, 1.0f);
+    for (int ch = 0; ch < 2; ch++) {
+        float *x = ch ? r : l, tp = s->col_st[ch], sp = s->col_st[2 + ch], xp = s->od_x[ch];
+        for (int n = 0; n < GB_BLOCK; n++) {
+            float y = x[n];
+            tp += (y - tp) * 0.1077f;                                  /* (~800 Hz) */
+            y = tp * lo + (y - tp) * hi;
+            sp += (y - sp) * 0.01415f;                                 /* (~100 Hz) */
+            y += sp * sh;
+            if (w > 0.0f) {                                            /* the curve's mean between two inputs (ADAA) */
+                float u = y * g, p = xp, z;
+                xp = u;
+                if (gb_absf(u) <= 1.5f && gb_absf(p) <= 1.5f) z = dist_q(u, p);
+                else if (u > 1.5f && p > 1.5f) z = 1.0f;
+                else if (u < -1.5f && p < -1.5f) z = -1.0f;
+                else z = gb_softclip(0.5f * (u + p));                  /* (across the knee: rare, the middle's value) */
+                y += (z * mk - y) * w;
+            }
+            x[n] = y;
+        }
+        s->col_st[ch] = gb_flush(tp); s->col_st[2 + ch] = gb_flush(sp); s->od_x[ch] = w > 0.0f ? xp : 0.0f;
+    }
+}
 /* (LoVE) the reverb's and the chorus's sends cut below ~150 Hz (one pole): the kick and the bass do not fill them.
  * Each result goes through + GB_BIAS - GB_BIAS: what is far below hearing (under ~1e-25) becomes an exact 0, with no
  * operation on a denormal on the way; a send's last trace no longer reaches the reverb's input as one (the twin's
@@ -810,6 +865,7 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
     if (cho_any || s->cho_ph != 0.0f) chorus_block(s, cl, ml, mr);   /* (once started it runs on: its tail) */
     master_post(s, ml, mr, dry_l, dry_r);
     mono_lows(ml, mr, &s->mono_lp);
+    color_block(s, ml, mr);
     if (s->vis_ring) {                                                 /* (the visualiser: two frames averaged, 8 bits) */
         int8_t *v = s->vis_ring; unsigned w = s->vis_w;
         for (int n = 0; n < GB_BLOCK; n += 2) {

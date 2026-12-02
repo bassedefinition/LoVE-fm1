@@ -279,6 +279,11 @@ typedef struct gb_sound {
     float glue;                     /* GLUE amount 0 (off) .. 1: its threshold from 0 to -24 dBFS, 2:1, half made up */
     uint32_t glue_excl;             /* the tracks GLUE leaves untouched (their bits): they still drive it (the kick) */
     float glue_env, glue_gain;
+    /* (LoVE) the master's colour, after GLUE and before the limiter: TILT -1 .. 1 (+-6 dB at the two ends, about
+     * 800 Hz), LOW -1 .. 1 (a shelf under ~100 Hz, +-6 dB), DRIVE 0 (off) .. 1 (a soft saturation, up to +18 dB in,
+     * its level made up). All 0: nothing runs. The UI sets them as it likes: they glide here (no stair) */
+    float tilt, lowsh, odrive;
+    float col_v[3], col_st[4], od_x[2];
     float mix_gain;                 /* (3.4.2, issue #16) the mix before the limiter: 1 (snd_init), the FM-1's 2 (fw/main.c) */
     uint8_t lowcut;                                    /* HOME > AUDIO SPEAKER: the speaker's low cut (12 dB/oct ~110 Hz), the drums' lows carried up;
                                                         * 2 (4.0.2): the drums' only, the firmware cuts the DAC's out itself (the USB audio stays whole) */

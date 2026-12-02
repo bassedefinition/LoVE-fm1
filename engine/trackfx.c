@@ -30,6 +30,8 @@
 enum { SL_OFF, SL_GATE, SL_STUT };
 enum { IT_OFF, IT_SOFT, IT_HARD, IT_FOLD, IT_FUZZ, IT_CRUSH, IT_PHASER, IT_FLANGER, IT_CHORUS };
 #define RAMP 128
+#define HARD_H 0.3662f                    /* the drives' flat tops (a voice's full scale: 0.5) */
+#define FUZZ_K 0.3052f
 #define SLOPE (1.0f / RAMP)
 #define REC_N 4096u                       /* a recording: 22.05 kHz samples (186 ms) */
 #define NREC 3
@@ -54,6 +56,7 @@ typedef struct {
     float w; uint8_t type, cnt, slot; uint16_t wp;
     uint32_t ph;
     float hp[2], lp1[2], lp2[2], dc[2], hold[2], px[2][4], py[2][4], fb[2];
+    float ap[2];                          /* (LoVE) the drives' last input (ADAA) */
 } insert;
 static slicer SLC[GB_NTRACK];
 static insert INS[GB_NTRACK];
@@ -211,15 +214,66 @@ GB_INLINE float shape(int ty, float v)
 {
     switch (ty) {
     case IT_SOFT: return 0.5f * gb_softclip(v * 2.0f);
-    case IT_HARD: return gb_clampf(v, -0.3662f, 0.3662f);
+    case IT_HARD: return gb_clampf(v, -HARD_H, HARD_H);
     case IT_FOLD: {                                                 /* the wave reflected at +-0.25 (a triangle of period 1) */
         float z = v + 0.25f; z -= (float)(int)z; z += z < 0.0f ? 1.0f : 0.0f;
         float u = z - 0.5f;
         return 1.5f * (0.25f - (u < 0.0f ? -u : u));
     }
-    case IT_FUZZ: return v > 0.0f ? (v > 0.3052f ? 0.3052f : v) : 0.25f * gb_softclip(v * 2.0f);
+    case IT_FUZZ: return v > 0.0f ? (v > FUZZ_K ? FUZZ_K : v) : 0.25f * gb_softclip(v * 2.0f);
     default: return v;
     }
+}
+/* (LoVE) the shapes with first-order antiderivative anti-aliasing (ADAA, as the track's DIST): the mean of the curve
+ * between two inputs, (F(x) - F(x')) / (x - x'), in place of the curve at x; half a sample later. Measured on a
+ * 1.5 kHz sine at full DRIVE (tests/sound_test.c ins_alias), the energy off the harmonics: SOFT -33.9 -> -42.5 dB,
+ * HARD -25.9 -> -36.9, FUZZ -27.0 -> -38.1, FOLD -0.5 -> -6.5 (its folds alias most, as a hardware folder's). Where both inputs are on one smooth piece, its mean worked out exactly (no divide: a
+ * divide of two near values loses the float's digits); the divide only across a knee */
+GB_INLINE float sc_mean(float a, float b) { float sm = a + b; return 0.5f * sm - sm * (a * a + b * b) * (1.0f / 27.0f); }   /* the soft curve's mean, |a|, |b| <= 1.5 */
+GB_INLINE float sc_F(float u) { float a = gb_absf(u); return a <= 1.5f ? u * u * 0.5f - u * u * u * u * (1.0f / 27.0f) : 0.9375f + (a - 1.5f); }
+GB_SMALL static float shape_F(int ty, float v)
+{
+    switch (ty) {
+    case IT_SOFT: return 0.25f * sc_F(2.0f * v);
+    case IT_HARD: { float a = gb_absf(v); return a <= HARD_H ? 0.5f * v * v : HARD_H * a - 0.5f * HARD_H * HARD_H; }
+    case IT_FOLD: {
+        float w = v + 0.25f, z = w - (float)(int)w; z += z < 0.0f ? 1.0f : 0.0f;
+        return z <= 0.5f ? 1.5f * (0.5f * z * z - 0.25f * z) : 1.5f * (0.75f * (z - 0.5f) - 0.5f * (z * z - 0.25f));
+    }
+    case IT_FUZZ: return v >= 0.0f ? (v <= FUZZ_K ? 0.5f * v * v : FUZZ_K * v - 0.5f * FUZZ_K * FUZZ_K) : 0.125f * sc_F(2.0f * v);
+    default: return 0.5f * v * v;
+    }
+}
+__attribute__((noinline)) GB_SMALL static float shape_adaa(int ty, float x, float *xp)
+{
+    float p = *xp; *xp = x;
+    switch (ty) {
+    case IT_SOFT:
+        if (gb_absf(x) <= 0.75f && gb_absf(p) <= 0.75f) return 0.5f * sc_mean(2.0f * x, 2.0f * p);
+        if (x > 0.75f && p > 0.75f) return 0.5f;
+        if (x < -0.75f && p < -0.75f) return -0.5f;
+        break;
+    case IT_HARD:
+        if (gb_absf(x) <= HARD_H && gb_absf(p) <= HARD_H) return 0.5f * (x + p);
+        if (x >= HARD_H && p >= HARD_H) return HARD_H;
+        if (x <= -HARD_H && p <= -HARD_H) return -HARD_H;
+        break;
+    case IT_FOLD: {                                                 /* one straight piece (between two corners): exact */
+        float wa = 2.0f * (x + 0.25f), wb = 2.0f * (p + 0.25f);
+        int ia = (int)wa - (wa < (float)(int)wa), ib = (int)wb - (wb < (float)(int)wb);
+        if (ia == ib) return shape(ty, 0.5f * (x + p));
+        break;
+    }
+    case IT_FUZZ:
+        if (x >= 0.0f && p >= 0.0f && x <= FUZZ_K && p <= FUZZ_K) return 0.5f * (x + p);
+        if (x >= FUZZ_K && p >= FUZZ_K) return FUZZ_K;
+        if (x <= 0.0f && p <= 0.0f && x >= -0.75f && p >= -0.75f) return 0.25f * sc_mean(2.0f * x, 2.0f * p);
+        if (x < -0.75f && p < -0.75f) return -0.25f;
+        break;
+    default: return x;
+    }
+    float d = x - p;
+    return gb_absf(d) < 1e-5f ? shape(ty, 0.5f * (x + p)) : (shape_F(ty, x) - shape_F(ty, p)) / d;
 }
 static int insert_run(gb_sound *snd, int t, float *l, float *r)
 {
@@ -240,16 +294,16 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
     if (s->type <= IT_FUZZ) {
         float g = 1.0f + a * a * (3.0f / 4096.0f), k = one_pole_k(b), lv = c > 0.0f ? gb_db((c - 112.0f) * 0.5f) * gb_minf(c, 1.0f) : 0.0f;
         for (int ch = 0; ch < 2; ch++) {
-            float *x = ch ? r : l, hp = s->hp[ch], l1 = s->lp1[ch], l2 = s->lp2[ch], dc = s->dc[ch], ww = w;
+            float *x = ch ? r : l, hp = s->hp[ch], l1 = s->lp1[ch], l2 = s->lp2[ch], dc = s->dc[ch], ww = w, ap = s->ap[ch];
             for (int n = 0; n < GB_BLOCK; n++) {
                 ww += gb_clampf(tw - ww, -SLOPE, SLOPE);
                 hp += (x[n] - hp) * (1.0f / 256.0f);
-                float y = shape(s->type, gb_clampf(x[n] - hp, -3.5f, 3.5f) * g);
+                float y = shape_adaa(s->type, gb_clampf(x[n] - hp, -3.5f, 3.5f) * g, &ap);
                 y = tpt(tpt(y, &l1, k), &l2, k) * lv;
                 dc += (y - dc) * (1.0f / 512.0f);
                 x[n] += (y - dc - x[n]) * ww;
             }
-            s->hp[ch] = gb_flush(hp); s->lp1[ch] = gb_flush(l1); s->lp2[ch] = gb_flush(l2); s->dc[ch] = gb_flush(dc);
+            s->hp[ch] = gb_flush(hp); s->lp1[ch] = gb_flush(l1); s->lp2[ch] = gb_flush(l2); s->dc[ch] = gb_flush(dc); s->ap[ch] = gb_flush(ap);
             if (ch) w = ww;
         }
     } else if (s->type == IT_CRUSH) {
