@@ -137,9 +137,11 @@ static int slc_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *ou
     float semis = m->pitch - (float)v->note + (float)gb_ev(p, 3);
     float st = gb_exp2f(gb_clampf(semis, -48.0f, 36.0f) * (1.0f / 12.0f)) * (float)z->rate * (1.0f / 65536.0f);
     st = gb_minf(st, 8.0f);
-    float k = (4000.0f + gb_clampf((float)gb_ev(p, 7) + m->cut, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f);
-    int dv = gb_ev(p, 6);
-    float dk = dv >= 127 ? 1.0f : gb_exp2f(-1.0f / (gb_time_ms((float)dv) * 0.001f * GB_SR) * 1.442695f);
+    /* (LoVE) CUTOFF and DECAY glided (gb_track.ks), the cutoff from the block's start to its end (was one a block) */
+    float k = (4000.0f + gb_clampf(m->ke[7] + m->cut0, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f);
+    float kd = ((4000.0f + gb_clampf(m->ke[7] + m->cut, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f) - k) * (1.0f / GB_BLOCK);
+    float dv = m->ke[6];
+    float dk = dv >= 127.0f ? 1.0f : gb_exp2f(-1.0f / (gb_time_ms(dv) * 0.001f * GB_SR) * 1.442695f);
     int loop = SV(v).mode == M_LOOP && v->state == V_ON;
     float fr = SV(v).frac, s0 = SV(v).s0, s1 = SV(v).s1, lp = SV(v).lp, dc = SV(v).dec, rp = SV(v).ramp;
     uint32_t a = SV(v).a, b = SV(v).b, pos = SV(v).pos;
@@ -171,6 +173,7 @@ static int slc_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *ou
         rp += 1.0f / GB_BLOCK;
         float s = (s0 + (s1 - s0) * fr) * dc * g;
         dc *= dk;
+        k += kd;
         lp += (s + GB_BIAS - lp) * k;
         out[i] = lp * 0.5f;
     }

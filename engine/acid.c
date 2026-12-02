@@ -31,18 +31,20 @@ static int slot_for(int t)
     for (int i = 1; i < ACID_N; i++) if (gb_blocks - acid_age[i] > gb_blocks - acid_age[old]) old = i;
     return old;                           /* (a third track on ACID: the one not heard the longest gives its 303) */
 }
-static void pot(bass303_t *b, int i, int v) { if (b->pot[i] != v) bass303_set(b, i, v); }
-static void pots(bass303_t *b, const gb_patch *p, float cut)
+/* (LoVE) the pots between their steps: the track's glided knobs (gb_track.ks) and the cutoff's ENV / LFO, not
+ * rounded to the pot's 1/127 (a stair as a knob turned, as an LFO swept); each set only when it moved */
+static float acid_pf[ACID_N][8];
+static void pot(bass303_t *b, float *last, int i, float v) { if (*last != v) { *last = v; bass303_setf(b, i, v); } }
+static void pots(bass303_t *b, float *pf, const float *e, float cut)
 {
-    int c = gb_ev(p, 0) + (int)(cut + (cut >= 0.0f ? 0.5f : -0.5f));
-    pot(b, BASS303_CUTOFF, c < 0 ? 0 : c > 127 ? 127 : c);
-    pot(b, BASS303_RESO, gb_ev(p, 1));
-    pot(b, BASS303_ENVMOD, gb_ev(p, 2));
-    pot(b, BASS303_DECAY, gb_ev(p, 3));
-    pot(b, BASS303_ACCENT, gb_ev(p, 4));
-    pot(b, BASS303_WAVE, gb_ev(p, 5));
-    pot(b, BASS303_DRIVE, gb_ev(p, 6));
-    pot(b, BASS303_SLIDE, gb_ev(p, 7));
+    pot(b, &pf[0], BASS303_CUTOFF, gb_clampf(e[0] + cut, 0.0f, 127.0f));
+    pot(b, &pf[1], BASS303_RESO, e[1]);
+    pot(b, &pf[2], BASS303_ENVMOD, e[2]);
+    pot(b, &pf[3], BASS303_DECAY, e[3]);
+    pot(b, &pf[4], BASS303_ACCENT, e[4]);
+    pot(b, &pf[5], BASS303_WAVE, e[5]);
+    pot(b, &pf[6], BASS303_DRIVE, e[6]);
+    pot(b, &pf[7], BASS303_SLIDE, e[7]);
 }
 static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
 {
@@ -53,10 +55,11 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
         bass303_set(b, BASS303_DRVTYPE, BASS303_DRV_SOFT);
         bass303_set_analog(b, ACID_ANALOG);   /* (LoVE) the filter's squelch: off, Open303 exactly (Loup's choice) */
         acid_trk[i] = v->track;
+        for (int k = 0; k < 8; k++) acid_pf[i][k] = -1.0f;
     }
     SLOT(v) = (uint8_t)i;
     acid_age[i] = gb_blocks;
-    pots(b, p, 0.0f);
+    { float e[8]; for (int k = 0; k < 8; k++) e[k] = (float)gb_ev(p, k); pots(b, acid_pf[i], e, 0.0f); }
     bass303_note_on(b, v->note, v->vel > 1.0f, !fresh && b->gate);   /* (played again while held: a slide) */
     acid_note[i] = v->note;
 }
@@ -65,7 +68,8 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
     int i = SLOT(v);
     if (i >= ACID_N || acid_trk[i] != v->track) { for (int k = 0; k < GB_BLOCK; k++) out[k] = 0.0f; return 0; }   /* (its 303 went to another track) */
     bass303_t *b = &acid[i];
-    pots(b, p, m->cut);
+    (void)p;
+    pots(b, acid_pf[i], m->ke, m->cut);
     if (v->state == V_ON && v->note != acid_note[i]) {       /* LEGATO: the voice layer moved the note, the 303 slides */
         bass303_note_on(b, v->note, v->vel > 1.0f, 1);
         acid_note[i] = v->note;

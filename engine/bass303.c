@@ -241,7 +241,7 @@ static void env_tables(bass303_t *b)
 /* Open303::calculateEnvModScalerAndOffset, the measured mapping */
 static void calc_envmod(bass303_t *b)
 {
-    float e = (float)b->pot[BASS303_ENVMOD] * (1.0f / 127.0f);
+    float e = b->envmod_n;
     float c = fm_log2f(b->cutoff * (1.0f / 313.8152786f)) * (1.0f / 2.931683907f); /* log2(c1/c0) */
     float slo = 3.773996325f * e + 0.736965594f;
     float shi = 4.194548788f * e + 0.864344901f;
@@ -314,23 +314,29 @@ static void rat_coeffs(bass303_t *b)
     b->r_corr_b1 = fm_expf(-FM_TWO_PI / BASS303_SR * 1119360.558f / (dist * 2306.231003f + 1.0f));
 }
 
-void bass303_set(bass303_t *b, int i, int v)
+void bass303_set(bass303_t *b, int i, int v) { bass303_setf(b, i, (float)v); }
+void bass303_setf(bass303_t *b, int i, float x)
 {
     float n;
+    int v;
     if (i < 0 || i >= BASS303_NPARAMS)
         return;
-    if (v < 0)
-        v = 0;
-    if (v > params[i].max)
-        v = params[i].max;
+    if (x < 0.0f)
+        x = 0.0f;
+    if (x > (float)params[i].max)
+        x = (float)params[i].max;
+    v = (int)(x + 0.5f);
     b->pot[i] = (uint8_t)v;
-    n = (float)v * (1.0f / 127.0f);
+    if (i != BASS303_CUTOFF && i != BASS303_ENVMOD && i != BASS303_RESO && i != BASS303_ACCENT && i != BASS303_DRIVE)
+        x = (float)v;                                          /* (the others: steps) */
+    n = x * (1.0f / 127.0f);
     switch (i) {
     case BASS303_CUTOFF:
         b->cutoff = 314.0f * fm_exp2f(n * 2.930586688f);       /* log2(2394/314) */
         calc_envmod(b);
         break;
     case BASS303_ENVMOD:
+        b->envmod_n = n;
         calc_envmod(b);
         break;
     case BASS303_RESO:                                         /* TeeBeeFilter::setResonance */

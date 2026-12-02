@@ -167,6 +167,7 @@ typedef struct {
                                          * block's start and end */
     float shape;                        /* 64 + LFO > SHP + ENV > SHP, steps 0..127 */
     float lfo;                          /* the track's LFO, -1..1 (or 0..1, POL UNI) with its fade */
+    const float *ke;                    /* (LoVE) E0..E7 in their units, glided (gb_track.ks): the knobs without steps */
 } gb_mod;
 
 /* ---- an engine: start (fresh: from silence; else a voice that sounds, played again: phases and filters kept),
@@ -211,6 +212,9 @@ GB_INLINE float gb_blep(float t, float dt)
 }
 GB_INLINE float gb_softclip(float x) { x = x > 1.5f ? 1.5f : x < -1.5f ? -1.5f : x; return x - x * x * x * (4.0f / 27.0f); }   /* (flat at +-1 past 1.5) */
 
+/* (LoVE) a track's glided knobs (gb_track.ks): E0..E7, then these of SP_* */
+enum { KS_EFLT = 8, KS_EPIT, KS_ESHP, KS_LPIT, KS_LFLT, KS_LSHP, KS_LAMP, KS_SUS, KS_DIST, KS_IA, KS_IB, KS_IC, KS_N };
+
 /* ---- a track's strip in the mix */
 #define GB_MONO_HELD 8
 typedef struct {
@@ -233,6 +237,11 @@ typedef struct {
     uint8_t swing;                          /* the sequencer's swing on this track, its own + the global (0..100: the SLICER) */
     uint8_t fx_tail;                        /* blocks the INSERT runs on after the last voice (a flanger's feedback) */
     float meter;                            /* its peak after its level, falling (the web editor's meters) */
+    /* (LoVE) the knobs that move the sound while it plays, glided (~7 ms, once a block: tracks_tick): a knob's
+     * step (1/127, a MIDI CC's) or a jump no longer heard as a stair. In their units; equal to the patch's at rest */
+    float ks[KS_N];
+    float lfo_prev;                         /* the LFO at the block's start (the filter's LFO ramps across it) */
+    uint8_t ks_eng;                         /* the engine ks[0..7] are of (+1; 0: snap at the next tick) */
 } gb_track;
 
 /* ---- the punch-in effects (master.c): one at a time, on the whole mix, while its key is held */

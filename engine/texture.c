@@ -20,14 +20,16 @@ static struct {
     float a[2], b[2], c[2], d[2], lpm[2], t0, t1, t2, wz[2][2], f[4];
     int ticks;
     uint32_t upos; float ufrac, us0, us1, ulast, uoff; int up, ui; uint8_t uwrap, ustart;
+    float lv, tone, k1;                   /* (LoVE) LEVEL and TONE glided, the last block's gain (no stair as they turn) */
 } T = { .rnd = 0x2545F491u };
 
 GB_INLINE uint32_t rnd32(void) { uint32_t x = T.rnd; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return T.rnd = x; }
 GB_INLINE float n1(void) { return (float)(int32_t)rnd32() * (1.0f / 2147483648.0f); }   /* -1 .. 1 */
 static void tx_reset(int src)
 {
-    uint32_t r = T.rnd, ph = T.ph; float g = T.g; uint8_t pl = T.play;
+    uint32_t r = T.rnd, ph = T.ph; float g = T.g, lv = T.lv, tone = T.tone, k1 = T.k1; uint8_t pl = T.play;
     memset(&T, 0, sizeof T);
+    T.lv = lv; T.tone = tone; T.k1 = k1;
     T.rnd = r ? r : 0x2545F491u; T.ph = ph; T.g = g; T.play = pl; T.src = (uint8_t)src;
     T.t0 = 50.0f; T.t1 = 60.0f; T.ustart = 1;
 }
@@ -161,6 +163,13 @@ void texture_mix(gb_sound *s, float *ml, float *mr, float duck0, float duck1)
     if (s->playing && !T.play) T.ph = 0;                                 /* MOVE from the transport's start */
     T.play = s->playing;
     int on = src && src == T.src && (s->playing || s->tx[5]) && lvl;
+    /* (LoVE) LEVEL and TONE glided (as the tracks' knobs, sound.c ks_tick); silent: at once */
+    float tlv = (float)lvl, tto = (float)(int8_t)s->tx[2];
+    if (T.g <= 0.0f) { T.lv = tlv; T.tone = tto; T.k1 = -1.0f; }
+    else {
+        T.lv = gb_absf(tlv - T.lv) < 0.002f ? tlv : T.lv + (tlv - T.lv) * 0.135f;
+        T.tone = gb_absf(tto - T.tone) < 0.002f ? tto : T.tone + (tto - T.tone) * 0.135f;
+    }
     if (T.g <= 0.0f && !on) { if (src != T.src) tx_reset(src); return; }
     float g0 = T.g, g1 = T.g = gb_clampf(T.g + (on ? 1.0f : -1.0f) * (476.0f / 32767.0f), 0.0f, 1.0f);   /* (~0.1 s) */
     float beat = s->beat > 1.0f ? s->beat : GB_SR * 0.5f;
@@ -174,11 +183,13 @@ void texture_mix(gb_sound *s, float *ml, float *mr, float duck0, float duck1)
         T.lpm[0] += (tl[i] * sc - T.lpm[0]) * k0; T.lpm[1] += (tr[i] * sc - T.lpm[1]) * k0;
         tl[i] = T.lpm[0]; tr[i] = T.lpm[1];
     }
-    if (s->tx[2]) gb_svf_dj(tl, tr, (float)(int8_t)s->tx[2] * (1.0f / 64.0f), T.f, 0.75f);
+    if (T.tone != 0.0f) gb_svf_dj(tl, tr, T.tone * (1.0f / 64.0f), T.f, 0.75f);
     else T.f[0] = T.f[1] = T.f[2] = T.f[3] = 0.0f;
-    float k1 = (float)(lvl * lvl) * (0.517f / 16129.0f) * mv, dg = (g1 - g0) * (1.0f / GB_BLOCK), dd = (duck1 - duck0) * (1.0f / GB_BLOCK);
+    float k1 = T.lv * T.lv * (0.517f / 16129.0f) * mv, dg = (g1 - g0) * (1.0f / GB_BLOCK), dd = (duck1 - duck0) * (1.0f / GB_BLOCK);
+    float ka = T.k1 < 0.0f ? k1 : T.k1, dk = (k1 - ka) * (1.0f / GB_BLOCK);   /* (the gain from the last block's, linear) */
+    T.k1 = k1;
     for (int i = 0; i < GB_BLOCK; i++) {
-        float g = (g0 + dg * (float)i) * k1;
+        float g = (g0 + dg * (float)i) * (ka + dk * (float)i);
         if (s->tx[6]) g *= duck0 + dd * (float)i;
         ml[i] += tl[i] * g; mr[i] += tr[i] * g;
     }

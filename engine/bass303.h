@@ -79,6 +79,7 @@ typedef struct { float x1, y1; } bass303_ap_t;                         /* halfba
 
 typedef struct bass303 {
     uint8_t pot[BASS303_NPARAMS];
+    float envmod_n;          /* (LoVE) ENVMOD 0..1, between the pot's steps (bass303_setf) */
 
     /* derived from the pots (bass303_set) */
     float cutoff;            /* nominal cutoff, Hz */
@@ -168,6 +169,9 @@ void bass303_set_analog(bass303_t *b, float amount);   /* (LoVE) 0 (Open303 exac
 int bass303_nparams(void);
 const x0x_param_t *bass303_param(int i);
 void bass303_set(bass303_t *b, int i, int value);
+/* (LoVE) a pot between its steps (0..127, a float): CUTOFF ENVMOD RESO ACCENT DRIVE, the knobs that glide (no stair
+ * as they turn); the others as bass303_set, rounded */
+void bass303_setf(bass303_t *b, int i, float value);
 int bass303_get(const bass303_t *b, int i);
 
 /* Low-level oscillator controls; application exclusion belongs to engine.c.
