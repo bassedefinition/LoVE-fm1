@@ -1,0 +1,742 @@
+# Welcome to LoVE {: .ch-love }
+
+**LoVE** is a free firmware for the **M-VAVE FM-1**. It turns it into a live groovebox with **four fixed tracks**, one instrument each, played on the FM-1's keys and from Arturia's **MiniLab 3**, with no computer. LoVE is a fork of **SLOOP 3** (isod89): it keeps its sequencer, piano roll, MIDI editing and web editor, and replaces everything else with four chosen instruments.
+
+<div class="tracks4" markdown="1">
+<div class="t sample" markdown="1">
+<span class="n">1</span>
+**SAMPLE**
+The sampler: your sounds and your breaks, sliced or played as an instrument.
+</div>
+<div class="t pad" markdown="1">
+<span class="n">2</span>
+**PAD**
+Six-operator FM, with 96 hand-picked DX7 pads.
+</div>
+<div class="t bass" markdown="1">
+<span class="n">3</span>
+**BASS**
+A home-made 303: CUTOFF, RESO, ENV MOD, accent and slide.
+</div>
+<div class="t drums" markdown="1">
+<span class="n">4</span>
+**DRUMS**
+The LXR-02 drum engine: 16 sounds, each with its own shape.
+</div>
+</div>
+
+## Reading this manual
+
+Each track has its colour, and this manual uses it: cobalt blue for SAMPLE, jade green for PAD, acid yellow for BASS, coral for DRUMS. LoVE pink marks what concerns the whole song (the MAIN page, the brand).
+
+The FM-1's buttons are written like this: <kbd>PLAY</kbd>, <kbd>EDIT</kbd>. The MiniLab 3's controls like this: <kbd class="ml">Pad 1</kbd>, <kbd class="ml">Encoder 3</kbd>. A button **tapped** is pressed and let go; a button **held** stays pressed during the gesture.
+
+LoVE moves fast. Each feature therefore carries a mark:
+
+| Mark | What it means |
+|---|---|
+| <b class="st ok">AVAILABLE</b> | in the current LoVE firmware (the `main` branch) |
+| <b class="st pr">PENDING</b> | written and tested, in a pull request waiting for your go-ahead |
+| <b class="st plan">PLANNED</b> | designed and approved, not yet programmed. The manual describes the plan |
+
+<div class="warn" markdown="1">
+**LoVE has not yet been tried on a real FM-1.** Everything is tested on a computer (the PC "twin" that runs the whole firmware); the hardware test comes last. Keep a full backup of your FM-1 before installing (chapter *Installing LoVE*).
+</div>
+
+# Hardware and connections {: .ch-love }
+
+## What you need
+
+- an **FM-1** with **m-bootloader** installed (the safety net, next chapter);
+- a **USB data cable** (not a charge-only one);
+- **Chrome or Edge** on a computer, for installing and for the web editor;
+- to play from the controller: a **MiniLab 3** and a **5-pin DIN MIDI to TRS mini-jack** cable (type A).
+
+## Connections
+
+<div class="diagram">
+<svg viewBox="0 0 640 180" role="img" aria-label="Connections: MiniLab 3 to FM-1 over DIN to TRS, FM-1 to computer over USB">
+<rect x="10" y="40" width="170" height="100" rx="8" fill="#1B1B20"/><text x="95" y="85" text-anchor="middle" class="d-t">MiniLab 3</text><text x="95" y="108" text-anchor="middle" class="d-s">DIN MIDI out</text>
+<rect x="250" y="40" width="150" height="100" rx="8" fill="#0A0A0C"/><text x="325" y="85" text-anchor="middle" class="d-t">FM-1</text><text x="325" y="108" text-anchor="middle" class="d-s">LoVE</text>
+<rect x="470" y="40" width="160" height="100" rx="8" fill="#34343C"/><text x="550" y="85" text-anchor="middle" class="d-t">Computer</text><text x="550" y="108" text-anchor="middle" class="d-s">web editor, install</text>
+<line x1="180" y1="90" x2="250" y2="90" stroke="#FF4FB0" stroke-width="4"/><text x="215" y="78" text-anchor="middle" class="d-l">DIN → TRS</text>
+<line x1="400" y1="90" x2="470" y2="90" stroke="#7A7A86" stroke-width="4" stroke-dasharray="8 5"/><text x="435" y="78" text-anchor="middle" class="d-l">USB</text>
+<text x="435" y="160" text-anchor="middle" class="d-s2">optional on stage</text>
+</svg>
+</div>
+
+- **MiniLab 3 → FM-1**: the MiniLab's DIN MIDI out into the FM-1's TRS MIDI in. This is the stage setup: no computer.
+- **FM-1 → computer** (USB): to install LoVE, use the web editor, record the sound (the FM-1 is a USB sound card), or receive MIDI from the computer. The FM-1 also charges over this cable.
+- **Powering the MiniLab alone**: a USB charger is enough according to one user, but Arturia describes its DIN socket as a pass-through from the computer. To be checked at the first try; otherwise a small USB MIDI host will do.
+
+## MIDI channels
+
+In LoVE, **the MIDI channel is the track**. That is all you need to remember to plug in a keyboard.
+
+| Channel | Track | Note |
+|---|---|---|
+| 1 | SAMPLE | |
+| 2 | PAD | |
+| 3 | BASS | |
+| 4 | DRUMS | notes play the 16 sounds |
+| 10 | DRUMS too | the usual drum channel |
+| others | the track chosen on the FM-1 | MIDI IN set to TRACKS |
+
+# Installing LoVE {: .ch-love }
+
+LoVE installs like SLOOP 3: from a web page, over USB, **only through m-bootloader**. m-bootloader (Julius Vitkauskas, open source) checks every firmware before starting it; if an install is interrupted, the FM-1 opens a recovery menu instead of hanging.
+
+## Once: m-bootloader
+
+1. Switch the FM-1 on holding <kbd>PLAY</kbd>. If a **BOOT APP · DOWNLOAD MODE · MIDI MODE** menu appears, m-bootloader is there: move on.
+2. If not, install it with **M-Flasher** (Windows, macOS, Linux): put the FM-1 in USB download mode, **back up the whole flash**, then write `fm1-uboot.boot` (latest m-bootloader release). Only the boot area is written.
+
+## Installing
+
+1. Open LoVE's installer page (`installer-fm1.html`, made by the build) in Chrome or Edge.
+2. Switch the FM-1 on holding <kbd>PLAY</kbd>, choose **MIDI MODE**, plug in USB, click **Connect**. The page finds the FM-1 by itself.
+3. **Backup**: the whole flash (1 MB) goes to your downloads. Nothing is written.
+4. **Install**: about a minute. The package is read and checked in full before anything is erased. The FM-1 restarts on LoVE. Turn MASTER up gently.
+
+<div class="tip" markdown="1">
+**Going back**: restore the backup made before installing, with M-Flasher. Everything comes back as it was.
+</div>
+
+## At power-on
+
+<b class="st ok">AVAILABLE</b> For now the FM-1 still shows SLOOP's animated logo. <b class="st plan">PLANNED</b> LoVE will have its own start: the four colour bars light up one by one, the word **LoVE** appears (the V in pink), then the small pink heart beats once, in tempo. A button, key or knob stops the animation.
+
+# Getting started {: .ch-love }
+
+## The golden rule: tap or hold
+
+On the FM-1, every button has two lives:
+
+- **tapped**, it opens its **pages** (tapped again: the next page; <kbd>SELECT</kbd> walks them too). The four knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
+- **held**, it opens its **layer**: the 16 white keys become 16 tiles on the screen (four rows of four) and the knobs its four settings. A layer held + <kbd>HOME</kbd> tapped: the layer stays open (**LOCK**), both hands free.
+
+## The three navigation buttons
+
+| Button | Role |
+|---|---|
+| <kbd>ALGORITHM</kbd> | picks the **track** (1 SAMPLE, 2 PAD, 3 BASS, 4 DRUMS). It stops at track 1 and track 4 |
+| <kbd>PRESETS</kbd> | changes the track's **sound** and opens **SOUNDS** (the sounds by category) |
+| <kbd>SELECT</kbd> | the next or previous page of the button tapped |
+| <kbd>HOME</kbd> | tapped: the **TRACKS** screen (the four tracks); held 0.7 s: the menu |
+
+## Your first groove in six moves
+
+1. <kbd>HOME</kbd>: the TRACKS screen. <kbd>ALGORITHM</kbd> to **DRUMS** (track 4).
+2. <kbd>SEQ</kbd> tapped: the DRUMS grid. The **black keys** pick the sound (KICK, SNARE…), the **white keys** are the 16 steps. Put four kicks on 1, 5, 9, 13.
+3. <kbd>PLAY</kbd>. Add a snare on 5 and 13, hats on the even steps.
+4. <kbd>ALGORITHM</kbd> to **BASS**. <kbd>REC</kbd> tapped: play a line on the keys, it records over the loop. <kbd>REC</kbd> to stop.
+5. Turn <kbd>KNOB 1</kbd> (CUT) and <kbd>KNOB 3</kbd> (ENV) on the <kbd>EDIT</kbd> page: that is the 303.
+6. <kbd>ALGORITHM</kbd> to **PAD**, <kbd>PRESETS</kbd>: pick a DX7 pad in **PADS HISTO**, lay down a chord.
+
+The project saves itself (stopped, after 2.5 s without a touch).
+
+# The screen and its colours {: .ch-love }
+
+The FM-1's screen (240 × 240 pixels) follows the **LoVE charte**: a black ground, one colour a track, white for values. You know where you are without reading.
+
+## One colour a track, five shades
+
+<div class="swatches" markdown="1">
+<div class="sw sample"><b>SAMPLE</b><i>Cobalt blue · #3D7BFF</i></div>
+<div class="sw pad"><b>PAD</b><i>Jade green · #22D39B</i></div>
+<div class="sw bass"><b>BASS</b><i>Acid yellow · #FFD21F</i></div>
+<div class="sw drums"><b>DRUMS</b><i>Coral · #FF5A36</i></div>
+<div class="sw love"><b>MAIN</b><i>LoVE pink · #FF4FB0</i></div>
+<div class="sw rec"><b>REC</b><i>Red · #FF2A3D</i></div>
+</div>
+
+Each colour has five shades, from the ground to the full colour. They always mean the same thing:
+
+| Shade | Meaning on screen |
+|---|---|
+| 1 | an empty cell |
+| 2 | a full cell, at rest |
+| 3 | frames and bars |
+| 4 | values |
+| 5 | what is playing |
+
+The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles), **N2** slate (rules, empty), **N3** pewter (labels), **N4** mist (secondary text), **N5** white (values). Text is always white or black, never colour on colour. The four hues also differ in lightness, so they stay readable with colour blindness.
+
+## Messages
+
+- **What just changed** (a mode, a value, a sound's name) is written in the page's title line, underlined, for 1.5 s.
+- **What matters** (a save you asked for, a confirmation such as AGAIN TO ERASE, a project received from the editor) opens a window at the top, green frame; **an error**, red frame.
+
+## The planned screens <b class="st plan">PLANNED</b>
+
+With the Push-style control (chapter *The MiniLab 3*), the screen becomes a Push display:
+
+- **MAIN**: the four tracks with their sound, level and pattern (the playing column in white); at the bottom, the MiniLab's 8 encoders, each name in the colour of the track it touches.
+- **A track's page**: the header takes the track's colour; four dashes tell the parameter bank; eight cells follow the encoders' layout.
+- **Session view**: the 4 tracks × 8 rows grid. A white frame shows the two rows under the MiniLab's pads.
+
+# The FM-1's controls {: .ch-love }
+
+This table gathers everything the buttons do. The track chapters detail each instrument's pages.
+
+| Button | Tapped | Held |
+|---|---|---|
+| <kbd>HOME</kbd> | the **TRACKS** screen; on TRACKS, the visualiser | 0.7 s: the **menu** (SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM). Held + white key 1 OPEN, 3 NEW, 5 SAVE |
+| <kbd>ALGORITHM</kbd> | the previous or next track | |
+| <kbd>PRESETS</kbd> | the next or previous sound; opens **SOUNDS** | |
+| <kbd>SELECT</kbd> | the next page of the button tapped | |
+| <kbd>EDIT</kbd> | the engine's pages (EDIT 1, EDIT 2, FILTER, VOICE, VOICE 2, SOUNDS); DRUMS: grid, KIT, SOUND, SHAPE | **ERASE**: a key erases its notes; KNOB shift, length, transpose; <kbd>OCT-</kbd> undo, <kbd>OCT+</kbd> redo |
+| <kbd>SEQ</kbd> | the steps, then **NOTES** (piano roll), PATTERN, SONG; DRUMS: the DRUMS grid | **STEPS**: DIV, SWING, length; a step held: its settings |
+| <kbd>FX</kbd> | SENDS, INSERT, SLICER, DELAY, REV · CHO, MASTER | **PUNCH**: a key held plays one of 27 effects on the whole mix |
+| <kbd>ENV</kbd> | the envelope (ATK DEC SUS REL), then where it goes | |
+| <kbd>LFO</kbd> | the LFO (RATE, WAVE, SYNC, FADE), its destinations, its trigger | |
+| <kbd>SEL</kbd> | the key, scale, KEYS, chord; then STRUM, VLEAD | **KEY**: a key sets the song's key |
+| <kbd>ARP</kbd> | the arpeggiator (15 modes) | + a key: the **roll** |
+| <kbd>GLO</kbd> | GLOBAL (tempo, swing, click), TEXTURE, MIDI, REC; <kbd>GLO</kbd> + F#3: MIDI LEARN | **MIX**: mutes, solos, fill, tap tempo |
+| <kbd>SAVE</kbd> | SONG; again: PROJECT (KNOB 1 SAVE, 2 NEW, 3 LOAD) | patterns 1–8; a key held 1.5 s saves into that pattern |
+| <kbd>PLAY</kbd> | play / stop | |
+| <kbd>REC</kbd> | recording on / off | 2 s: the track erased |
+| <kbd>OCT-</kbd> <kbd>OCT+</kbd> | the keyboard's octave | DRUMS: soft / hard hits |
+
+**The keys**: 27 keys from F3 to G5, 16 of them white. On the melodic tracks they play notes; on DRUMS each white key plays one of the 16 sounds; in a held layer the 16 white keys are the screen's 16 tiles.
+
+**Undo**: <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (three levels), <kbd>OCT+</kbd> redoes.
+
+# Track 1 · SAMPLE {: .ch-sample }
+
+The SAMPLE track plays **your sounds**. It has two engines, chosen with the sound (<kbd>PRESETS</kbd>): **SAMPLE**, a sample played as an instrument, and **SLICE**, a sample cut into slices, one per key.
+
+## The SAMPLE engine <b class="st ok">AVAILABLE</b>
+
+<kbd>EDIT</kbd> tapped, pages **SET** then **TONE**:
+
+| Setting | What it does |
+|---|---|
+| SET | the sample set: BASS, VIBES, STRGS, FLUTE, SCRCH (factory), or one of your slots |
+| TUNE | the pitch, in semitones |
+| BITS | lowers the resolution (lo-fi grit) |
+| LOOP | OFF: the sample once; ON: looped while the note is held |
+| CUT | a low-pass filter |
+| DRV | drive |
+
+## The SLICE engine <b class="st ok">AVAILABLE</b>
+
+Each key plays a slice, **the lowest first** (in MIDI, note 60 is slice 1). The sequencer plays the slices in the order you write.
+
+| Setting | What it does |
+|---|---|
+| SRC | **BREAK** (a bar of drums at 120 BPM, built in) or one of your slots |
+| DIV | **4, 8, 16, 32** equal slices, **AUTO** (one per hit, found for you) or **EDIT** (your cuts, made in the editor) |
+| STRT | shifts the slices along the keys |
+| PTCH | faster = higher |
+| MODE | **ONE** the slice to its end; **GATE** while the key is held; **LOOP** looped while it is held |
+| REV | backwards |
+| DCAY | a fade over the slice (127: none) |
+| TONE | a gentle filter |
+
+<div class="tip" markdown="1">
+At 120 BPM and DIV 16, the BREAK's slices fall on the steps: playing the 16 in order gives the bar back.
+</div>
+
+## Your samples: 24 slots <b class="st pr">PENDING</b>
+
+LoVE's new sampler (after MASIF) replaces SLOOP's 4 slots with **24 slots of any size**, sharing **372 KB** of memory. Each sample takes just the room it needs: up to about 26 s at 22 kHz for a single one. A whole drum kit fits in one slot.
+
+- On the FM-1, each slot shows **its sample's name**.
+- Your 4 old samples are kept as they are.
+- The web editor shows a **memory map** with the free room.
+
+## Sending a sample or a break (web editor)
+
+**Samples** tab: choose an audio file (or **● RECORD** from the computer's input), set START and END, listen, reverse, loop. For a break, **as a BREAK (slices)**:
+
+- cut it with **AUTO** (a slice per hit, up to 8, 12 or 16), **GRID** (4, 8 or 16 equal slices) or by hand (double-click adds or removes a cut; **SNAP 1/16** puts the cuts on the 16ths);
+- say how many bars it lasts: the tempo shows;
+- **Send to the FM-1**: the break goes into the slot and, if you leave the boxes ticked, onto the SAMPLE track (SLICE engine) or onto **DRUMS** as a kit (slice 1 on the first pad, up to 16), with the pattern that plays it back and its tempo.
+
+## From the MiniLab 3 <b class="st plan">PLANNED</b>
+
+**SAMPLE** page: the encoders drive the SOUND bank (sample or slice, start, length, pitch, cutoff, reso, decay, direction), then ENV + LFO, then FX. The pads play the sample's 16 slices or notes. The faders become **START**, **LENGTH**, **CUTOFF**, **LEVEL**.
+
+# Track 2 · PAD {: .ch-pad }
+
+The PAD track is **six-operator FM** (the FM6 engine), compatible with DX7 voices. LoVE adds **96 DX7 pads**, hand-picked and levelled.
+
+## The 96 DX7 pads <b class="st ok">AVAILABLE</b>
+
+<kbd>PRESETS</kbd> opens **SOUNDS**. The pads sit in three categories of 32:
+
+| Category | Origin | Good to know |
+|---|---|---|
+| **PADS HISTO** | Yamaha's factory voices (DX7 ROM, VRC cartridges) | STRINGS 1, SYN-ORCH (Queen), VOICES… |
+| **PADS LIBRES** | the SynprezFM compilation shipped with Dexed (GPL-3.0) | the safest to redistribute |
+| **PADS HOMMAGES** | community tributes (Eno, Vangelis, Jarre…) | authors unknown; not the artists' own patches |
+
+Every pad was played and measured: a chord held 4 s, then released. Each has its **trim** so it sounds as loud as the others. The full list is in the appendix.
+
+**Other ways to pick a pad**: the **PTCH** setting on the EDIT page (P1 to P96); in MIDI, **Bank Select 9, 10 or 11** then a Program Change 0–31 on channel 2.
+
+## The FM settings <b class="st ok">AVAILABLE</b>
+
+<kbd>EDIT</kbd> tapped, pages **OPS** then **PATCH**:
+
+| Setting | What it does |
+|---|---|
+| ALG | the algorithm: **PAT** (the voice's own) or 1 to 32 |
+| FB | the looped operator's feedback |
+| MLVL | the modulators' level (more = brighter) |
+| MRAT | the modulators' frequency ratios |
+| MEG | how much envelope on the modulators |
+| VMOD | velocity sensitivity |
+| DTUN | detune between voices (width) |
+| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads) |
+
+Then, as on every melodic track: **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priority), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> and <kbd>LFO</kbd>.
+
+## Your own DX7 voices
+
+In the web editor, **FM6 bank** tab: **Load DX7 voices (.syx)**. If the bank is empty the voices go into B1–B27 by themselves (a DX7 file holds 32, the bank 27). **Save the bank to the FM-1**: they show in SOUNDS, category **DX7**, by name.
+
+## Chords, scale and arpeggio <b class="st ok">AVAILABLE</b>
+
+- <kbd>SEL</kbd> tapped: the key (ROOT), the scale (SCL: MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (OFF, SNAP: wrong notes pulled into the scale, WHITE: the white keys play the scale) and **CHORD** (one key plays a chord). Page 2: **STRUM** (the chord's notes one after the other, up to 120 ms; below 0, from the top down) and **VLEAD** (voice leading).
+- <kbd>SEL</kbd> held: chords on the white keys, the **CHORD+** (7th, sus4, 9th, inversion…) on the black ones.
+- <kbd>ARP</kbd>: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE, then SWG, PROB, HOLD.
+
+## OMNI mode <b class="st plan">PLANNED</b>
+
+The PAD track played **like an Omnichord**. OMNI turns on with one button.
+
+| Zone | Role |
+|---|---|
+| **Left** (adjustable split, F3–C4 by default) | the **chord buttons**: the white keys are the scale's degrees I to VII, the black ones the CHORD+ modifiers |
+| **Right** | the **harp**: each key is a string, the chord's notes going up over 2 to 3 octaves |
+
+- **CHORD HOLD**: the chord holds as a pad under the harp until the next one.
+- **STRINGS**: RING (a string keeps its note) or FOLLOW (it moves to the new chord).
+- **AUTO STRUM**: a chord change plays an arpeggio locked to the tempo.
+- **LAYOUT**: SPLIT (default) or FOMNI (black keys = chords, white = harp).
+- The same split on the MiniLab 3, and the BASS can **follow the chord's root** live.
+
+## From the MiniLab 3 <b class="st plan">PLANNED</b>
+
+**PAD** page: banks FM (ALG, FB, modulators, DTUN, the pad chosen), ENV + FILTER, CHORDS (chord, colour, strum, voicing, arpeggio), FX. Pads A: 8 chords of the scale (I to VII + octave); pads B: HOLD, colour triad / 7th / 9th, OMNI. Faders: **ATTACK**, **RELEASE**, **CUTOFF**, **REVERB**.
+
+# Track 3 · BASS {: .ch-bass }
+
+The BASS track is **a 303** written for LoVE: monophonic, a held note slides into the next, and the three knobs that matter come first.
+
+## The settings <b class="st ok">AVAILABLE</b>
+
+<kbd>EDIT</kbd> tapped, pages **303** then **MORE**:
+
+| Setting | What it does |
+|---|---|
+| **CUT** | the filter's cutoff |
+| **RES** | resonance: up high, the filter sings, then screams |
+| **ENV** | ENV MOD: how far the envelope opens the filter on each note |
+| DEC | that envelope's length |
+| ACC | accent strength (accented steps open further and hit harder) |
+| WAVE | **SAW** or **SQR** (square) |
+| DRIV | drive after the filter |
+| SLID | the glide time between two tied notes |
+
+The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
+
+## Writing an acid line
+
+- **Accent** and **slide** are set per note, in the piano roll (<kbd>SEQ</kbd> twice: NOTES; <kbd>OCT+</kbd> held opens the note's sheet: SLIDE, NUDGE, FILL…) or in the web editor (ACCENT and SLIDE boxes).
+- Two overlapping notes slide into each other (LEGATO mode, automatic on the 303).
+- Stay in the project's scale (<kbd>SEL</kbd>): KEYS SNAP pulls wrong notes in.
+
+<div class="tip" markdown="1">
+For the classic acid move: RES around 100, ENV around 90, CUT low, then bring CUT up while it plays. ACC high + a few accents on the off-beats.
+</div>
+
+## The ACID generator <b class="st plan">PLANNED</b>
+
+A 16-step 303 line in the project's scale, with gates, accents and slides (after TB-3PO). Settings: density, slide %, accent %, octave range. It can **avoid or double the kick**, take the drums' accents, play the PAD chord's root. See the chapter *The generators*.
+
+## From the MiniLab 3 <b class="st plan">PLANNED</b>
+
+**BASS** page: banks 303 (CUTOFF, RESO, ENV MOD, DECAY, ACCENT, wave, drive, tuning), GENERATOR, FX. Pads A: 8 notes of the scale; pads B: ACCENT, SLIDE, OCT−, OCT+ and 4 generator gestures. **The 4 faders become the 303's four knobs**: CUTOFF, RESO, ENV MOD, DECAY.
+
+# Track 4 · DRUMS {: .ch-drums }
+
+The DRUMS track plays the **LXR-02** engine (Sonic Potions, ported to the FM-1 by Tack): a synthesised drum machine, 16 sounds, each with its own shape, as on an Elektron track.
+
+## The 16 sounds <b class="st ok">AVAILABLE</b>
+
+One sound per white key, in this order:
+
+<div class="drumgrid">
+<span>1 KICK</span><span>2 KICK 2</span><span>3 SNARE</span><span>4 CLAP</span>
+<span>5 HAT</span><span>6 OPEN HAT</span><span>7 PEDAL</span><span>8 RIM</span>
+<span>9 SNARE 2</span><span>10 LOW TOM</span><span>11 HI TOM</span><span>12 CRASH</span>
+<span>13 RIDE</span><span>14 SHAKER</span><span>15 CONGA</span><span>16 COWBELL</span>
+</div>
+
+A closed or pedal hat chokes the open hat. The sounds of one LXR engine play one hit at a time (as real hats do).
+
+## Kits
+
+| Kit | |
+|---|---|
+| **X-INIT**, **X-BUD**, **X-BLOOM**, **X-BUD2**, **X-BLOOM2** | the LXR kits |
+| **USR** | your sample slots played as a kit (16 pads) |
+
+## The drum pages <b class="st ok">AVAILABLE</b>
+
+<kbd>SEQ</kbd> or <kbd>EDIT</kbd> tapped on DRUMS:
+
+| Page | What it sets |
+|---|---|
+| **DRUMS** (the grid) | the **black keys** pick the sound, the **white keys** are the page's 16 steps for that sound. KNOB 1 SOUND, 2 STEP, 3 HIT, 4 LEVEL; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> the page; <kbd>OCT+</kbd> held: the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
+| **KIT** | the kit, its pitch (TUNE), its DECAY |
+| **SOUND** | for each sound: TUNE, DEC and LEVEL (−12 to +6 dB) |
+| **SHAPE** | for each sound of an LXR kit: **TONE**, **RESO**, **DRIVE**, **PUNCH** (added to the kit's own). PUNCH, the pitch envelope, on the kicks, snares, clap, rim, toms and conga |
+
+**Muting a sound**: <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
+
+**Soft or hard hits**: <kbd>OCT-</kbd> / <kbd>OCT+</kbd> held while you play.
+
+## In MIDI
+
+Channel 4 or 10. **GLO > MIDI**, the drum notes setting: **GM** (36 kick, 38 snare, 42 hat…) or **PADS** (notes 36 to 51: the 16 sounds in order, ideal for the MiniLab's pads).
+
+## From the MiniLab 3 <b class="st plan">PLANNED</b>
+
+**DRUMS** page: banks KIT (kit, tuning, decay, level), SOUND HIT (the LXR settings of the last sound played, Elektron-style), FX. The pads play the 16 sounds; in **STEPS** mode they are the chosen sound's 16 steps. The faders become a kit mixer by family: **KICKS**, **SNARES + CLAP**, **HATS + CYMBALS**, **PERCS**.
+
+# The sequencer {: .ch-love }
+
+SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each pattern with its own sound.
+
+## Writing
+
+- **Step by step**: <kbd>SEQ</kbd> held, a key per step. A step held: KNOB note, velocity, ratchet, nudge; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
+- **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped twice. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
+- **PATTERN**: LEN (length), DIV (speed), SWG (swing), GATE.
+
+## Recording as you play
+
+- <kbd>REC</kbd> then play: the notes add to the loop. **A note played again where it already is takes its place**: a chord played every loop is written once.
+- By default, recording snaps to the steps (**QUANT ON**). To keep your notes exactly where you played them: <kbd>REC</kbd> armed while stopped (REC READY), KNOB 4 **QUANT OFF**.
+- **The free take**: on an empty project, <kbd>REC</kbd> then play (PLAY FREELY). The take starts on your first note. Press <kbd>REC</kbd> on the "1" after your last bar: LoVE makes a loop of 1, 2 or 4 bars at the tempo you played.
+- <kbd>REC</kbd> held 2 s: the track is erased (<kbd>EDIT</kbd> + <kbd>OCT-</kbd> brings it back).
+
+## Locks, conditions, ratchets
+
+| Tool | What it does |
+|---|---|
+| **Lock** | a value of the sound or the mix set for one step only |
+| **Condition** | the step plays by a rule: FILL, NO FILL, 1 of 2 … 4 of 4, or a 10 % to 90 % chance |
+| **Ratchet** | the step repeated quickly (follows the swing) |
+| **Nudge** | the step moved finely |
+| **Accent / Slide** | mostly for the 303: louder, glided |
+
+## Patterns, chains and song
+
+- <kbd>SAVE</kbd> held + key 1–8 **tapped**: that pattern, as saved, on the next bar (stopped: at once). Several keys tapped without letting go of <kbd>SAVE</kbd>: a **chain**.
+- <kbd>SAVE</kbd> held + a key **held 1.5 s**: what plays is saved into that pattern (a big **✓ SAVED** confirms).
+- **SONG**: <kbd>SAVE</kbd> tapped on the main screen. The song records live (<kbd>SAVE</kbd> held + 14 SONG REC) or is written line by line (SONG 2/3: LINE, PAT, BARS).
+
+<div class="tip" markdown="1">
+**What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved.
+</div>
+
+# Mixing and effects {: .ch-love }
+
+## The MIX page <b class="st ok">AVAILABLE</b>
+
+<kbd>GLO</kbd> held: one column per track.
+
+| Keys | Role |
+|---|---|
+| 1–4 | mute SAMPLE, PAD, BASS, DRUMS |
+| 6–9 | solo the same tracks (the row under the mutes) |
+| 11 | FILL while held |
+| 12 | a one-bar FILL |
+| 16 | TAP tempo |
+| KNOB 1–4 | the levels |
+
+## Track and shared effects
+
+<kbd>FX</kbd> tapped:
+
+- **SENDS**: the track's DST, CHO, ECHO, REV sends;
+- **INSERT** (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) and its mix;
+- **SLICER**: a 16-step rhythmic chopper (GATE or STUT);
+- **DELAY** (TIME, FDBK, COLR, MIX), **REV · CHO** (SIZE, DAMP…), **MASTER**.
+
+## The 27 punch-ins <b class="st ok">AVAILABLE</b>
+
+<kbd>FX</kbd> held + a key: the effect on the whole mix while the key is held. <kbd>FX</kbd> held + <kbd>HOME</kbd> locks the layer.
+
+<div class="punch">
+<span>1/4</span><span>1/8</span><span>1/16</span><span>1/32</span><span>STUT</span><span>REV</span><span>STOP</span><span>HALF</span><span>LP</span><span>HP</span><span>PHONE</span><span>CRUSH</span><span>ALIAS</span><span>GATE</span><span>ECHO</span><span>WOBBL</span><span>-LOW</span><span>-MID</span><span>-HIGH</span><span>RWND</span><span>OCT+</span><span>FLANG</span><span>PAN</span><span>FREEZ</span><span>8T</span><span>MONO</span><span>FADE</span>
+</div>
+
+In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **DUST**, 3 **DUCK** (pumping under the kick), 4 the track's filter; <kbd>SELECT</kbd> the fade; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
+
+**TEXTURE** (<kbd>GLO</kbd>, TEXTURE pages): a bed of sound under the mix.
+
+<div class="tip" markdown="1">
+**On the FM-1's small speaker**: <kbd>HOME</kbd> held, <kbd>SELECT</kbd> to AUDIO, **SPEAKER LOWCUT ON**. Without it the drums sound very weak on the speaker. On headphones or speakers, leave it OFF.
+</div>
+
+# Projects and saving {: .ch-love }
+
+- **One project** lives on the FM-1, guaranteed to fit even when full (4 tracks × 8 patterns of 128 steps, each pattern with its sound, notes and locks, the song).
+- **Autosave**: stopped, after 2.5 s without a touch, at most every 20 s, in flash, safe from a power cut. It never interrupts the sound.
+- **Saving by hand**: on the main screen, <kbd>SAVE</kbd>, <kbd>SAVE</kbd> again (PROJECT), then KNOB 1; or <kbd>HOME</kbd> held + white key 5.
+- <kbd>HOME</kbd> held + white key 1 **OPEN** (the saved project), 3 **NEW** (an empty project). NEW and OPEN ask for confirmation when something would be lost.
+
+## The project manager (web editor) <b class="st pr">PENDING</b>
+
+Your other projects live **in the web editor**: a library kept in the browser (name, date, tempo, preview). One click **sends** a project to the FM-1 or **keeps** the one it has. The **full backup** takes the project, your sounds and your samples in one file, and restoring puts it all back.
+
+# The MiniLab 3 {: .ch-love }
+
+Arturia's MiniLab 3 brings what the FM-1 lacks on stage: **8 encoders**, **4 faders**, **8 pads** (two banks, A and B), a clickable **main encoder** and a 25-key keyboard. It receives nothing from the FM-1: **all the state is read on the FM-1's screen**.
+
+## What works today <b class="st ok">AVAILABLE</b>
+
+With LoVE's MIDI as it is, the MiniLab already plays every track:
+
+- **The keyboard**: set its channel to 1 (SAMPLE), 2 (PAD), 3 (BASS) or 4 (DRUMS); or set the FM-1's MIDI IN to **SEL** so it plays the track chosen.
+- **The pads**: channel 10, notes **36 to 51**, with the FM-1's drum notes on **PADS** (GLO > MIDI): the pads play the 16 sounds in order.
+- **Encoders and faders**: the standard CCs are understood directly (table below). For any other setting, **MIDI LEARN**: <kbd>GLO</kbd> + F#3, touch the setting on the FM-1, turn the encoder.
+- **The FM-1's buttons, remotely**: on the REMOTE channel (GLO > MIDI), CC 102 to 115 press FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT−, OCT+ (64 and up: pressed). So a pad in CC mode can press <kbd>PLAY</kbd>.
+- **Punch-ins from the pads**: on the FX CH channel, notes F3 to G5 (53 to 79) play the 27 punch-ins like <kbd>FX</kbd> held + a key.
+
+| CC | Effect on the channel's track |
+|---|---|
+| 1 | modulation: the LFO to pitch |
+| 5 | glide |
+| 7, 11 | level |
+| 10 | pan |
+| 64 | sustain |
+| 71 | resonance |
+| 72, 73, 75 | release, attack, decay |
+| 74 | cutoff (BASS: the 303's CUT) |
+| 76 | LFO rate |
+| 91, 93, 94 | reverb, chorus, delay send |
+| 0 + Program Change | the sound (banks 9–11: the PAD's DX7 pads) |
+
+## Push-style control <b class="st plan">PLANNED</b>
+
+As on Ableton's Push, control is organised in **5 pages**: **MAIN** to play the song, and one page per track (**SAMPLE, PAD, BASS, DRUMS**) to play and shape its instrument. On each page the encoders, pads, faders and the FM-1's screen change role. **Nothing is held**: every gesture is a toggle. Every assignment will be **editable in the web editor**, and a MiniLab 3 preset (MIDI Control Center) is loaded once.
+
+<div class="diagram">
+<svg viewBox="0 0 640 230" role="img" aria-label="Functional sketch of the MiniLab 3 in LoVE: main encoder, 8 encoders, 4 faders, 8 pads, keyboard">
+<rect x="0" y="0" width="640" height="230" rx="10" fill="#1B1B20"/>
+<circle cx="60" cy="62" r="30" fill="#34343C" stroke="#FF4FB0" stroke-width="3"/><text x="60" y="112" text-anchor="middle" class="d-s">main</text>
+<text x="60" y="128" text-anchor="middle" class="d-s2">page · bank</text>
+<g fill="#34343C" stroke="#CFCFD8" stroke-width="2">
+<circle cx="150" cy="42" r="15"/><circle cx="195" cy="42" r="15"/><circle cx="240" cy="42" r="15"/><circle cx="285" cy="42" r="15"/>
+<circle cx="150" cy="88" r="15"/><circle cx="195" cy="88" r="15"/><circle cx="240" cy="88" r="15"/><circle cx="285" cy="88" r="15"/>
+</g>
+<text x="217" y="128" text-anchor="middle" class="d-s">8 encoders: the bank shown</text>
+<g fill="#34343C"><rect x="330" y="22" width="10" height="90" rx="3"/><rect x="370" y="22" width="10" height="90" rx="3"/><rect x="410" y="22" width="10" height="90" rx="3"/><rect x="450" y="22" width="10" height="90" rx="3"/></g>
+<g fill="#CFCFD8"><rect x="325" y="60" width="20" height="10" rx="2"/><rect x="365" y="45" width="20" height="10" rx="2"/><rect x="405" y="75" width="20" height="10" rx="2"/><rect x="445" y="52" width="20" height="10" rx="2"/></g>
+<text x="395" y="128" text-anchor="middle" class="d-s">4 faders: mix / gestures</text>
+<g><rect x="490" y="24" width="30" height="30" rx="4" fill="#3D7BFF"/><rect x="526" y="24" width="30" height="30" rx="4" fill="#22D39B"/><rect x="562" y="24" width="30" height="30" rx="4" fill="#FFD21F"/><rect x="598" y="24" width="30" height="30" rx="4" fill="#FF5A36"/>
+<rect x="490" y="62" width="30" height="30" rx="4" fill="#3D7BFF" opacity=".55"/><rect x="526" y="62" width="30" height="30" rx="4" fill="#22D39B" opacity=".55"/><rect x="562" y="62" width="30" height="30" rx="4" fill="#FFD21F" opacity=".55"/><rect x="598" y="62" width="30" height="30" rx="4" fill="#FF5A36" opacity=".55"/></g>
+<text x="559" y="112" text-anchor="middle" class="d-s">8 pads</text>
+<text x="559" y="128" text-anchor="middle" class="d-s2">PLAY · CLIPS · STEPS</text>
+<g fill="#F2F1EC"><rect x="20" y="150" width="600" height="62" rx="4"/></g>
+<g fill="#0A0A0C"><rect x="52" y="150" width="14" height="38"/><rect x="88" y="150" width="14" height="38"/><rect x="160" y="150" width="14" height="38"/><rect x="196" y="150" width="14" height="38"/><rect x="232" y="150" width="14" height="38"/><rect x="304" y="150" width="14" height="38"/><rect x="340" y="150" width="14" height="38"/><rect x="412" y="150" width="14" height="38"/><rect x="448" y="150" width="14" height="38"/><rect x="484" y="150" width="14" height="38"/><rect x="556" y="150" width="14" height="38"/><rect x="592" y="150" width="14" height="38"/></g>
+<text x="320" y="206" text-anchor="middle" class="d-k">keyboard: plays the page's track</text>
+</svg>
+<p class="cap">Functional sketch, not to scale.</p>
+</div>
+
+### Global gestures
+
+| Gesture | Effect, the same everywhere |
+|---|---|
+| <kbd class="ml">Shift</kbd> + turn main | **the page**: MAIN → SAMPLE → PAD → BASS → DRUMS. A track page also selects the track, and the keyboard plays it |
+| Turn main | **move within the page**: in CLIPS, scroll the pattern rows; in PLAY, change the parameter bank |
+| Click main | **the pads' mode**: PLAY ↔ CLIPS (and STEPS on DRUMS) |
+| <kbd class="ml">Shift</kbd> + click | browse the track's sounds (the same list as SOUNDS) |
+
+### The MAIN page
+
+| Control | Role |
+|---|---|
+| Encoders 1–2 | PAD: cutoff, resonance |
+| Encoders 3–4–5 | BASS: CUTOFF, RESO, ENV MOD |
+| Encoder 6 | master DJ filter (left low-pass, right high-pass) |
+| Encoders 7–8 | the 2 settings of the last punch-in touched |
+| Pads A 1–8 (PLAY) | **8 punch-ins** as toggles (STUTTER, TAPE STOP, LP sweep, HP sweep, BEAT REPEAT, REVERSE, GATE, DUB) |
+| Pads B 1–4 (PLAY) | mute SAMPLE, PAD, BASS, DRUMS |
+| Pads B 5–8 (PLAY) | scenes 1–4, direct |
+| Faders 1–4 | KICK, DRUMS without the kick, BASS, SAMPLE |
+| Keyboard | the last track chosen |
+
+### The track pages
+
+On a track page, the 8 encoders drive the 8 parameters of the **bank** shown; turning main moves to the next bank. The details close each track chapter. The faders:
+
+| Page | Fader 1 | Fader 2 | Fader 3 | Fader 4 |
+|---|---|---|---|---|
+| MAIN | KICK | DRUMS w/o kick | BASS | SAMPLE |
+| SAMPLE | START | LENGTH | CUTOFF | LEVEL |
+| PAD | ATTACK | RELEASE | CUTOFF | REVERB |
+| BASS | CUTOFF | RESO | ENV MOD | DECAY |
+| DRUMS | KICKS | SNARES + CLAP | HATS + CYMB. | PERCS |
+
+**Soft takeover**: a fader is an absolute position. After a page change, LoVE waits for the fader to cross the current value before following it, and the screen shows the target until it is caught. Nothing jumps on stage.
+
+### Launching clips: Session view
+
+In **CLIPS** mode, pad **bank A** is a **4 tracks × 2 rows** grid and **bank B** the command row. The pads take the tracks' colours (MiniLab preset): blue, green, yellow, coral.
+
+| Bank A | SAMPLE | PAD | BASS | DRUMS |
+|---|---|---|---|---|
+| Pads 1–4 | row n | row n | row n | row n |
+| Pads 5–8 | row n+1 | row n+1 | row n+1 | row n+1 |
+
+| Bank B | Role |
+|---|---|
+| Pads 1–4 | one action per track: **STOP** (at the pattern's end), **MUTE** or **SOLO**, as set by pad 8 |
+| Pads 5–6 | launch the **scene** of row n or n+1 |
+| Pad 7 | **STOP ALL** at the pattern's end |
+| Pad 8 | changes pads 1–4's mode: STOP → MUTE → SOLO |
+
+**Gestures on a clip:**
+
+- **pad of a full pattern**: it starts at the launch point (end of the current pattern by default);
+- **double tap**: it starts **at once**, keeping the position in the bar;
+- **pad of the playing pattern**: the track stops at the launch point;
+- **empty pad, REC armed**: a new pattern records into the cell and loops straight away;
+- **hold a pad and touch another in the same column**: a **chain** from the first to the second.
+
+**Launch point**: end of pattern (default), 1 bar, 1/2 bar, 1 beat, immediate. **Follow actions**: after N loops, NEXT, PREVIOUS, FIRST, RANDOM, OTHER or STOP. **The FM-1's keys in CLIPS**: white 1–8 the scenes; black: DUPLICATE, ERASE, ×2 length, GENERATE, MUTATE the last clip touched.
+
+**The FM-1's screen** shows the whole 4 × 8 grid: an empty cell is dark, a full one dimmed; the playing one is bright with a progress bar; a queued one blinks; a recording one is red.
+
+### The MiniLab 3's limits
+
+- <kbd class="ml">Shift</kbd> + pads 1–8 are **reserved by Arturia** (arpeggiator, bank, transport, tap); Hold and Oct can't be reassigned. LoVE uses no Shift + pad gesture.
+- No transport buttons: <kbd>PLAY</kbd> and <kbd>REC</kbd> stay on the FM-1.
+- No LED or screen feedback from the FM-1.
+- LoVE takes only one of the MiniLab's 5 user programs.
+
+# The generators {: .ch-love }
+
+<b class="st plan">PLANNED</b> The generators' engine is written and tested; their page on the FM-1 is still to come.
+
+Small generators, **one per track**, write into the ordinary patterns. Everything they make stays editable, undoable and saved. They are **linked**: what one does guides the others.
+
+| Track | Generator | Settings |
+|---|---|---|
+| DRUMS | **GRIDS** (Mutable Instruments' X/Y map) or **EUCLID** per voice | X, Y, kick / snare / hat density, CHAOS |
+| BASS | **ACID** (after TB-3PO), in the project's scale | density, slide %, accent %, octaves |
+| PAD | **CHORDS**: a I–VII progression and a rhythm | length, colour (triad / 7th / 9th), rhythm |
+| SAMPLE | **CHOP**: Euclidean hits and reordered slices | density, rotation, stutter % |
+
+**Per track**: **DICE** (a new seed), **MUT** (redraws about a quarter of the steps, keeping the anchors), **EVL** (an automatic MUT every 4, 8 or 16 loops), **LOCK** (protects the track). **Global**: **DENSITY** (pushes every generator) and **CHAOS** (dice on every unlocked track). Each action is one undo step.
+
+**The links**, in the order DRUMS → PAD → BASS → SAMPLE:
+
+| Link | Effect |
+|---|---|
+| KICK → BASS | the bass avoids the kick (−100), ignores it (0) or doubles it (+100) |
+| ACCENTS → BASS | the drums' accents become the bass's |
+| PAD → BASS | the bass plays the chord's root on the strong beats |
+| ENERGY | the hats' density drives the SAMPLE's stutter |
+
+Everything is **deterministic**: the same seed and settings give the same pattern back.
+
+# The web editor {: .ch-love }
+
+Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect the FM-1 over USB, **Connect**. The tabs, on the left:
+
+| Tab | What it does |
+|---|---|
+| **LIVE** | the FM-1 played from the screen: transport, patterns, scenes and MORPH, mix, punch-ins (LATCH), keyboard and pads, master, set list, recording the sound as WAV, MIDI LEARN |
+| **Sound** | the track's sound as knobs, heard at once; A / B, COPY / PASTE, RANDOM; keep among your 32 sounds |
+| **Sequencer** | the piano roll (DRUMS: the 16 sounds' grid); velocity, length, condition, ratchet, ACCENT, SLIDE; locks; MIDI files |
+| **Mixer** | the tracks, delay, reverb, chorus, master |
+| **Song** | the song line by line |
+| **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
+| **Samples** | your slots: sending, slicing, recording (SAMPLE chapter) |
+| **Drum kit** | the kits, TUNE and DECAY per pad |
+| **FM6 bank** | B1–B27 and your .syx files (PAD chapter) |
+| **Projects** | the project, the library, the full backup |
+| **Settings** | the menu's and MIDI's settings |
+
+While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save. A transfer cut halfway is dropped after 10 s: send it again.
+
+<b class="st plan">PLANNED</b> The web editor moves to the LoVE charte: the same colours, names and pages as the FM-1's screen.
+
+# Settings, MIDI and rescue {: .ch-love }
+
+## The menu
+
+<kbd>HOME</kbd> held 0.7 s: **SCREEN**, **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the version). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+
+## The MIDI pages (<kbd>GLO</kbd>)
+
+| Setting | Choices |
+|---|---|
+| MIDI IN | **TRACKS** (channel = track, default), **SEL** (everything to the chosen track), OFF |
+| SYNC | **INT** (our own tempo) or **EXT** (the clock received, USB or TRS, with START / STOP) |
+| OUT | OFF, **KEYS** (what the keys play), **SEQ** (the sequencer too); SAMPLE PAD BASS on 1–3, drums on 10 |
+| CLK OUT | the clock over USB (only with SYNC INT) |
+| Drum notes | **GM** or **PADS** (36–51) |
+| REMOTE, FX CH, BEND | the channels for remote buttons and punch-ins; the pitch bend range |
+
+The FM-1 is also a **USB sound card** (44.1 or 48 kHz): record your live set straight into the computer.
+
+## Rescue
+
+| Hold at power-on | Effect |
+|---|---|
+| <kbd>OCT-</kbd> | **RESCUE**: <kbd>PLAY</kbd> starts on an empty project (yours stays untouched); <kbd>REC</kbd> puts the chip in USB download mode |
+| <kbd>PLAY</kbd> | **m-bootloader**'s menu (BOOT APP, DOWNLOAD MODE, MIDI MODE to reinstall) |
+| <kbd>OCT-</kbd> + <kbd>OCT+</kbd> | the buttons' and knobs' calibration |
+
+If LoVE ever restarts by itself, **GLO > SYSTEM** shows the full report until power-off: write it down.
+
+## Known issues
+
+- The **SOFT PAD** sound is almost silent under a fast arpeggio (slow attack): use a snappier pad for arpeggios.
+- In MIDI, one voice may stay on after the note-offs: CC 123 (ALL NOTES OFF) or stopping (<kbd>PLAY</kbd>) ends it.
+- The drums' SHAPE page is not in the web editor yet.
+
+# Appendix A · The 96 DX7 pads {: .ch-pad .annex }
+
+<div class="padlist" markdown="1">
+<div markdown="1">
+### PADS HISTO
+
+@@PADS1@@
+</div>
+<div markdown="1">
+### PADS LIBRES
+
+@@PADS2@@
+</div>
+<div markdown="1">
+### PADS HOMMAGES
+
+@@PADS3@@
+</div>
+</div>
+
+Detailed provenance and sources: `docs/PADS-DX7.md`. LoVE is free and non-commercial; anyone redistributing it commercially must drop the HISTO and HOMMAGES banks.
+
+# Appendix B · Credits and licences {: .ch-love .annex }
+
+- **LoVE**: a modified fork of **SLOOP 3** (isod89, GPL-3.0), itself heir to SLOOP 2.8 and Felucca (Leo Kuroshita, Hügelton Instruments). LoVE is under the **GPL-3.0**, free and non-commercial.
+- **Drums**: Sonic Potions' **LXR-02** engine, through **Tack**'s FM-1 port (oikoaudio): GPL-3.0 and the Sonic Potions licence, shipped with LoVE.
+- **Generators**: ideas from X0X-RMX (Grids, TB-3PO), SHIFL, MYCEL-8, ALTER; the Grids table comes from Mutable Instruments.
+- **DX7 pads**: Yamaha (HISTO), SynprezFM / Dexed (LIBRES), the learnfm community (HOMMAGES). See appendix A.
+- **m-bootloader**, **M-Flasher**, the pi32v2 toolchain: Julius Vitkauskas (MIT).
+- **Factory samples**: CC0 (VCSL, VSCO-2 CE, Sonic Pi).
+- **Fonts**: Inter and Barlow Condensed, SIL Open Font License 1.1.
+
+LoVE is not made or endorsed by M-VAVE or Arturia. Installing third-party firmware is at your own risk.

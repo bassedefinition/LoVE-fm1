@@ -1,0 +1,154 @@
+/* LoVE's manual: the LoVE charte on paper (the colours of docs/... the canvas "Nuancier LoVE": one colour a track,
+   five shades, the neutrals; Barlow Condensed for titles, Inter for the text) */
+:root {
+  --sample: #3D7BFF; --pad: #22D39B; --bass: #FFD21F; --drums: #FF5A36; --love: #FF4FB0; --rec: #FF2A3D;
+  --n0: #0A0A0C; --n1: #1B1B20; --n2: #34343C; --n3: #7A7A86; --n4: #CFCFD8; --n5: #FFFFFF;
+  --paper: #FFFFFF; --ink: #141416; --ink2: #3A3A42; --ink3: #55555E; --rule: #E4E3DE; --tint: #F2F1EC;
+  --c: var(--love);
+}
+@page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+@page cover { margin: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 9.4pt/1.5 Inter, sans-serif;
+       font-feature-settings: "tnum" 0, "cv11" 1; hyphens: auto; }
+b, strong { font-weight: 650; }
+code { font: 500 8.4pt/1 ui-monospace, "DejaVu Sans Mono", monospace; background: var(--tint); padding: .5pt 3pt; border-radius: 2pt; }
+
+/* the colours by chapter */
+.ch-sample { --c: var(--sample); --c2: #E8EFFF; --on: #fff; }
+.ch-pad    { --c: var(--pad);    --c2: #E2F8F0; --on: var(--n0); }
+.ch-bass   { --c: var(--bass);   --c2: #FFF7D6; --on: var(--n0); }
+.ch-drums  { --c: var(--drums);  --c2: #FFE8E2; --on: var(--n0); }
+.ch-love   { --c: var(--love);   --c2: #FFE6F3; --on: var(--n0); }
+
+/* ---- the cover: the FM-1's boot screen, on paper */
+.cover { page: cover; height: 297mm; width: 210mm; background: var(--n0); color: #fff; position: relative;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; break-after: page;
+         font-family: "Barlow Condensed", sans-serif; }
+.cv-top { position: absolute; top: 18mm; left: 18mm; right: 18mm; font-weight: 700; font-size: 11pt; letter-spacing: .12em;
+          color: var(--n3); }
+.cv-mark { display: flex; align-items: flex-start; gap: 4mm; }
+.cv-mark .wm { font-weight: 800; font-size: 120pt; line-height: .9; letter-spacing: -2pt; }
+.cv-mark .wm b { color: var(--love); font-weight: 800; }
+.cv-mark .heart { width: 30mm; height: 27mm; margin-top: 2mm; }
+.cv-bars { display: flex; gap: 4mm; margin: 12mm 0 18mm; }
+.cv-bars i, .cbar i { display: block; width: 22mm; height: 3.2mm; border-radius: 2mm; }
+.cv-bars i:nth-child(1), .cbar i:nth-child(1) { background: var(--sample); }
+.cv-bars i:nth-child(2), .cbar i:nth-child(2) { background: var(--pad); }
+.cv-bars i:nth-child(3), .cbar i:nth-child(3) { background: var(--bass); }
+.cv-bars i:nth-child(4), .cbar i:nth-child(4) { background: var(--drums); }
+.cv-title { font-weight: 800; font-size: 44pt; letter-spacing: .04em; text-transform: uppercase; }
+.cv-sub { font: 400 12pt/1.5 Inter, sans-serif; color: var(--n4); text-align: center; margin-top: 4mm; }
+.cv-tracks { margin-top: 16mm; font-weight: 700; font-size: 14pt; letter-spacing: .16em; color: var(--n4); }
+.cv-foot { position: absolute; bottom: 16mm; font-weight: 600; font-size: 10pt; letter-spacing: .12em; color: var(--n3); }
+
+/* ---- the contents */
+.toc { break-after: page; }
+.toch { font: 800 34pt/1 "Barlow Condensed", sans-serif; margin: 6mm 0 8mm; letter-spacing: -.3pt; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li a { display: grid; grid-template-columns: 16mm 1fr 12mm; align-items: baseline; padding: 2.1mm 0;
+            border-bottom: .6pt solid var(--rule); color: inherit; text-decoration: none; }
+.toc .tn { font: 800 13pt "Barlow Condensed", sans-serif; color: var(--c); }
+.toc li.ch-bass .tn { color: #B89500; }
+.toc .tt { font: 700 14pt "Barlow Condensed", sans-serif; }
+.toc .tp { font: 600 11pt "Barlow Condensed", sans-serif; text-align: right; color: var(--ink3); }
+.toc li.annex .tn { font-size: 9pt; letter-spacing: .06em; }
+
+/* ---- a chapter */
+.chapter { break-before: page; }
+.chead { margin: 0 0 6mm; padding: 0 0 4mm; border-bottom: 1.4mm solid var(--c); }
+.clabel { font: 700 10pt "Barlow Condensed", sans-serif; letter-spacing: .14em; color: var(--ink3); }
+.chead h1 { font: 800 32pt/1 "Barlow Condensed", sans-serif; margin: 1.5mm 0 3mm; letter-spacing: -.3pt; }
+.cbar { display: flex; gap: 1.5mm; }
+.cbar i { width: 9mm; height: 1.6mm; opacity: .25; }
+.ch-sample .cbar i:nth-child(1), .ch-pad .cbar i:nth-child(2), .ch-bass .cbar i:nth-child(3), .ch-drums .cbar i:nth-child(4) { opacity: 1; }
+.ch-love .cbar i { opacity: 1; }
+
+h2 { font: 800 16pt/1.15 "Barlow Condensed", sans-serif; margin: 7mm 0 2.5mm; break-after: avoid; display: flex;
+     align-items: center; gap: 2.5mm; flex-wrap: wrap; }
+h2::before { content: ""; width: 2.2mm; height: 2.2mm; border-radius: .6mm; background: var(--c); flex: none; }
+h3 { font: 700 12.5pt/1.2 "Barlow Condensed", sans-serif; margin: 5mm 0 2mm; break-after: avoid; letter-spacing: .02em; text-transform: uppercase; color: var(--ink2); }
+p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+li { margin: 0 0 1.2mm; }
+li::marker { color: var(--c); }
+.ch-bass li::marker { color: #B89500; }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4.5mm; font-size: 8.6pt; line-height: 1.4; break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { font: 700 9.5pt "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; text-align: left;
+     background: var(--n1); color: #fff; padding: 1.6mm 2.4mm; }
+th:first-child { border-left: 1.2mm solid var(--c); }
+td { padding: 1.5mm 2.4mm; border-bottom: .6pt solid var(--rule); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #FAFAF7; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td:first-child:has(> kbd) { white-space: normal; }
+
+/* the buttons, as on the panels */
+kbd { font: 700 7.8pt/1 "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase;
+      display: inline-block; padding: .9mm 1.6mm .7mm; border-radius: 1mm; background: var(--n1); color: #fff;
+      box-shadow: inset 0 -.5mm 0 var(--n2); white-space: nowrap; vertical-align: .2mm; }
+kbd.ml { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 .5pt var(--n3), inset 0 -.5mm 0 var(--n4); text-transform: none; letter-spacing: .02em; }
+
+/* status marks */
+.st { font: 700 7pt/1 "Barlow Condensed", sans-serif; letter-spacing: .1em; display: inline-block; padding: .9mm 1.5mm .7mm;
+      border-radius: 1mm; vertical-align: .4mm; white-space: nowrap; }
+.st.ok { background: var(--n0); color: #fff; }
+.st.ok::before { content: "● "; color: var(--pad); }
+.st.pr { background: #fff; color: var(--n0); box-shadow: inset 0 0 0 .8pt var(--n0); }
+.st.pr::before { content: "◐ "; }
+.st.plan { background: #FFE6F3; color: #9E1F63; }
+.st.plan::before { content: "○ "; }
+h2 .st { font-size: 7pt; }
+
+/* call-outs */
+.tip, .warn { border-radius: 1.6mm; padding: 3mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; font-size: 8.9pt; }
+.tip { background: var(--c2, var(--tint)); border-left: 1.2mm solid var(--c); }
+.warn { background: #FFECEE; border-left: 1.2mm solid var(--rec); }
+.tip p:last-child, .warn p:last-child { margin: 0; }
+
+/* the four tracks (the welcome) */
+.tracks4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 5mm 0 4mm; }
+.tracks4 .t { hyphens: manual; border-radius: 2mm; padding: 3.5mm; min-height: 38mm; color: var(--n0); font-size: 8.4pt; line-height: 1.35; break-inside: avoid; }
+.tracks4 .t p { margin: 0; }
+.tracks4 .t strong { display: block; font: 800 19pt/1 "Barlow Condensed", sans-serif; margin: 1mm 0 2mm; }
+.tracks4 .n { font: 800 10pt "Barlow Condensed", sans-serif; opacity: .7; }
+.tracks4 .sample { background: var(--sample); color: #fff; }
+.tracks4 .pad { background: var(--pad); } .tracks4 .bass { background: var(--bass); } .tracks4 .drums { background: var(--drums); }
+
+/* the swatches */
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2.4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+.sw { border-radius: 1.6mm; overflow: hidden; border: .6pt solid var(--rule); font-size: 7.4pt; }
+.sw::before { content: ""; display: block; height: 14mm; }
+.sw.sample::before { background: var(--sample); } .sw.pad::before { background: var(--pad); } .sw.bass::before { background: var(--bass); }
+.sw.drums::before { background: var(--drums); } .sw.love::before { background: var(--love); } .sw.rec::before { background: var(--rec); }
+.sw b { display: block; font: 800 11pt "Barlow Condensed", sans-serif; padding: 1.4mm 2mm 0; }
+.sw i { display: block; font-style: normal; color: var(--ink3); padding: 0 2mm 1.6mm; }
+
+/* the drum keys, the punch-ins */
+.drumgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.drumgrid span { background: var(--n1); color: #fff; border-radius: 1.2mm; padding: 2mm 2.4mm; font: 700 10pt "Barlow Condensed", sans-serif;
+                 letter-spacing: .04em; border-top: 1mm solid var(--drums); }
+.punch { display: grid; grid-template-columns: repeat(9, 1fr); gap: 1.2mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.punch span { background: var(--n1); color: #fff; border-radius: 1mm; padding: 1.6mm 0; text-align: center;
+              font: 700 8.6pt "Barlow Condensed", sans-serif; letter-spacing: .04em; }
+.punch span:nth-child(9n+1) { border-left: .8mm solid var(--love); }
+
+/* diagrams */
+.diagram { margin: 3mm 0 5mm; break-inside: avoid; }
+.diagram svg { width: 100%; height: auto; display: block; }
+.diagram .cap { font-size: 7.6pt; color: var(--ink3); margin: 1.5mm 0 0; }
+.d-t { font: 800 17px "Barlow Condensed", sans-serif; fill: #fff; }
+.d-s { font: 500 11.5px Inter, sans-serif; fill: #CFCFD8; }
+.d-s2 { font: 500 10.5px Inter, sans-serif; fill: #7A7A86; }
+.d-l { font: 700 12px "Barlow Condensed", sans-serif; fill: #3A3A42; letter-spacing: .06em; }
+.d-k { font: 600 11px Inter, sans-serif; fill: #3A3A42; }
+
+/* the pads' annex */
+.padlist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+.padlist h3 { margin-top: 0; color: var(--ink); border-bottom: 1mm solid var(--pad); padding-bottom: 1.5mm; }
+.padlist ol { font-size: 8.3pt; line-height: 1.32; padding-left: 6.5mm; margin: 0; }
+.padlist li { margin: 0; }
