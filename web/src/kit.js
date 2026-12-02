@@ -6,23 +6,23 @@
  *     ear hears: K-weighted, the loud ones down to the quietest); the time used; FIT THE SLOT
  *   2 where it goes: (LoVE) one of the pool's 24 slots (pool.js), as long as the kit needs (up to 288 KB, ~26 s), what
  *     it holds now and what a send replaces
- *   3 send, then the drum track on it; the kit as a ZIP of WAVs, and back
+ *   3 send, then the PULSE track on it; the kit as a ZIP of WAVs, and back
  * A pad is a zone at its lane's GM note (engine/drum.c usr_zone), 22.05 kHz IMA ADPCM, as SLOOP 2.8 writes them. */
 words({
   tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples',
-  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
+  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE PULSE TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
-  mkSend: 'Send to {x}', mkUse: 'The drum track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long',
-  mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The drum track plays {x}.',
+  mkSend: 'Send to {x}', mkUse: 'The PULSE track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long',
+  mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The PULSE track plays {x}.',
   mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
   tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons',
-  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
+  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE PULSE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
   mkSend: 'Envoyer dans {x}', mkUse: 'La batterie sur {x}', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
-  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste de batterie joue {x}.',
+  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste PULSE joue {x}.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
 const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */

@@ -234,7 +234,7 @@ GB_SMALL static void fm6_start(gb_voice *v, const gb_patch *gp, int fresh)
         const fm6_op *o = &p->op[k];
         int ol = scale_level(o->ol) + scale_kbd(note, o);
         ol = ol > 127 ? 127 : ol;
-        ol = (ol << 5) + vel_scale(vel, o->kvs);
+        ol = ol * 32 + vel_scale(vel, o->kvs);              /* (LoVE: a multiply, not a shift: ol may be below 0, a low key) */
         n->ol[k] = (int16_t)(ol < 0 ? 0 : ol);
         n->rs[k] = (uint8_t)scale_rate(note, o->rs);
         if (fresh || !n->live) n->env[k].level = 0.0f;

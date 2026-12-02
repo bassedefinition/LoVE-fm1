@@ -25,7 +25,7 @@
  *   ENV    the envelope (ATK DEC SUS REL), then where it goes (the filter)
  *   FX     tap: SENDS (DST, CHO, ECHO, REV), INSERT, INSERT MIX, SLICER, DELAY (TIME FDBK COLR MIX), REV · CHO (SIZE
  *          DAMP CRT CDP), MASTER · hold: PUNCH (a key held: its effect on the whole mix, 27 of them;
- *          KNOB 1 the DJ filter, 2 DUST, 3 DUCK, 4 the track's filter; SELECT the fade; OCT- REV THROW, OCT+
+ *          KNOB 1 the DJ filter, 2 VINYL (the dust), 3 DUCK, 4 the track's filter; SELECT the fade; OCT- REV THROW, OCT+
  *          ECHO THROW)
  *   SEL    tap: the track's key, scale, KEYS, chord; again: STRUM, VLEAD · hold: KEY (a key: the key of the song; KNOB chord, scale of
  *          every synth track, KEYS OFF / SNAP / WHITE, transpose); chords on the white keys, CHORD+ on the black
@@ -329,6 +329,8 @@ static char *put_i(char *p, int v) { if (v > 0) *p++ = '+'; else if (v < 0) { *p
 static float clamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
 COLD static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static int is_drum(int t) { return S.trk[t].patch.engine == ENG_DRUM; }
+/* (LoVE, Loup 2026-12-02) the tracks' names: DUST the sampler, HALO the pads and keys, ACID the 303, PULSE the drums */
+static const char *const TRK_NAME[4] = { "DUST", "HALO", "ACID", "PULSE" };
 /* (LoVE) each track its instrument, and only that: 1 SAMPLE (the sampler and its slices), 2 PAD (FM6, the DX7 voices),
  * 3 BASS (the 303), 4 the drums. SOUNDS, PRESETS, a MIDI program and the web editor offer a track its own sounds only */
 static int trk_takes(int t, int eng)
@@ -767,7 +769,7 @@ static void sq_mark(int t, int n, int on)
 {
     if (t != trk) return;
     int k = S.trk[t].patch.engine == ENG_DRUM ? white_key[n & 15] : n - 53 - 12 * oct;
-    if (S.trk[t].patch.engine == ENG_SLICE) k = n - 60 - 12 * oct;
+    if (S.trk[t].patch.engine == ENG_SLICE) { int w = n - 60 - 16 * oct; k = w >= 0 && w < 16 ? white_key[w] : -1; }   /* (LoVE: a slice a white key) */
     if (k < 0 || k > 26) return;
     if (!on) { lit_on &= ~(1u << k); return; }
     lit_on |= 1u << k; lit_hit |= 1u << k; lit_t[k] = (uint8_t)(time_ticks() / lsb >> 13);
@@ -776,12 +778,15 @@ static int last_notes[NTRK] = { 57, 57, 33, 0 };   /* each track's last note (wh
 #define last_note last_notes[trk]
 static int drum_note_of_key(int k) { while (k > 0 && white_of[k] < 0) k--; return white_of[k] < 0 ? 0 : white_of[k]; }
 static int is_slice(int t) { return S.trk[t].patch.engine == ENG_SLICE; }
-/* a key's note: the drums' pads by white key; SLICE: the lowest key is slice 0 (note 60, engine/slice.c); else F3 up */
-static int note_of_key(int k) { return is_drum(trk) ? drum_note_of_key(k) : is_slice(trk) ? 60 + k + 12 * oct : 53 + k + 12 * oct; }
+/* a key's note: the drums' pads by white key; SLICE (LoVE, Loup: "the sampler, an MPC side, on the pads"): the 16 white
+ * keys are 16 pads, slices 1-16 (note 60 up, engine/slice.c), OCT+ the next 16; else F3 up */
+static int slice_note_of_key(int k) { int n = 60 + drum_note_of_key(k) + 16 * oct; return n < 0 ? 0 : n > 127 ? 127 : n; }
+static int note_of_key(int k) { return is_drum(trk) ? drum_note_of_key(k) : is_slice(trk) ? slice_note_of_key(k) : 53 + k + 12 * oct; }
 COLD static void note_name(char *p, int t, int n)
 {
     static const char NM[12][3] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     if (is_drum(t)) { p = put_s(p, PAD[n & 15]); *p = 0; return; }
+    if (is_slice(t) && n >= 60) { p = put_s(p, "PAD "); p = put_u(p, (uint32_t)(n - 59)); *p = 0; return; }   /* (LoVE: a slice, its pad) */
     p = put_s(p, NM[n % 12]);
     if (n < 12) *p++ = '-'; else p = put_u(p, (uint32_t)(n / 12 - 1));
     *p = 0;
@@ -1040,7 +1045,7 @@ COLD static void fx_knobs(ui_view *v)                     /* FX held, FX 2/2: th
 {
     char b[12];
     bip_text(b, S.mfilt.tgt); knob(v, 0, "FILTER", b, (int)(50.0f + 50.0f * S.mfilt.tgt), 0);
-    knob_n(v, 1, "DUST", (int)(S.dust * 100.0f + 0.5f), (int)(S.dust * 100.0f + 0.5f));
+    knob_n(v, 1, "VINYL", (int)(S.dust * 100.0f + 0.5f), (int)(S.dust * 100.0f + 0.5f));
     knob_n(v, 2, "DUCK", (int)(S.duck * 100.0f + 0.5f), (int)(S.duck * 100.0f + 0.5f));
     bip_text(b, S.trk[trk].filt.tgt); knob(v, 3, "TRK FLT", b, (int)(50.0f + 50.0f * S.trk[trk].filt.tgt), 0);
     v->mfilt = (int8_t)(S.mfilt.tgt * 100.0f + (S.mfilt.tgt >= 0.0f ? 0.5f : -0.5f));
@@ -1320,7 +1325,7 @@ COLD static void fill_view(ui_view *v)
         int po = preset_origin(preset_of[t]);
         v->col[s] = TRK_COL[t];
         v->sound[s] = po >= 0 ? snd_name(po) : 0; v->edited[s] = (uint8_t)(preset_of[t] < -1);
-        v->kind[s] = gb_edesc[S.trk[t].patch.engine < ENG_N ? S.trk[t].patch.engine : 0].name;
+        v->kind[s] = TRK_NAME[t];                         /* (LoVE, Loup: each track its name; its engine on EDIT) */
         v->mute[s] = q->mute; v->solo[s] = solo[t]; v->rec[s] = (uint8_t)(Q.recording && Q.rec_trk == t);
         v->level[s] = (uint8_t)level_of(t);
         seq_cells sc; seq_cells_get(&Q, t, first, -1, &sc);   /* (3.4.4: one pass over the events, not two a step) */
@@ -1810,15 +1815,15 @@ COLD static void fill_view(ui_view *v)
             knob(v, 0, "TRACK", rec_keep ? "KEEP" : "STOP", rec_keep * 100, 0);   /* (a track changed while recording: REC STOP or KEEP) */
             knob(v, 1, "START", rec_count ? "CLICK" : "NOTE", rec_count * 100, 0);
             v->knob[2].label = 0; v->knob[3].label = 0;
-        } else if (pg == PG_MASTER) {                            /* (4.0, as SLOOP 2.8.5) GLO > MASTER: DUST DUCK FILT ROLL */
+        } else if (pg == PG_MASTER) {                            /* (4.0, as SLOOP 2.8.5) GLO > MASTER: VINYL DUCK FILT ROLL */
             v->page = UI_GENERIC;
-            knob_n(v, 0, "DUST", (int)(S.dust * 100.0f + 0.5f), (int)(S.dust * 100.0f + 0.5f));
+            knob_n(v, 0, "VINYL", (int)(S.dust * 100.0f + 0.5f), (int)(S.dust * 100.0f + 0.5f));
             knob_n(v, 1, "DUCK", (int)(S.duck * 100.0f + 0.5f), (int)(S.duck * 100.0f + 0.5f));
             bip_text(b, S.mfilt.tgt); knob(v, 2, "FILT", b, (int)(S.mfilt.tgt * 50.0f + 50.5f), 0);
             knob(v, 3, "ROLL", ROLL_NAME[roll_rate], roll_rate * 25, 0);
         } else if (pg == PG_DUCK) {                              /* (LoVE) GLO > DUCK: SAMPLE PAD BASS's depth, LEN */
             v->page = UI_GENERIC;
-            static const char *const DK_LBL[3] = { "SAMPLE", "PAD", "BASS" }, *const DK_LEN[3] = { "1/16", "1/8", "1/4" };
+            static const char *const DK_LBL[3] = { "DUST", "HALO", "ACID" }, *const DK_LEN[3] = { "1/16", "1/8", "1/4" };
             for (int i = 0; i < 3; i++) { *put_u(b, S.duck_trk[i]) = 0; knob(v, i, DK_LBL[i], b, S.duck_trk[i], 0); }
             knob(v, 3, "LEN", DK_LEN[S.duck_len < 3 ? S.duck_len : 1], S.duck_len * 50, 0);
         } else if (pg == PG_TFLT) {                              /* (4.0) FX > FILTER: the track's one-knob filter */
@@ -1905,7 +1910,7 @@ COLD static void fill_view(ui_view *v)
             }
         } else {
             {                                                /* (as SLOOP 2.8.5: a page the drums have no use for) */
-                put_s(v->sub, "DRUM TRACK")[0] = 0;
+                put_s(v->sub, "PULSE TRACK")[0] = 0;
                 for (int i = 0; i < 4; i++) v->knob[i].label = 0;
             }
         }
@@ -2725,6 +2730,13 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     if (m_fxch && ch == m_fxch - 1 && (ty == 0x90 || ty == 0x80)) { midi_fx(m->d1, ty == 0x90 && m->d2); return; }
     if (ty == 0xB0 && m->d1 == 0) { ch_bank[ch] = m->d2; return; }
     if (ty == 0xB0 && MC.in != MIDI_IN_OFF && ml_cc(m->d1, m->d2)) return;   /* (a learned CC: the player's, any channel) */
+    /* (LoVE, Loup: "the sampler, an MPC side, on the pads") the pads of a controller (channel 10, notes 36-51: the MiniLab's
+     * two banks) play the SAMPLE track's slices, 1-16, while SAMPLE is the track selected and on SLICE; else the drums */
+    if (ch == 9 && (ty == 0x90 || ty == 0x80) && m->d1 >= 36 && m->d1 < 52 && MC.in == MIDI_IN_TRACKS) {
+        int sn = 60 + m->d1 - 36, on = 0;
+        for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].ch == 9 && mh[i].note == sn && mh[i].trk == 0) on = 1;
+        if (on || (ty == 0x90 && m->d2 && trk == 0 && is_slice(0))) {   /* (a pad let go: where it was struck) */ midi_note(ch, 0, sn, ty == 0x90 ? m->d2 : 0); return; }
+    }
     int t = midi_track_of(&MC, ch, trk, NTRK);
     if (t < 0) return;
     switch (m->st & 0xF0) {
@@ -3287,7 +3299,7 @@ COLD static int plus_held(void)                                    /* CHORD+: th
 COLD static int notes_for_key(int k, uint8_t *out)                 /* what a key plays on the current track */
 {
     if (is_drum(trk)) { out[0] = (uint8_t)drum_note_of_key(k); return 1; }
-    if (is_slice(trk)) { int n = 60 + k + 12 * oct; out[0] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n); return 1; }   /* (a slice a key: no scale, no chord) */
+    if (is_slice(trk)) { if (white_of[k] < 0) return 0; out[0] = (uint8_t)slice_note_of_key(k); return 1; }   /* (a slice a white key, the pads: no scale, no chord; the black keys free) */
     int nn = harm_notes(&harm[trk], k, oct, harm[trk].chord != CH_OFF ? plus_held() : 0, out);
     if (vlead[trk] && nn > 1 && last_chord_n[trk] > 1) {      /* VLEAD: each note to the octave nearest the last chord */
         int c = 0; for (int i = 0; i < last_chord_n[trk]; i++) c += last_chord[trk][i];
@@ -4606,7 +4618,7 @@ COLD static void encoders(void)
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
-        if (pg == PG_MASTER) {                                /* (4.0) GLO > MASTER: DUST DUCK FILT ROLL */
+        if (pg == PG_MASTER) {                                /* (4.0) GLO > MASTER: VINYL DUCK FILT ROLL */
             if (kn == 0) S.dust = clamp01(S.dust + 0.01f * (float)da);
             if (kn == 1) S.duck = clamp01(S.duck + 0.01f * (float)da);
             if (kn == 2) {

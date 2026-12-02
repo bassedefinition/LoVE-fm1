@@ -104,6 +104,7 @@ typedef struct {
 } ui_view;
 
 void ui_draw(const ui_view *v);
+extern int ui_cuts; extern char ui_cut_last[24];   /* (LoVE) texts cut at their end since start (too wide even condensed), the last */
 /* the screen's colours (HOME > SCREEN > COLOR): NIGHT, SLOOP's GREEN AMBER CYAN RED MONO, or your theme */
 typedef struct { uint16_t bg, panel, panel2, line, txt, dim; } ui_palette;
 extern ui_palette ui_pal;

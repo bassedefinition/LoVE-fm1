@@ -221,7 +221,14 @@ The SAMPLE track plays **your sounds**. It has two engines, chosen with the soun
 
 ## The SLICE engine <b class="st ok">AVAILABLE</b>
 
-Each key plays a slice, **the lowest first** (in MIDI, note 60 is slice 1). The sequencer plays the slices in the order you write.
+SLICE plays **like an MPC**:
+
+- the **16 white keys** play slices 1 to 16, and <kbd>OCT+</kbd> gives the next 16 (17 to 32). The black keys are silent;
+- the screen's tiles read **PAD 1** to **PAD 16**;
+- a **controller's pads** (channel 10, notes 36 to 51, both MiniLab banks) play the slices while the SAMPLE track is chosen, and the drums otherwise;
+- to **repeat a note**, use the **ROLL**: <kbd>ARP</kbd> held + a key.
+
+In MIDI on channel 1, note 60 is slice 1. The sequencer plays the slices in the order you write.
 
 | Setting | What it does |
 |---|---|
@@ -244,7 +251,7 @@ LoVE's new sampler (after MASIF) replaces SLOOP's 4 slots with **24 slots of any
 
 - On the FM-1, each slot shows **its sample's name**.
 - Your 4 old samples are kept as they are.
-- The web editor shows a **memory map** with the free room.
+- The web editor shows a **memory map** with the free room, in KB and in seconds.
 
 ## Sending a sample or a break (web editor)
 
@@ -509,7 +516,7 @@ Arturia's MiniLab 3 brings what the FM-1 lacks on stage: **8 encoders**, **4 fad
 With LoVE's MIDI as it is, the MiniLab already plays every track:
 
 - **The keyboard**: set its channel to 1 (SAMPLE), 2 (PAD), 3 (BASS) or 4 (DRUMS); or set the FM-1's MIDI IN to **SEL** so it plays the track chosen.
-- **The pads**: channel 10, notes **36 to 51**, with the FM-1's drum notes on **PADS** (GLO > MIDI): the pads play the 16 sounds in order.
+- **The pads**: channel 10, notes **36 to 51**, with the FM-1's drum notes on **PADS** (GLO > MIDI): the pads play the 16 sounds in order, or the 16 slices when the SAMPLE track is chosen in SLICE.
 - **Encoders and faders**: the standard CCs are understood directly (table below). For any other setting, **MIDI LEARN**: <kbd>GLO</kbd> + F#3, touch the setting on the FM-1, turn the encoder.
 - **The FM-1's buttons, remotely**: on the REMOTE channel (GLO > MIDI), CC 102 to 115 press FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT−, OCT+ (64 and up: pressed). So a pad in CC mode can press <kbd>PLAY</kbd>.
 - **Punch-ins from the pads**: on the FX CH channel, notes F3 to G5 (53 to 79) play the 27 punch-ins like <kbd>FX</kbd> held + a key.

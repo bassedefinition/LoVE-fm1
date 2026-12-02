@@ -73,6 +73,9 @@ static int wl(const char *s) { gfx_condense(CX_L); int r = gfx_text_w(&font_l, s
 static int wm(const char *s) { gfx_condense(CX_S); int r = gfx_text_w(&font_m, s); gfx_condense(100); return r; }
 static void tsc(int cx, int y, const char *s, uint16_t c) { ts(cx - ws(s) / 2, y, s, c); }
 static void tsr(int rx, int y, const char *s, uint16_t c) { ts(rx - ws(s), y, s, c); }
+/* (LoVE) a tile's name too wide for its two lines even condensed: counted, the last one kept (the twin checks none is) */
+int ui_cuts; char ui_cut_last[24];
+static void ui_cut_seen(const char *s) { ui_cuts++; int i = 0; while (s[i] && i < 23) { ui_cut_last[i] = s[i]; i++; } ui_cut_last[i] = 0; }
 /* s cut to n characters and to w px (b holds 24) */
 static const char *cut(char *b, const char *s, int n, int w)   /* (n characters: a UTF-8 one is never split) */
 {
@@ -87,10 +90,11 @@ static const char *cut(char *b, const char *s, int n, int w)   /* (n characters:
     b[i] = 0;
     pend = 0;
     if (ws(b) <= w) return b;
-    for (pend = 84; pend > 70 && ws(b) > w; pend -= 6) { }   /* (narrower first: the whole word kept) */
+    for (pend = 84; pend > 64 && ws(b) > w; pend -= 6) { }   /* (narrower first: the whole word kept) */
     while (i && ws(b) > w) { do i--; while (i && ((uint8_t)b[i] & 0xC0) == 0x80); b[i] = 0; }
     return b;
 }
+static int tile_fits(const char *s) { pend = 66; int r = ws(s) <= 56; pend = 0; return r; }   /* (a tile's line, as narrow as cut() goes) */
 static void rect(int x, int y, int w, int h, uint16_t c) { if (w > 0 && h > 0) gfx_fill(x, y, w, h, c); }
 static void frame1(int x, int y, int w, int h, uint16_t c)
 {
@@ -147,8 +151,8 @@ static void dials(const ui_view *v, int y0, const char *msg, int bad)
         if (!kn->label || !kn->label[0]) continue;
         if (kn->dial && kn->bar >= 0) dial3(cx, y0 + 12, 11, 4, kn->bar, ui_knob_col[k], hot(v, k) ? LV_ROSE : WHITE);   /* (4.0.1: SLOOP 3's dials) */
         else gfx_rframe(cx - 11, y0 + 1, 22, 22, 11, 2, gfx_mix(BG, ui_knob_col[k], 12));
-        tsc(cx, y0 + 24, cut(b, kn->label, 7, 58), G3);
-        tsc(cx, y0 + 40, cut(b, kn->value, 7, 58), hot(v, k) ? WHITE : G4);
+        tsc(cx, y0 + 24, cut(b, kn->label, 12, 58), G3);
+        tsc(cx, y0 + 40, cut(b, kn->value, 12, 58), hot(v, k) ? WHITE : G4);
     }
 }
 static void play_icon(int x, int y, int playing)
@@ -416,7 +420,7 @@ static void page_frame(const ui_view *v)
     case UI_SOON:
         if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) {
             char b[40];
-            tsc(120, Y_GRAPH + 50, v->sub[0] ? cut(b, v->sub, 29, 236) : "DRUM TRACK", C_HI);
+            tsc(120, Y_GRAPH + 50, v->sub[0] ? cut(b, v->sub, 29, 236) : "PULSE TRACK", C_HI);
             tsc(120, Y_GRAPH + 76, "SEQ  TRACKS  GLO", C_DIM);
         }
         break;
@@ -466,12 +470,12 @@ static void page_drums(const ui_view *v)
 {
     uint16_t dc = tcol(v);
     char b[24];
-    te_header(v, "DRUMS", dc);
+    te_header(v, "PULSE", dc);
     int page = v->page == UI_DRUMS ? 0 : v->dpage ? v->dpage : 1;
     if (gfx_visible(0, 40, GFX_W, 44)) {
         rect(2, 44, 34, 34, dc);
         tsc(19, 53, "KIT", RGB(0, 0, 0));
-        { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "DRUMS"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
+        { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "PULSE"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
         ts(194, 41, "GRID", page == 0 ? WHITE : G3);
         ts(194, 55, "KIT", page == 1 ? WHITE : G3);
         if (page == 3) { pend = 70; ts(193, 69, "SHAPE", WHITE); }   /* (LoVE) SOUND, then its SHAPE */
@@ -605,15 +609,31 @@ static void tiles(const ui_view *v)
         if (t->style == T_GAUGE) rect(x, y, 56 * t->lvl / 100, 32, col);
         if (t->flags & TF_LEVEL) { rect(x + 4, y + 26, 48, 3, G2); rect(x + 4, y + 26, 48 * t->lvl / 100, 3, t->style == T_ON ? RGB(0, 0, 0) : col); }
         if (top) rect(x, y, 56, 3, top);
-        char b[24];
+        char b[24], b2[24], tn[24];
         const char *s = t->text;
-        int sp = -1;
-        for (int k = 0; s[k]; k++) if (s[k] == ' ') sp = k;
-        pend = 72; int narrow = ws(s) <= 54; pend = 0;      /* (one line while it fits, narrowed: TOM H, CRASH) */
-        if (narrow || ws(s) <= 54 || sp < 0) tsc(x + 28, y + 7 + ((t->flags & TF_LEVEL) ? -3 : 0), cut(b, s, 7, 56), fg);
-        else {                                           /* two words: on two lines */
-            int k; for (k = 0; k < sp && k < 23; k++) b[k] = s[k]; b[k] = 0; tsc(x + 28, y, cut(b, b, 7, 56), fg);
-            tsc(x + 28, y + 15, cut(b, s + sp + 1, 7, 56), fg);
+        { while (*s == ' ') s++; int l = 0; while (s[l] && l < 23) { tn[l] = s[l]; l++; } while (l && tn[l - 1] == ' ') l--; tn[l] = 0; s = tn; }   /* (DX7 names: " -RHODES- ") */
+        int spc = 0; for (int q = 0; s[q]; q++) spc |= s[q] == ' ';
+        int one = tile_fits(s) && (!spc || (pend = 72, ws(s) <= 54));   /* (one line while it fits, narrowed: TOM H, CRASH, SHIMMER; two words
+                                                            narrowed past 72 %: on two lines, larger) */
+        pend = 0;
+        if (one || !s[1]) tsc(x + 28, y + 7 + ((t->flags & TF_LEVEL) ? -3 : 0), cut(b, s, 23, 56), fg);
+        else {                                           /* on two lines: at the last space when both halves fit (SOFT
+                                                            PAD), else (LoVE: GRANDPIANO, FMRHODES18) at a space - . / or
+                                                            a digit near the middle, else at the middle */
+            int n = 0; while (s[n]) n++;
+            int at = n / 2, skip = 0, best = 1 << 30;
+            for (int j = 1; j < n && j < 23; j++) {          /* each place scored: both halves fit first, then a space, a
+                                                            - . / or a digit's start, then the nearest the middle */
+                int sk = s[j] == ' ', sep = sk || s[j - 1] == '-' || s[j - 1] == '.' || s[j - 1] == '/'
+                    || (s[j] >= '0' && s[j] <= '9' && !(s[j - 1] >= '0' && s[j - 1] <= '9'));
+                if (s[j - 1] == ' ' || ((uint8_t)s[j] & 0xC0) == 0x80) continue;
+                int l; for (l = 0; l < j; l++) b2[l] = s[l]; b2[l] = 0;
+                int sc = (tile_fits(b2) && tile_fits(s + j + sk) ? 0 : 1000) + (sk ? 0 : sep ? 10 : 40) + 2 * (j > n / 2 ? j - n / 2 : n / 2 - j);
+                if (sc < best) { best = sc; at = j; skip = sk; }
+            }
+            int k; for (k = 0; k < at && k < 23; k++) b2[k] = s[k]; b2[k] = 0;
+            if (!tile_fits(b2) || !tile_fits(s + at + skip)) ui_cut_seen(s);
+            tsc(x + 28, y, cut(b, b2, 23, 56), fg); tsc(x + 28, y + 15, cut(b, s + at + skip, 23, 56), fg);
         }
         if (t->flags & TF_DOT) rect(x + 50, y + 5, 3, 3, fg);
         tile_mark_cond(x, t->flags, fg, y - 2);
@@ -876,7 +896,7 @@ static void page_drums3(const ui_view *v)
 {
     /* every sound of the kit, its 16 steps: the sound the keys write on in its colour, the others dim */
     if (gfx_visible(0, 0, GFX_W, 46)) {
-        gfx_text(&font_l, 4, 8, v->drum_sheet ? v->page_name : "DRUMS", v->col[v->trk]);
+        gfx_text(&font_l, 4, 8, v->drum_sheet ? v->page_name : "PULSE", v->col[v->trk]);
         if (v->pad_names) gfx_text_r(&font_m, 236, 8 + font_l.cap - font_m.cap, v->pad_names[v->drum_sel & 15], TXT);
         gfx_fill(4, 41, 232, 1, LINE);
     }

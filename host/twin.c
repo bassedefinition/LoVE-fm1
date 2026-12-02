@@ -1010,11 +1010,39 @@ static void sc_play(void)
         int np = preset_named(SL[i]); EXPECT(np >= 0, "no preset %s", SL[i]); if (np < 0) continue;
         apply_preset(0, np); wait_ms(200);
         int quiet = 0;
-        for (int k = 0; k < 16; k++) { keydown(k); double pk = peak_over(120); keyup(k); wait_ms(40); if (pk < 0.001) quiet++; }   /* (3.4.0: the DAC 6 dB lower, the threshold too) */
+        for (int k = 0; k < 16; k++) { keydown(white_key[k]); double pk = peak_over(120); keyup(white_key[k]); wait_ms(40); if (pk < 0.001) quiet++; }   /* (LoVE: a slice a white key) */   /* (3.4.0: the DAC 6 dB lower, the threshold too) */
         printf("[%8.3f]    %s: %d of 16 keys silent\n", tw_s(), SL[i], quiet);
         EXPECT(quiet <= 2, "%s: %d keys silent", SL[i], quiet);
         char nm[32]; snprintf(nm, sizeof nm, "slice-%d", i + 1); shot(nm);
     }
+    /* (LoVE, Loup: "the sampler, an MPC side, on the pads") SLICE: the white keys are pads, slices 1-16, the black keys
+     * free; a controller's pads (channel 10, 36-51) play the slices while SAMPLE is selected, the drums otherwise */
+    {   apply_preset(0, preset_named("BREAK 16")); wait_ms(200); trk = 0; oct = 0;
+        int ok = 0, bad = -1;
+        for (int w = 0; w < 16; w++) {
+            keydown(white_key[w]); wait_ms(15); int got = -1;
+            for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE && S.v[v].track == 0 && S.v[v].note == 60 + w) got = S.v[v].note;
+            keyup(white_key[w]); wait_ms(60);
+            if (got == 60 + w) ok++; else if (bad < 0) bad = w;
+        }
+        EXPECT(ok == 16, "SLICE pads: %d of 16 white keys on their slice (the first wrong: %d)", ok, bad);
+        int blk = -1; for (int k = 0; k < 27; k++) if (white_of[k] < 0) { blk = k; break; }
+        wait_ms(400); keydown(blk); wait_ms(15); int any = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE && S.v[v].track == 0) any = 1; keyup(blk);
+        EXPECT(!any, "SLICE pads: a black key played");
+        wait_ms(400); ok = 0; bad = -1;
+        for (int i = 0; i < 16; i++) {
+            midi_send(0x99, (uint8_t)(36 + i), 100); wait_ms(15); int got = -1, drum = 0;
+            for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) { if (S.v[v].track == 0 && S.v[v].note == 60 + i) got = S.v[v].note; if (S.v[v].track == 3) drum = 1; }   /* (the last slice may still ring) */
+            midi_send(0x89, (uint8_t)(36 + i), 0); wait_ms(60);
+            if (got == 60 + i && !drum) ok++; else if (bad < 0) bad = i;
+        }
+        printf("[%8.3f]    MPC: 16 white keys, 16 pads (channel 10) on BREAK 16's slices: %d of 16 pads\n", tw_s(), ok);
+        EXPECT(ok == 16, "SLICE pads: %d of 16 controller pads on their slice (the first wrong: %d)", ok, bad);
+        trk = 3; wait_ms(400); midi_send(0x99, 36, 100); wait_ms(15);
+        int drum = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE && S.v[v].track == 3) drum = 1;
+        midi_send(0x89, 36, 0); wait_ms(300); trk = 0;
+        EXPECT(drum, "a controller pad with DRUMS selected: not the drums");
+        wait_ms(1500); EXPECT(snd_voices(&S) == 0, "MPC pads: %d voices left on", snd_voices(&S)); }
     /* the arpeggiator: a chord held, notes come one after another */
     apply_preset(0, preset_named("TINE EP") >= 0 ? preset_named("TINE EP") : 0);
     arpc[0].mode = AM_UP; arpc[0].rate = 3;
@@ -2624,7 +2652,8 @@ static void sc_sounds(void)
     if (at2 >= 0) { tapkey(white_key[at2]); turn(ENC_KNOB4, -1); EXPECT(us_fav[at2] != pad, "FAV left did not remove it"); turn(ENC_KNOB4, 1); }
     wait_ms(2000); wait_saved(4000);
     /* SELECT walks the pages, category after category; left of the first: EDIT 5/6 */
-    { int cats = 0, last = -1; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); if (sb_cat == SB_FAV && i) break; }
+    { int cats = 0, last = -1, c0 = ui_cuts; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); wait_ms(60); if (sb_cat == SB_FAV && i) break; }
+      EXPECT(ui_cuts == c0, "(LoVE) every sound's name whole on its tile: %d cut, the last '%s'", ui_cuts - c0, ui_cut_last);
       printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FM6's 6 kinds, YOURS, DX7) */
     EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); turn(ENC_SELECT, -1); EXPECT(sticky == PG_VOICE2, "SELECT left of SOUNDS: page %d", sticky);
     turn(ENC_SELECT, 1); EXPECT(sticky == PG_SND, "SELECT right of VOICE 2: page %d", sticky);
