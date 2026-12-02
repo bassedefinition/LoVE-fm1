@@ -3033,8 +3033,34 @@ static void sc_freetake(void)
         tap(B_SEQ); wait_ms(200);
     }
 }
+/* (LoVE, the Electribe 2's ~35 ms hole and the MC-909's gaps at a change) patterns switched on the bar, eight times,
+ * each with its own sound (a DX7 pad, then a piano): no half late, the new pattern's first hit heard at once, its sound on */
+static void sc_patswitch(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    int pt = 1, dt = 3; trk = pt;
+    apply_pad(pt, 96); ps_take(&PS, pt, 1, &S.trk[pt].patch, base[pt], preset_of[pt]);
+    apply_pad(pt, 0);
+    seq_add(&Q, pt, 0, 4 * SEQ_TPS, 60, 110); seq_add(&Q, dt, 0, SEQ_TPS, 0, 120);
+    seq_copy(&Q, pt, 0, 1); seq_copy(&Q, dt, 0, 1); commit_trk(pt); commit_trk(dt);
+    tap(B_PLAY); wait_ms(600);
+    uint32_t u0 = tw_underruns; int heard = 0, sound = 0;
+    for (int i = 0; i < 8; i++) {
+        int w = (i + 1) & 1;
+        seq_queue(&Q, -1, w);
+        for (int k = 0; k < 1000 && Q.t[pt].cur != w; k++) wait_ms(5);   /* (a bar at 92 BPM: 2.6 s) */
+        double pk = peak_over(60);
+        heard += pk > 0.01; sound += preset_of[pt] == LP_BASE + (w ? 96 : 0);
+        if (i < 2) printf("[%8.3f]    pattern %d on the bar: peak %.4f in its first 60 ms, sound %d\n", tw_s(), w + 1, pk, preset_of[pt]);
+    }
+    EXPECT(heard == 8, "the new pattern's first hit heard %d times of 8", heard);
+    EXPECT(sound == 8, "the new pattern's own sound on %d times of 8", sound);
+    EXPECT(tw_underruns == u0, "%u halves late while switching patterns", tw_underruns - u0);
+    tap(B_PLAY); wait_ms(200);
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
