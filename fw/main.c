@@ -767,7 +767,7 @@ static void sq_mark(int t, int n, int on)
 {
     if (t != trk) return;
     int k = S.trk[t].patch.engine == ENG_DRUM ? white_key[n & 15] : n - 53 - 12 * oct;
-    if (S.trk[t].patch.engine == ENG_SLICE) k = n - 60 - 12 * oct;
+    if (S.trk[t].patch.engine == ENG_SLICE) { int w = n - 60 - 16 * oct; k = w >= 0 && w < 16 ? white_key[w] : -1; }   /* (LoVE: a slice a white key) */
     if (k < 0 || k > 26) return;
     if (!on) { lit_on &= ~(1u << k); return; }
     lit_on |= 1u << k; lit_hit |= 1u << k; lit_t[k] = (uint8_t)(time_ticks() / lsb >> 13);
@@ -776,12 +776,15 @@ static int last_notes[NTRK] = { 57, 57, 33, 0 };   /* each track's last note (wh
 #define last_note last_notes[trk]
 static int drum_note_of_key(int k) { while (k > 0 && white_of[k] < 0) k--; return white_of[k] < 0 ? 0 : white_of[k]; }
 static int is_slice(int t) { return S.trk[t].patch.engine == ENG_SLICE; }
-/* a key's note: the drums' pads by white key; SLICE: the lowest key is slice 0 (note 60, engine/slice.c); else F3 up */
-static int note_of_key(int k) { return is_drum(trk) ? drum_note_of_key(k) : is_slice(trk) ? 60 + k + 12 * oct : 53 + k + 12 * oct; }
+/* a key's note: the drums' pads by white key; SLICE (LoVE, Loup: "the sampler, an MPC side, on the pads"): the 16 white
+ * keys are 16 pads, slices 1-16 (note 60 up, engine/slice.c), OCT+ the next 16; else F3 up */
+static int slice_note_of_key(int k) { int n = 60 + drum_note_of_key(k) + 16 * oct; return n < 0 ? 0 : n > 127 ? 127 : n; }
+static int note_of_key(int k) { return is_drum(trk) ? drum_note_of_key(k) : is_slice(trk) ? slice_note_of_key(k) : 53 + k + 12 * oct; }
 COLD static void note_name(char *p, int t, int n)
 {
     static const char NM[12][3] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
     if (is_drum(t)) { p = put_s(p, PAD[n & 15]); *p = 0; return; }
+    if (is_slice(t) && n >= 60) { p = put_s(p, "PAD "); p = put_u(p, (uint32_t)(n - 59)); *p = 0; return; }   /* (LoVE: a slice, its pad) */
     p = put_s(p, NM[n % 12]);
     if (n < 12) *p++ = '-'; else p = put_u(p, (uint32_t)(n / 12 - 1));
     *p = 0;
@@ -2725,6 +2728,13 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     if (m_fxch && ch == m_fxch - 1 && (ty == 0x90 || ty == 0x80)) { midi_fx(m->d1, ty == 0x90 && m->d2); return; }
     if (ty == 0xB0 && m->d1 == 0) { ch_bank[ch] = m->d2; return; }
     if (ty == 0xB0 && MC.in != MIDI_IN_OFF && ml_cc(m->d1, m->d2)) return;   /* (a learned CC: the player's, any channel) */
+    /* (LoVE, Loup: "the sampler, an MPC side, on the pads") the pads of a controller (channel 10, notes 36-51: the MiniLab's
+     * two banks) play the SAMPLE track's slices, 1-16, while SAMPLE is the track selected and on SLICE; else the drums */
+    if (ch == 9 && (ty == 0x90 || ty == 0x80) && m->d1 >= 36 && m->d1 < 52 && MC.in == MIDI_IN_TRACKS) {
+        int sn = 60 + m->d1 - 36, on = 0;
+        for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].ch == 9 && mh[i].note == sn && mh[i].trk == 0) on = 1;
+        if (on || (ty == 0x90 && m->d2 && trk == 0 && is_slice(0))) {   /* (a pad let go: where it was struck) */ midi_note(ch, 0, sn, ty == 0x90 ? m->d2 : 0); return; }
+    }
     int t = midi_track_of(&MC, ch, trk, NTRK);
     if (t < 0) return;
     switch (m->st & 0xF0) {
@@ -3287,7 +3297,7 @@ COLD static int plus_held(void)                                    /* CHORD+: th
 COLD static int notes_for_key(int k, uint8_t *out)                 /* what a key plays on the current track */
 {
     if (is_drum(trk)) { out[0] = (uint8_t)drum_note_of_key(k); return 1; }
-    if (is_slice(trk)) { int n = 60 + k + 12 * oct; out[0] = (uint8_t)(n < 0 ? 0 : n > 127 ? 127 : n); return 1; }   /* (a slice a key: no scale, no chord) */
+    if (is_slice(trk)) { if (white_of[k] < 0) return 0; out[0] = (uint8_t)slice_note_of_key(k); return 1; }   /* (a slice a white key, the pads: no scale, no chord; the black keys free) */
     int nn = harm_notes(&harm[trk], k, oct, harm[trk].chord != CH_OFF ? plus_held() : 0, out);
     if (vlead[trk] && nn > 1 && last_chord_n[trk] > 1) {      /* VLEAD: each note to the octave nearest the last chord */
         int c = 0; for (int i = 0; i < last_chord_n[trk]; i++) c += last_chord[trk][i];
