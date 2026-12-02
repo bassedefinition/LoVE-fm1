@@ -2727,14 +2727,18 @@ static void sc_sections(void)
     /* the autosave keeps what plays (its saved version too): opened again, the same */
     save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
     EXPECT(Q.t[t].pat[0].n == 3 && keep[t].n == 2 && preset_of[t] != po, "opened again: %d notes playing (3), %d saved (2), sound %d", Q.t[t].pat[0].n, keep[t].n, preset_of[t]);
-    /* SAVE + 1 tapped (the one playing): back as saved, notes and sound */
-    press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(200); release(B_SAVE); wait_ms(300);
+    /* SAVE + 1 tapped (the one playing): back as saved, notes and sound (LoVE: P1* shown; the first tap asks, AGAIN goes) */
+    tap(B_HOME); wait_ms(200);
+    EXPECT(!strcmp(V.status, "P1*"), "the changed pattern: status '%s' (P1*)", V.status);
+    { uint32_t mk = msg_mark(); press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(200);
+      EXPECT(said_since(mk, "P1 CHANGED: AGAIN TO LEAVE") && Q.t[t].pat[0].n == 3, "SAVE + 1 tapped on a changed pattern: not asked (%d notes)", Q.t[t].pat[0].n); }
+    tapkey(white_key[0]); wait_ms(200); release(B_SAVE); wait_ms(300);
     EXPECT(Q.t[t].pat[0].n == 2 && preset_of[t] == po, "SAVE + 1 tapped: %d notes (2), sound %d (%d)", Q.t[t].pat[0].n, preset_of[t], po);
     shot("sections-back");
     /* changed again, then another pattern played: the first comes back as saved when played again */
     seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 64, 100);
     tap(B_PLAY); wait_ms(100);
-    press(B_SAVE); wait_ms(200); tapkey(white_key[1]); wait_ms(200); release(B_SAVE);
+    press(B_SAVE); wait_ms(200); tapkey(white_key[1]); wait_ms(200); tapkey(white_key[1]); wait_ms(200); release(B_SAVE);
     for (int i = 0; i < 400 && Q.t[t].cur != 1; i++) wait_ms(10);
     EXPECT(Q.t[t].cur == 1 && Q.t[t].pat[0].n == 2, "pattern 2 played: pattern 1 has %d notes (2: as saved)", Q.t[t].pat[0].n);
     /* saved into another pattern: SAVE + 3 held while 2 plays (3 empty: at once) */
@@ -2754,7 +2758,7 @@ static void sc_sections(void)
     press(B_SAVE); wait_ms(200); tapkey(white_key[15]); wait_ms(100); release(B_SAVE); wait_ms(200);
     EXPECT(sticky == PG_SONG2, "SAVE + 16: not the SONG screen (%d)", sticky);
     tap(B_HOME); wait_ms(200);
-    press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[2]); wait_ms(100); release(B_SAVE); wait_ms(200);
+    press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[2]); wait_ms(100); release(B_SAVE); wait_ms(200);   /* (pattern 2 changed: 1 asked, then 1 again) */
     EXPECT(chain_on && chain_n == 2 && chain[0] == 0 && chain[1] == 2, "SAVE + 1, 3 tapped: no chain (%d, %d)", chain_on, chain_n);
     tap(B_PLAY); wait_ms(200);
 }
@@ -2967,7 +2971,10 @@ static void sc_drums285(void)
         EXPECT(sticky == PG_SONG2, "SAVE tapped: not the SONG screen (%d)", sticky);   /* (4.0: SLOOP 2.8.5's; its keys: SAVE's) */
         keydown(white_key[cur]); wait_ms(1000); keyup(white_key[cur]); wait_ms(2500);
         { uint32_t a, n, c = 0; store_proj_find(&a, &n, &c); EXPECT(c == c0, "SONG page, a key held 1 s: saved"); }
-        /* (4.0, SLOOP 2.8's sections) let go before: a tap, the pattern back as saved, the change gone */
+        /* (4.0, SLOOP 2.8's sections) let go before: a tap, the pattern back as saved, the change gone (LoVE: changed,
+         * the first tap only asks; the key again within 3 s goes) */
+        EXPECT(seq_step_has(&Q, dt, 11, 2), "the first tap on a changed pattern dropped the change");
+        tapkey(white_key[cur]); wait_ms(300);
         EXPECT(!seq_step_has(&Q, dt, 11, 2), "the pattern tapped again: not back as saved (the change kept)");
         seq_step_toggle(&Q, dt, 11, 2, 100); wait_ms(100);
         keydown(white_key[cur]); wait_ms(1700); keyup(white_key[cur]);

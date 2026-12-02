@@ -527,6 +527,14 @@ static int pat_used(int t, int w) { return Q.t[t].pat[w].n || Q.t[t].pat[w].nloc
 static void keep_take(int t) { Q.t[t].pat[Q.t[t].cur] = keep[t]; }   /* (the saved one back in place) */
 static void keep_all(void) { for (int t = 0; t < NTRK; t++) keep[t] = Q.t[t].pat[Q.t[t].cur]; }
 static void commit_trk(int t) { keep[t] = Q.t[t].pat[Q.t[t].cur]; ps_keep(t); }   /* (saved: as it is now) */
+/* (LoVE, the Electribe 2's trap: a pattern left came back as saved, its changes lost without a word) the current
+ * pattern changed since saved: shown by a * after its number, and asked again before it is left */
+static int pat_mod(int t)
+{
+    const seq_pat *a = &Q.t[t].pat[Q.t[t].cur], *b = &keep[t];
+    if (Q.t[t].cur >= SEQ_NPAT) return 0;
+    return a->n != b->n || a->steps != b->steps || a->nlock != b->nlock || memcmp(a->ev, b->ev, a->n * sizeof(seq_ev)) || memcmp(a->lk, b->lk, a->nlock * sizeof(seq_lock));
+}
 static void ps_follow(void)                         /* (in the audio block: the sequencer may have changed pattern) */
 {
     for (int t = 0; t < NTRK; t++) {
@@ -1298,7 +1306,7 @@ COLD static void fill_view(ui_view *v)
     else if (Q.song_rec) { put_s(v->status, "SONG REC")[0] = 0; v->status_col = LV_REC; }
     else if (Q.song_play && Q.playing) { p = put_s(v->status, "S "); p = put_u(p, seq_song_bar(&Q) + 1u); *p++ = '/'; p = put_u(p, Q.song_len); *p = 0; v->status_col = LV_ROSE; }
     else {
-        p = v->status; *p++ = 'P'; p = put_u(p, k->cur + 1u);
+        p = v->status; *p++ = 'P'; p = put_u(p, k->cur + 1u); if (pat_mod(trk)) *p++ = '*';
         if (k->next != SEQ_NONE) { p = put_s(p, "→"); p = put_u(p, k->next + 1u); v->status_col = v->blink ? LV_ROSE : RGB(255, 255, 255); }
         *p = 0;
     }
@@ -3422,7 +3430,8 @@ COLD static void erase_pass(void)
 /* SAVE + a key 1-8 (3.0.2): tapped, that pattern at the next bar, as it is (an empty one: a new pattern, no notes,
  * the sound playing); held 1.5 s, the pattern playing copied into it first, notes and sound (undo: EDIT + OCT-), then
  * the project written */
-static int pat_key = -1, pat_w, pat_done;
+static int pat_key = -1, pat_w, pat_done, leave_ok;
+static uint32_t leave_t0;
 static uint32_t pat_t0;
 static uint8_t ctap[SEQ_NPAT], ctap_n;                   /* (4.0) the pattern keys tapped in this SAVE hold: 2 or more, a chain */
 COLD static void pat_go(int w, int held)
@@ -3440,6 +3449,12 @@ COLD static void pat_go(int w, int held)
         if (w != from) { p = put_s(p, " FROM "); p = put_u(p, (uint32_t)from + 1u); }
         p = put_s(p, " · SAVING"); *p = 0; say(b); return;
     }
+    /* (LoVE) a pattern changed and not saved: the first tap only says so; another tap within 3 s goes (and drops the changes) */
+    { int mod = 0; for (int t = 0; t < NTRK; t++) if ((!scope_one || t == trk) && pat_mod(t)) mod = 1;
+      if (mod && !(leave_ok && (uint32_t)(time_ticks() - leave_t0) < 3000000u * lsb)) {
+          leave_ok = 1; leave_t0 = time_ticks();
+          char c[40], *q = put_s(c, "P"); q = put_u(q, (uint32_t)from + 1u); q = put_s(q, " CHANGED: AGAIN TO LEAVE"); *q = 0; say_imp(c); return; }
+    }   /* (within those 3 s every key goes: a chain tapped after the question) */
     /* tapped: that pattern, as saved, at the next bar (stopped: at once); the one playing: back as saved, now */
     for (int t = 0; t < NTRK; t++) {
         if (scope_one && t != trk) continue;
@@ -4686,7 +4701,8 @@ COLD __attribute__((noinline)) static void ui_round(void)
         ed_wr.on = 0; ed_bk.on = 0;
         if (ed_sm.on) { ed_sm.on = 0; ed_sm.phase = 0; say_bad("SAMPLE: STOPPED"); }
     }
-    /* the autosave: stopped, untouched for 2.5 s, at most every 20 s */
+    /* the autosave: stopped, untouched for 2.5 s, at most every 20 s. (LoVE: not while it plays: measured in the twin
+     * (pagecost), a save made then is late by up to 1 ms on the audio, a crackle; the changed pattern shows a *) */
     if (!Q.playing && !saving && !ed_wr.on && (uint32_t)(now - t_input) > 2500000u * lsb && (uint32_t)(now - t_autosave) > 20000000u * lsb) {
         t_autosave = now; TWP("autosave", save_project(0));
     }
