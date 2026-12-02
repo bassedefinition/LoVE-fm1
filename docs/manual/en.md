@@ -650,6 +650,24 @@ Small generators, **one per track**, write into the ordinary patterns. Everythin
 
 Everything is **deterministic**: the same seed and settings give the same pattern back.
 
+## The web editor's Generators page <b class="st pr">PENDING</b>
+
+Until they have their page on the FM-1, the generators are driven from the web editor, **Generators** tab. You start from a **genre**, which sets a tempo, a key and a character:
+
+| Genre | Style | Tempo and key |
+|---|---|---|
+| **ÉCLATS** | IDM | 168 BPM, D dorian |
+| **VELOURS** | UK garage 2-step | 132 BPM, F minor, swing 55 |
+| **ABYSSE** | hypnotic deep techno / house and industrial | 124 BPM, G phrygian |
+| **NÉON** | French touch / outrun | 118 BPM, E minor |
+
+- **Key** and **scale**: minor, dorian, phrygian, major, harmonic minor, lydian.
+- **Steps** (16, 32 or 64), **density**, and **destination**: the playing pattern or one of patterns 1 to 8.
+- **Its tempo and swing**: ticked, the project takes the genre's.
+- **Tracks to tick**: an unticked track keeps its notes, but still guides the others (a bass written by hand steers the chords, for example).
+- **🎲**: a new take, for everything or for one track. Each take has a **number**: the same number gives the same result back.
+- **↶ as before**: puts back the patterns from before the generation.
+
 # The web editor {: .ch-love }
 
 Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect the FM-1 over USB, **Connect**. The tabs, on the left:
@@ -662,6 +680,7 @@ Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect th
 | **Mixer** | the tracks, delay, reverb, chorus, master |
 | **Song** | the song line by line |
 | **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
+| **Generators** | the generators by genre (chapter *The generators*) <b class="st pr">PENDING</b> |
 | **Samples** | your slots: sending, slicing, recording (SAMPLE chapter) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
 | **FM6 bank** | B1–B27 and your .syx files (PAD chapter) |

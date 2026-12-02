@@ -650,6 +650,24 @@ De petits générateurs, **un par piste**, écrivent dans les patterns normaux. 
 
 Tout est **déterministe** : la même graine et les mêmes réglages redonnent le même pattern.
 
+## La page Générateurs de l'éditeur web <b class="st pr">EN ATTENTE</b>
+
+En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'éditeur web, onglet **Générateurs**. On part d'un **genre**, qui donne un tempo, une tonalité et un caractère :
+
+| Genre | Style | Tempo et tonalité |
+|---|---|---|
+| **ÉCLATS** | IDM | 168 BPM, ré dorien |
+| **VELOURS** | UK garage 2-step | 132 BPM, fa mineur, swing 55 |
+| **ABYSSE** | deep techno / house hypnotique et indus | 124 BPM, sol phrygien |
+| **NÉON** | French touch / outrun | 118 BPM, mi mineur |
+
+- **Tonalité** et **gamme** : mineur, dorien, phrygien, majeur, mineur harmonique, lydien.
+- **Pas** (16, 32 ou 64), **densité**, et **destination** : le pattern qui joue ou un des patterns 1 à 8.
+- **Son tempo et son swing** : cochée, le projet prend ceux du genre.
+- **Pistes à cocher** : une piste non cochée garde ses notes, mais elle guide quand même les autres (une basse écrite à la main oriente les accords, par exemple).
+- **🎲** : une nouvelle prise, pour tout ou pour une seule piste. Chaque prise a un **numéro** : le même numéro redonne le même résultat.
+- **↶ comme avant** : remet les patterns d'avant la génération.
+
 # L'éditeur web {: .ch-love }
 
 Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome ou Edge, branchez la FM-1 en USB, **Connect**. Les onglets, à gauche :
@@ -662,6 +680,7 @@ Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome ou Edg
 | **Mixer** | les pistes, le delay, la reverb, le chorus, le master |
 | **Song** | le morceau ligne par ligne |
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
+| **Générateurs** | les générateurs par genre (chapitre *Les générateurs*) <b class="st pr">EN ATTENTE</b> |
 | **Samples** | vos cases : envoi, découpe, enregistrement (chapitre SAMPLE) |
 | **Drum kit** | les kits, TUNE et DECAY par pad |
 | **FM6 bank** | B1–B27 et vos fichiers .syx (chapitre PAD) |
