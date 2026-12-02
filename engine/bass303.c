@@ -846,14 +846,19 @@ static void run(bass303_t *b, float *out, int n)
     b->rc1_y = fm_flush(b->rc1_y);
     b->rc2_y = fm_flush(b->rc2_y);
     b->amp_y = fm_flush(b->amp_y);
-    b->hp1_x1 = hp1x;
-    b->hp1_y1 = hp1y;
-    b->f_y1 = y1;
-    b->f_y2 = y2;
-    b->f_y3 = y3;
-    b->f_y4 = y4;
-    b->fb_x1 = fbx;
-    b->fb_y1 = fby;
+    /* (LoVE) the filter's and the highpasses' states flushed too: with RESO at 0 the feedback highpass gets no
+     * input and decays for ever, into the denormals (tests/denorm_test.c: 3063 blocks, the 303 at RESO 0) */
+    b->hp1_x1 = fm_flush(hp1x);
+    b->hp1_y1 = fm_flush(hp1y);
+    b->f_y1 = fm_flush(y1);
+    b->f_y2 = fm_flush(y2);
+    b->f_y3 = fm_flush(y3);
+    b->f_y4 = fm_flush(y4);
+    b->fb_x1 = fm_flush(fbx);
+    b->fb_y1 = fm_flush(fby);
+    b->ap_x1 = fm_flush(b->ap_x1); b->ap_y1 = fm_flush(b->ap_y1);
+    b->hp2_x1 = fm_flush(b->hp2_x1); b->hp2_y1 = fm_flush(b->hp2_y1);
+    b->nt.x1 = fm_flush(b->nt.x1); b->nt.x2 = fm_flush(b->nt.x2); b->nt.y1 = fm_flush(b->nt.y1); b->nt.y2 = fm_flush(b->nt.y2);
 }
 
 void bass303_render(bass303_t *b, float *out, int n)
