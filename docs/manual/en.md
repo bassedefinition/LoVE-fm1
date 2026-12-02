@@ -670,13 +670,13 @@ Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect th
 
 While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save. A transfer cut halfway is dropped after 10 s: send it again.
 
-<b class="st plan">PLANNED</b> The web editor moves to the LoVE charte: the same colours, names and pages as the FM-1's screen.
+<b class="st pr">PENDING</b> The web editor moves to the LoVE charte: the LoVE ♥ logo, the same colours and names as the FM-1's screen, the chosen track in its colour, LoVE pink as the accent on both. The note's "probability / condition" box sets a step's chance or condition.
 
 # Settings, MIDI and rescue {: .ch-love }
 
 ## The menu
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN**, **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the version). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st pr">PENDING</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the version). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 

@@ -670,13 +670,13 @@ Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome ou Edg
 
 Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un transfert interrompu est abandonné après 10 s : renvoyez-le.
 
-<b class="st plan">PRÉVU</b> L'éditeur web passe sur la charte LoVE : mêmes couleurs, mêmes noms, mêmes pages que l'écran de la FM-1.
+<b class="st pr">EN ATTENTE</b> L'éditeur web passe sur la charte LoVE : logo LoVE ♥, mêmes couleurs et mêmes noms que l'écran de la FM-1, la piste choisie dans sa couleur, l'accent rose LoVE des deux côtés. La case de note « probabilité / condition » règle la chance ou la condition d'un pas.
 
 # Réglages, MIDI et secours {: .ch-love }
 
 ## Le menu
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN**, **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la version). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st pr">EN ATTENTE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la version). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 
