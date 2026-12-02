@@ -560,20 +560,47 @@ GB_HOT void snd_render(gb_sound *s, int32_t *out)
 /* DIST (SPEC-SON): a low cut, a gain of 1x .. 8x (exponential), an asymmetric soft clip.
  * (LoVE) and the DC the asymmetric clip makes, taken off after it (one pole, ~14 Hz, as the inserts do: trackfx.c).
  * Taking c0 off removes the bias' offset in silence only: a loud note shifts the mean (measured on a 100 Hz sine:
- * -20 to -25 dB under its peak at DRIVE 96..127), a slow thump at each note that ate the limiter's room */
+ * -20 to -25 dB under its peak at DRIVE 96..127), a slow thump at each note that ate the limiter's room.
+ * (LoVE) the clip with first-order antiderivative anti-aliasing (ADAA): the mean of the curve between two inputs,
+ * (F(x) - F(x')) / (x - x'), in place of the curve at x. Measured on a 6 kHz sine, DRIVE 96..127: the aliases
+ * 10 dB lower (-14..-17 dB -> -24..-27 dB under the harmonics), for a divide a sample; half a sample later */
+GB_INLINE float dist_q(float a, float b)              /* the curve's mean between a and b, both in [-1.5, 1.5] */
+{
+    /* (F(a) - F(b)) / (a - b) worked out: (a + b) / 2 - (a + b)(a^2 + b^2) / 27, no divide and no cancellation
+     * when a is near b (a divide there loses the float's digits: -70 dB of noise) */
+    float sm = a + b;
+    return 0.5f * sm - sm * (a * a + b * b) * (1.0f / 27.0f);
+}
+GB_INLINE float dist_adaa(float x, float *xp)
+{
+    float p = *xp;
+    *xp = x;
+    if (gb_absf(x) <= 1.5f && gb_absf(p) <= 1.5f) return dist_q(x, p);
+    if (x > 1.5f && p > 1.5f) return 1.0f;
+    if (x < -1.5f && p < -1.5f) return -1.0f;
+    /* across a knee: the mean over each piece (-1 below, the curve, +1 above), weighted by its length; every
+     * length >= 0, so nothing cancels however near the knee the two inputs are */
+    float lo = gb_minf(x, p), hi = gb_maxf(x, p), sum = 0.0f, len = 0.0f;
+    if (lo < -1.5f) { float l = gb_minf(hi, -1.5f) - lo; sum -= l; len += l; }
+    float a = gb_maxf(lo, -1.5f), b = gb_minf(hi, 1.5f);
+    if (b > a) { float l = b - a; sum += l * dist_q(a, b); len += l; }
+    if (hi > 1.5f) { float l = hi - gb_maxf(lo, 1.5f); sum += l; len += l; }
+    return len > 0.0f ? sum / len : gb_softclip(x);
+}
 GB_HOT static void dist_block(float *l, float *r, int v, float *st)
 {
     float g = gb_exp2f((float)v * (3.0f / 127.0f)), mk = 1.0f / (1.0f + (g - 1.0f) * 0.35f), bias = 0.12f;
     float c0 = gb_softclip(bias), a = 0.0028f;                         /* (~20 Hz) */
-    float hl = st[0], hr = st[1], dl = st[2], dr = st[3];
+    float hl = st[0], hr = st[1], dl = st[2], dr = st[3], pl = st[4], pr = st[5];
+    if (pl == 0.0f && pr == 0.0f) pl = pr = bias;                      /* (its first block: silence before it) */
     for (int n = 0; n < GB_BLOCK; n++) {
         hl += (l[n] - hl) * a; hr += (r[n] - hr) * a;
-        float yl = (gb_softclip((l[n] - hl) * g + bias) - c0) * mk;
-        float yr = (gb_softclip((r[n] - hr) * g + bias) - c0) * mk;
+        float yl = (dist_adaa((l[n] - hl) * g + bias, &pl) - c0) * mk;
+        float yr = (dist_adaa((r[n] - hr) * g + bias, &pr) - c0) * mk;
         dl += (yl - dl) * (1.0f / 512.0f); dr += (yr - dr) * (1.0f / 512.0f);
         l[n] = yl - dl; r[n] = yr - dr;
     }
-    st[0] = gb_flush(hl); st[1] = gb_flush(hr); st[2] = gb_flush(dl); st[3] = gb_flush(dr);
+    st[0] = gb_flush(hl); st[1] = gb_flush(hr); st[2] = gb_flush(dl); st[3] = gb_flush(dr); st[4] = pl; st[5] = pr;
 }
 static float duck_gain(const gb_sound *s, float pos)
 {
