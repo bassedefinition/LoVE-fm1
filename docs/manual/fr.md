@@ -291,7 +291,7 @@ Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis rel�
 | MEG | la quantité d'enveloppe des modulateurs |
 | VMOD | la sensibilité à la vélocité |
 | DTUN | le désaccord entre voix (épaisseur) |
-| PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), puis les 32 KEYS (en attente) |
+| PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), P97–P128 (les KEYS) |
 
 Ensuite, comme sur toutes les pistes mélodiques : **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priorité), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> et <kbd>LFO</kbd>.
 

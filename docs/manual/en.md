@@ -291,7 +291,7 @@ Every pad was played and measured: a chord held 4 s, then released. Each has its
 | MEG | how much envelope on the modulators |
 | VMOD | velocity sensitivity |
 | DTUN | detune between voices (width) |
-| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads), then the 32 KEYS (pending) |
+| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads), P97–P128 (the KEYS) |
 
 Then, as on every melodic track: **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priority), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> and <kbd>LFO</kbd>.
 
