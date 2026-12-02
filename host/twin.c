@@ -99,10 +99,10 @@ static int tw_sloop_writes;
 void twin_flash_op(int kind, uint32_t a, uint32_t n)
 {
     (void)n; if (kind == 1) tw_erases++; else tw_writes++;
-    /* SLOOP 2.8's data (0x97000..) is never written: but its staging area (erasable), and a user slot the editor sends */
+    /* SLOOP 2.8's data (0x97000..) is never written: but its staging area (erasable), and (LoVE) the sample pool: its
+     * directory's copy B, and the slot the editor sends, in its place */
     if (a >= 0x97000u && !(a >= 0xE0000u && a < 0xE5000u)) {
-        static const uint32_t AT[4] = { 0xA0000u, 0xB4000u, 0xC8000u, 0xE7000u };
-        int slot = 0; for (int k = 0; k < 4; k++) if (a >= AT[k] && a < AT[k] + SMP_USR_SIZE && (ed_sm.on || ed_sm.phase) && ed_sm.k == k) slot = 1;
+        int slot = (ed_sm.on || ed_sm.phase) && ((a >= ed_sm.at && a < ed_sm.at + ed_sm.size) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));
         if (!slot && tw_sloop_writes++ < 5) printf("[%8.3f] !! TWIN: SLOOP 2.8's data written (%s at flash 0x%05X)\n", tw_s(), kind == 1 ? "an erase" : "a write", a);
     }
 }
@@ -579,7 +579,7 @@ static void sc_after_cut(void)
     shot("after-cut");
 }
 /* a user slot as the editor sends it: the bank's first sound and a kick (their ADPCM, a header as SLOOP's) */
-static uint8_t tw_slot[SMP_USR_SIZE];
+static uint8_t tw_slot[0x14000];
 static uint32_t make_slot(void)
 {
     memset(tw_slot, 0xFF, sizeof tw_slot);
@@ -596,8 +596,8 @@ static uint32_t make_slot(void)
 static int send_sample(int k, uint32_t len, int chunk)
 {
     uint8_t raw[700], rep[700]; uint32_t rn;
-    raw[0] = 1; raw[1] = (uint8_t)k;
-    int r = tw_ed(ED_SAMPLE, raw, 2, rep, &rn, 3000);
+    raw[0] = 1; raw[1] = (uint8_t)k; { uint32_t t = 512u + len; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(t >> (8 * i)); }
+    int r = tw_ed(ED_SAMPLE, raw, 6, rep, &rn, 3000);
     if (r != ED_SAMPLE) { printf("    BEGIN: %d (%d)\n", r, rn ? rep[0] : -1); return -1; }
     for (uint32_t off = 0; off < len; off += (uint32_t)chunk) {
         uint32_t m = len - off < (uint32_t)chunk ? len - off : (uint32_t)chunk;
@@ -624,7 +624,8 @@ static void sc_sample(void)                   /* an editor sends a sample while 
     printf("[%8.3f]    the sample sent: %u bytes, zones %d\n", tw_s(), len, nz);
     EXPECT(nz == 1, "the slot was not taken (%d)", nz);
     EXPECT(smp_user_nz(1) == 1, "USR2 empty after the editor's sample");
-    const uint8_t *w = (const uint8_t *)(FLASH_WIN + 0xB4000u - 0x4000u);
+    EXPECT(pool.size[1] >= 512u + len && pool.from != 2, "the pool's directory has no place for it (%u, from %d)", pool.size[1], pool.from);
+    const uint8_t *w = (const uint8_t *)(FLASH_WIN + pool.at[1] - 0x4000u);
     for (int i = 0; i < 200 && !flash_xip_on(); i++) wait_ms(1);   /* (3.3.8: idle, the next save's bank may be erasing) */
     EXPECT(!memcmp(w + 512, tw_slot + 512, len), "the slot's data in the flash is not what was sent");
     /* played: SAMPLE on USR2 */
@@ -639,6 +640,39 @@ static void sc_sample(void)                   /* an editor sends a sample while 
     keydown(10); pk = peak_over(300); keyup(10);
     EXPECT(pk > 0.001, "SLICE on the sample sent is silent (%.4f)", pk);
     check_project_roundtrip("after the sample");
+    /* (LoVE) the pool: a sample longer than SLOOP's slots (150 KB) into slot 6, slot 2 erased; the directory in the
+     * flash says what the FM-1 plays (as the next start reads it); LIST tells the room */
+    static uint8_t big[512 + 150000];
+    memcpy(big, tw_slot, 512);
+    for (uint32_t i = 0; i < 150000u; i++) big[512 + i] = tw_slot[512 + i % len];
+    smp_zone bz; memcpy(&bz, big + 32, 28); bz.n = 300000u; bz.ls = 0; bz.le = bz.n - 1u; memcpy(big + 32, &bz, 28);
+    { uint32_t c = crc32_ieee(0, big + 512, 150000u); for (int i = 0; i < 4; i++) { big[16 + i] = (uint8_t)(150000u >> (8 * i)); big[20 + i] = (uint8_t)(c >> (8 * i)); } }
+    uint8_t raw[700]; raw[0] = 1; raw[1] = 5; { uint32_t t = 512u + 150000u; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(t >> (8 * i)); }
+    int r = tw_ed(ED_SAMPLE, raw, 6, rep, &rn, 3000);
+    for (uint32_t off = 0; r == ED_SAMPLE && off < 150000u; off += 384u) {
+        uint32_t m = 150000u - off < 384u ? 150000u - off : 384u;
+        raw[0] = 2; raw[1] = 5; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(off >> (8 * i));
+        memcpy(raw + 6, big + 512 + off, m);
+        r = tw_ed(ED_SAMPLE, raw, 6 + m, rep, &rn, 3000);
+    }
+    if (r == ED_SAMPLE) { raw[0] = 3; raw[1] = 5; memcpy(raw + 2, big, 480); r = tw_ed(ED_SAMPLE, raw, 482, rep, &rn, 5000); }
+    EXPECT(r == ED_SAMPLE && smp_user_nz(5) == 1, "the 150 KB sample not taken (%d, %d)", r, rn ? rep[0] : -1);
+    EXPECT(pool.size[5] >= 512u + 150000u, "its place %u", pool.size[5]);
+    raw[0] = 4; raw[1] = 1;
+    EXPECT(tw_ed(ED_SAMPLE, raw, 2, rep, &rn, 3000) == ED_SAMPLE && !smp_user_nz(1) && !pool.size[1], "slot 2 not erased");
+    { uint8_t a[POOL_DIR_BYTES], b2[POOL_DIR_BYTES]; pool_dir d;
+      int ra = !flash_read(POOL_DIR_A, a, POOL_DIR_BYTES), rb = !flash_read(POOL_DIR_B, b2, POOL_DIR_BYTES);
+      pool_pick(&d, ra ? a : 0, rb ? b2 : 0, 0);
+      EXPECT(d.from != 2 && d.gen == pool.gen && !memcmp(d.at, pool.at, sizeof d.at) && !memcmp(d.size, pool.size, sizeof d.size), "the directory in the flash is not the pool played (gen %u / %u)", d.gen, pool.gen); }
+    raw[0] = 0;
+    EXPECT(tw_ed(ED_SAMPLE, raw, 1, rep, &rn, 3000) == ED_SAMPLE && rn == 9u + 17u * SMP_NUSR && rep[1] == SMP_NUSR && rep[2] == 0, "LIST (%u bytes)", rn);
+    uint32_t fr = (uint32_t)(rep[5] | rep[6] << 8);
+    printf("[%8.3f]    the pool: %u KB, %u KB free, %u KB in one; slot 6: %u KB in a place of %u\n", tw_s(), rep[3] | rep[4] << 8, fr, rep[7] | rep[8] << 8,
+           rep[9 + 17 * 5 + 9] | rep[9 + 17 * 5 + 10] << 8, rep[9 + 17 * 5 + 11] | rep[9 + 17 * 5 + 12] << 8);
+    EXPECT(fr * 1024u == pool_free(&pool) / 1024u * 1024u && fr < POOL_TOTAL / 1024u - 140u, "free %u KB", fr);
+    gb_patch_set(p, SP_E0, 6); base_from_sound();               /* SLICE on it */
+    keydown(10); pk = peak_over(300); keyup(10);
+    EXPECT(pk > 0.001, "SLICE on the 150 KB sample is silent (%.4f)", pk);
 }
 /* (3.3.5) as the editor does: a request answered BUSY asked again, 250 ms later (a project goes to the flash as it comes) */
 static int tw_ed_busy(int cmd, const uint8_t *raw, uint32_t n, uint8_t *rep, uint32_t *rn, double timeout_ms)

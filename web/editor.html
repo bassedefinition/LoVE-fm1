@@ -152,7 +152,7 @@ const log = (t, c) => { const d = document.createElement('div'); d.textContent =
 words({
   editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'SLOOP', noport: 'No "SLOOP 3" MIDI port. Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome or Edge.',
   found: 'Connected: SLOOP ', proto: ', protocol ', oldfw: 'This FM-1 runs an older SLOOP 3 (protocol 1): install 3.1.5 or later for LIVE, the sequencer, the song and the settings.',
-  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a SLOOP 3 file', 'flash error'],
+  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a SLOOP 3 file', 'flash error', 'no room that long in the sample memory'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
   track: 'Track ', tnames: ['SAMPLE', 'PAD', 'BASS'], drums: 'DRUMS', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
@@ -162,7 +162,7 @@ words({
 }, {
   editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'SLOOP', noport: 'Pas de port MIDI « SLOOP 3 ». Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome ou Edge.',
   found: 'Connecté : SLOOP ', proto: ', protocole ', oldfw: 'Ce FM-1 a un SLOOP 3 plus ancien (protocole 1) : installe la 3.1.5 ou plus récente pour le LIVE, le séquenceur, la song et les réglages.',
-  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier SLOOP 3', 'erreur de flash'],
+  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier SLOOP 3', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
   track: 'Piste ', tnames: ['SAMPLE', 'PAD', 'BASSE'], drums: 'BATTERIE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
@@ -429,6 +429,88 @@ function condName(c) {
 }
 const CONDS = [0, 1, 2, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x80 + 16, 0x80 + 17, 0x80 + 24, 0x80 + 25, 0x80 + 26, 0x80 + 32, 0x80 + 33, 0x80 + 34, 0x80 + 35];
 words({ always: 'always' }, { always: 'toujours' });
+
+/* SPDX-License-Identifier: GPL-3.0-only
+ * (LoVE) the sample pool (app/pool.h): 24 slots in the FM-1's flash, each as long as its sample, in two rooms (288 KB
+ * and 84 KB). SAMPLE 0 tells the pool and each slot: its zones, name, data, place, the most it may take, where it is.
+ * A slot is sent as BEGIN (its whole size: the FM-1 finds it a place), DATA, END (the header). Shared by the samples,
+ * the kit maker and the library. */
+words({
+  poolTitle: 'Sample memory', poolFree: '{f} KB free of {t} KB · the longest place: {l} KB', poolOld: 'This FM-1 has the 4 slots of SLOOP: install LoVE for the pool of 24.',
+  poolFull: 'Not enough room in one place: {n} KB wanted, {l} KB at most for this slot. Empty a slot, or shorten the sound.',
+  poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here'
+}, {
+  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko · la plus grande place : {l} Ko', poolOld: 'Ce FM-1 a les 4 cases de SLOOP : installe LoVE pour le pool de 24.',
+  poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
+  poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici'
+});
+const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = '#3D7BFF';   /* (KB from the pool's start: app/pool.c) */
+const POOL = { ok: false, old: false, total: 0, free: 0, largest: 0, slots: [] };
+const slotLabel = k => { const s = POOL.slots[k]; return s && s.nz && s.name ? s.name : 'U' + (k + 1); };
+async function readPool() {
+  try {
+    const b = await ask(ED.SAMPLE, [0]), n = b[1];
+    POOL.slots = [];
+    if (b[2]) {                                            /* (SLOOP: 4 slots of b[2] KB each, where they are) */
+      POOL.old = true; POOL.total = n * b[2]; POOL.free = 0; POOL.largest = b[2];
+      for (let i = 0; i < n; i++) { const o = 3 + 11 * i; POOL.slots.push({ nz: b[o], name: str(b, o + 1, 8), kb: u16(b, o + 9), place: b[2], most: b[2], at: i * b[2] }); POOL.free += b[o] ? 0 : b[2]; }
+    } else {
+      POOL.old = false; POOL.total = u16(b, 3); POOL.free = u16(b, 5); POOL.largest = u16(b, 7);
+      for (let i = 0; i < n; i++) { const o = 9 + 17 * i; POOL.slots.push({ nz: b[o], name: str(b, o + 1, 8), kb: u16(b, o + 9), place: u16(b, o + 11), most: u16(b, o + 13), at: u16(b, o + 15) * 4 }); }
+    }
+    POOL.ok = true;
+  } catch (e) { POOL.ok = false; }
+  return POOL;
+}
+/* the most a sample may take in slot k, its header included (bytes) */
+const slotRoom = k => (POOL.slots[k] ? POOL.slots[k].most * 1024 : 0);
+/* the first empty slot (else the current one) */
+const firstEmpty = cur => { const i = POOL.slots.findIndex(s => !s.nz); return i >= 0 ? i : cur; };
+/* a slot to the FM-1: its header (480 bytes) and its data; prog(fraction) while it goes */
+async function sendSlot(k, h, data, prog) {
+  const total = 512 + data.length;
+  if (POOL.ok && !POOL.old && total > slotRoom(k)) throw new Error(L('poolFull').replace('{n}', Math.ceil(total / 1024)).replace('{l}', POOL.slots[k].most));
+  await retryBusy(() => ask(ED.SAMPLE, POOL.old ? [1, k] : [1, k, ...w32(total)]), 80);
+  for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); if (prog) prog(off / data.length); }
+  await ask(ED.SAMPLE, [3, k, ...h]);
+}
+/* the pool drawn: the two rooms, each slot a bar where it is (its data dark in its place), the free room; onPick(k) */
+function poolMap(sel, onPick) {
+  const w = el('div', 'poolmap');
+  const head = el('div', 'row'); head.append(el('b', '', L('poolTitle')));
+  if (POOL.ok) head.append(el('span', 'dim', POOL.old ? L('poolOld') : L('poolFree').replace('{f}', POOL.free).replace('{t}', POOL.total).replace('{l}', POOL.largest)));
+  w.appendChild(head);
+  if (!POOL.ok || POOL.old) return w;
+  const bar = el('div', ''); bar.style.cssText = 'display:flex;gap:6px;margin:6px 0 2px;height:34px';
+  for (const [a, b] of POOL_ROOMS) {
+    const room = el('div', ''); room.style.cssText = 'position:relative;flex:' + (b - a) + ' 1 0;background:var(--bg2);border:1px solid var(--line);border-radius:6px;overflow:hidden';
+    POOL.slots.forEach((s, k) => {
+      if (!s.place || s.at < a || s.at >= b) return;
+      const d = el('div', ''); d.title = slotLabel(k) + ' · U' + (k + 1) + ' · ' + s.kb + ' / ' + s.place + ' KB';
+      d.style.cssText = 'position:absolute;top:2px;bottom:2px;cursor:pointer;border-radius:3px;overflow:hidden;font-size:10px;line-height:30px;padding-left:3px;white-space:nowrap;color:#fff;' +
+        'left:' + ((s.at - a) / (b - a) * 100) + '%;width:calc(' + (s.place / (b - a) * 100) + '% - 2px);background:' + (k === sel ? '#fff' : POOL_COL) + (k === sel ? ';color:#0A0A0C' : '');
+      d.textContent = s.place >= 12 ? slotLabel(k) : '';
+      d.onclick = () => onPick && onPick(k);
+      room.appendChild(d);
+    });
+    bar.appendChild(room);
+  }
+  w.appendChild(bar);
+  w.appendChild(el('div', 'dim', L('poolHint'))); w.lastChild.style.fontSize = '11px';
+  return w;
+}
+/* the 24 slots to choose from: name, size, the most it may take */
+function slotGrid(sel, onPick) {
+  const g = el('div', 'slots'); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin-top:6px';
+  for (let k = 0; k < (POOL.slots.length || POOL_N); k++) {
+    const s = POOL.slots[k], d = el('div', 'slot' + (k === sel ? ' on' : '')); d.style.cursor = 'pointer';
+    d.append(el('b', '', 'U' + (k + 1) + ' '), el('span', s && s.nz ? '' : 'dim', s && s.nz ? s.name : L('emptySlot')), el('br'),
+      el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
+    d.lastChild.style.fontSize = '11px';
+    d.onclick = () => onPick(k); g.appendChild(d);
+  }
+  return g;
+}
 
 /* LIVE: the FM-1 played from here, as SLOOP 2.8.5's editor did: the transport, the patterns (and a chain), the
  * scenes (and their morph), the mix, the keys and the pads, the punch-ins, the master, a set list of projects,
@@ -898,7 +980,7 @@ async function keepSound(place, name, kind) {
   const s = SND.s; if (!s) return;
   if (SND.t === DRUM_T) { log(L('drumNo'), 'bad'); return; }
   try {
-    const f = await fileRead(1, 0); if (f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x55 || f[3] !== 0x53) throw new Error(L('err')[5]);
+    const f = await usFile(); if (f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x55 || f[3] !== 0x53) throw new Error(L('err')[5]);
     const r = new Uint8Array(80), tk = LV ? LV.t[SND.t] : { cho: 0, dly: 0, rev: 0 };
     r[0] = 0xA5; r[1] = s.e; r[2] = kind; r[3] = 0;
     const nm = (name || s.name || 'MINE').toUpperCase().slice(0, 12); for (let i = 0; i < nm.length; i++) r[4 + i] = nm.charCodeAt(i) & 127;
@@ -1379,6 +1461,14 @@ words({
   tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0'
 });
 const US_N = 32, US_REC = 80, US_LEN = 8 + US_N * US_REC, US_FV = US_LEN + 2 + 32, US_FILE = US_FV + 40;
+/* your sounds' bank as the FM-1 keeps it; (LoVE) none yet (a new FM-1: "nothing there"): an empty one, all places free */
+async function usFile() {
+  try { return await fileRead(1, 0); }
+  catch (e) {
+    if (e.message !== L('err')[3]) throw e;
+    const f = new Uint8Array(US_FV); f.set([0x53, 0x33, 0x55, 0x53, 1, US_N, 0, 0]); f[US_LEN] = 0x46; f[US_LEN + 1] = 0x56; f.fill(0xFF, US_LEN + 2, US_FV); return f;
+  }
+}
 const LIB = { f: null, recs: [], fav: [] };
 function usParse(f) {
   if (!f || f.length < US_LEN || f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x55 || f[3] !== 0x53) return false;
@@ -1396,7 +1486,7 @@ function usBytes() {
 }
 const recName = r => r[0] === 0xA5 ? str(r, 4, 12) : '';
 function favName(v) { if (v >= 2000) return dxName(v - 2000); if (v >= 1000) { const r = LIB.recs[v - 1000]; return (r && recName(r)) || 'USER ' + (v - 999); } const p = NAMES.presets[v]; return p ? p.name : '#' + v; }
-async function libRead() { try { if (!usParse(await fileRead(1, 0))) throw new Error(L('notUs')); drawLibrary(); } catch (e) { fail(e); } }
+async function libRead() { try { if (!usParse(await usFile())) throw new Error(L('notUs')); drawLibrary(); } catch (e) { fail(e); } }
 function drawLibrary() {
   const P = $('tab_library'); P.innerHTML = '';
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,3fr) minmax(280px,2fr)'; P.appendChild(cards);
@@ -1455,12 +1545,12 @@ function drawKits() {
   const c = card(cards, L('kitsTitle'), '', L('kitsHelp'), 'wide');
   const kl = el('div', 'row'); c.appendChild(kl); KIT.btns = [];
   for (const p of NAMES.presets.filter(p => (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
-  /* (3.3.6) your kits: USR1-4 (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
+  /* (3.3.6) your kits: the pool's slots holding one (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
   const ul = el('div', 'row'); ul.style.marginTop = '8px'; ul.append(el('span', 'dim', L('yourKits'))); c.appendChild(ul);
   const ukBtn = (kit, name, ok) => { const v = UK_BASE + kit, b = button(name, () => act(10, DRUM_T, v & 255, v >> 8), 'sm'); b.dataset.i = v; b.disabled = !ok; ul.appendChild(b); KIT.btns.push(b); };
-  (async () => { let sl = null; try { const b = await ask(ED.SAMPLE, [0]); sl = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; sl.push({ nz: b[o], name: str(b, o + 1, 8) }); } } catch (e) {}
-    for (let k = 0; k < 4; k++) { const s = sl && sl[k]; ukBtn(KIT_USR + k, s && s.nz ? s.name + ' (USR' + (k + 1) + ')' : 'USR' + (k + 1) + ' · ' + L('empty'), !!(s && s.nz)); }
-    { const a3 = sl && sl[2] && sl[2].nz, a4 = sl && sl[3] && sl[3].nz; ukBtn(KIT_USR + 4, 'USR3+4' + (a3 || a4 ? '' : ' · ' + L('empty')), !!(a3 || a4)); }   /* (4.0.3: one kit over two slots) */
+  (async () => { await readPool();
+    let any = 0; POOL.slots.forEach((s, k) => { if (s.nz) { any++; ukBtn(KIT_USR + k, s.name + ' (U' + (k + 1) + ')', true); } });
+    if (!any) ul.append(el('span', 'dim', ' ' + L('empty')));
     if (LV) KIT.upd(LV); })();
   const g = el('div', 'drumpads'); g.style.marginTop = '12px'; c.appendChild(g); KIT.knobs = [];
   PADS.forEach((n, p) => {
@@ -1481,15 +1571,15 @@ KIT.upd = st => {
 };
 liveHooks.push(st => KIT.upd(st));
 
-/* Samples: audio files into USR1-4 (SLOOP's "FSMP" slots, IMA ADPCM at 22.05 kHz, where SLOOP 2.8 keeps them),
+/* Samples: audio files into the pool's 24 slots (LoVE: pool.js; SLOOP's "FSMP" layout, IMA ADPCM at 22.05 kHz),
  * heard, trimmed, looped first. Projects: the one project of the FM-1 (3.3.5), file out and in; it and your sounds in one backup. */
 words({
-  smpTitle: 'Your samples (USR1-4)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. A slot holds 80 KB: about 7 s at 22 kHz, 10 s at 16 kHz, 14 s at 11 kHz (QUALITY AUTO: the best that fits).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the drum track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break. In SLOOP 2.8 too, the slices are the 16 pads.\n● RECORD takes the computer\'s audio input. The slot is written where SLOOP 2.8 keeps it: it reads it too (SLOOP 3 plays every quality; for SLOOP 2.8, keep 22 kHz).',
+  smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the drum track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
   smpChoose: 'Choose audio files…', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['an instrument', 'a kit (16 pads)', 'a BREAK (slices)'], loop: 'loop', loops: ['no loop', 'loop'],
   quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', rev: 'REVERSE', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
-  after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, USR{k}): press PLAY.',
-  root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot USR{k} on the FM-1?', smpDone: 'Sample sent: USR', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
+  after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
+  root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot U{k} on the FM-1?', smpDone: 'Sample sent: U', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ hear', stopIt: '■', files: ' file(s)', noAudio: 'This file could not be read as audio: ',
   projTitle: 'Your project', projHelp: 'The FM-1 keeps one project, at its fullest (8 patterns of up to 128 steps on every track, each its own sound). Keep the others here, as files.\n⇩ FILE: the project saved on the FM-1. ⇧ FILE: a file in its place (what was there is replaced), then opened. OPEN: the saved one again (what is not saved is lost).\nTHE PROJECT NOW: as it is, even unsaved. BACKUP: the project and your sounds in one file; RESTORE writes them back.',
   cur: 'saved', used: 'saved', emptyP: 'nothing saved yet', dl: '⇩ file', up: '⇧ file', openP: 'OPEN', now: '⇩ THE PROJECT NOW', backup: 'BACKUP ALL', restore: 'RESTORE…',
@@ -1497,12 +1587,12 @@ words({
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
-  smpTitle: 'Tes échantillons (USR1-4)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. Une case garde 80 Ko : environ 7 s à 22 kHz, 10 s à 16 kHz, 14 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste de batterie comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur le FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break. Dans SLOOP 2.8 aussi, les tranches sont les 16 pads.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur. La case est écrite là où SLOOP 2.8 la garde : il la lit aussi (SLOOP 3 joue toutes les qualités ; pour SLOOP 2.8, garde 22 kHz).',
+  smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste de batterie comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur la FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
   smpChoose: 'Choisir des fichiers audio…', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['un instrument', 'un kit (16 pads)', 'un BREAK (tranches)'], loop: 'boucle', loops: ['sans boucle', 'en boucle'],
   quality: 'qualité', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● ENREGISTRER', smpRecStop: '■ STOP', noMic: 'Pas d\'entrée audio : ', rev: 'INVERSER', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'jusqu\'à', brkGrid: 'GRILLE', brkSnap: 'CALER 1/16', brkClear: 'EFFACER', bars: 'mesures', slicesN: ' tranches', max16: '16 tranches au plus.',
-  after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, USR{k}) : appuie sur PLAY.',
-  root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case USR{k} du FM-1 ?', smpDone: 'Échantillon envoyé : USR', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
+  after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
+  root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case U{k} de la FM-1 ?', smpDone: 'Échantillon envoyé : U', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ écouter', stopIt: '■', files: ' fichier(s)', noAudio: 'Ce fichier n\'a pas pu être lu comme de l\'audio : ',
   projTitle: 'Ton projet', projHelp: 'Le FM-1 garde un projet, au plus plein (8 patterns jusqu\'à 128 pas sur chaque piste, chacun avec son son). Garde les autres ici, en fichiers.\n⇩ FICHIER : le projet sauvé sur le FM-1. ⇧ FICHIER : un fichier à sa place (ce qui y était est remplacé), puis ouvert. OUVRIR : le projet sauvé à nouveau (ce qui n\'est pas sauvé est perdu).\nLE PROJET MAINTENANT : tel qu\'il est, même non sauvé. SAUVEGARDE : le projet et tes sons dans un fichier ; RESTAURER les réécrit.',
   cur: 'sauvé', used: 'sauvé', emptyP: 'rien de sauvé encore', dl: '⇩ fichier', up: '⇧ fichier', openP: 'OUVRIR', now: '⇩ LE PROJET MAINTENANT', backup: 'TOUT SAUVEGARDER', restore: 'RESTAURER…',
@@ -1513,11 +1603,11 @@ words({
 /* ---------------------------------------------------------------- samples */
 const SM = { slots: null, slot: 0, mode: 0, loop: 0, root: 60, name: 'SAMPLE', norm: true, files: [], x: null, a: 0, b: 0, ls: 0, src: null,
   cuts: [], bars: 1, auto: 16, grid: 16, quality: 0, tgt: 0, doTrack: true, doPat: true, doTempo: true, playing: -1, ctx: null, rec: null };
-async function readSlots() { try { const b = await ask(ED.SAMPLE, [0]); SM.slots = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; SM.slots.push({ nz: b[o], name: str(b, o + 1, 8), kb: u16(b, o + 9) }); } drawSlots(); } catch (e) { fail(e); } }
-function drawSlots() {
+async function readSlots(first) { await readPool(); if (!POOL.ok) return; SM.slots = POOL.slots; if (first) SM.slot = firstEmpty(SM.slot); drawSlots(); showInfo(); }
+function drawSlots() {                                     /* (LoVE) the pool's map, then its 24 slots */
   const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
-  for (let k = 0; k < 4; k++) { const s = SM.slots && SM.slots[k], d = el('div', 'slot' + (k === SM.slot ? ' on' : '')); d.style.cursor = 'pointer';
-    d.append(el('b', '', 'USR' + (k + 1) + ' '), el('span', 'dim', s && s.nz ? s.name + ' · ' + s.nz + L('zones') + ' · ' + s.kb + ' KB' : L('emptySlot'))); d.onclick = () => { SM.slot = k; drawSlots(); }; E.appendChild(d); }
+  const pick = k => { SM.slot = k; drawSlots(); showInfo(); };
+  E.append(poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
 }
 const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
 const IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
@@ -1549,7 +1639,9 @@ const GM_IN = [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
  * and tempo, a quality that fits long sounds (22, 16 or 11 kHz), the audio input recorded, REVERSE, a WAV out; once
  * sent, SLICE on a track, the break as its pattern, the tempo. A break is sent as a kit: a zone a slice, each its own
  * sound (SLOOP 2.8 and the drum track play them on the pads; SLICE plays zone k as slice k). */
-const RATES = [22050, 16000, 11025], SMAX = (0x14000 - 512) * 2 - 64, CUTMIN = 256;
+const RATES = [22050, 16000, 11025], CUTMIN = 256;
+/* the most samples (4 bits each) the chosen slot takes: its room in the pool (SLOOP: 80 KB) */
+const smax = () => ((POOL.ok ? slotRoom(SM.slot) : 0x14000) - 512) * 2 - 64;
 const bounds = () => [SM.a, ...SM.cuts, SM.b];
 const partDur = () => (SM.b - SM.a) / 22050;
 const bpmOf = () => SM.bars * 240 / partDur();
@@ -1581,12 +1673,12 @@ function onsetIn(s, e) {                                   /* the hit in a windo
 }
 function gridCuts(n) { SM.cuts = []; for (let i = 1; i < n; i++) SM.cuts.push(SM.a + (SM.b - SM.a) * i / n); normCuts(); }
 function snapCuts() { const st = (SM.b - SM.a) / (SM.bars * 16); SM.cuts = SM.cuts.map(c => SM.a + Math.round((c - SM.a) / st) * st); normCuts(); }
-function rateFor(n) { if (SM.quality) return RATES[SM.quality - 1]; for (const r of RATES) if (n * r / 22050 <= SMAX) return r; return RATES[2]; }
+function rateFor(n) { if (SM.quality) return RATES[SM.quality - 1]; for (const r of RATES) if (n * r / 22050 <= smax()) return r; return RATES[2]; }
 function showInfo() {
   if (!SM.info) return; if (!SM.x) { SM.info.textContent = ''; return; }
   const n = SM.mode === 1 ? SM.x.length : SM.b - SM.a, r = rateFor(n), kb = Math.ceil(n * r / 22050 / 2 / 1024);
-  let t = (SM.files[0] ? SM.files[0].name + ' · ' : '') + (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + Math.min(999, kb) + ' / 80 KB';
-  if (n * r / 22050 > SMAX) t += ' · ' + L('tooLong') + (SMAX / r).toFixed(1) + L('sec');
+  let t = (SM.files[0] ? SM.files[0].name + ' · ' : '') + (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + kb + ' / ' + Math.floor((smax() + 64) / 2048) + ' KB';
+  if (n * r / 22050 > smax()) t += ' · ' + L('tooLong') + (smax() / r).toFixed(1) + L('sec');
   if (SM.mode === 2) t += ' · ' + (SM.cuts.length + 1) + L('slicesN') + ' · ' + bpmOf().toFixed(1) + ' BPM';
   SM.info.textContent = t; if (SM.bpmEl) SM.bpmEl.textContent = '≈ ' + bpmOf().toFixed(1) + ' BPM';
 }
@@ -1594,7 +1686,7 @@ function redraw() { drawWave(); drawPads(); showInfo(); }
 function drawSamples() {
   const P = $('tab_samples'); P.innerHTML = '';
   const c = card(P, L('smpTitle'), '', L('smpHelp'), 'wide');
-  SM.slotsEl = el('div', 'slots'); c.appendChild(SM.slotsEl); drawSlots();
+  SM.slotsEl = el('div', ''); c.appendChild(SM.slotsEl); drawSlots();
   const r = el('div', 'tools');
   const md = select(L('modes').map((t, i) => [i, t]), SM.mode, v => { SM.mode = +v; if (SM.mode === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); });
   const lp = select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); });
@@ -1630,7 +1722,7 @@ function drawSamples() {
     r3.append(el('span', 'dim', L('after')), ck('doTrack', L('onTrk')), ts, ck('doPat', L('patOn')), ck('doTempo', L('tempoOn')));
     c.appendChild(r3);
   }
-  if (info) readSlots(); redraw();
+  if (info) readSlots(!SM.slots); redraw();
 }
 async function loadFiles(files) {
   SM.files = files; SM.x = null; SM.cuts = []; if (!files.length) return;
@@ -1724,7 +1816,7 @@ async function uploadSamples() {
   if (!SM.files.length || !SM.x) return;
   if (!confirm(L('smpSure').replace('{k}', k + 1))) return;
   if (mode === 2 && SM.doPat && !confirm(L('surePat').replace('{t}', trkName(SM.tgt)))) return;
-  const MAX = 0x14000 - 512, zones = [], blob = []; let used = 0; liveBusy++;
+  const MAX = Math.floor((smax() + 64) / 2), zones = [], blob = []; let used = 0; liveBusy++;
   try {
     /* what goes: each sound at 22.05 kHz first, then all at the rate that fits */
     let parts = [];
@@ -1749,14 +1841,12 @@ async function uploadSamples() {
     dv.setUint32(16, data.length, true); dv.setUint32(20, crc32(data), true);
     zones.forEach((z, i) => { const b = 32 + 28 * i; dv.setUint32(b, z.off, true); dv.setUint32(b + 4, z.n, true); dv.setUint32(b + 8, z.ls, true); dv.setUint32(b + 12, z.le, true);
       dv.setUint32(b + 16, z.rate, true); dv.setInt16(b + 20, z.root16, true); dv.setInt16(b + 22, z.pred, true); h[b + 24] = z.idx; h[b + 25] = z.lo; h[b + 26] = z.hi; h[b + 27] = z.looped; });
-    await retryBusy(() => ask(ED.SAMPLE, [1, k]), 80);
-    for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); SM.prog.textContent = Math.floor(off * 100 / data.length) + ' %'; }
-    await ask(ED.SAMPLE, [3, k, ...h]);
+    await sendSlot(k, h, data, f => { SM.prog.textContent = Math.floor(f * 100) + ' %'; });
     SM.prog.textContent = ''; log(L('smpDone') + (k + 1) + ' (' + zones.length + L('zones') + ', ' + Math.ceil(data.length / 1024) + ' KB, ' + (R / 1000).toFixed(R % 1000 ? 2 : 0) + ' kHz)', 'ok'); readSlots();
     if (mode === 2) await breakOnTrack(k, zones.length);
   } catch (e) { SM.prog.textContent = ''; fail(e); } finally { liveBusy--; }
 }
-/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the drum track, the slot as its kit (USR1-4:
+/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the drum track, the slot as its kit (U1..U24:
  * slice k on pad k). Its tempo, its pattern (slice k where it was: key k for SLICE, pad k for the drums) */
 async function breakOnTrack(k, nz) {
   const t = SM.tgt, bpm = bpmOf(), drums = t === DRUM_T;
@@ -1837,33 +1927,33 @@ async function restoreAll(f) {
  *     (kick, bd, snare, hh, open, crash...; a second kick to KICK 2), or a ZIP; each pad: PITCH (+-12 semitones, the
  *     sound played faster or slower, as a sampler), GAIN (0 .. -24 dB), LENGTH (cut, a 4 ms fade); MATCH LEVELS (as the
  *     ear hears: K-weighted, the loud ones down to the quietest); the time used; FIT THE SLOT
- *   2 where it goes: USR3+4 (two slots, ~15 s: the pads shared out, each whole in one) or one slot USR1-4 (~7 s), what
+ *   2 where it goes: (LoVE) one of the pool's 24 slots (pool.js), as long as the kit needs (up to 288 KB, ~26 s), what
  *     it holds now and what a send replaces
  *   3 send, then the drum track on it; the kit as a ZIP of WAVs, and back
  * A pad is a zone at its lane's GM note (engine/drum.c usr_zone), 22.05 kHz IMA ADPCM, as SLOOP 2.8 writes them. */
 words({
   tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples (as SLOOP 2.8.5)',
-  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: USR3+4 (about 15 s over two slots: the editor shares the pads out) or one slot (about 7 s). Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
+  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
-  mkSend: 'Send to {x}', mkUse: 'The drum track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long', mkBig: 'two slots, about 15 s', mkOne: 'one slot, about 7 s',
+  mkSend: 'Send to {x}', mkUse: 'The drum track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long',
   mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The drum track plays {x}.',
-  mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.', mkOld: 'This FM-1 cannot play USR3+4: install 4.0.3.'
+  mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
   tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons (comme SLOOP 2.8.5)',
-  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : USR3+4 (environ 15 s sur deux cases : l\'éditeur répartit les pads) ou une case (environ 7 s). Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
+  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
-  mkSend: 'Envoyer dans {x}', mkUse: 'La batterie sur {x}', mkUsed: '{s} s sur {t} s', mkOver: 'trop long', mkBig: 'deux cases, environ 15 s', mkOne: 'une case, environ 7 s',
+  mkSend: 'Envoyer dans {x}', mkUse: 'La batterie sur {x}', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
   mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste de batterie joue {x}.',
-  mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.', mkOld: 'Ce FM-1 ne joue pas USR3+4 : installe la 4.0.3.'
+  mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
 const KN = ['KICK', 'KICK 2', 'SNARE', 'CLAP', 'HAT', 'OPEN HAT', 'PEDAL', 'RIM', 'SNARE 2', 'LOW TOM', 'HI TOM', 'CRASH', 'RIDE', 'SHAKER', 'CONGA', 'COWBELL'];
 const KKEY = ['F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
-const KR = 22050, KFADE = Math.round(KR * 0.004), KROOM = 0x14000 - 512 - 64, KPAIR = 4, KGMIN = -24;
-const KD = { name: 'KIT', dest: KPAIR, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
-const kSlots = (d = KD.dest) => (d === KPAIR ? [2, 3] : [d]);
-const kDest = (d = KD.dest) => (d === KPAIR ? 'USR3+4' : 'USR' + (d + 1));
+const KR = 22050, KFADE = Math.round(KR * 0.004), KGMIN = -24;
+const KD = { name: 'KIT', dest: 0, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
+const kroom = () => (POOL.ok ? slotRoom(KD.dest) : 0x14000) - 512 - 64;   /* (bytes of sound the chosen slot takes) */
+const kDest = (d = KD.dest) => 'U' + (d + 1);
 const kRate = p => Math.pow(2, (p.tune || 0) / 12);
 /* the samples a pad keeps after its pitch and its cut (len: samples after the pitch, 0 all) */
 const kLen = p => { const full = p.tune ? Math.floor((p.x.length - 1) / kRate(p)) : p.x.length; return Math.max(1, Math.min(full, p.len > 0 ? Math.round(p.len) : full)); };
@@ -1893,26 +1983,14 @@ function kLoud(y0) {
   for (let a = 0; a < Math.max(1, y.length - W + hop); a += hop) { let e = 0; for (let i = a; i < Math.min(y.length, a + W); i++) e += y[i] * y[i]; best = Math.max(best, e / W); }
   return 10 * Math.log10(best);
 }
-/* the longest pads shortened to fit (room: bytes); a pair: no pad longer than a slot, and the pads must share out */
-function kFit(pads, room = KROOM, bins = 1) {
-  if (bins > 1) {
-    let ch = false;
-    for (const p of pads) if (p && ((kLen(p) + 1) >> 1) > room) { p.len = room * 2 - 1; ch = true; }
-    for (let r = room * 2; !kSplit(pads, room) && r > 64; r = Math.floor(r * 0.98)) { kFit(pads, r); ch = true; }
-    return ch;
-  }
+/* the longest pads shortened to fit (room: bytes) */
+function kFit(pads, room = kroom()) {
   const use = pads.map((p, l) => (p ? { l, n: kLen(p) } : null)).filter(Boolean), sum = M => use.reduce((a, u) => a + ((Math.min(u.n, M) + 1) >> 1), 0);
   if (sum(Infinity) <= room) return false;
   let lo = 1, hi = Math.max(...use.map(u => u.n));
   while (lo < hi) { const M = (lo + hi + 1) >> 1; if (sum(M) <= room) lo = M; else hi = M - 1; }
   for (const u of use) if (u.n > lo) pads[u.l].len = lo;
   return true;
-}
-/* USR3+4: the pads over two slots, each whole in one (the biggest first, into the emptier that takes it); null: no fit */
-function kSplit(pads, room = KROOM) {
-  const it = pads.map((p, l) => (p ? { l, b: (kLen(p) + 1) >> 1 } : null)).filter(Boolean).sort((a, b) => b.b - a.b || a.l - b.l), bins = [[], []], used = [0, 0];
-  for (const i of it) { const k = (used[0] <= used[1] ? [0, 1] : [1, 0]).find(j => used[j] + i.b <= room); if (k === undefined) return null; bins[k].push(i.l); used[k] += i.b; }
-  return bins.map(b => b.sort((a, c) => a - c));
 }
 /* a file's name -> its pad (-1: none) */
 const KWORDS = [[5, /open|\boh\b|ophat|o ?hat/], [6, /pedal|\bph\b|foot/], [4, /clos|\bch\b|\bhh\b|hi ?hat|hihat|\bhat/], [7, /\brim|\brs\b|side ?stick|stick/],
@@ -2004,9 +2082,9 @@ async function kMatch() {
   KD.pads.forEach((p, l) => { if (p) p.gain = clamp(Math.round(tg - Ls[l]), KGMIN, 0); });
   log(L('mkMatched'), 'ok'); drawMkKit();
 }
-const kOver = () => (KD.dest === KPAIR ? !kSplit(KD.pads) : kBytes(KD.pads) > KROOM);
+const kOver = () => kBytes(KD.pads) > kroom();
 /* ---------------------------------------------------------------- to the FM-1 */
-async function kReadSlots() { try { const b = await ask(ED.SAMPLE, [0]); KD.slots = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; KD.slots.push({ nz: b[o], name: str(b, o + 1, 8) }); } } catch (e) { KD.slots = null; } }
+async function kReadSlots(first) { await readPool(); KD.slots = POOL.ok ? POOL.slots : null; if (first && KD.slots) KD.dest = firstEmpty(KD.dest); }
 async function kWriteSlot(k, lanes) {
   const zones = [], blob = []; let used = 0;
   for (const l of lanes) {
@@ -2021,21 +2099,16 @@ async function kWriteSlot(k, lanes) {
   dv.setUint32(16, data.length, true); dv.setUint32(20, crc32(data), true);
   zones.forEach((z, i) => { const b = 32 + 28 * i; dv.setUint32(b, z.off, true); dv.setUint32(b + 4, z.n, true); dv.setUint32(b + 8, z.ls, true); dv.setUint32(b + 12, z.le, true);
     dv.setUint32(b + 16, z.rate, true); dv.setInt16(b + 20, z.root16, true); dv.setInt16(b + 22, z.pred, true); h[b + 24] = z.idx; h[b + 25] = z.lo; h[b + 26] = z.hi; h[b + 27] = 0; });
-  await retryBusy(() => ask(ED.SAMPLE, [1, k]), 80);
-  for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); if (KD.ui) KD.ui.prog.textContent = 'USR' + (k + 1) + ' ' + Math.floor(off * 100 / data.length) + ' %'; }
-  await ask(ED.SAMPLE, [3, k, ...h]);
+  await sendSlot(k, h, data, f => { if (KD.ui) KD.ui.prog.textContent = kDest(k) + ' ' + Math.floor(f * 100) + ' %'; });
 }
 async function kSend() {
   if (!KD.pads.some(Boolean)) { log(L('mkNone'), 'bad'); return; }
-  const ks = kSlots(), parts = ks.length > 1 ? kSplit(KD.pads) : [KD.pads.map((p, l) => (p ? l : -1)).filter(l => l >= 0)];
-  if (!parts || kOver()) { log(L('mkOver'), 'bad'); return; }
-  if (!confirm(L('mkSure').replace('{x}', ks.map(k => 'USR' + (k + 1)).join(' + ')))) return;
+  const lanes = KD.pads.map((p, l) => (p ? l : -1)).filter(l => l >= 0);
+  if (kOver()) { log(L('mkOver'), 'bad'); return; }
+  if (!confirm(L('mkSure').replace('{x}', kDest()))) return;
   liveBusy++;
   try {
-    for (let j = 0; j < ks.length; j++) {
-      if (parts[j].length) await kWriteSlot(ks[j], parts[j]);
-      else await retryBusy(() => ask(ED.SAMPLE, [4, ks[j]]), 80);          /* (a slot of the pair without a pad: emptied, nothing old plays) */
-    }
+    await kWriteSlot(KD.dest, lanes);
     log(L('mkSent').replace('{x}', kDest()), 'ok');
   } catch (e) { fail(e); } finally { liveBusy--; if (KD.ui) KD.ui.prog.textContent = ''; }
   await kReadSlots(); drawMkKit();
@@ -2043,7 +2116,6 @@ async function kSend() {
 async function kUse() {
   const v = UK_BASE + KIT_USR + KD.dest;
   try { await retryBusy(() => live(10, DRUM_T, v & 255, v >> 8), 80); await sleep(150);
-    const st = await live(0); if (KD.dest === KPAIR && st && st.t && (st.t[DRUM_T].preset & 0x7FFF) !== v) { log(L('mkOld'), 'bad'); return; }
     log(L('mkUsing').replace('{x}', kDest()), 'ok'); } catch (e) { fail(e); }
 }
 async function kZip() {
@@ -2066,9 +2138,9 @@ function drawMkKit() {
   const pickFor = l => { u.want = l; fi.value = ''; fi.click(); };
   /* 1: the sounds */
   c.appendChild(el('h3', '', L('mkStep1')));
-  const nb = KD.dest === KPAIR ? 2 : 1, bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
-  const r1 = el('div', 'tools'), meter = el('progress'); meter.max = KROOM * nb; meter.value = Math.min(bytes, KROOM * nb); meter.style.width = '160px';
-  const mt = el('span', over ? 'bad' : 'dim', (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (KROOM * nb * 2 / KR).toFixed(1)));
+  const room = kroom(), bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
+  const r1 = el('div', 'tools'), meter = el('progress'); meter.max = room; meter.value = Math.min(bytes, room); meter.style.width = '160px';
+  const mt = el('span', over ? 'bad' : 'dim', (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (room * 2 / KR).toFixed(1)));
   const oz = button(L('mkOpenZip'), () => pick((b, n) => kOpenZip(b, n), '.zip'), 'sm');
   const zb = button(L('mkZip'), kZip, 'sm'); zb.disabled = !KD.pads.some(Boolean);
   r1.append(button(L('mkAdd'), () => pickFor(-1), 'pri'), fi, oz, zb, button(L('mkClear'), () => { KD.pads = Array(16).fill(null); drawMkKit(); }, 'red sm'), meter, mt);
@@ -2096,19 +2168,13 @@ function drawMkKit() {
     g.appendChild(b);
   }
   c.appendChild(g);
-  const r2 = el('div', 'tools'), mb = button(L('mkMatch'), kMatch, 'sm'), fb = button(L('mkFit'), () => { if (kFit(KD.pads, KROOM, nb)) drawMkKit(); }, 'sm');
+  const r2 = el('div', 'tools'), mb = button(L('mkMatch'), kMatch, 'sm'), fb = button(L('mkFit'), () => { if (kFit(KD.pads)) drawMkKit(); }, 'sm');
   mb.disabled = KD.pads.filter(Boolean).length < 2; fb.disabled = !over; r2.append(mb, fb); c.appendChild(r2);
   /* 2: where it goes */
   c.appendChild(el('h3', '', L('mkStep2')));
-  const ds = el('div', 'slots');
-  for (const d of [KPAIR, 0, 1, 2, 3]) {
-    const s = el('div', 'slot' + (d === KD.dest ? ' on' : '')); s.style.cursor = 'pointer'; s.onclick = () => { KD.dest = d; drawMkKit(); };
-    const now = kSlots(d).map(k => KD.slots && KD.slots[k]).filter(x => x && x.nz).map(x => x.name), un = [...new Set(now)];
-    s.append(el('b', '', kDest(d) + ' '), el('span', 'dim', d === KPAIR ? L('mkBig') : L('mkOne')), el('br'), el('span', un.length ? 'warn' : 'dim', un.length ? un.join(' + ') : (KD.slots ? L('emptySlot') : '')));
-    ds.appendChild(s);
-  }
-  c.appendChild(ds);
-  const rep = kSlots().map(k => KD.slots && KD.slots[k]).filter(x => x && x.nz).map(x => x.name);
+  const pick = d => { KD.dest = d; drawMkKit(); };
+  c.append(poolMap(KD.dest, pick), slotGrid(KD.dest, pick));
+  const rep = [KD.slots && KD.slots[KD.dest]].filter(x => x && x.nz).map(x => x.name);
   if (rep.length) c.appendChild(el('div', 'warn', L('mkReplaces').replace('{x}', [...new Set(rep)].join(' + '))));
   const r3 = el('div', 'tools'), nm = el('input', 'txt'); nm.maxLength = 8; nm.value = KD.name; nm.style.width = '110px';
   nm.oninput = () => { const v = nm.value.toUpperCase().replace(/[^A-Z0-9 .+-]/g, '').slice(0, 8); if (v !== nm.value) nm.value = v; KD.name = v; };
@@ -2116,19 +2182,19 @@ function drawMkKit() {
   /* 3: send it */
   c.appendChild(el('h3', '', L('mkStep3')));
   const r4 = el('div', 'tools'), sb = button(L('mkSend').replace('{x}', kDest()), kSend, 'pri'), ub = button(L('mkUse').replace('{x}', kDest()), kUse);
-  sb.disabled = !KD.pads.some(Boolean) || over; ub.disabled = !kSlots().some(k => KD.slots && KD.slots[k] && KD.slots[k].nz);
+  sb.disabled = !KD.pads.some(Boolean) || over; ub.disabled = !(KD.slots && KD.slots[KD.dest] && KD.slots[KD.dest].nz);
   u.prog = el('span', 'dim'); r4.append(sb, ub, u.prog); c.appendChild(r4);
   c.addEventListener('dragover', e => e.preventDefault());
   c.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) kAdd([...e.dataTransfer.files]); });
-  u.meter = meter; u.mt = mt; u.fb = fb; u.sb = sb; u.nb = nb;
-  if (!KD.slots && info) kReadSlots().then(() => { if (KD.slots) drawMkKit(); });
+  u.meter = meter; u.mt = mt; u.fb = fb; u.sb = sb; u.room = room;
+  if (!KD.slots && info) kReadSlots(true).then(() => { if (KD.slots) drawMkKit(); });
 }
 /* the meter while a slider moves (the page drawn again only when it is let go) */
 function kInfo() {
   const u = KD.ui; if (!u || !u.meter) return;
   const bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
   u.meter.value = Math.min(bytes, u.meter.max); u.mt.className = over ? 'bad' : 'dim';
-  u.mt.textContent = (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (KROOM * u.nb * 2 / KR).toFixed(1));
+  u.mt.textContent = (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (u.room * 2 / KR).toFixed(1));
   u.fb.disabled = !over; u.sb.disabled = !KD.pads.some(Boolean) || over;
 }
 

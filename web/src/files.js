@@ -1,12 +1,12 @@
-/* Samples: audio files into USR1-4 (SLOOP's "FSMP" slots, IMA ADPCM at 22.05 kHz, where SLOOP 2.8 keeps them),
+/* Samples: audio files into the pool's 24 slots (LoVE: pool.js; SLOOP's "FSMP" layout, IMA ADPCM at 22.05 kHz),
  * heard, trimmed, looped first. Projects: the one project of the FM-1 (3.3.5), file out and in; it and your sounds in one backup. */
 words({
-  smpTitle: 'Your samples (USR1-4)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. A slot holds 80 KB: about 7 s at 22 kHz, 10 s at 16 kHz, 14 s at 11 kHz (QUALITY AUTO: the best that fits).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the drum track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break. In SLOOP 2.8 too, the slices are the 16 pads.\n● RECORD takes the computer\'s audio input. The slot is written where SLOOP 2.8 keeps it: it reads it too (SLOOP 3 plays every quality; for SLOOP 2.8, keep 22 kHz).',
+  smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the drum track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
   smpChoose: 'Choose audio files…', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['an instrument', 'a kit (16 pads)', 'a BREAK (slices)'], loop: 'loop', loops: ['no loop', 'loop'],
   quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', rev: 'REVERSE', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
-  after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, USR{k}): press PLAY.',
-  root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot USR{k} on the FM-1?', smpDone: 'Sample sent: USR', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
+  after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
+  root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot U{k} on the FM-1?', smpDone: 'Sample sent: U', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ hear', stopIt: '■', files: ' file(s)', noAudio: 'This file could not be read as audio: ',
   projTitle: 'Your project', projHelp: 'The FM-1 keeps one project, at its fullest (8 patterns of up to 128 steps on every track, each its own sound). Keep the others here, as files.\n⇩ FILE: the project saved on the FM-1. ⇧ FILE: a file in its place (what was there is replaced), then opened. OPEN: the saved one again (what is not saved is lost).\nTHE PROJECT NOW: as it is, even unsaved. BACKUP: the project and your sounds in one file; RESTORE writes them back.',
   cur: 'saved', used: 'saved', emptyP: 'nothing saved yet', dl: '⇩ file', up: '⇧ file', openP: 'OPEN', now: '⇩ THE PROJECT NOW', backup: 'BACKUP ALL', restore: 'RESTORE…',
@@ -14,12 +14,12 @@ words({
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
-  smpTitle: 'Tes échantillons (USR1-4)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. Une case garde 80 Ko : environ 7 s à 22 kHz, 10 s à 16 kHz, 14 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste de batterie comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur le FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break. Dans SLOOP 2.8 aussi, les tranches sont les 16 pads.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur. La case est écrite là où SLOOP 2.8 la garde : il la lit aussi (SLOOP 3 joue toutes les qualités ; pour SLOOP 2.8, garde 22 kHz).',
+  smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste de batterie comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur la FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
   smpChoose: 'Choisir des fichiers audio…', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['un instrument', 'un kit (16 pads)', 'un BREAK (tranches)'], loop: 'boucle', loops: ['sans boucle', 'en boucle'],
   quality: 'qualité', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● ENREGISTRER', smpRecStop: '■ STOP', noMic: 'Pas d\'entrée audio : ', rev: 'INVERSER', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'jusqu\'à', brkGrid: 'GRILLE', brkSnap: 'CALER 1/16', brkClear: 'EFFACER', bars: 'mesures', slicesN: ' tranches', max16: '16 tranches au plus.',
-  after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, USR{k}) : appuie sur PLAY.',
-  root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case USR{k} du FM-1 ?', smpDone: 'Échantillon envoyé : USR', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
+  after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
+  root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case U{k} de la FM-1 ?', smpDone: 'Échantillon envoyé : U', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ écouter', stopIt: '■', files: ' fichier(s)', noAudio: 'Ce fichier n\'a pas pu être lu comme de l\'audio : ',
   projTitle: 'Ton projet', projHelp: 'Le FM-1 garde un projet, au plus plein (8 patterns jusqu\'à 128 pas sur chaque piste, chacun avec son son). Garde les autres ici, en fichiers.\n⇩ FICHIER : le projet sauvé sur le FM-1. ⇧ FICHIER : un fichier à sa place (ce qui y était est remplacé), puis ouvert. OUVRIR : le projet sauvé à nouveau (ce qui n\'est pas sauvé est perdu).\nLE PROJET MAINTENANT : tel qu\'il est, même non sauvé. SAUVEGARDE : le projet et tes sons dans un fichier ; RESTAURER les réécrit.',
   cur: 'sauvé', used: 'sauvé', emptyP: 'rien de sauvé encore', dl: '⇩ fichier', up: '⇧ fichier', openP: 'OUVRIR', now: '⇩ LE PROJET MAINTENANT', backup: 'TOUT SAUVEGARDER', restore: 'RESTAURER…',
@@ -30,11 +30,11 @@ words({
 /* ---------------------------------------------------------------- samples */
 const SM = { slots: null, slot: 0, mode: 0, loop: 0, root: 60, name: 'SAMPLE', norm: true, files: [], x: null, a: 0, b: 0, ls: 0, src: null,
   cuts: [], bars: 1, auto: 16, grid: 16, quality: 0, tgt: 0, doTrack: true, doPat: true, doTempo: true, playing: -1, ctx: null, rec: null };
-async function readSlots() { try { const b = await ask(ED.SAMPLE, [0]); SM.slots = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; SM.slots.push({ nz: b[o], name: str(b, o + 1, 8), kb: u16(b, o + 9) }); } drawSlots(); } catch (e) { fail(e); } }
-function drawSlots() {
+async function readSlots(first) { await readPool(); if (!POOL.ok) return; SM.slots = POOL.slots; if (first) SM.slot = firstEmpty(SM.slot); drawSlots(); showInfo(); }
+function drawSlots() {                                     /* (LoVE) the pool's map, then its 24 slots */
   const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
-  for (let k = 0; k < 4; k++) { const s = SM.slots && SM.slots[k], d = el('div', 'slot' + (k === SM.slot ? ' on' : '')); d.style.cursor = 'pointer';
-    d.append(el('b', '', 'USR' + (k + 1) + ' '), el('span', 'dim', s && s.nz ? s.name + ' · ' + s.nz + L('zones') + ' · ' + s.kb + ' KB' : L('emptySlot'))); d.onclick = () => { SM.slot = k; drawSlots(); }; E.appendChild(d); }
+  const pick = k => { SM.slot = k; drawSlots(); showInfo(); };
+  E.append(poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
 }
 const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
 const IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
@@ -66,7 +66,9 @@ const GM_IN = [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
  * and tempo, a quality that fits long sounds (22, 16 or 11 kHz), the audio input recorded, REVERSE, a WAV out; once
  * sent, SLICE on a track, the break as its pattern, the tempo. A break is sent as a kit: a zone a slice, each its own
  * sound (SLOOP 2.8 and the drum track play them on the pads; SLICE plays zone k as slice k). */
-const RATES = [22050, 16000, 11025], SMAX = (0x14000 - 512) * 2 - 64, CUTMIN = 256;
+const RATES = [22050, 16000, 11025], CUTMIN = 256;
+/* the most samples (4 bits each) the chosen slot takes: its room in the pool (SLOOP: 80 KB) */
+const smax = () => ((POOL.ok ? slotRoom(SM.slot) : 0x14000) - 512) * 2 - 64;
 const bounds = () => [SM.a, ...SM.cuts, SM.b];
 const partDur = () => (SM.b - SM.a) / 22050;
 const bpmOf = () => SM.bars * 240 / partDur();
@@ -98,12 +100,12 @@ function onsetIn(s, e) {                                   /* the hit in a windo
 }
 function gridCuts(n) { SM.cuts = []; for (let i = 1; i < n; i++) SM.cuts.push(SM.a + (SM.b - SM.a) * i / n); normCuts(); }
 function snapCuts() { const st = (SM.b - SM.a) / (SM.bars * 16); SM.cuts = SM.cuts.map(c => SM.a + Math.round((c - SM.a) / st) * st); normCuts(); }
-function rateFor(n) { if (SM.quality) return RATES[SM.quality - 1]; for (const r of RATES) if (n * r / 22050 <= SMAX) return r; return RATES[2]; }
+function rateFor(n) { if (SM.quality) return RATES[SM.quality - 1]; for (const r of RATES) if (n * r / 22050 <= smax()) return r; return RATES[2]; }
 function showInfo() {
   if (!SM.info) return; if (!SM.x) { SM.info.textContent = ''; return; }
   const n = SM.mode === 1 ? SM.x.length : SM.b - SM.a, r = rateFor(n), kb = Math.ceil(n * r / 22050 / 2 / 1024);
-  let t = (SM.files[0] ? SM.files[0].name + ' · ' : '') + (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + Math.min(999, kb) + ' / 80 KB';
-  if (n * r / 22050 > SMAX) t += ' · ' + L('tooLong') + (SMAX / r).toFixed(1) + L('sec');
+  let t = (SM.files[0] ? SM.files[0].name + ' · ' : '') + (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + kb + ' / ' + Math.floor((smax() + 64) / 2048) + ' KB';
+  if (n * r / 22050 > smax()) t += ' · ' + L('tooLong') + (smax() / r).toFixed(1) + L('sec');
   if (SM.mode === 2) t += ' · ' + (SM.cuts.length + 1) + L('slicesN') + ' · ' + bpmOf().toFixed(1) + ' BPM';
   SM.info.textContent = t; if (SM.bpmEl) SM.bpmEl.textContent = '≈ ' + bpmOf().toFixed(1) + ' BPM';
 }
@@ -111,7 +113,7 @@ function redraw() { drawWave(); drawPads(); showInfo(); }
 function drawSamples() {
   const P = $('tab_samples'); P.innerHTML = '';
   const c = card(P, L('smpTitle'), '', L('smpHelp'), 'wide');
-  SM.slotsEl = el('div', 'slots'); c.appendChild(SM.slotsEl); drawSlots();
+  SM.slotsEl = el('div', ''); c.appendChild(SM.slotsEl); drawSlots();
   const r = el('div', 'tools');
   const md = select(L('modes').map((t, i) => [i, t]), SM.mode, v => { SM.mode = +v; if (SM.mode === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); });
   const lp = select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); });
@@ -147,7 +149,7 @@ function drawSamples() {
     r3.append(el('span', 'dim', L('after')), ck('doTrack', L('onTrk')), ts, ck('doPat', L('patOn')), ck('doTempo', L('tempoOn')));
     c.appendChild(r3);
   }
-  if (info) readSlots(); redraw();
+  if (info) readSlots(!SM.slots); redraw();
 }
 async function loadFiles(files) {
   SM.files = files; SM.x = null; SM.cuts = []; if (!files.length) return;
@@ -241,7 +243,7 @@ async function uploadSamples() {
   if (!SM.files.length || !SM.x) return;
   if (!confirm(L('smpSure').replace('{k}', k + 1))) return;
   if (mode === 2 && SM.doPat && !confirm(L('surePat').replace('{t}', trkName(SM.tgt)))) return;
-  const MAX = 0x14000 - 512, zones = [], blob = []; let used = 0; liveBusy++;
+  const MAX = Math.floor((smax() + 64) / 2), zones = [], blob = []; let used = 0; liveBusy++;
   try {
     /* what goes: each sound at 22.05 kHz first, then all at the rate that fits */
     let parts = [];
@@ -266,14 +268,12 @@ async function uploadSamples() {
     dv.setUint32(16, data.length, true); dv.setUint32(20, crc32(data), true);
     zones.forEach((z, i) => { const b = 32 + 28 * i; dv.setUint32(b, z.off, true); dv.setUint32(b + 4, z.n, true); dv.setUint32(b + 8, z.ls, true); dv.setUint32(b + 12, z.le, true);
       dv.setUint32(b + 16, z.rate, true); dv.setInt16(b + 20, z.root16, true); dv.setInt16(b + 22, z.pred, true); h[b + 24] = z.idx; h[b + 25] = z.lo; h[b + 26] = z.hi; h[b + 27] = z.looped; });
-    await retryBusy(() => ask(ED.SAMPLE, [1, k]), 80);
-    for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); SM.prog.textContent = Math.floor(off * 100 / data.length) + ' %'; }
-    await ask(ED.SAMPLE, [3, k, ...h]);
+    await sendSlot(k, h, data, f => { SM.prog.textContent = Math.floor(f * 100) + ' %'; });
     SM.prog.textContent = ''; log(L('smpDone') + (k + 1) + ' (' + zones.length + L('zones') + ', ' + Math.ceil(data.length / 1024) + ' KB, ' + (R / 1000).toFixed(R % 1000 ? 2 : 0) + ' kHz)', 'ok'); readSlots();
     if (mode === 2) await breakOnTrack(k, zones.length);
   } catch (e) { SM.prog.textContent = ''; fail(e); } finally { liveBusy--; }
 }
-/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the drum track, the slot as its kit (USR1-4:
+/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the drum track, the slot as its kit (U1..U24:
  * slice k on pad k). Its tempo, its pattern (slice k where it was: key k for SLICE, pad k for the drums) */
 async function breakOnTrack(k, nz) {
   const t = SM.tgt, bpm = bpmOf(), drums = t === DRUM_T;

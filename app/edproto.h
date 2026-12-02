@@ -18,7 +18,7 @@
  *                 with the 40 bytes: they become your theme, kept with your sounds, and chosen
  *  12 NOTES t pat first(u16) steps(u16) n, each note as PATTERN's -> t pat total: the pattern rewritten (first 0: it is
  *                 emptied first and takes that length; then the notes are added; its locks stay); one undo
- *  13 SAMPLE ...  (see fw/main.c ed_request: a user slot of SLOOP's, "FSMP")
+ *  13 SAMPLE ...  (see fw/main.c ed_request: a slot of the sample pool, app/pool.h, in SLOOP's "FSMP" layout)
  *  14 BANK sub ... your FM6 bank (which 0) and SYN kits (which 1), as images (app/xbank.h):
  *                 0 -> fm6's source (0 none, 1 SLOOP 2.8's, 2 yours), its slots used (u32), the SYN kits' source (0 the
  *                 defaults, 1 SLOOP 2.8's, 2 yours) · 1 which off(u16) n(u16 <= 384) -> which off total(u16) bytes: the
@@ -33,7 +33,7 @@
 #define ED_H2 0x33
 enum { ED_NONE, ED_INFO, ED_SOUND, ED_SET, ED_DESC, ED_READ, ED_WBEGIN, ED_WDATA, ED_WEND, ED_LOAD, ED_PATTERN, ED_THEME, ED_NOTES, ED_SAMPLE, ED_BANK,
        ED_LIVE, ED_NOTES2, ED_LOCKS, ED_SONG, ED_HOME, ED_NAMES };   /* (protocol 2, 3.1.5: the editor's LIVE, SEQUENCER, SONG, SETTINGS, LIBRARY) */
-enum { ED_ERR_BAD = 1, ED_ERR_BUSY, ED_ERR_NONE, ED_ERR_CRC, ED_ERR_FILE, ED_ERR_FLASH };
+enum { ED_ERR_BAD = 1, ED_ERR_BUSY, ED_ERR_NONE, ED_ERR_CRC, ED_ERR_FILE, ED_ERR_FLASH, ED_ERR_FULL };   /* (LoVE) FULL: no room that long in the sample pool */
 #define ED_PROTO 2
 /* a received SysEx (F0 .. F7, n bytes): its command and its bytes unpacked into out (cap); -1 not ours */
 int ed_parse(const uint8_t *sx, uint32_t n, uint8_t *out, uint32_t cap, uint32_t *len);

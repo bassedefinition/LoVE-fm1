@@ -2,7 +2,7 @@
  * DRUM: the drum track (engine/drum.h). A key plays one of 16 sounds (the note modulo 16), in SLOOP's order of the
  * drum track's white keys: KICK, KICK 2, SNARE, CLAP, HAT, OPEN HAT, PEDAL, RIM, SNARE 2, LOW TOM, HI TOM, CRASH,
  * RIDE, SHAKER, CONGA, COWBELL.
- *   E0 KIT    0..4: the LXR engine's kits (engine/lxr, via Tack); 5..9: your sample slots as kits (USR1..USR4, USR3+4)
+ *   E0 KIT    0..4: the LXR engine's kits (engine/lxr, via Tack); 5..28: your sample slots as kits (U1..U24: a slot is as long as it needs, so one kit is one slot)
  *   E1 TUNE   the whole kit, semitones          E2 DECAY  the whole kit: shorter, -4 .. 0
  * and each sound's own TUNE (-8 .. +7), DECAY and level, and on an LXR kit its TONE, RESO, DRIVE and PUNCH (dx). A closed or pedal hat ends the open one. Both kinds read the
  * flash window (the LXR tables, your samples): they are silent while a save has it off.
@@ -17,7 +17,7 @@ static const gb_pd ED[8] = { { 0, GB_NKITS - 1, GB_KIT_LXR }, { -12, 12, 0 }, { 
 static const uint8_t GM[16] = { 36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56 };
 /* your kits' shorter DECAYs (-4 .. -1): a fade to -60 dB in 60, 120, 250, 500 ms (times' indices) */
 static const uint8_t DK_SMP[4] = { 47, 60, 74, 87 };
-const char *const gb_dkit_names[GB_NKITS] = { "X-INIT", "X-BUD", "X-BLOOM", "X-BUD2", "X-BLOOM2", "USR1", "USR2", "USR3", "USR4", "USR3+4" };
+const char *const gb_dkit_names[GB_NKITS] = { "X-INIT", "X-BUD", "X-BLOOM", "X-BUD2", "X-BLOOM2", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24" };
 
 /* (LoVE) an LXR kit (engine/lxr): its six sound engines are shared by every track that plays one. The 16 sounds
  * go to its seven triggers (3 drums, snare, cymbal, the hat closed and open), some a few semitones off theirs; a hit
@@ -94,8 +94,7 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     v->s.dsmp.smp = 1; v->s.dsmp.ended = 1;
     int zi = -1, gm = GM[lane];
     if (kit >= GB_NKITS || !gb_flash_ok || !smp_bank_ok()) return;
-    if (kit < GB_KIT_USR + 4) zi = usr_zone(kit - GB_KIT_USR, gm);
-    else { zi = usr_zone(2, gm); if (zi < 0) zi = usr_zone(3, gm); }   /* USR3+4: the sound in USR3, else in USR4 */
+    zi = usr_zone(kit - GB_KIT_USR, gm);
     if (zi < 0) return;
     const smp_zone *z = smp_zone_of((uint32_t)zi);
     float semi = gb_clampf((float)(gm + tune) - (float)z->root16 * (1.0f / 16.0f), -96.0f, 127.0f);

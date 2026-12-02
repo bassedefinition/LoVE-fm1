@@ -65,6 +65,7 @@
 #include "../app/harmony.h"
 #include "../app/engdesc.h"
 #include "../app/sloopflash.h"
+#include "../app/pool.h"
 #include "../app/midi.h"
 #include "../app/edproto.h"
 #include "../app/psound.h"
@@ -352,16 +353,18 @@ COLD static void lp_names(void)                          /* (the flash window on
         n[e] = 0;
     }
 }
-COLD static int uk_ok(int kit)
+COLD static int uk_ok(int kit) { return kit >= GB_KIT_USR && kit < GB_NKITS && smp_user_nz(kit - GB_KIT_USR) > 0; }
+/* (LoVE) the pool's slot k as the player sees it: its sample's name, else U1..U24 */
+COLD static const char *usr_label(int k)
 {
-    if (kit >= GB_KIT_USR && kit < GB_KIT_USR + 4) return smp_user_nz(kit - GB_KIT_USR) > 0;
-    if (kit == GB_KIT_USR + 4) return smp_user_nz(2) > 0 || smp_user_nz(3) > 0;   /* (4.0.3) USR3+4: one kit over two slots, as SLOOP 2.8.5 */
-    return 0;
+    static char b[10];
+    if (k >= 0 && k < SMP_NUSR && smp_user_name(k, b)[0]) return b;
+    if (k < 0 || k >= SMP_NUSR) return "?";
+    b[0] = 'U'; *put_u(b + 1, (uint32_t)k + 1u) = 0; return b;
 }
 COLD static const char *uk_name(int kit)
 {
-    static char b[10];
-    if (kit >= GB_KIT_USR && kit < GB_KIT_USR + 4 && smp_user_name(kit - GB_KIT_USR, b)[0]) return b;
+    if (kit >= GB_KIT_USR && kit < GB_NKITS) return usr_label(kit - GB_KIT_USR);
     return kit >= 0 && kit < GB_NKITS ? gb_dkit_names[kit] : "";
 }
 #define FB_GAIN 0.75f
@@ -394,7 +397,7 @@ COLD static int fav_here(int f) { return f >= FB_BASE ? trk_takes(trk, ENG_FM6) 
  * knob is, the keys play as ever, and it goes back by itself (EDIT: it stays, the keys choose) */
 enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_UKIT, SB_LP0, SB_NCAT = SB_LP0 + LOVE_PADS_NBANK };   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1; SB_UKIT: your kits, the drum track's) */
 #define UK_N (GB_NKITS - GB_KIT_USR)
-static int uk_at(int i) { return GB_KIT_USR + i; }   /* YOUR KITS: USR1-4, USR3+4 (4.0.3) (LoVE: SLOOP's SYN1-4 gone) */
+static int uk_at(int i) { return GB_KIT_USR + i; }   /* YOUR KITS: the pool's 24 slots (LoVE: SLOOP's SYN1-4 and USR3+4 gone) */
 static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty;             /* sb_n: the category's places; sb_was: the page was shown last round */
 static int8_t sb_trk = -1, sb_back = -1;                           /* the track it shows; the page PRESETS opened it from (-1: EDIT did) */
 static int16_t sb_o[16];                                           /* the page's sounds (-1: none there) */
@@ -408,7 +411,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c == SB_BANK) { for (int i = 0; i < 16; i++) if (fb_ok(first + i)) o[i] = (int16_t)(FB_BASE + first + i); return fm6_bank_at && fm6_bank_used ? FM6_NBANK : 0; }
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
-    if (c == SB_UKIT) { for (int i = 0; i < UK_N && !first; i++) if (uk_ok(uk_at(i))) o[i] = (int16_t)(UK_BASE + uk_at(i)); return UK_N; }
+    if (c == SB_UKIT) { for (int i = 0; i < 16 && first + i < UK_N; i++) if (uk_ok(uk_at(first + i))) o[i] = (int16_t)(UK_BASE + uk_at(first + i)); return UK_N; }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
     return n;
 }
@@ -945,7 +948,9 @@ COLD static void param_text(char *b, int engine, int pi, float x)
             int src = gb_ev(&S.trk[trk].patch, 0);
             if (src > 0 && src < SLC_SRCS && slc_tabs[src].brk) { p = put_s(b, "EDIT"); break; }
         }
-        if (engine == ENG_DRUM && pi == 0 && v >= GB_KIT_USR && v < GB_KIT_USR + 4) { p = put_s(b, uk_name(v)); break; }   /* (3.3.6) a slot as a kit: its sample's name */
+        if (engine == ENG_DRUM && pi == 0 && v >= GB_KIT_USR && v < GB_NKITS) { p = put_s(b, uk_name(v)); break; }   /* (3.3.6) a slot as a kit: its sample's name */
+        if (engine == ENG_SAMPLE && pi == 0 && v >= smp_nsets() && v < smp_nsets() + SMP_NUSR) { p = put_s(b, usr_label(v - smp_nsets())); break; }   /* (LoVE) a pool slot: its name */
+        if (engine == ENG_SLICE && pi == 0 && v >= 1 && v <= SMP_NUSR) { p = put_s(b, usr_label(v - 1)); break; }
         p = put_s(b, d->ch && v - r->min < d->n ? d->ch[v - r->min] : "?"); break;
     case PF_PCT: p = put_u(b, (uint32_t)((v - r->min) * 100 / (r->max > r->min ? r->max - r->min : 1))); break;
     case PF_BI: p = put_i(b, v); break;
@@ -1755,11 +1760,11 @@ COLD static void fill_view(ui_view *v)
                 v->knob[3].label = 0;
             }
         } else if (pg == PG_TEX1 || pg == PG_TEX2) {          /* TEXTURE: the bed under the mix */
-            static const char *const SRC[11] = { "OFF", "VINYL", "TAPE", "RAIN", "WIND", "RADIO", "ROOM", "USR1", "USR2", "USR3", "USR4" };
+            static const char *const SRC[7] = { "OFF", "VINYL", "TAPE", "RAIN", "WIND", "RADIO", "ROOM" };   /* (then the pool's slots) */
             static const char *const RT[5] = { "1BAR", "2BAR", "4BAR", "8BAR", "16BAR" };
             v->page = UI_GENERIC;
             if (pg == PG_TEX1) {
-                knob(v, 0, "SRC", SRC[S.tx[0] % 11], S.tx[0] * 10, 0);
+                knob(v, 0, "SRC", S.tx[0] < 7 ? SRC[S.tx[0]] : usr_label(S.tx[0] - 7), S.tx[0] * 100 / (6 + SMP_NUSR), 0);
                 knob_n(v, 1, "LEVEL", S.tx[1] * 100 / 127, S.tx[1] * 100 / 127);
                 int tn = (int8_t)S.tx[2]; p = put_s(b, tn < 0 ? "LP " : tn > 0 ? "HP " : "OFF"); if (tn) p = put_u(p, (uint32_t)(tn < 0 ? -tn : tn)); *p = 0;
                 knob(v, 2, "TONE", b, 50 + tn * 50 / 64, 0);
@@ -2469,9 +2474,22 @@ static uint32_t ed_r32(const uint8_t *b) { return b[0] | b[1] << 8 | b[2] << 16 
 static const gb_pd *ed_pd(int e, int k) { static const gb_pd none = { 0, 0, 0 }; return k < 8 ? &gb_engines[e < gb_nengines ? e : 0]->ed[k] : k < SP_N ? &gb_sp[k] : &none; }
 COLD static void ed_request(void);
 COLD static int us_bank(void);
-/* a user sample slot written from the editor (SLOOP's "FSMP" layout, where SLOOP keeps it: SLOOP 2.8 reads it too) */
-static const uint32_t SLOT_AT[SMP_NUSR] = { 0xA0000u, 0xB4000u, 0xC8000u, 0xE7000u };
-static struct { uint8_t on, k, cur, phase, buf, flushing; uint32_t got, crc, half; } ed_sm;   /* phase: 1 END's last data, 2 its header */
+/* (LoVE) a slot of the sample pool (app/pool.h) written from the editor, in SLOOP's "FSMP" layout: BEGIN finds it a
+ * place and writes the directory first (the slot there, its header not yet: empty if cut), then its first sector
+ * erased; DATA, a sector at a time; END the last data, then the header. ERASE: the directory without it */
+static struct { uint8_t on, k, cur, phase, buf, flushing; uint32_t got, crc, half, at, size; } ed_sm;   /* phase: 1 END's last data, 2 its header, 3 the directory, BEGIN's or ERASE's */
+static int ed_job(uint32_t sector, uint32_t off, const uint8_t *d, uint32_t n, int erase);
+static pool_dir ed_pool;                 /* the directory being written (pool: once it is) */
+#define WIN_AT(a) ((const uint8_t *)(uintptr_t)(FLASH_WIN + (a) - 0x4000u))
+COLD static int pool_old_ok(int k) { return smp_user_head_ok(WIN_AT(pool_old_at[k]), POOL_OLD_SIZE) > 0; }
+COLD static int pool_dir_job(void)       /* ed_pool into the copy not read (sbuf + 8192 + 512: clear of the data's halves and the header) */
+{
+    ed_pool.gen = pool.gen + 1u; ed_pool.from = pool.from;
+    uint8_t *o = sbuf + 8192 + 512;
+    uint32_t n = pool_write(&ed_pool, o);
+    ed_sm.phase = 3;
+    return ed_job(pool_next_at(&pool), 0, o, n, 1);
+}
 static uint8_t ed_rep[24]; static uint32_t ed_rep_n; static int ed_rep_cmd;   /* the answer sent once the flash is done */
 static struct { uint8_t on, which, phase; uint32_t total, got; } ed_bk;   /* an FM6 bank or SYN kits image being written (phase 1: its sector) */
 COLD static int sbuf_held(void) { return ed_wr.on || ed_sm.on || ed_bk.on || ed_bk.phase; }
@@ -2963,35 +2981,49 @@ COLD static void ed_request(void)
         }
         ed_err(ED_ERR_BAD); return;
     }
-    case ED_SAMPLE: {                                         /* your samples: USR1..USR4 */
+    case ED_SAMPLE: {                                         /* your samples: the pool's 24 slots (LoVE) */
         int sub = n ? r[0] : 255, k = n > 1 ? r[1] : 255;
-        if (sub == 0) {                                       /* what each slot holds */
-            r[0] = 0; r[1] = SMP_NUSR; r[2] = (uint8_t)(SMP_USR_SIZE / 1024u);
+        if (sub == 0) {                                       /* the pool (r[2] 0: SLOOP's slot size there before): KB in all, free, in one; each slot: zones, name, data KB, place KB, most KB, where */
+            r[0] = 0; r[1] = SMP_NUSR; r[2] = 0;
+            ed_w16(r + 3, (int)(POOL_TOTAL / 1024u)); ed_w16(r + 5, (int)(pool_free(&pool) / 1024u)); ed_w16(r + 7, (int)(pool_largest(&pool, -1) / 1024u));
             for (int i = 0; i < SMP_NUSR; i++) {
-                uint8_t *o = r + 3 + 11 * i; char nm[10]; smp_user_name(i, nm);
+                uint8_t *o = r + 9 + 17 * i; char nm[10]; smp_user_name(i, nm);
                 o[0] = (uint8_t)smp_user_nz(i); for (int j = 0; j < 8; j++) o[1 + j] = 0;
                 for (int j = 0; j < 8 && nm[j]; j++) o[1 + j] = (uint8_t)nm[j];
-                const uint8_t *h = (const uint8_t *)(uintptr_t)(FLASH_WIN + SLOT_AT[i] - 0x4000u);
+                const uint8_t *h = WIN_AT(pool.at[i]);
                 uint32_t len = o[0] ? (uint32_t)(h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24) : 0u;
-                ed_w16(o + 9, (int)((len + 1023u) / 1024u));
+                ed_w16(o + 9, (int)((len + 1023u) / 1024u));                   /* its data */
+                ed_w16(o + 11, (int)(pool.size[i] / 1024u));                   /* its place */
+                ed_w16(o + 13, (int)(pool_largest(&pool, i) / 1024u));         /* the most it may take */
+                ed_w16(o + 15, pool.size[i] ? (int)((pool.at[i] - pool_room[0][0]) / POOL_SECT) : 0);   /* where (sectors from the pool's start: its map) */
             }
-            ed_send(cmd, 3 + 11 * SMP_NUSR); return;
+            ed_send(cmd, 9 + 17 * SMP_NUSR); return;
         }
         if (k >= SMP_NUSR || !flash_ok) { ed_err(ED_ERR_BAD); return; }
-        if (saving || ed_bk.on || ed_bk.phase || ed_wr.on) { ed_err(ED_ERR_BUSY); return; }
+        if (saving || ed_bk.on || ed_bk.phase || ed_wr.on || ed_sm.phase) { ed_err(ED_ERR_BUSY); return; }
         ed_rep[0] = (uint8_t)sub; ed_rep[1] = (uint8_t)k; ed_rep_n = 2; ed_rep_cmd = cmd;
-        if (sub == 1 || sub == 4) {                           /* BEGIN, ERASE: the slot out, its header's sector erased */
+        if (sub == 1 || sub == 4) {                           /* BEGIN total(u32: header and data), ERASE: the slot out, the directory written */
+            uint32_t at = 0, need = 0;
+            if (sub == 1) {
+                uint32_t total = n >= 6 ? ed_r32(r + 2) : 0u;
+                if (total < 512u + 1u) { ed_err(ED_ERR_BAD); return; }
+                at = pool_place(&pool, k, total);
+                if (!at) { ed_err(ED_ERR_FULL); return; }
+                need = (total + POOL_SECT - 1u) / POOL_SECT * POOL_SECT;
+            }
             smp_user_drop(k); snd_kill(&S);
             ed_sm.on = sub == 1; ed_sm.k = (uint8_t)k; ed_sm.cur = 0; ed_sm.got = 0; ed_sm.crc = 0; ed_sm.phase = 0; ed_sm.buf = 0; ed_sm.half = 0;
+            ed_sm.at = at; ed_sm.size = need;
             for (int i = 0; i < 8192; i++) sbuf[i] = 0xFF;
-            if (ed_job(SLOT_AT[k], 0, sbuf, 0, 1)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+            ed_pool = pool; ed_pool.at[k] = at; ed_pool.size[k] = need;
+            if (pool_dir_job()) { ed_sm.on = 0; ed_sm.phase = 0; ed_err(ED_ERR_FLASH); }
             return;
         }
         if (!ed_sm.on || ed_sm.k != k) { ed_err(ED_ERR_BAD); return; }
         if (sub == 2) {                                       /* DATA: off (from the data's start), bytes */
             if (n < 6) { ed_err(ED_ERR_BAD); return; }
             uint32_t off = ed_r32(r + 2), m = n - 6;
-            if (off != ed_sm.got || 512u + off + m > SMP_USR_SIZE) { ed_err(ED_ERR_BAD); return; }
+            if (ed_sm.phase || off != ed_sm.got || 512u + off + m > ed_sm.size) { ed_err(ED_ERR_BAD); return; }
             const uint8_t *d = r + 6;
             ed_sm.crc = crc32_ieee(ed_sm.crc, d, m);
             uint32_t abs = 512u + off, flush = 0xFFFFFFFFu, fbuf = 0;
@@ -3005,7 +3037,7 @@ COLD static void ed_request(void)
             ed_w32(ed_rep + 2, ed_sm.got); ed_rep_n = 6;
             if (flush != 0xFFFFFFFFu) {                       /* a sector full: written (the next one's bytes in the other half) */
                 uint32_t from = flush ? 0u : 512u;
-                if (ed_job(SLOT_AT[k] + flush * 4096u, from, sbuf + fbuf * 4096u + from, 4096u - from, flush != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+                if (ed_job(ed_sm.at + flush * 4096u, from, sbuf + fbuf * 4096u + from, 4096u - from, flush != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
                 return;
             }
             for (uint32_t i = 0; i < ed_rep_n; i++) r[i] = ed_rep[i];
@@ -3016,16 +3048,16 @@ COLD static void ed_request(void)
             uint8_t *h = sbuf + 8192;
             for (int i = 0; i < 480; i++) h[i] = r[2 + i];
             uint32_t len = h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24, crc = h[20] | h[21] << 8 | h[22] << 16 | (uint32_t)h[23] << 24;
-            if (!smp_user_head_ok(h) || len != ed_sm.got || crc != ed_sm.crc) { ed_sm.on = 0; ed_err(ED_ERR_CRC); return; }
+            if (ed_sm.phase || !smp_user_head_ok(h, ed_sm.size) || len != ed_sm.got || crc != ed_sm.crc) { ed_sm.on = 0; ed_err(ED_ERR_CRC); return; }
             uint32_t abs = 512u + ed_sm.got;
             ed_sm.phase = 1;
             if (abs % 4096u) {                                /* the last sector, part full */
                 uint32_t sec = abs / 4096u, from = sec ? 0u : 512u;
-                if (ed_job(SLOT_AT[k] + sec * 4096u, from, sbuf + ed_sm.buf * 4096u + from, abs % 4096u - from, sec != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+                if (ed_job(ed_sm.at + sec * 4096u, from, sbuf + ed_sm.buf * 4096u + from, abs % 4096u - from, sec != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
                 return;
             }
             ed_sm.phase = 2;
-            if (ed_job(SLOT_AT[k], 0, h, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+            if (ed_job(ed_sm.at, 0, h, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
             return;
         }
         ed_err(ED_ERR_BAD); return;
@@ -3183,17 +3215,25 @@ COLD static void ed_job_done(int ok)
         for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];
         ed_send(ed_rep_cmd, ed_rep_n); return;
     }
-    flash_xip_forget(SLOT_AT[ed_sm.k], SMP_USR_SIZE);
+    if (ed_sm.size) flash_xip_forget(ed_sm.at, ed_sm.size);
     if (!ok) { ed_sm.on = 0; ed_sm.phase = 0; ed_err(ED_ERR_FLASH); return; }
+    if (ed_sm.phase == 3) {                                   /* the directory written: it counts */
+        ed_sm.phase = 0;
+        ed_pool.from = pool_next_at(&pool) == POOL_DIR_A ? 0u : 1u; pool = ed_pool;
+        if (ed_sm.on && ed_job(ed_sm.at, 0, sbuf, 0, 1)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); return; }   /* BEGIN: its first sector erased (its answer then) */
+        if (ed_sm.on) return;
+        for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];   /* ERASE: done */
+        ed_send(ed_rep_cmd, ed_rep_n); return;
+    }
     if (ed_sm.phase == 1) {                                   /* END: the last data written, now the header */
         ed_sm.phase = 2;
-        if (ed_job(SLOT_AT[ed_sm.k], 0, sbuf + 8192, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+        if (ed_job(ed_sm.at, 0, sbuf + 8192, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
         return;
     }
     if (ed_sm.phase == 2) {                                   /* the header: the slot is there */
         ed_sm.phase = 0; ed_sm.on = 0;
-        flash_xip_forget(SLOT_AT[ed_sm.k], SMP_USR_SIZE);
-        smp_user_scan(ed_sm.k, (const uint8_t *)(uintptr_t)(FLASH_WIN + SLOT_AT[ed_sm.k] - 0x4000u));
+        flash_xip_forget(ed_sm.at, ed_sm.size);
+        smp_user_scan(ed_sm.k, WIN_AT(ed_sm.at), ed_sm.size);
         ed_rep[2] = (uint8_t)smp_user_nz(ed_sm.k); ed_rep_n = 3;
         say_imp(smp_user_nz(ed_sm.k) ? "SAMPLE RECEIVED" : "SAMPLE: BAD SLOT");
     }
@@ -4477,7 +4517,7 @@ COLD static void encoders(void)
         if (pg == PG_TEX1 || pg == PG_TEX2) {
             uint8_t *x = S.tx;
             if (pg == PG_TEX1) {
-                if (kn == 0) { int v2 = x[0] + d; x[0] = (uint8_t)(v2 < 0 ? 0 : v2 > 10 ? 10 : v2); }
+                if (kn == 0) { int v2 = x[0] + d; x[0] = (uint8_t)(v2 < 0 ? 0 : v2 > 6 + SMP_NUSR ? 6 + SMP_NUSR : v2); }
                 if (kn == 1) { int v2 = x[1] + da; x[1] = (uint8_t)(v2 < 0 ? 0 : v2 > 127 ? 127 : v2); }
                 if (kn == 2) { int v2 = (int8_t)x[2] + da; x[2] = (uint8_t)(int8_t)(v2 < -64 ? -64 : v2 > 63 ? 63 : v2); }
                 if (kn == 3) { int v2 = x[3] + da; x[3] = (uint8_t)(v2 < 0 ? 0 : v2 > 127 ? 127 : v2); }
@@ -4746,9 +4786,11 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         if (safe_start && proj_used) safe_hold = 1;       /* (the empty project never over yours: saved only when asked twice, HOME) */
         BOOT_STEP(12);
         flash_plain_from(0x93000u);                       /* SLOOP's data, in clear through the window: its user slots */
-        for (int k = 0; k < SMP_NUSR; k++) {
-            static const uint32_t AT[SMP_NUSR] = { 0xA0000u, 0xB4000u, 0xC8000u, 0xE7000u };
-            smp_user_scan(k, (const uint8_t *)(uintptr_t)(FLASH_WIN + AT[k] - 0x4000u));
+        {                                                 /* (LoVE) the sample pool: its directory's newest good copy, else SLOOP's 4 slots */
+            uint8_t *a = sbuf, *b = sbuf + 512;
+            int ra = !flash_read(POOL_DIR_A, a, POOL_DIR_BYTES), rb = !flash_read(POOL_DIR_B, b, POOL_DIR_BYTES);
+            pool_pick(&pool, ra ? a : 0, rb ? b : 0, pool_old_ok);
+            for (int k = 0; k < SMP_NUSR; k++) smp_user_scan(k, pool.size[k] ? WIN_AT(pool.at[k]) : 0, pool.size[k]);
         }
         slice_scan_all();                                 /* (SLICE's tables: BREAK, the user slots; before the sound) */
         BOOT_STEP(13);

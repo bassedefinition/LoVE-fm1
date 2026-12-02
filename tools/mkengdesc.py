@@ -13,13 +13,14 @@ FMT = {'F_INT': 'PF_NUM', 'F_PCT': 'PF_PCT', 'F_BIPCT': 'PF_BI', 'F_TIME': 'PF_T
 CUT = ('CUT', 'FREQ', 'TONE', 'BRIT')
 RES = ('RES', 'Q')
 lists, rows = {}, []
+USR = ['U%d' % (k + 1) for k in range(24)]   # (LoVE) the sample pool's 24 slots (app/pool.h; engine/sample.h SMP_NUSR)
 def lst(names):
     key = tuple(names)
     if key not in lists: lists[key] = 'L%d' % len(lists)
     return lists[key]
 for ours, si in ENG:
     if si is None:
-        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2', 'USR1', 'USR2', 'USR3', 'USR4', 'USR3+4']   # (LoVE) the LXR kits (engine/lxr), then your slots (engine/drum.h)
+        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2'] + USR   # (LoVE) the LXR kits (engine/lxr), then your slots (engine/drum.h)
         rows.append('    [%s] = { "DRUMS", { "KIT", "SOUNDS" }, { { "KIT", PF_LIST, %d, %s }, { "TUNE", PF_SEMI, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, '
                     '{ "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },' % (ours, len(kits), lst(kits)))
         continue
@@ -33,16 +34,16 @@ for ours, si in ENG:
             fmt = 'PF_LIST'
             names = d['names'][:d['max'] - d['min'] + 1] if d['max'] is not None else d['names']
             if lab == 'PTCH': names = names[:35] + ['P%d' % (k + 1) for k in range(96)]   # (FM6: the 8 factory patches, the bank's 27; LoVE: the 96 DX7 pads, app/love_pads.c)
-            if lab in ('SET', 'SRC'): names = [x for x in facts['sample_sets'] if x not in ('PIANO', 'HORNS', 'PERC')] + ['USR1', 'USR2', 'USR3', 'USR4']   # (the bank's sets; LoVE: tools/bankdrop.py)
+            if lab in ('SET', 'SRC'): names = [x for x in facts['sample_sets'] if x not in ('PIANO', 'HORNS', 'PERC')] + USR   # (the bank's sets; LoVE: tools/bankdrop.py)
             n, ch = len(names), lst(names)
         ps.append('{ "%s", %s, %d, %s }' % (lab, fmt, n, ch))
         if lab in CUT and cut < 0: cut = k
         if lab in RES and res < 0: res = k
     rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], e['pages'][0], e['pages'][1], ', '.join(ps), cut, res))
 # SLICE: not in SLOOP 2.8.5's release (no facts there): ours, as engine/slice.c describes it
-rows.append('    [ENG_SLICE] = { "SLICE", { "CUT", "PLAY" }, { { "SRC", PF_LIST, 5, %s }, { "DIV", PF_LIST, 5, %s }, { "STRT", PF_NUM, 0, 0 }, '
+rows.append('    [ENG_SLICE] = { "SLICE", { "CUT", "PLAY" }, { { "SRC", PF_LIST, 25, %s }, { "DIV", PF_LIST, 5, %s }, { "STRT", PF_NUM, 0, 0 }, '
             '{ "PTCH", PF_SEMI, 0, 0 }, { "MODE", PF_LIST, 3, %s }, { "REV", PF_LIST, 2, %s }, { "DCAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
-            % (lst(['BREAK', 'USR1', 'USR2', 'USR3', 'USR4']), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
+            % (lst(['BREAK'] + USR), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
 # ACID (LoVE): the 303 (engine/acid.c)
 rows.append('    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, '
             '{ "DEC", PF_NUM, 0, 0 }, { "ACC", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 2, %s }, { "DRIV", PF_NUM, 0, 0 }, { "SLID", PF_NUM, 0, 0 } }, 0, 1 },'
