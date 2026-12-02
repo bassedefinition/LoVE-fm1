@@ -264,7 +264,12 @@ typedef struct gb_sound {
     int16_t *rev_line[8]; uint32_t rev_n[8], rev_pos[8];
     float rev_lp[8], rev_fb, rev_damp;
     /* the limiter */
-    float lim_gain, lim_env;
+    float lim_gain, lim_env;        /* lim_env (LoVE): how long the limiter has held the gain down, blocks (its release slows) */
+    /* (LoVE) the master's finish: the lows in mono, the sends' low cut, GLUE (a bus compressor before the limiter) */
+    float mono_lp, send_hp[6];      /* the side's lows; the reverb's and the chorus's low cuts (l, r, chorus) */
+    float glue;                     /* GLUE amount 0 (off) .. 1: its threshold from 0 to -24 dBFS, 2:1, half made up */
+    uint32_t glue_excl;             /* the tracks GLUE leaves untouched (their bits): they still drive it (the kick) */
+    float glue_env, glue_gain;
     float mix_gain;                 /* (3.4.2, issue #16) the mix before the limiter: 1 (snd_init), the FM-1's 2 (fw/main.c) */
     uint8_t lowcut;                                    /* HOME > AUDIO SPEAKER: the speaker's low cut (12 dB/oct ~110 Hz), the drums' lows carried up;
                                                         * 2 (4.0.2): the drums' only, the firmware cuts the DAC's out itself (the USB audio stays whole) */

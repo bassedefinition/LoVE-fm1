@@ -512,9 +512,10 @@ static void acid_test(void)
 /* (LoVE) the LXR kits (engine/lxr, via Tack) on the drum track: every sound of X-INIT sounds and ends, bounded, as
  * loud as SLOOP's kits; a sound the engine computes only while it sounds; the accent louder; a hit on a busy engine
  * (the open hat, then the closed) ends the first voice; the kits change */
+static float t_glue; static uint32_t t_glue_excl;     /* (the GLUE test's, set after the reset) */
 static float lxr_hit(int kit, int lane, float vel, int blocks, int *left)
 {
-    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+    reset(); S.glue = t_glue; S.glue_excl = t_glue_excl; sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
     sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
     gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, kit);
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, lane, vel); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, lane);
@@ -526,6 +527,22 @@ static float lxr_hit(int kit, int lane, float vel, int blocks, int *left)
     }
     if (left) *left = snd_voices(&S);
     return pk;
+}
+/* (LoVE) GLUE: off by default; a track left out of it sounds exactly as with GLUE off; on, it changes the level */
+static void glue_test(void)
+{
+    printf("(LoVE) GLUE, the master's bus compressor\n");
+    lxr_hit(GB_KIT_LXR, 0, 1.0f, 300, 0);                          /* (the engine's own state settled) */
+    float off = lxr_hit(GB_KIT_LXR, 0, 1.0f, 300, 0);
+    t_glue = 1.0f; t_glue_excl = 1u << 3;
+    float ex = lxr_hit(GB_KIT_LXR, 0, 1.0f, 300, 0);
+    t_glue_excl = 0;
+    float on = lxr_hit(GB_KIT_LXR, 0, 1.0f, 300, 0);
+    t_glue = 0.0f;
+    printf("  kick peak: off %.3f, left out %.3f, on %.3f\n", off, ex, on);
+    CHECK(fabsf(ex - off) < 0.01f * off, "glue: a track left out changed (%g, %g)", off, ex);
+    CHECK(fabsf(on - off) > 0.02f * off, "glue: on did nothing (%g, %g)", off, on);
+    CHECK(on == on && on < 1.5f, "glue: bounded (%g)", on);
 }
 static void lxr_test(void)
 {
@@ -979,7 +996,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); drum_level_test(); drum_shape_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); glue_test(); drum_level_test(); drum_shape_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
