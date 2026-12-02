@@ -2638,6 +2638,14 @@ static void sc_sounds(void)
       EXPECT(pp > 0.002, "pad 2 not heard (%.4f)", pp);
       turn(ENC_SELECT, 1); turn(ENC_SELECT, 1); wait_ms(100);
       EXPECT(sb_cat == SB_LP0 + 1 && sb_pg == 0, "SELECT after PADS HISTO's 2 pages: category %d page %d", sb_cat, sb_pg); }
+    /* (LoVE, Loup: "the PAD track should also have pianos, keys") the 4th DX7 bank, KEYS: its first is a piano, heard */
+    { EXPECT(sb_goto(SB_LP0 + 3), "no KEYS DX7 category"); wait_ms(200); shot("sounds-keys");
+      EXPECT(sb_n == 32 && sb_o[0] == LP_BASE + 96 && W.tile[0].text && !strncmp(W.tile[0].text, "PIANO", 5), "KEYS DX7: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "");
+      tapkey(white_key[0]); wait_ms(150);
+      EXPECT(preset_of[trk] == LP_BASE + 96 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 96, "the piano not on the track (%d %d)", preset_of[trk], fm6_ptch(trk));
+      keydown(white_key[7]); double kp = peak_over(800); keyup(white_key[7]); wait_ms(800);
+      printf("[%8.3f]    keys %s: peak %.4f\n", tw_s(), lp_nm[96], kp);
+      EXPECT(kp > 0.002, "the piano not heard (%.4f)", kp); }
     /* the drum track: the kits */
     tap(B_HOME); wait_ms(200);
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }

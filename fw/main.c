@@ -341,7 +341,7 @@ static int trk_takes(int t, int eng)
 /* (3.3.6) your kits on the drum track: UK_BASE + the kit (USR1..USR4: a sample slot as a kit, named by its sample;
  * LoVE: SLOOP's SYN1..SYN4 gone), a sound as the factory kits are: chosen in SOUNDS (YOUR KITS), kept with the project, never lost */
 #define UK_BASE 3000
-/* (LoVE) the 96 DX7 pads (app/love_pads.c, in the flash): LP_BASE + the pad, PTCH FM6_NFACTORY + FM6_NBANK + the pad, on
+/* (LoVE) the 128 DX7 voices (96 pads, then 32 keys) (app/love_pads.c, in the flash): LP_BASE + the pad, PTCH FM6_NFACTORY + FM6_NBANK + the pad, on
  * the PAD track; in SOUNDS, a category a bank (PADS HISTO, LIBRES, HOMMAGES). Their names: read once at the start */
 #define LP_BASE 2100
 static char lp_nm[LOVE_PADS_N][11];
@@ -416,7 +416,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
     return n;
 }
-static const char *const LP_CAT[LOVE_PADS_NBANK] = { "PADS HISTO", "PADS LIBRES", "PADS HOMMAGES" };
+static const char *const LP_CAT[LOVE_PADS_NBANK] = { "PADS HISTO", "PADS LIBRES", "PADS HOMMAGES", "KEYS DX7" };
 COLD static const char *sb_cat_name(int c) { return c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c == SB_BANK ? "DX7" : c == SB_UKIT ? "YOUR KITS" : gb_kind_name[c - 1]; }
 /* the sound f: its place in *cat if it is there (a favourite, while FAVS is shown), else its own category and place */
 COLD static int sb_where(int f, int *cat)
@@ -2683,7 +2683,7 @@ COLD static void midi_program(int t, int pc, int bank)
         return;
     }
     if (bank == 8) { if (pc < US_N && us_used(pc)) apply_user(t, pc); return; }
-    if (bank >= 9 && bank < 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-11: the DX7 pads */
+    if (bank >= 9 && bank < 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-12: the DX7 pads, then the keys */
     int n = bank * 128 + pc, nf, np = midi_nth_preset(t, n, &nf);   /* (LoVE: the track's own sounds, in PRESETS' order) */
     if (np >= 0) { apply_preset(t, np); return; }
     for (int k = 0, j = n - nf; k < US_N && j >= 0; k++) if (us_used(k) && !j--) { apply_user(t, k); return; }
