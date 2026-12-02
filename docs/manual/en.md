@@ -272,9 +272,11 @@ The PAD track is **six-operator FM** (the FM6 engine), compatible with DX7 voice
 | **PADS LIBRES** | the SynprezFM compilation shipped with Dexed (GPL-3.0) | the safest to redistribute |
 | **PADS HOMMAGES** | community tributes (Eno, Vangelis, Jarre…) | authors unknown; not the artists' own patches |
 
+<b class="st pr">PENDING</b> A 4th bank, **KEYS DX7**, adds 32 keyboards: pianos (1–8), electric pianos (9–20), clavinets and harpsichord (21–24), organs (25–29), mallets (30–32). It also comes from SynprezFM (Dexed, GPL-3.0): PTCH 131 to 162, MIDI bank 12.
+
 Every pad was played and measured: a chord held 4 s, then released. Each has its **trim** so it sounds as loud as the others. The full list is in the appendix.
 
-**Other ways to pick a pad**: the **PTCH** setting on the EDIT page (P1 to P96); in MIDI, **Bank Select 9, 10 or 11** then a Program Change 0–31 on channel 2.
+**Other ways to pick a pad**: the **PTCH** setting on the EDIT page (P1 to P96); in MIDI, **Bank Select 9, 10 or 11** (12 for KEYS) then a Program Change 0–31 on channel 2.
 
 ## The FM settings <b class="st ok">AVAILABLE</b>
 
@@ -289,7 +291,7 @@ Every pad was played and measured: a chord held 4 s, then released. Each has its
 | MEG | how much envelope on the modulators |
 | VMOD | velocity sensitivity |
 | DTUN | detune between voices (width) |
-| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads) |
+| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads), then the 32 KEYS (pending) |
 
 Then, as on every melodic track: **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priority), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> and <kbd>LFO</kbd>.
 
@@ -726,7 +728,7 @@ If LoVE ever restarts by itself, **GLO > SYSTEM** shows the full report until po
 - In MIDI, one voice may stay on after the note-offs: CC 123 (ALL NOTES OFF) or stopping (<kbd>PLAY</kbd>) ends it.
 - The drums' SHAPE page is not in the web editor yet.
 
-# Appendix A · The 96 DX7 pads {: .ch-pad .annex }
+# Appendix A · The PAD track's DX7 voices {: .ch-pad .annex }
 
 <div class="padlist" markdown="1">
 <div markdown="1">
@@ -744,9 +746,14 @@ If LoVE ever restarts by itself, **GLO > SYSTEM** shows the full report until po
 
 @@PADS3@@
 </div>
+<div markdown="1">
+### KEYS DX7
+
+@@PADS4@@
+</div>
 </div>
 
-Detailed provenance and sources: `docs/PADS-DX7.md`. LoVE is free and non-commercial; anyone redistributing it commercially must drop the HISTO and HOMMAGES banks.
+Detailed provenance and sources: `docs/PADS-DX7.md`. LoVE is free and non-commercial; anyone redistributing it commercially must drop the HISTO and HOMMAGES banks (LIBRES and KEYS come from SynprezFM, GPL-3.0).
 
 # Appendix B · Credits and licences {: .ch-love .annex }
 

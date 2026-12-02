@@ -148,7 +148,7 @@ h2 .st { font-size: 7pt; }
 .d-k { font: 600 11px Inter, sans-serif; fill: #3A3A42; }
 
 /* the pads' annex */
-.padlist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+.padlist { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-bottom: 5mm; }
 .padlist h3 { margin-top: 0; color: var(--ink); border-bottom: 1mm solid var(--pad); padding-bottom: 1.5mm; }
 .padlist ol { font-size: 8.3pt; line-height: 1.32; padding-left: 6.5mm; margin: 0; }
 .padlist li { margin: 0; }

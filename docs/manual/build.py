@@ -18,10 +18,12 @@ OUT = os.path.join(ROOT, "build", "manual")
 LANG = {
     "fr": dict(file="LoVE-manuel-FR.pdf", title="Manuel", sub="Groovebox live à 4 pistes pour la M-VAVE FM-1,<br>jouée au MiniLab 3",
                toc="Sommaire", ed="ÉDITION 1 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
-               fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0"),
+               fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0",
+               nobank="*La liste arrive avec la banque (PR en attente).*"),
     "en": dict(file="LoVE-manual-EN.pdf", title="Manual", sub="A 4-track live groovebox for the M-VAVE FM-1,<br>played from the MiniLab 3",
                toc="Contents", ed="EDITION 1 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
-               fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0"),
+               fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
+               nobank="*The list comes with the bank (pull request pending).*"),
 }
 
 HEART = ('<svg class="heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.8 3.6 1.2 '
@@ -38,7 +40,7 @@ def pads():
         m = re.match(r"\|\s*(\d+)\s*\|\s*(.*?)\s*\|", line)
         if cur is not None and m:
             cur.append(re.sub(r"\s+", " ", m.group(2)))
-    assert len(banks) == 3 and all(len(b) == 32 for b in banks), "docs/PADS-DX7.md: 3 banks of 32 expected"
+    assert len(banks) >= 3 and all(len(b) == 32 for b in banks), "docs/PADS-DX7.md: banks of 32 expected"
     return ["\n".join(f"{i + 1}. {html.escape(n)}" for i, n in enumerate(b)) for b in banks]
 
 
@@ -46,6 +48,8 @@ def body(lang):
     src = open(os.path.join(HERE, f"{lang}.md"), encoding="utf-8").read()
     for i, p in enumerate(pads()):
         src = src.replace(f"@@PADS{i + 1}@@", p)
+    # a bank docs/PADS-DX7.md doesn't have yet (its pull request not merged): its column says so
+    src = re.sub(r"@@PADS\d+@@", LANG[lang]["nobank"], src)
     md = markdown.Markdown(extensions=["tables", "attr_list", "md_in_html", "sane_lists"])
     h = md.convert(src)
     # chapters: each <h1> opens a <section> of its colour, numbered (annexes lettered)

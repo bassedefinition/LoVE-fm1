@@ -272,9 +272,11 @@ La piste PAD est une **FM à six opérateurs** (le moteur FM6), compatible avec 
 | **PADS LIBRES** | la compilation SynprezFM livrée avec Dexed (GPL-3.0) | les plus sûres à redistribuer |
 | **PADS HOMMAGES** | des hommages de la communauté (Eno, Vangelis, Jarre…) | auteurs inconnus ; ce ne sont pas les patches des artistes |
 
+<b class="st pr">EN ATTENTE</b> Une 4e banque, **KEYS DX7**, ajoute 32 claviers : pianos (1–8), pianos électriques (9–20), clavinets et clavecin (21–24), orgues (25–29), mallets (30–32). Elle vient aussi de SynprezFM (Dexed, GPL-3.0) : PTCH 131 à 162, banque MIDI 12.
+
 Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis relâché. Chaque nappe a son **trim** pour sonner aussi fort que les autres. La liste complète est en annexe.
 
-**Autres façons de choisir une nappe** : le réglage **PTCH** de la page EDIT (P1 à P96) ; en MIDI, **Bank Select 9, 10 ou 11** puis un Program Change 0–31 sur le canal 2.
+**Autres façons de choisir une nappe** : le réglage **PTCH** de la page EDIT (P1 à P96) ; en MIDI, **Bank Select 9, 10 ou 11** (12 pour KEYS) puis un Program Change 0–31 sur le canal 2.
 
 ## Les réglages FM <b class="st ok">DISPONIBLE</b>
 
@@ -289,7 +291,7 @@ Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis rel�
 | MEG | la quantité d'enveloppe des modulateurs |
 | VMOD | la sensibilité à la vélocité |
 | DTUN | le désaccord entre voix (épaisseur) |
-| PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE) |
+| PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), puis les 32 KEYS (en attente) |
 
 Ensuite, comme sur toutes les pistes mélodiques : **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priorité), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> et <kbd>LFO</kbd>.
 
@@ -726,7 +728,7 @@ Si LoVE redémarre tout seul, **GLO > SYSTEM** affiche le rapport complet jusqu'
 - En MIDI, il arrive qu'une voix reste allumée après les note-off : CC 123 (ALL NOTES OFF) ou l'arrêt (<kbd>PLAY</kbd>) la coupe.
 - La page SHAPE de la batterie n'est pas encore dans l'éditeur web.
 
-# Annexe A · Les 96 nappes DX7 {: .ch-pad .annex }
+# Annexe A · Les voix DX7 de la piste PAD {: .ch-pad .annex }
 
 <div class="padlist" markdown="1">
 <div markdown="1">
@@ -744,9 +746,14 @@ Si LoVE redémarre tout seul, **GLO > SYSTEM** affiche le rapport complet jusqu'
 
 @@PADS3@@
 </div>
+<div markdown="1">
+### KEYS DX7
+
+@@PADS4@@
+</div>
 </div>
 
-Provenance détaillée et sources : `docs/PADS-DX7.md`. LoVE est gratuit et non commercial ; quiconque le redistribuerait commercialement doit retirer les banques HISTO et HOMMAGES.
+Provenance détaillée et sources : `docs/PADS-DX7.md`. LoVE est gratuit et non commercial ; quiconque le redistribuerait commercialement doit retirer les banques HISTO et HOMMAGES (LIBRES et KEYS viennent de SynprezFM, GPL-3.0).
 
 # Annexe B · Crédits et licences {: .ch-love .annex }
 
