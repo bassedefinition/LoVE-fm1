@@ -3,8 +3,8 @@
  * drum track's white keys: KICK, KICK 2, SNARE, CLAP, HAT, OPEN HAT, PEDAL, RIM, SNARE 2, LOW TOM, HI TOM, CRASH,
  * RIDE, SHAKER, CONGA, COWBELL.
  *   E0 KIT    0..4: the LXR engine's kits (engine/lxr, via Tack); 5..9: your sample slots as kits (USR1..USR4, USR3+4)
- *   E1 TUNE   the whole kit, semitones          E2 DECAY  your kits: shorter, -4 .. 0
- * and each sound's own TUNE (-8 .. +7), DECAY and level. A closed or pedal hat ends the open one. Both kinds read the
+ *   E1 TUNE   the whole kit, semitones          E2 DECAY  the whole kit: shorter, -4 .. 0
+ * and each sound's own TUNE (-8 .. +7), DECAY and level, and on an LXR kit its TONE, RESO, DRIVE and PUNCH (dx). A closed or pedal hat ends the open one. Both kinds read the
  * flash window (the LXR tables, your samples): they are silent while a save has it off.
  * (LoVE: SLOOP's General MIDI sampled kit, its 32 synthesised kits and SYN1..SYN4 are gone: the drums are LXR's) */
 #include "engine.h"
@@ -34,7 +34,7 @@ static void lxr_block(int kit)
     lxr_last = gb_blocks;
     llxr_block();
 }
-static void lxr_start(gb_voice *v, int kit, int lane, int tune, float gain)
+static void lxr_start(gb_voice *v, int kit, int lane, int tune, int ds, const int8_t *dx, float gain)
 {
     if (!gb_flash_ok) { v->s.dlxr.smp = 2; return; }      /* (during a save: silent, as the sampled kits) */
     llxr_select_kit(kit - GB_KIT_LXR);
@@ -43,6 +43,7 @@ static void lxr_start(gb_voice *v, int kit, int lane, int tune, float gain)
     v->s.dlxr.smp = 3; v->s.dlxr.eng = (uint8_t)eng; v->s.dlxr.gen = ++lxr_gen[eng];
     v->s.dlxr.gain = gain * (llxr_vel_vol(eng) ? 1.0f : gb_clampf(v->vel, 0.0f, 1.25f));   /* (the velocity: the kit's, else
                                                                                                SLOOP's, the level) */
+    llxr_shape(trig, ds, dx);                                /* (LoVE) this sound's own decay and shape */
     llxr_trigger(trig, 60 + LXR_OFS[lane] + tune, (int)(vel + 0.5f));
     float pn = (float)llxr_pan(eng) * (1.0f / 127.0f), g = v->pan_l * 1.41421356f;   /* the kit's pan, equal power */
     v->pan_l = g * gb_sqrtf(1.0f - pn); v->pan_r = g * gb_sqrtf(pn);
@@ -88,7 +89,7 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     int ds = gb_ev(p, 2) + GB_DDEC(p->ddec[lane]); ds = ds < -4 ? -4 : ds > 3 ? 3 : ds;
     float vel = v->vel, lg = vel * (lane < 2 ? GB_DRUM_GAIN * GB_KICK_GAIN : GB_DRUM_GAIN);   /* (3.4.0) the hit's gain */
     { int dl = gb_dlev(p->ddec[lane]); if (dl) lg *= gb_db((float)dl); }   /* (3.4.2, #25) the sound's own level */
-    if (kit < GB_KIT_USR) { int dl = gb_dlev(p->ddec[lane]); lxr_start(v, kit, lane, tune, LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return; }
+    if (kit < GB_KIT_USR) { int dl = gb_dlev(p->ddec[lane]); lxr_start(v, kit, lane, tune, ds, p->dx[lane], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return; }
     memset(&v->s.dsmp, 0, sizeof v->s.dsmp);                 /* a user slot's kit */
     v->s.dsmp.smp = 1; v->s.dsmp.ended = 1;
     int zi = -1, gm = GM[lane];
@@ -104,6 +105,8 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     v->s.dsmp.dkf = ds < 0 ? kdec(DK_SMP[ds + 4]) : 1.0f;
     v->s.dsmp.gain = lg * 2.43f;   /* (3.4.0: as loud as SLOOP's synthesised kits, K-weighted (tests/level_tool.c drums); was 1.35, their peaks) */
 }
+/* (LoVE) does a sound have that part of its shape: an LXR kit, and PUNCH on the 3 drums and the snare only */
+int drum_has_shape(const gb_patch *p, int lane, int k) { return gb_ev(p, 0) < GB_KIT_USR && llxr_has_shape(LXR_TRIG[lane & 15], k); }
 /* the choke: a closed hat (or the pedal) ends the open hat on the same track */
 int drum_is_kick(int note) { return (note & 15) < 2; }
 int drum_choke(int note) { int l = note & 15; return l == 4 || l == 6; }    /* the closed hat, the pedal */

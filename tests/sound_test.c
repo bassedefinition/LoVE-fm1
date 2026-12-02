@@ -698,7 +698,7 @@ static void drum_level_test(void)
     for (int d = -4; d <= 3; d++) for (int l = GB_DLEV_MIN; l <= GB_DLEV_MAX; l++) { int8_t b = gb_dpack(d, l); if (GB_DDEC(b) != d || gb_dlev(b) != l) ok = 0; }
     for (int d = -4; d <= 3; d++) if (gb_dlev((int8_t)d) != 0 || GB_DDEC((int8_t)d) != d) ok = 0;
     CHECK(ok, "the decay and level don't pack and unpack");
-    double a = drum_rms(2, 0), b = drum_rms(2, -6), c = drum_rms(0, 0);
+    double a = drum_rms(2, 0), b = drum_rms(2, -6), c = (drum_rms(0, 0), drum_rms(0, 0));   /* (LoVE: the kick's decay set once, before) */
     CHECK(a > 1e-4 && fabs(b / a - 0.501) < 0.03, "the snare at -6 dB: %.3f of its level", a > 0 ? b / a : 0.0);
     reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[0].level, 1.0f);
     gb_patch *q = &S.trk[0].patch; gb_patch_default(q, ENG_DRUM); q->poly = 8; q->ddec[0] = gb_dpack(-1, 0); q->ddec[2] = gb_dpack(-1, -12);
@@ -706,6 +706,37 @@ static void drum_level_test(void)
     double k = 0; for (int i = 0; i < 60; i++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) k += (double)snd_last_l[n] * snd_last_l[n]; }
     k = sqrt(k / (60.0 * GB_BLOCK));
     CHECK(c > 1e-4 && fabs(k / c - 1.0) < 0.01, "the kick changed with the snare's level (%.3f)", c > 0 ? k / c : 0.0);
+}
+/* (LoVE) each sound's own shape on an LXR kit (dx): TONE darkens or brightens it, DECAY shortens or lengthens it, and
+ * a sound's shape does not stay on the engine for the next sound that plays it (a tom, then the clap: the clap as it is) */
+static double drum_shape(int lane, int dec, int k, int off, double *bright)
+{
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[0].level, 1.0f);
+    gb_patch *p = &S.trk[0].patch; gb_patch_default(p, ENG_DRUM); p->poly = 8; gb_patch_set(p, SP_E0, GB_KIT_LXR + 1);   /* (X-BUD) */
+    memset(p->dx, 0, sizeof p->dx); for (int i = 0; i < 16; i++) p->ddec[i] = 0;
+    p->ddec[lane] = gb_dpack(dec, 0); if (k >= 0) p->dx[lane][k] = (int8_t)off;
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 0, lane, 0.2f);
+    double a = 0, d = 0, prev = 0;
+    for (int b = 0; b < 300; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) { double x = snd_last_l[n]; a += x * x; d += (x - prev) * (x - prev); prev = x; } }
+    if (bright) *bright = a > 0 ? sqrt(d / a) : 0;
+    return sqrt(a / (300.0 * GB_BLOCK));
+}
+static void drum_shape_test(void)
+{
+    printf("(LoVE) each drum sound's own shape\n");
+    double b0, bd, bb, r0, rs, rl;
+    drum_shape(2, 0, -1, 0, 0); r0 = drum_shape(2, 0, -1, 0, &b0);
+    drum_shape(2, 0, GB_DX_TONE, -50, &bd); drum_shape(2, 0, GB_DX_TONE, 50, &bb);
+    CHECK(bd <= b0 * 1.01 && bb >= b0 * 0.99 && (bd < b0 * 0.9 || bb > b0 * 1.1), "the snare's TONE: darker %.3f, as it is %.3f, brighter %.3f", bd, b0, bb);
+    rs = drum_shape(2, -3, -1, 0, 0); rl = drum_shape(2, 3, -1, 0, 0);
+    CHECK(rs < r0 * 0.8 && rl > r0 * 1.1, "the snare's DECAY: shorter %.4f, as it is %.4f, longer %.4f", rs, r0, rl);
+    double c0, c1, cb0, cb1;
+    drum_shape(3, 0, -1, 0, 0); c0 = drum_shape(3, 0, -1, 0, &cb0);
+    drum_shape(9, 3, GB_DX_TONE, -60, 0);                       /* the low tom, shaped, on the clap's engine */
+    c1 = drum_shape(3, 0, -1, 0, &cb1);
+    CHECK(fabs(c1 / c0 - 1.0) < 0.02 && fabs(cb1 / cb0 - 1.0) < 0.02, "the clap after a shaped tom: %.3f of its level, %.3f of its brightness", c1 / c0, cb1 / cb0);
+    double kb0, kbp; drum_shape(0, 0, -1, 0, &kb0); drum_shape(0, 0, GB_DX_PUNCH, 60, &kbp);
+    CHECK(fabs(kbp / kb0 - 1.0) > 0.03, "the kick's PUNCH changes nothing (%.3f)", kbp / kb0);
 }
 /* 3.3.6: a note's pitch, from the output's autocorrelation (the strongest lag past the first dip) */
 static double pitch_of(int eng, int e0, int note)
@@ -948,7 +979,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); drum_level_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); drum_level_test(); drum_shape_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
