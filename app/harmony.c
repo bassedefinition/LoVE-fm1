@@ -21,6 +21,8 @@ static int degree(int scale, int base, int d)            /* the scale's d-th not
     int n = SIZE[scale], o = d >= 0 ? d / n : -((-d + n - 1) / n), i = d - o * n;
     return base + 12 * o + STEPS[scale][i];
 }
+int harm_degree(int scale, int base, int d) { return degree((unsigned)scale < SCALE_N ? scale : 0, base, d); }
+int harm_scale_size(int scale) { return SIZE[(unsigned)scale < SCALE_N ? scale : 0]; }
 static int white_index(int key)                           /* 0..15, or -1 for a black key */
 {
     int pc = (53 + key) % 12, w = 0;
@@ -104,4 +106,40 @@ void harm_chord_label(const harm_cfg *c, int white, char *out)
     if (c->chord == CH_7TH) *p++ = '7';
     if (c->chord == CH_9TH) *p++ = '9';
     *p = 0;
+}
+
+/* ---- (LoVE) OMNI */
+int omni_key(const omni_cfg *o, int key, int *v, int *plus)
+{
+    if (key < 0 || key > 26) return OMNI_NONE;
+    int w = white_index(key);
+    *plus = 0;
+    if (o->layout == OMNI_FOMNI) {
+        if (w >= 0) { *v = w; return OMNI_STRING; }
+        int b = 0; for (int k = 0; k < key; k++) b += white_index(k) < 0;   /* the black key's place, 0..10 */
+        *v = b % 7; if (b >= 7) *plus = CP_7TH;
+        return OMNI_CHORD;
+    }
+    int split = o->split < 1 ? 1 : o->split > 26 ? 26 : o->split;
+    if (key >= split) { *v = key - split; return OMNI_STRING; }
+    if (w >= 0) { *v = w; return OMNI_CHORD; }
+    *v = harm_plus_of_key(key);
+    return OMNI_PLUS;
+}
+int omni_chord(const harm_cfg *c, int degree, int plus, uint8_t *out)
+{
+    harm_cfg h = *c;
+    if (h.chord == CH_OFF) h.chord = CH_TRIAD;
+    h.transpose = 0;
+    int v[5], n = chord(&h, degree, -1, plus, v), m = 0;       /* (chord(): degree 0 = I from C4; -1: from C3) */
+    for (int i = 0; i < n; i++) if (v[i] >= 0 && v[i] <= 127) out[m++] = (uint8_t)v[i];
+    sort(out, m);
+    return m;
+}
+int omni_string(const omni_cfg *o, const uint8_t *chord, int n, int string)
+{
+    if (n <= 0 || string < 0) return -1;
+    int x = chord[string % n] + 12 * (string / n + o->oct + 1);   /* (the harp from the chord an octave up: C4) */
+    while (x > 127) x -= 12;
+    return x;
 }

@@ -197,7 +197,7 @@ typedef struct {
 extern const gb_engine *const gb_engines[];
 extern const int gb_nengines;
 extern uint32_t gb_blocks;                          /* blocks rendered (sound.c): the engines' own slots age by it */
-enum { ENG_FM6, ENG_DRUM, ENG_SAMPLE, ENG_SLICE, ENG_N };   /* (LoVE: FM6, the drums and the samples only) */
+enum { ENG_FM6, ENG_DRUM, ENG_SAMPLE, ENG_SLICE, ENG_ACID, ENG_N };   /* (LoVE: FM6, the drums, the samples, the 303) */
 GB_INLINE int gb_ev(const gb_patch *p, int k) { const gb_pd *d = &gb_engines[p->engine]->ed[k]; return gb_iv(p->p[k], d->min, d->max); }
 extern int16_t gb_sine[1025];                       /* one turn, +-32767, and its first value again */
 void gb_tables_init(void);

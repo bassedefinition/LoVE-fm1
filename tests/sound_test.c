@@ -478,6 +478,34 @@ static void punch_test(void)
     CHECK(worst < 0.6f, "a punch-in clicked: a step of %.3f (effect %d)", worst, bad);
 }
 
+/* (LoVE) ACID, the 303: it sounds, an accent is louder, a note played while one is held slides (one voice) */
+static void acid_test(void)
+{
+    printf("acid: the 303 sounds, accents, slides\n");
+    float pk[2];
+    for (int a = 0; a < 2; a++) {
+        reset(); sm_jump(&S.master, 1.0f);
+        gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_ACID);
+        sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36, a ? 1.25f : 0.8f);
+        pk[a] = 0.0f;
+        for (int b = 0; b < 60; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) if (fabsf(snd_last_l[n]) > pk[a]) pk[a] = fabsf(snd_last_l[n]); }
+        snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 36);
+    }
+    CHECK(pk[0] > 0.01f, "ACID silent (%g)", pk[0]);
+    CHECK(pk[1] > pk[0] * 1.1f, "ACID: an accent not louder (%g, %g)", pk[0], pk[1]);
+    reset(); sm_jump(&S.master, 1.0f);
+    gb_patch_default(&S.trk[1].patch, ENG_ACID);
+    CHECK(gb_pv(S.trk[1].patch.p, SP_VOICE) == VM_LEGATO, "ACID: LEGATO by default");
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36, 0.8f);
+    for (int b = 0; b < 20; b++) snd_render(&S, out);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 43, 0.8f);
+    for (int b = 0; b < 20; b++) snd_render(&S, out);
+    CHECK(snd_voices(&S) == 1, "ACID: a slide, one voice (%d)", snd_voices(&S));
+    snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 43); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 36);
+    for (int b = 0; b < 3000; b++) snd_render(&S, out);
+    CHECK(snd_voices(&S) == 0, "ACID: the voice ends");
+}
 /* every engine: notes low to high, every choice of its first parameters: no NaN, bounded, silent once released;
  * and what a voice costs here against the VA (the FM-1 is ~ the same ratio) */
 #include <time.h>
@@ -925,7 +953,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); kits_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); drum_level_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); kits_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); drum_level_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

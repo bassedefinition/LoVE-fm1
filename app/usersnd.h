@@ -1,12 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Your sounds (usersnd.c): 32 places for a synth track's sound, kept in flash beside the projects (store.h, two
- * copies of a sector, saved as a project is). At the first start they are SLOOP 2.8's user presets (its two banks
- * of 16, read from its flash, each made a SLOOP 3 sound value for value); then yours. PRESETS goes through them
+ * copies of a sector, saved as a project is). (LoVE: SLOOP 2.8's user presets are no longer
+ * imported.) PRESETS goes through them
  * after the factory sounds; EDIT 5/5 (SON USER) loads, saves and erases them. Written for this project. */
 #pragma once
 #include <stdint.h>
 #include "../engine/engine.h"
-#include "sloopimport.h"
 
 #define US_N 32
 #define US_BASE 1000                     /* a track's preset_of: US_BASE + place (edited: -(US_BASE + place) - 2) */
@@ -30,5 +29,3 @@ int us_get(const uint8_t *bank, int k, us_sound *s);        /* a place of a bank
 void us_put(uint8_t *bank, int k, const us_sound *s);       /* (s 0: erased); the bank's header too */
 void us_apply(gb_sound *snd, int t, const us_sound *s);     /* onto a track (its engine, values, gain, sends) */
 void us_take(const gb_sound *snd, int t, const float *own, const char *name, us_sound *s);   /* a track's sound as a place */
-/* SLOOP's user presets (its objects 5 and 6: "UPB1", 16 records of 192 bytes) as places, into bank (US_LEN): how many */
-int us_from_sloop(sloop_rd rd, uint8_t *scratch, uint8_t *bank);

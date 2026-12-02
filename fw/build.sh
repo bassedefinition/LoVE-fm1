@@ -5,7 +5,7 @@ set -eu
 TC=${1:-${PI32V2_LLVM:-toolchain/bin}}
 O=build/fw; rm -rf $O; mkdir -p $O/o
 CF="${BOOT_DIAG:+-DBOOT_DIAG} -mcpu=ac791n -O2 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter"
-for f in engine/sound.c engine/fx.c engine/common.c engine/drum.c engine/fm6.c engine/sample.c engine/trackfx.c engine/texture.c engine/engines.c core/libc.c hal/fm1/audio.c; do
+for f in engine/sound.c engine/fx.c engine/common.c engine/drum.c engine/fm6.c engine/sample.c engine/trackfx.c engine/texture.c engine/engines.c engine/acid.c engine/bass303.c core/libc.c hal/fm1/audio.c; do
   "$TC/clang" $CF -c $f -o $O/o/$(basename $f .c).o
 done
 # the interface and the projects: small rather than fast (they run between audio blocks, with time to spare); the
@@ -15,7 +15,7 @@ for f in engine/drumkits.c engine/fm6_patches.c engine/slice.c hal/fm1/irq.c hal
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Os/') -c $f -o $O/o/$(basename $f .c).o
 done
 # what runs seldom, or once a screen: the smallest (3.1.6: the room for the visualiser)
-for f in engine/slice_scan.c app/demo_song.c app/fonts.c app/presets.c app/preset_data.c app/sloopimport.c app/sloop_kinds.c app/usersnd.c \
+for f in engine/slice_scan.c app/demo_song.c app/fonts.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c \
          app/xbank.c app/engdesc.c app/project.c app/gfx.c app/vis.c app/ui.c app/edproto.c; do
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Oz/') -c $f -o $O/o/$(basename $f .c).o
 done

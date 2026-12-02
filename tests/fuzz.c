@@ -6,7 +6,6 @@
 #include "../app/project.h"
 #include "../app/psound.h"
 #include "../app/presets.h"
-#include "../app/sloopimport.h"
 #include "../app/usersnd.h"
 #include "../app/xbank.h"
 #include "../app/edproto.h"
@@ -104,51 +103,6 @@ static void projects(int rounds)
     printf("  %d loaded and played\n", loaded);
 }
 
-/* ---- SLOOP 2.8's: a project's sections, the working project, its records */
-static uint8_t A[SLOOP_PROJ_LEN], W[SLOOP_PROJ_LEN];
-static void w16(uint8_t *b, int v) { b[0] = (uint8_t)v; b[1] = (uint8_t)(v >> 8); }
-static void w32(uint8_t *b, uint32_t v) { w16(b, (int)(v & 0xFFFF)); w16(b + 2, (int)(v >> 16)); }
-static void sbase(uint8_t *p)
-{
-    memset(p, 0, SLOOP_PROJ_LEN); w32(p, 0x46554E36u); w32(p + 4, 3816u); w16(p + 8, 100); w16(p + 10, 30);
-    for (int t = 0; t < 4; t++) {
-        uint8_t *tk = p + 76 + t * 934;
-        w16(tk + 0, 104); w16(tk + 2 * 29, 16); w16(tk + 2 * 30, 2); w16(tk + 2 * 32, 64);
-        for (int s = 0; s < 64; s++) { tk[134 + 10 * s] = (uint8_t)(40 + s % 30); tk[134 + 10 * s + 4] = 1; tk[134 + 10 * s + 5] = (uint8_t)(s % 3); tk[134 + 10 * s + 7] = 90; }
-        for (int i = 0; i < 24; i++) { tk[838 + 4 * i] = (uint8_t)(i < 4 ? i * 5 : 0xFF); tk[838 + 4 * i + 1] = (uint8_t)(60 + i); }
-        tk[132] = (uint8_t)t; tk[133] = 0;
-    }
-}
-static void sloops(int rounds)
-{
-    printf("SLOOP 2.8: %d rounds (projects, sounds, kits, MIDI, songs)\n", rounds);
-    int imp = 0;
-    for (int r = 0; r < rounds; r++) {
-        sbase(A); sbase(W);
-        mutate(A + 8, SLOOP_PROJ_LEN - 8, 1 + (int)(rnd() % 40));
-        mutate(W + 8, SLOOP_PROJ_LEN - 8, 1 + (int)(rnd() % 40));
-        if (rnd() % 4 == 0) mutate(A, 8, 1);
-        fresh();
-        const uint8_t *secs[4] = { A, rnd() & 1 ? W : 0, 0, rnd() & 1 ? A : 0 };
-        int po[5] = { -1, -1, -1, -1, -1 };
-        if (sloop_import(secs, W, &Q, &S, &X, po)) {
-            imp++;
-            for (int t = 0; t < 5; t++) CHECK(S.trk[t].patch.engine < gb_nengines && (po[t] < 0 || po[t] < gb_npresets || po[t] >= US_BASE), "an import out of range (%d %d)", S.trk[t].patch.engine, po[t]);
-            float pk = play(30);
-            CHECK(pk == pk && pk < 2.2e9f, "an import played wild");
-        }
-        fresh(); sloop_sound(A + 76 + (rnd() % 4) * 934, (int)(rnd() % 5), &S);
-        uint8_t pl[2048]; for (uint32_t i = 0; i < sizeof pl; i++) pl[i] = (uint8_t)rnd();
-        int pn = (int)(rnd() % sizeof pl);
-        gb_dsnd kits[4][16]; uint8_t cr[4]; sloop_synkits(pl, pn, kits, cr);
-        uint16_t ml[16]; sloop_mset ms; sloop_midi(pl, pn, ml, &ms);
-        gb_patch p; char nm[13]; uint8_t f4[4], a4[4]; int tr; sloop_upreset(pl, &p, nm, f4, a4, &tr);
-        CHECK(strlen(nm) <= 12, "a record's name not ended");
-        fresh(); sloop_song(pl, pn, secs, &Q);
-        CHECK(Q.song_n <= SEQ_SONG, "a SLOOP song out of range");
-    }
-    printf("  %d imported and played\n", imp);
-}
 
 /* ---- your sounds' bank, the FM6 and SYN images */
 static uint8_t usb[US_FILE], img[XB_SYN_LEN > XB_FM6_LEN ? XB_SYN_LEN : XB_FM6_LEN];
@@ -256,7 +210,6 @@ int main(int argc, char **argv)
     if (argc > 2) rs ^= (uint64_t)strtoull(argv[2], 0, 0) * 0x2545F4914F6CDD1Dull;
     if (!smp_bank_load("assets/samples.bin")) { printf("no bank\n"); return 1; }
     projects(rounds);
-    sloops(rounds);
     banks(rounds / 4);
     slots(rounds / 6);
     frames(rounds * 4);

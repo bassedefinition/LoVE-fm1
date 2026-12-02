@@ -11,9 +11,11 @@ static const char *const L4[2] = { "OFF", "ON" };
 static const char *const L5[5] = { "BREAK", "USR1", "USR2", "USR3", "USR4" };
 static const char *const L6[5] = { "4", "8", "16", "32", "AUTO" };
 static const char *const L7[3] = { "ONE", "GATE", "LOOP" };
+static const char *const L8[2] = { "SAW", "SQR" };
 const edesc gb_edesc[ENG_N] = {
     [ENG_FM6] = { "FM6", { "OPS", "PATCH" }, { { "ALG", PF_LIST, 33, L0 }, { "FB", PF_NUM, 0, 0 }, { "MLVL", PF_BI, 0, 0 }, { "MRAT", PF_NUM, 0, 0 }, { "MEG", PF_BI, 0, 0 }, { "VMOD", PF_NUM, 0, 0 }, { "DTUN", PF_PCT, 0, 0 }, { "PTCH", PF_LIST, 35, L1 } }, -1, -1 },
     [ENG_DRUM] = { "DRUMS", { "KIT", "SOUNDS" }, { { "KIT", PF_LIST, 46, L2 }, { "TUNE", PF_SEMI, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, { "DRIVE", PF_PCT, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },
     [ENG_SAMPLE] = { "SAMPLE", { "SET", "TONE" }, { { "SET", PF_LIST, 12, L3 }, { "TUNE", PF_SEMI, 0, 0 }, { "BITS", PF_NUM, 0, 0 }, { "LOOP", PF_LIST, 2, L4 }, { "CUT", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "DRV", PF_PCT, 0, 0 }, { "", PF_NUM, 0, 0 } }, 4, -1 },
     [ENG_SLICE] = { "SLICE", { "CUT", "PLAY" }, { { "SRC", PF_LIST, 5, L5 }, { "DIV", PF_LIST, 5, L6 }, { "STRT", PF_NUM, 0, 0 }, { "PTCH", PF_SEMI, 0, 0 }, { "MODE", PF_LIST, 3, L7 }, { "REV", PF_LIST, 2, L4 }, { "DCAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },
+    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, { "ACC", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 2, L8 }, { "DRIV", PF_NUM, 0, 0 }, { "SLID", PF_NUM, 0, 0 } }, 0, 1 },
 };

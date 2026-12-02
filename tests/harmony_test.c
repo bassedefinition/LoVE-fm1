@@ -64,6 +64,32 @@ int main(void)
             for (int i = 1; i < n; i++) if (o[i] < o[i - 1] || o[i] > 127) bad++;
         }
     CHECK(!bad, "%d bad note lists", bad);
+    /* (LoVE) OMNI: chord buttons and a harp */
+    {
+        harm_cfg h = { 0, 1, KEYS_OFF, CH_OFF, 0 };          /* C major */
+        omni_cfg o = { OMNI_SPLIT, 12, 0 };
+        int v, pl;
+        CHECK(omni_key(&o, 0, &v, &pl) == OMNI_CHORD && v == 0, "SPLIT: F3 is the I chord");
+        CHECK(omni_key(&o, 11, &v, &pl) == OMNI_CHORD && v == 6, "SPLIT: E4 is VII (%d)", v);
+        CHECK(omni_key(&o, 1, &v, &pl) == OMNI_PLUS && v == CP_MINMAJ, "SPLIT: F#3 minor / major");
+        CHECK(omni_key(&o, 3, &v, &pl) == OMNI_PLUS && v == CP_7TH, "SPLIT: G#3 the 7th");
+        CHECK(omni_key(&o, 12, &v, &pl) == OMNI_STRING && v == 0, "SPLIT: F4 the first string");
+        CHECK(omni_key(&o, 26, &v, &pl) == OMNI_STRING && v == 14, "SPLIT: G5 the 15th string");
+        uint8_t ch[5]; int n = omni_chord(&h, 0, 0, ch);
+        CHECK(n == 3 && ch[0] == 48 && ch[1] == 52 && ch[2] == 55, "C: %d %d %d", ch[0], ch[1], ch[2]);
+        n = omni_chord(&h, 4, CP_7TH, ch);
+        CHECK(n == 4 && ch[0] == 55 && ch[3] == 65, "G7: %d .. %d", ch[0], ch[3]);
+        n = omni_chord(&h, 1, CP_MINMAJ, ch);
+        CHECK(n == 3 && ch[1] == 54, "D (from Dm): its third %d", ch[1]);
+        n = omni_chord(&h, 0, 0, ch);
+        CHECK(omni_string(&o, ch, n, 0) == 60 && omni_string(&o, ch, n, 1) == 64 && omni_string(&o, ch, n, 3) == 72, "strings C4 E4 .. C5");
+        o.oct = -1; CHECK(omni_string(&o, ch, n, 0) == 48, "the harp an octave down");
+        o = (omni_cfg){ OMNI_FOMNI, 12, 0 };
+        CHECK(omni_key(&o, 1, &v, &pl) == OMNI_CHORD && v == 0 && !pl, "FOMNI: F#3 the I chord");
+        CHECK(omni_key(&o, 0, &v, &pl) == OMNI_STRING && v == 0, "FOMNI: F3 the first string");
+        int bk = 0; for (int k = 0; k <= 26; k++) if (omni_key(&o, k, &v, &pl) == OMNI_CHORD) { bk++; if (bk == 8) CHECK(v == 0 && pl == CP_7TH, "FOMNI: the 8th black key, I7"); }
+        CHECK(bk == 11, "FOMNI: 11 chord buttons (%d)", bk);
+    }
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
