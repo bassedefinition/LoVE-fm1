@@ -23,20 +23,21 @@ const smp_zone *smp_zone_at(int k);
 const uint8_t *smp_data(void);
 #define SMP_SEEK_SHIFT 10                    /* the seek index: every 1024 samples (format 4, 3.1.6; 512 in format 3, 256 in 2) */
 uint32_t smp_seek(int zone, uint32_t k);    /* the decoder's state at sample 512 k of a zone */
-/* the user slots: SLOOP's USR1..USR4 ("FSMP", in its flash at 0xA0000, 0xB4000, 0xC8000, 0xE7000, 80 KB each: a
- * header of up to 16 zones as ours, the data at +512), read in place through the window (fw/main.c opens it in
- * clear above 0x93000). A zone's id: the bank's index, or SMP_USR | slot << 5 | zone */
+/* the user slots (LoVE): the sample pool's 24 (app/pool.h), each in SLOOP's "FSMP" layout (a header of up to 16
+ * zones as ours, the data at +512) and as long as its place in the pool (`size`, whole sectors); read in place through
+ * the window (fw/main.c opens it in clear above 0x93000). A zone's id: the bank's index, or SMP_USR | slot << 5 | zone */
 #define SMP_USR 0x8000u
-#define SMP_NUSR 4
-#define SMP_USR_SIZE 0x14000u
-void smp_user_scan(int k, const uint8_t *slot);
-void smp_user_drop(int k);
-int smp_user_head_ok(const uint8_t *head);        /* a slot's header (its first 512 bytes) well formed: its zones, 0 if not */                         /* slot k out (the editor writes it): its zones are empty */    /* (window on) slot k's header there: usable, or not (0) */
+#define SMP_NUSR 24
+#define SMP_USR_MAX 0x48000u                     /* a slot's place at most (app/pool.h's POOL_SLOT_MAX) */
+#define SMP_USR_K(zi) (((zi) >> 5) & 31u)
+void smp_user_scan(int k, const uint8_t *slot, uint32_t size);   /* slot k there, `size` bytes (0: none) */
+void smp_user_drop(int k);                       /* slot k out (the editor writes it): its zones are empty */
+int smp_user_head_ok(const uint8_t *head, uint32_t size);   /* a header (its first 512 bytes) well formed for a place of size: its zones, 0 if not */
 int smp_user_nz(int k);
 const char *smp_user_name(int k, char *b9);
 const smp_zone *smp_zone_of(uint32_t zi);
 const uint8_t *smp_zone_data(uint32_t zi);          /* its data (+ z->off) */
-int smp_find(int set, int note);                    /* set: the bank's, then USR1..4; note's zone (-1: none) */
+int smp_find(int set, int note);                    /* set: the bank's, then the 24 slots; note's zone (-1: none) */
 extern const int16_t smp_ima_step[89];
 extern const int8_t smp_ima_idx[8];
 #ifndef __PI32V2__

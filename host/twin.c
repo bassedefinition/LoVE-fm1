@@ -99,10 +99,10 @@ static int tw_sloop_writes;
 void twin_flash_op(int kind, uint32_t a, uint32_t n)
 {
     (void)n; if (kind == 1) tw_erases++; else tw_writes++;
-    /* SLOOP 2.8's data (0x97000..) is never written: but its staging area (erasable), and a user slot the editor sends */
+    /* SLOOP 2.8's data (0x97000..) is never written: but its staging area (erasable), and (LoVE) the sample pool: its
+     * directory's copy B, and the slot the editor sends, in its place */
     if (a >= 0x97000u && !(a >= 0xE0000u && a < 0xE5000u)) {
-        static const uint32_t AT[4] = { 0xA0000u, 0xB4000u, 0xC8000u, 0xE7000u };
-        int slot = 0; for (int k = 0; k < 4; k++) if (a >= AT[k] && a < AT[k] + SMP_USR_SIZE && (ed_sm.on || ed_sm.phase) && ed_sm.k == k) slot = 1;
+        int slot = (ed_sm.on || ed_sm.phase) && ((a >= ed_sm.at && a < ed_sm.at + ed_sm.size) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));
         if (!slot && tw_sloop_writes++ < 5) printf("[%8.3f] !! TWIN: SLOOP 2.8's data written (%s at flash 0x%05X)\n", tw_s(), kind == 1 ? "an erase" : "a write", a);
     }
 }
@@ -429,9 +429,9 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         { float bpm0 = Q.bpm; EXPECT(sticky == PG_GLOBAL, "GLO: not GLOBAL (%d)", sticky);
           turn(ENC_SELECT, 1); wait_ms(150);
           EXPECT(sticky == PG_MASTER && Q.bpm == bpm0, "GLOBAL: SELECT changed the tempo or not the page (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);   /* (4.0: GLOBAL MASTER SYSTEM DRUMS TEXTURE 1-2 MIDI 1-2 REC) */
-          turn(ENC_SELECT, 7); wait_ms(150);
-          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 9/9 (%d)", sticky);
-          turn(ENC_SELECT, -8); wait_ms(150);
+          turn(ENC_SELECT, 8); wait_ms(150);   /* (LoVE: DUCK after MASTER) */
+          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 10/10 (%d)", sticky);
+          turn(ENC_SELECT, -9); wait_ms(150);
           EXPECT(sticky == PG_GLOBAL, "SELECT: not back to GLOBAL (%d)", sticky);
           turn(ENC_KNOB1, 2); wait_ms(150);
           EXPECT(Q.bpm != bpm0, "GLOBAL: KNOB 1 not the tempo"); turn(ENC_KNOB1, -2); wait_ms(150); }
@@ -579,7 +579,7 @@ static void sc_after_cut(void)
     shot("after-cut");
 }
 /* a user slot as the editor sends it: the bank's first sound and a kick (their ADPCM, a header as SLOOP's) */
-static uint8_t tw_slot[SMP_USR_SIZE];
+static uint8_t tw_slot[0x14000];
 static uint32_t make_slot(void)
 {
     memset(tw_slot, 0xFF, sizeof tw_slot);
@@ -596,8 +596,8 @@ static uint32_t make_slot(void)
 static int send_sample(int k, uint32_t len, int chunk)
 {
     uint8_t raw[700], rep[700]; uint32_t rn;
-    raw[0] = 1; raw[1] = (uint8_t)k;
-    int r = tw_ed(ED_SAMPLE, raw, 2, rep, &rn, 3000);
+    raw[0] = 1; raw[1] = (uint8_t)k; { uint32_t t = 512u + len; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(t >> (8 * i)); }
+    int r = tw_ed(ED_SAMPLE, raw, 6, rep, &rn, 3000);
     if (r != ED_SAMPLE) { printf("    BEGIN: %d (%d)\n", r, rn ? rep[0] : -1); return -1; }
     for (uint32_t off = 0; off < len; off += (uint32_t)chunk) {
         uint32_t m = len - off < (uint32_t)chunk ? len - off : (uint32_t)chunk;
@@ -624,7 +624,8 @@ static void sc_sample(void)                   /* an editor sends a sample while 
     printf("[%8.3f]    the sample sent: %u bytes, zones %d\n", tw_s(), len, nz);
     EXPECT(nz == 1, "the slot was not taken (%d)", nz);
     EXPECT(smp_user_nz(1) == 1, "USR2 empty after the editor's sample");
-    const uint8_t *w = (const uint8_t *)(FLASH_WIN + 0xB4000u - 0x4000u);
+    EXPECT(pool.size[1] >= 512u + len && pool.from != 2, "the pool's directory has no place for it (%u, from %d)", pool.size[1], pool.from);
+    const uint8_t *w = (const uint8_t *)(FLASH_WIN + pool.at[1] - 0x4000u);
     for (int i = 0; i < 200 && !flash_xip_on(); i++) wait_ms(1);   /* (3.3.8: idle, the next save's bank may be erasing) */
     EXPECT(!memcmp(w + 512, tw_slot + 512, len), "the slot's data in the flash is not what was sent");
     /* played: SAMPLE on USR2 */
@@ -639,6 +640,48 @@ static void sc_sample(void)                   /* an editor sends a sample while 
     keydown(10); pk = peak_over(300); keyup(10);
     EXPECT(pk > 0.001, "SLICE on the sample sent is silent (%.4f)", pk);
     check_project_roundtrip("after the sample");
+    /* (LoVE) the pool: a sample longer than SLOOP's slots (150 KB) into slot 6, slot 2 erased; the directory in the
+     * flash says what the FM-1 plays (as the next start reads it); LIST tells the room */
+    static uint8_t big[512 + 150000];
+    memcpy(big, tw_slot, 512);
+    for (uint32_t i = 0; i < 150000u; i++) big[512 + i] = tw_slot[512 + i % len];
+    smp_zone bz; memcpy(&bz, big + 32, 28); bz.n = 300000u; bz.ls = 0; bz.le = bz.n - 1u; memcpy(big + 32, &bz, 28);
+    { uint32_t c = crc32_ieee(0, big + 512, 150000u); for (int i = 0; i < 4; i++) { big[16 + i] = (uint8_t)(150000u >> (8 * i)); big[20 + i] = (uint8_t)(c >> (8 * i)); } }
+    uint8_t raw[700]; raw[0] = 1; raw[1] = 5; { uint32_t t = 512u + 150000u; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(t >> (8 * i)); }
+    int r = tw_ed(ED_SAMPLE, raw, 6, rep, &rn, 3000);
+    for (uint32_t off = 0; r == ED_SAMPLE && off < 150000u; off += 384u) {
+        uint32_t m = 150000u - off < 384u ? 150000u - off : 384u;
+        raw[0] = 2; raw[1] = 5; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(off >> (8 * i));
+        memcpy(raw + 6, big + 512 + off, m);
+        r = tw_ed(ED_SAMPLE, raw, 6 + m, rep, &rn, 3000);
+    }
+    if (r == ED_SAMPLE) { raw[0] = 3; raw[1] = 5; memcpy(raw + 2, big, 480); r = tw_ed(ED_SAMPLE, raw, 482, rep, &rn, 5000); }
+    EXPECT(r == ED_SAMPLE && smp_user_nz(5) == 1, "the 150 KB sample not taken (%d, %d)", r, rn ? rep[0] : -1);
+    EXPECT(pool.size[5] >= 512u + 150000u, "its place %u", pool.size[5]);
+    raw[0] = 4; raw[1] = 1;
+    EXPECT(tw_ed(ED_SAMPLE, raw, 2, rep, &rn, 3000) == ED_SAMPLE && !smp_user_nz(1) && !pool.size[1], "slot 2 not erased");
+    { uint8_t a[POOL_DIR_BYTES], b2[POOL_DIR_BYTES]; pool_dir d;
+      int ra = !flash_read(POOL_DIR_A, a, POOL_DIR_BYTES), rb = !flash_read(POOL_DIR_B, b2, POOL_DIR_BYTES);
+      pool_pick(&d, ra ? a : 0, rb ? b2 : 0, 0);
+      EXPECT(d.from != 2 && d.gen == pool.gen && !memcmp(d.at, pool.at, sizeof d.at) && !memcmp(d.size, pool.size, sizeof d.size), "the directory in the flash is not the pool played (gen %u / %u)", d.gen, pool.gen); }
+    raw[0] = 0;
+    EXPECT(tw_ed(ED_SAMPLE, raw, 1, rep, &rn, 3000) == ED_SAMPLE && rn == 9u + 17u * SMP_NUSR && rep[1] == SMP_NUSR && rep[2] == 0, "LIST (%u bytes)", rn);
+    uint32_t fr = (uint32_t)(rep[5] | rep[6] << 8);
+    printf("[%8.3f]    the pool: %u KB, %u KB free, %u KB in one; slot 6: %u KB in a place of %u\n", tw_s(), rep[3] | rep[4] << 8, fr, rep[7] | rep[8] << 8,
+           rep[9 + 17 * 5 + 9] | rep[9 + 17 * 5 + 10] << 8, rep[9 + 17 * 5 + 11] | rep[9 + 17 * 5 + 12] << 8);
+    EXPECT(fr * 1024u == pool_free(&pool) / 1024u * 1024u && fr < POOL_TOTAL / 1024u - 140u, "free %u KB", fr);
+    {                                                           /* READ: the slot back, as a backup takes it */
+        static uint8_t back[512 + 150000]; uint32_t got = 0, tot = 1; int ok = 1;
+        while (ok && got < tot) {
+            raw[0] = 5; raw[1] = 5; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(got >> (8 * i)); raw[6] = 384 & 255; raw[7] = 384 >> 8;
+            ok = tw_ed(ED_SAMPLE, raw, 8, rep, &rn, 3000) == ED_SAMPLE && rn >= 10u;
+            if (ok) { tot = rep[6] | rep[7] << 8 | rep[8] << 16 | (uint32_t)rep[9] << 24; if (tot > sizeof back || rn == 10u) ok = 0; else { memcpy(back + got, rep + 10, rn - 10u); got += rn - 10u; } }
+        }
+        EXPECT(ok && tot == 512u + 150000u && !memcmp(back, big, 480) && !memcmp(back + 512, big + 512, 150000u), "READ: the 150 KB slot not read back whole (%u of %u)", got, tot);
+    }
+    gb_patch_set(p, SP_E0, 6); base_from_sound();               /* SLICE on it */
+    keydown(10); pk = peak_over(300); keyup(10);
+    EXPECT(pk > 0.001, "SLICE on the 150 KB sample is silent (%.4f)", pk);
 }
 /* (3.3.5) as the editor does: a request answered BUSY asked again, 250 ms later (a project goes to the flash as it comes) */
 static int tw_ed_busy(int cmd, const uint8_t *raw, uint32_t n, uint8_t *rep, uint32_t *rn, double timeout_ms)
@@ -2595,6 +2638,14 @@ static void sc_sounds(void)
       EXPECT(pp > 0.002, "pad 2 not heard (%.4f)", pp);
       turn(ENC_SELECT, 1); turn(ENC_SELECT, 1); wait_ms(100);
       EXPECT(sb_cat == SB_LP0 + 1 && sb_pg == 0, "SELECT after PADS HISTO's 2 pages: category %d page %d", sb_cat, sb_pg); }
+    /* (LoVE, Loup: "the PAD track should also have pianos, keys") the 4th DX7 bank, KEYS: its first is a piano, heard */
+    { EXPECT(sb_goto(SB_LP0 + 3), "no KEYS DX7 category"); wait_ms(200); shot("sounds-keys");
+      EXPECT(sb_n == 32 && sb_o[0] == LP_BASE + 96 && W.tile[0].text && !strncmp(W.tile[0].text, "PIANO", 5), "KEYS DX7: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "");
+      tapkey(white_key[0]); wait_ms(150);
+      EXPECT(preset_of[trk] == LP_BASE + 96 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 96, "the piano not on the track (%d %d)", preset_of[trk], fm6_ptch(trk));
+      keydown(white_key[7]); double kp = peak_over(800); keyup(white_key[7]); wait_ms(800);
+      printf("[%8.3f]    keys %s: peak %.4f\n", tw_s(), lp_nm[96], kp);
+      EXPECT(kp > 0.002, "the piano not heard (%.4f)", kp); }
     /* the drum track: the kits */
     tap(B_HOME); wait_ms(200);
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }
@@ -2676,14 +2727,18 @@ static void sc_sections(void)
     /* the autosave keeps what plays (its saved version too): opened again, the same */
     save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
     EXPECT(Q.t[t].pat[0].n == 3 && keep[t].n == 2 && preset_of[t] != po, "opened again: %d notes playing (3), %d saved (2), sound %d", Q.t[t].pat[0].n, keep[t].n, preset_of[t]);
-    /* SAVE + 1 tapped (the one playing): back as saved, notes and sound */
-    press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(200); release(B_SAVE); wait_ms(300);
+    /* SAVE + 1 tapped (the one playing): back as saved, notes and sound (LoVE: P1* shown; the first tap asks, AGAIN goes) */
+    tap(B_HOME); wait_ms(200);
+    EXPECT(!strcmp(V.status, "P1*"), "the changed pattern: status '%s' (P1*)", V.status);
+    { uint32_t mk = msg_mark(); press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(200);
+      EXPECT(said_since(mk, "P1 CHANGED: AGAIN TO LEAVE") && Q.t[t].pat[0].n == 3, "SAVE + 1 tapped on a changed pattern: not asked (%d notes)", Q.t[t].pat[0].n); }
+    tapkey(white_key[0]); wait_ms(200); release(B_SAVE); wait_ms(300);
     EXPECT(Q.t[t].pat[0].n == 2 && preset_of[t] == po, "SAVE + 1 tapped: %d notes (2), sound %d (%d)", Q.t[t].pat[0].n, preset_of[t], po);
     shot("sections-back");
     /* changed again, then another pattern played: the first comes back as saved when played again */
     seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 64, 100);
     tap(B_PLAY); wait_ms(100);
-    press(B_SAVE); wait_ms(200); tapkey(white_key[1]); wait_ms(200); release(B_SAVE);
+    press(B_SAVE); wait_ms(200); tapkey(white_key[1]); wait_ms(200); tapkey(white_key[1]); wait_ms(200); release(B_SAVE);
     for (int i = 0; i < 400 && Q.t[t].cur != 1; i++) wait_ms(10);
     EXPECT(Q.t[t].cur == 1 && Q.t[t].pat[0].n == 2, "pattern 2 played: pattern 1 has %d notes (2: as saved)", Q.t[t].pat[0].n);
     /* saved into another pattern: SAVE + 3 held while 2 plays (3 empty: at once) */
@@ -2703,7 +2758,7 @@ static void sc_sections(void)
     press(B_SAVE); wait_ms(200); tapkey(white_key[15]); wait_ms(100); release(B_SAVE); wait_ms(200);
     EXPECT(sticky == PG_SONG2, "SAVE + 16: not the SONG screen (%d)", sticky);
     tap(B_HOME); wait_ms(200);
-    press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[2]); wait_ms(100); release(B_SAVE); wait_ms(200);
+    press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[2]); wait_ms(100); release(B_SAVE); wait_ms(200);   /* (pattern 2 changed: 1 asked, then 1 again) */
     EXPECT(chain_on && chain_n == 2 && chain[0] == 0 && chain[1] == 2, "SAVE + 1, 3 tapped: no chain (%d, %d)", chain_on, chain_n);
     tap(B_PLAY); wait_ms(200);
 }
@@ -2916,7 +2971,10 @@ static void sc_drums285(void)
         EXPECT(sticky == PG_SONG2, "SAVE tapped: not the SONG screen (%d)", sticky);   /* (4.0: SLOOP 2.8.5's; its keys: SAVE's) */
         keydown(white_key[cur]); wait_ms(1000); keyup(white_key[cur]); wait_ms(2500);
         { uint32_t a, n, c = 0; store_proj_find(&a, &n, &c); EXPECT(c == c0, "SONG page, a key held 1 s: saved"); }
-        /* (4.0, SLOOP 2.8's sections) let go before: a tap, the pattern back as saved, the change gone */
+        /* (4.0, SLOOP 2.8's sections) let go before: a tap, the pattern back as saved, the change gone (LoVE: changed,
+         * the first tap only asks; the key again within 3 s goes) */
+        EXPECT(seq_step_has(&Q, dt, 11, 2), "the first tap on a changed pattern dropped the change");
+        tapkey(white_key[cur]); wait_ms(300);
         EXPECT(!seq_step_has(&Q, dt, 11, 2), "the pattern tapped again: not back as saved (the change kept)");
         seq_step_toggle(&Q, dt, 11, 2, 100); wait_ms(100);
         keydown(white_key[cur]); wait_ms(1700); keyup(white_key[cur]);
@@ -2975,8 +3033,63 @@ static void sc_freetake(void)
         tap(B_SEQ); wait_ms(200);
     }
 }
+/* (LoVE, the Electribe 2's ~35 ms hole and the MC-909's gaps at a change) patterns switched on the bar, eight times,
+ * each with its own sound (a DX7 pad, then a piano): no half late, the new pattern's first hit heard at once, its sound on */
+static void sc_patswitch(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    int pt = 1, dt = 3; trk = pt;
+    apply_pad(pt, 96); ps_take(&PS, pt, 1, &S.trk[pt].patch, base[pt], preset_of[pt]);
+    apply_pad(pt, 0);
+    seq_add(&Q, pt, 0, 4 * SEQ_TPS, 60, 110); seq_add(&Q, dt, 0, SEQ_TPS, 0, 120);
+    seq_copy(&Q, pt, 0, 1); seq_copy(&Q, dt, 0, 1); commit_trk(pt); commit_trk(dt);
+    tap(B_PLAY); wait_ms(600);
+    uint32_t u0 = tw_underruns; int heard = 0, sound = 0;
+    for (int i = 0; i < 8; i++) {
+        int w = (i + 1) & 1;
+        seq_queue(&Q, -1, w);
+        for (int k = 0; k < 1000 && Q.t[pt].cur != w; k++) wait_ms(5);   /* (a bar at 92 BPM: 2.6 s) */
+        double pk = peak_over(60);
+        heard += pk > 0.01; sound += preset_of[pt] == LP_BASE + (w ? 96 : 0);
+        if (i < 2) printf("[%8.3f]    pattern %d on the bar: peak %.4f in its first 60 ms, sound %d\n", tw_s(), w + 1, pk, preset_of[pt]);
+    }
+    EXPECT(heard == 8, "the new pattern's first hit heard %d times of 8", heard);
+    EXPECT(sound == 8, "the new pattern's own sound on %d times of 8", sound);
+    EXPECT(tw_underruns == u0, "%u halves late while switching patterns", tw_underruns - u0);
+    tap(B_PLAY); wait_ms(200);
+}
+/* (LoVE, the audit: DUCK was global and always an 1/8) GLO > DUCK: each synth track's depth, LEN; kept with the
+ * project; heard: a PAD at depth 0 is not pumped by the kick, at 100 it is */
+static double duck_dip(int depth)
+{
+    S.duck_trk[1] = (uint8_t)depth; S.duck = 1.0f;
+    keydown(white_key[7]); wait_ms(1500);                /* (the pad settled) */
+    S.duck_pos = 1e9f; double hi = peak_over(60);
+    S.duck_pos = 0.0f; double lo = peak_over(60);        /* (the kick's dip, as a kick would start it) */
+    keyup(white_key[7]); wait_ms(1500);
+    return hi > 0 ? lo / hi : 1.0;
+}
+static void sc_duck(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    trk = 1; tap(B_HOME); wait_ms(200);
+    for (int i = 0; i < 12 && sticky != PG_DUCK; i++) { tap(B_GLO); wait_ms(200); }
+    EXPECT(sticky == PG_DUCK && V.page_name[0] && !strncmp(V.page_name, "DUCK", 4), "GLO: no DUCK page (%d '%s')", sticky, V.page_name);
+    shot("duck");
+    turn(ENC_KNOB1 + 1, -60); turn(ENC_KNOB1 + 3, 1); wait_ms(200);
+    EXPECT(S.duck_trk[1] < 100 && S.duck_trk[0] == 100 && S.duck_len == 2, "DUCK: PAD %d, SAMPLE %d, LEN %d", S.duck_trk[1], S.duck_trk[0], S.duck_len);
+    S.duck_trk[1] = 0; S.duck = 0.6f;
+    check_project_roundtrip("DUCK");
+    EXPECT(S.duck_trk[1] == 0 && S.duck_trk[0] == 100 && S.duck_len == 2, "DUCK not kept: PAD %d SAMPLE %d LEN %d", S.duck_trk[1], S.duck_trk[0], S.duck_len);
+    tap(B_HOME); wait_ms(200);
+    double r0 = duck_dip(0), r1 = duck_dip(100);
+    printf("[%8.3f]    DUCK on the PAD: depth 0 keeps %.2f of its level after the kick, depth 100 %.2f\n", tw_s(), r0, r1);
+    EXPECT(r0 > 0.85 && r1 < 0.8 && r1 < r0 * 0.7, "DUCK's depth not heard: %.2f at 0, %.2f at 100", r0, r1);   /* (the pad moves by itself: compared) */
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };

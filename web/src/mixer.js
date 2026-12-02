@@ -82,6 +82,6 @@ function drawHomeVals() {
   const b = HOME.r; if (!b) return; const o = 32;
   const val = id => id < 32 ? b[id] : id <= 40 ? b[o + id - 32] : id === 41 ? b[o + 9] : id <= 45 ? b[o + 10 + id - 42] : id === 49 ? (b[o + 20 + b[o + 19]] || 0) : b[o + 14 + id - 46];   /* (49: 3.3.6, after the maxima) */
   for (const c of SET.ctl) { const vs = c.vals(); fill(c.s, vs.map((t, i) => [i, t]).filter(([, t]) => t !== '')); c.s.value = val(c.id); }
-  if (SET.info) SET.info.textContent = L('calOk') + (b[o + 17] ? 'OK' : '-') + ' · ' + L('learnt') + b[o + 18] + L('ccs') + (info ? ' · SLOOP ' + info.ver : '');
+  if (SET.info) SET.info.textContent = L('calOk') + (b[o + 17] ? 'OK' : '-') + ' · ' + L('learnt') + b[o + 18] + L('ccs') + (info ? ' · LoVE ' + info.ver : '');
   if (MIX.fx) { MIX.fx[0].set(val(41)); for (let i = 0; i < 4; i++) MIX.fx[1 + i].set(val(42 + i)); }
 }

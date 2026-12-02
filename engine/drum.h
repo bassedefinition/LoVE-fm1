@@ -5,6 +5,6 @@
 #include <stdint.h>
 #define GB_KIT_LXR 0            /* X-INIT X-BUD X-BLOOM X-BUD2 X-BLOOM2 */
 #define GB_NKLXR 5
-#define GB_KIT_USR GB_NKLXR     /* USR1..USR4: a user sample slot as a kit, USR3+4: one kit in two */
-#define GB_NKITS (GB_KIT_USR + 5)
+#define GB_KIT_USR GB_NKLXR     /* U1..U24: a user sample slot (the pool's, engine/sample.h) as a kit */
+#define GB_NKITS (GB_KIT_USR + 24)
 extern const char *const gb_dkit_names[GB_NKITS];

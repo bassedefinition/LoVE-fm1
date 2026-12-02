@@ -49,7 +49,7 @@ LoVE moves fast. Each feature therefore carries a mark:
 
 - an **FM-1** with **m-bootloader** installed (the safety net, next chapter);
 - a **USB data cable** (not a charge-only one);
-- **Chrome or Edge** on a computer, for installing and for the web editor;
+- **Chrome, Edge or Opera** on a computer, for installing and for the web editor (not Safari, iPhone or iPad: they lack Web MIDI);
 - to play from the controller: a **MiniLab 3** and a **5-pin DIN MIDI to TRS mini-jack** cable (type A).
 
 ## Connections
@@ -93,7 +93,7 @@ LoVE installs like SLOOP 3: from a web page, over USB, **only through m-bootload
 
 ## Installing
 
-1. Open LoVE's installer page (`installer-fm1.html`, made by the build) in Chrome or Edge.
+1. Open LoVE's installer page (`installer-fm1.html`, made by the build) in Chrome, Edge or Opera. It wears LoVE's colours and credits SLOOP 3.
 2. Switch the FM-1 on holding <kbd>PLAY</kbd>, choose **MIDI MODE**, plug in USB, click **Connect**. The page finds the FM-1 by itself.
 3. **Backup**: the whole flash (1 MB) goes to your downloads. Nothing is written.
 4. **Install**: about a minute. The package is read and checked in full before anything is erased. The FM-1 restarts on LoVE. Turn MASTER up gently.
@@ -192,7 +192,7 @@ This table gathers everything the buttons do. The track chapters detail each ins
 | <kbd>LFO</kbd> | the LFO (RATE, WAVE, SYNC, FADE), its destinations, its trigger | |
 | <kbd>SEL</kbd> | the key, scale, KEYS, chord; then STRUM, VLEAD | **KEY**: a key sets the song's key |
 | <kbd>ARP</kbd> | the arpeggiator (15 modes) | + a key: the **roll** |
-| <kbd>GLO</kbd> | GLOBAL (tempo, swing, click), TEXTURE, MIDI, REC; <kbd>GLO</kbd> + F#3: MIDI LEARN | **MIX**: mutes, solos, fill, tap tempo |
+| <kbd>GLO</kbd> | GLOBAL (tempo, swing, click), MASTER, **DUCK**, TEXTURE, MIDI, REC (10 pages); <kbd>GLO</kbd> + F#3: MIDI LEARN | **MIX**: mutes, solos, fill, tap tempo |
 | <kbd>SAVE</kbd> | SONG; again: PROJECT (KNOB 1 SAVE, 2 NEW, 3 LOAD) | patterns 1–8; a key held 1.5 s saves into that pattern |
 | <kbd>PLAY</kbd> | play / stop | |
 | <kbd>REC</kbd> | recording on / off | 2 s: the track erased |
@@ -238,7 +238,7 @@ Each key plays a slice, **the lowest first** (in MIDI, note 60 is slice 1). The 
 At 120 BPM and DIV 16, the BREAK's slices fall on the steps: playing the 16 in order gives the bar back.
 </div>
 
-## Your samples: 24 slots <b class="st pr">PENDING</b>
+## Your samples: 24 slots <b class="st ok">AVAILABLE</b>
 
 LoVE's new sampler (after MASIF) replaces SLOOP's 4 slots with **24 slots of any size**, sharing **372 KB** of memory. Each sample takes just the room it needs: up to about 26 s at 22 kHz for a single one. A whole drum kit fits in one slot.
 
@@ -272,7 +272,7 @@ The PAD track is **six-operator FM** (the FM6 engine), compatible with DX7 voice
 | **PADS LIBRES** | the SynprezFM compilation shipped with Dexed (GPL-3.0) | the safest to redistribute |
 | **PADS HOMMAGES** | community tributes (Eno, Vangelis, Jarre…) | authors unknown; not the artists' own patches |
 
-<b class="st pr">PENDING</b> A 4th bank, **KEYS DX7**, adds 32 keyboards: pianos (1–8), electric pianos (9–20), clavinets and harpsichord (21–24), organs (25–29), mallets (30–32). It also comes from SynprezFM (Dexed, GPL-3.0): PTCH 131 to 162, MIDI bank 12.
+<b class="st ok">AVAILABLE</b> A 4th bank, **KEYS DX7**, adds 32 keyboards: pianos (1–8), electric pianos (9–20), clavinets and harpsichord (21–24), organs (25–29), mallets (30–32). It also comes from SynprezFM (Dexed, GPL-3.0): PTCH 131 to 162, MIDI bank 12.
 
 Every pad was played and measured: a chord held 4 s, then released. Each has its **trim** so it sounds as loud as the others. The full list is in the appendix.
 
@@ -291,7 +291,7 @@ Every pad was played and measured: a chord held 4 s, then released. Each has its
 | MEG | how much envelope on the modulators |
 | VMOD | velocity sensitivity |
 | DTUN | detune between voices (width) |
-| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads), then the 32 KEYS (pending) |
+| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads), P97–P128 (the KEYS) |
 
 Then, as on every melodic track: **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priority), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> and <kbd>LFO</kbd>.
 
@@ -444,7 +444,7 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 - **SONG**: <kbd>SAVE</kbd> tapped on the main screen. The song records live (<kbd>SAVE</kbd> held + 14 SONG REC) or is written line by line (SONG 2/3: LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
-**What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved.
+**What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved. While the playing pattern has unsaved changes, the screen shows a star after its number (**P1\***). The first tap that would leave it (or put it back as saved) only shows **P1 CHANGED: AGAIN TO LEAVE**; another tap within 3 s goes, and the changes are lost. To keep them, hold the key (save). <b class="st ok">AVAILABLE</b>
 </div>
 
 # Mixing and effects {: .ch-love }
@@ -481,6 +481,8 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 
 In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **DUST**, 3 **DUCK** (pumping under the kick), 4 the track's filter; <kbd>SELECT</kbd> the fade; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
+**DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** (right after MASTER). KNOB 1 to 3 set how much SAMPLE, PAD and BASS pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
+
 **TEXTURE** (<kbd>GLO</kbd>, TEXTURE pages): a bed of sound under the mix.
 
 <div class="tip" markdown="1">
@@ -494,7 +496,7 @@ In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **DUS
 - **Saving by hand**: on the main screen, <kbd>SAVE</kbd>, <kbd>SAVE</kbd> again (PROJECT), then KNOB 1; or <kbd>HOME</kbd> held + white key 5.
 - <kbd>HOME</kbd> held + white key 1 **OPEN** (the saved project), 3 **NEW** (an empty project). NEW and OPEN ask for confirmation when something would be lost.
 
-## The project manager (web editor) <b class="st pr">PENDING</b>
+## The project manager (web editor) <b class="st ok">AVAILABLE</b>
 
 Your other projects live **in the web editor**: a library kept in the browser (name, date, tempo, preview). One click **sends** a project to the FM-1 or **keeps** the one it has. The **full backup** takes the project, your sounds and your samples in one file, and restoring puts it all back.
 
@@ -652,7 +654,7 @@ Small generators, **one per track**, write into the ordinary patterns. Everythin
 
 Everything is **deterministic**: the same seed and settings give the same pattern back.
 
-## The web editor's Generators page <b class="st pr">PENDING</b>
+## The web editor's Generators page <b class="st ok">AVAILABLE</b>
 
 Until they have their page on the FM-1, the generators are driven from the web editor, **Generators** tab. You start from a **genre**, which sets a tempo, a key and a character:
 
@@ -672,7 +674,7 @@ Until they have their page on the FM-1, the generators are driven from the web e
 
 # The web editor {: .ch-love }
 
-Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect the FM-1 over USB, **Connect**. The tabs, on the left:
+Open the editor (`editor.html`, made by the build) in Chrome, Edge or Opera on a computer, connect the FM-1 over USB, **Connect**. The tabs, on the left:
 
 | Tab | What it does |
 |---|---|
@@ -682,7 +684,7 @@ Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect th
 | **Mixer** | the tracks, delay, reverb, chorus, master |
 | **Song** | the song line by line |
 | **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
-| **Generators** | the generators by genre (chapter *The generators*) <b class="st pr">PENDING</b> |
+| **Generators** | the generators by genre (chapter *The generators*) <b class="st ok">AVAILABLE</b> |
 | **Samples** | your slots: sending, slicing, recording (SAMPLE chapter) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
 | **FM6 bank** | B1–B27 and your .syx files (PAD chapter) |
@@ -691,13 +693,13 @@ Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect th
 
 While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save. A transfer cut halfway is dropped after 10 s: send it again.
 
-<b class="st pr">PENDING</b> The web editor moves to the LoVE charte: the LoVE ♥ logo, the same colours and names as the FM-1's screen, the chosen track in its colour, LoVE pink as the accent on both. The note's "probability / condition" box sets a step's chance or condition.
+<b class="st ok">AVAILABLE</b> The web editor moves to the LoVE charte: the LoVE ♥ logo, the same colours and names as the FM-1's screen, the chosen track in its colour, LoVE pink as the accent on both. The note's "probability / condition" box sets a step's chance or condition.
 
 # Settings, MIDI and rescue {: .ch-love }
 
 ## The menu
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st pr">PENDING</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the version). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. LoVE 0.9.0; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 

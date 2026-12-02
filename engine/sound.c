@@ -605,7 +605,7 @@ GB_HOT static void dist_block(float *l, float *r, int v, float *st)
 static float duck_gain(const gb_sound *s, float pos)
 {
     if (s->duck <= 0.0f) return 1.0f;
-    float len = gb_maxf(s->beat * 0.5f, 2000.0f);                      /* an 1/8 note */
+    float len = gb_maxf(s->beat * (s->duck_len == 0 ? 0.25f : s->duck_len == 2 ? 1.0f : 0.5f), 1000.0f);   /* a 1/16, 1/8, 1/4 */
     if (pos >= len) return 1.0f;
     float x = 1.0f - pos / len, att = pos < 88.0f ? pos * (1.0f / 88.0f) : 1.0f;   /* (2 ms down: no click) */
     return 1.0f - 0.85f * s->duck * x * x * att;
@@ -734,7 +734,10 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
             if (gb_absf(k->filt.cur + sf * GB_BLOCK) > 1e-4f) gb_svf_dj(trk_l[t], trk_r[t], k->filt.cur + sf * GB_BLOCK, k->filt_st, s->flt_q);
             if (s->lowcut && k->patch.engine == ENG_DRUM) drum_speaker(trk_l[t], trk_r[t], spk_st[t]);
             float lv0 = k->level.cur, lv1 = lv0 + sl * GB_BLOCK, pn0 = k->pan.cur, pn1 = pn0 + sp * GB_BLOCK;
-            if (k->patch.engine != ENG_DRUM) { lv0 *= duck0; lv1 *= duck1; }
+            if (k->patch.engine != ENG_DRUM && s->duck_trk[t]) {   /* (LoVE: each track its own depth) */
+                float dd = (float)(s->duck_trk[t] > 100 ? 100 : s->duck_trk[t]) * 0.01f;
+                lv0 *= 1.0f - (1.0f - duck0) * dd; lv1 *= 1.0f - (1.0f - duck1) * dd;
+            }
             /* the sends (a throw takes them towards full; the track's own values stay as they are) */
             float ds = k->send_dly.cur, ds1 = ds + sd * GB_BLOCK, rs = k->send_rev.cur, rs1 = rs + sr * GB_BLOCK;
             if (thd0 > 0.0f || thd1 > 0.0f) { ds += (1.0f - ds) * thd0; ds1 += (1.0f - ds1) * thd1; }

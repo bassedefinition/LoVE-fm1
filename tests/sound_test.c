@@ -689,7 +689,7 @@ static void fm6_bank_test(void)
 
 /* the user slots (SLOOP's USR1..4): a slot made from the bank's piano and kit zones; SAMPLE, GRAIN and a user kit
  * play it */
-static uint8_t uslot[SMP_USR_SIZE];
+static uint8_t uslot[0x14000];
 static double play_rms(int eng, int e0, int t, int note, int blocks)
 {
     reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[t].level, 1.0f);
@@ -792,7 +792,7 @@ static void usr_test(void)
         memcpy(uslot + 32 + 28 * i, &z, 28);
     }
     uslot[16] = (uint8_t)off; uslot[17] = (uint8_t)(off >> 8); uslot[18] = (uint8_t)(off >> 16); uslot[19] = 0;
-    smp_user_scan(1, uslot);
+    smp_user_scan(1, uslot, sizeof uslot);
     char nm[9];
     CHECK(smp_user_nz(1) == 2 && !strcmp(smp_user_name(1, nm), "MYSET"), "the user slot was not taken (%d)", smp_user_nz(1));
     double a = play_rms(ENG_SAMPLE, smp_nsets() + 1, 1, 60, 200);
@@ -800,7 +800,7 @@ static void usr_test(void)
     double k0 = play_rms(ENG_DRUM, GB_KIT_USR + 1, 3, 2, 200);  /* (the snare: none in the slot) */
     printf("  SAMPLE %.4f, kit: kick %.4f, snare %.6f\n", a, k, k0);
     CHECK(a > 0.01 && k > 0.01 && k0 < 1e-6, "the user slot: SAMPLE %.4f kick %.4f snare %.6f", a, k, k0);
-    smp_user_scan(1, 0);
+    smp_user_scan(1, 0, 0);
 }
 
 /* SLICE: BREAK's hits found; each slice sounds and ends at its length; ONE ignores the release, GATE does not; LOOP
@@ -875,7 +875,7 @@ static void break_slots_test(void)
         memcpy(uslot + 32 + 28 * j, &z, 28);
     }
     uslot[16] = (uint8_t)off; uslot[17] = (uint8_t)(off >> 8); uslot[18] = (uint8_t)(off >> 16); uslot[19] = 0;
-    smp_user_scan(0, uslot);
+    smp_user_scan(0, uslot, sizeof uslot);
     const slc_tab *t = &slc_tabs[1];
     printf("  a break from the editor: %d slices (brk %d), %u samples\n", t->non, t->brk, t->len);
     CHECK(t->brk == nz && t->non == nz && t->len >= (uint32_t)cut[nz], "a slot of zones: its slices (brk %d, non %d)", t->brk, t->non);
@@ -916,9 +916,9 @@ static void break_slots_test(void)
     printf("  the drums, USR1 as the kit: pad k is slice k (lowest correlation %.4f)\n", dmin);
     CHECK(!dbad, "the drums' USR kit: %d pads not their slice", dbad);
     /* a single zone: as before (cut by DIV, its hits) */
-    uslot[6] = 1; smp_user_scan(0, uslot);
+    uslot[6] = 1; smp_user_scan(0, uslot, sizeof uslot);
     CHECK(slc_tabs[1].brk == 0 && slc_tabs[1].len == (uint32_t)(cut[1] - cut[0]), "one zone taken as slices (brk %d)", slc_tabs[1].brk);
-    smp_user_scan(0, 0);
+    smp_user_scan(0, 0, 0);
     CHECK(slc_tabs[1].len == 0 && slc_tabs[1].brk == 0, "USR1 dropped (a break)");
 }
 static void slice_test(void)
@@ -961,14 +961,14 @@ static void slice_test(void)
     memcpy(uslot, "FSMP", 4); uslot[4] = 1; uslot[5] = 0; uslot[6] = 1; memcpy(uslot + 8, "PNO\0\0\0\0\0", 8);
     memcpy(uslot + 512, smp_data() + z.off, nb); z.off = 0; z.lo = 0; z.hi = 127; memcpy(uslot + 32, &z, 28);
     uslot[16] = (uint8_t)nb; uslot[17] = (uint8_t)(nb >> 8); uslot[18] = (uint8_t)(nb >> 16); uslot[19] = 0;
-    smp_user_scan(0, uslot);
+    smp_user_scan(0, uslot, sizeof uslot);
     CHECK(slc_tabs[1].len == z.n, "USR1 not scanned (%u)", slc_tabs[1].len);
     int us[8] = { 1, 3, 0, 0, 0, 0, 127, 127 }, ur[8] = { 1, 3, 0, 0, 0, 1, 127, 127 }; double ua = 0, ub = 0;
     slice_play(us, 60 + 20, 2, 60, slc_buf); for (int i = 0; i < 60 * GB_BLOCK; i++) ua += fabs(slc_buf[i]);
     slice_play(ur, 60 + 20, 2, 60, slc_buf); for (int i = 0; i < 60 * GB_BLOCK; i++) ub += fabs(slc_buf[i]);
     printf("  USR1: %u samples, %d hits; slice 20 of 32: %.2f, backwards %.2f\n", slc_tabs[1].len, slc_tabs[1].non, ua, ub);
     CHECK(ua > 1 && ub > 1, "USR1's slices silent");
-    smp_user_scan(0, 0);
+    smp_user_scan(0, 0, 0);
     CHECK(slc_tabs[1].len == 0, "USR1 dropped");
     break_slots_test();
 }

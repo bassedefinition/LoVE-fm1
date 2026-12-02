@@ -60,7 +60,7 @@ void master_init(gb_sound *s, int16_t *mem)
 {
     sm_init(&s->mfilt, 0.0f, 60.0f);
     sm_init(&s->throw_dly, 0.0f, 12.0f); sm_init(&s->throw_rev, 0.0f, 12.0f);
-    s->beat = GB_SR * 0.5f; s->grid = -1.0f; s->duck_pos = 1e9f;
+    s->beat = GB_SR * 0.5f; s->grid = -1.0f; s->duck_pos = 1e9f; for (int t = 0; t < GB_NTRACK; t++) s->duck_trk[t] = 100; s->duck_len = 1;
     s->du_seed = 0x2545F491u;
     s->pk.fx = s->pk.want = -1;
     s->hist = mem; s->modl = mem ? mem + GB_HIST : 0; s->cho = mem ? mem + GB_HIST + 2 * GB_MODL : 0;

@@ -1,17 +1,21 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SLOOP 3 editor</title>
+<title>LoVE editor</title>
 <style>
-:root{--bg:#0b0a10;--bg2:#100e17;--panel:#16131f;--panel2:#1f1b2b;--panel3:#2a2439;--line:#2f2940;--ink:#efeaf7;--dim:#9a92ad;--dim2:#6d6680;
-  --acc:#ffd23c;--ok:#5ef08a;--bad:#ff6b6b;--warn:#ffb03c;--t1:#50a0ff;--t2:#50e678;--t3:#ffdc3c;--t4:#f078dc;--t5:#ff9628;--r:10px}
+/* (LoVE) the charte (app/charte.h, the FM-1's screen the same: tools/chartecheck.py): N0..N5 the neutrals, the tracks'
+ * four colours (one a track only), the signals: ROSE (LoVE's mark, chosen, queued), REC (records, erases) */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;700&display=swap');
+:root{--bg:#0A0A0C;--bg2:#111115;--panel:#1B1B20;--panel2:#24242A;--panel3:#34343C;--line:#2C2C33;--ink:#FFFFFF;--dim:#A4A4AE;--dim2:#7A7A86;
+  --acc:#FF4FB0;--ok:#CFCFD8;--bad:#FF2A3D;--warn:#FF4FB0;--t1:#3D7BFF;--t2:#22D39B;--t3:#FFD21F;--t4:#FF5A36;--r:8px;
+  --head:'Barlow Condensed','Arial Narrow',sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 .dim{color:var(--dim)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 /* the top bar */
 #top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
-#logo{font-weight:800;letter-spacing:.04em;font-size:18px}#logo span{color:var(--acc)}
+#logo{font-family:var(--head);font-weight:800;letter-spacing:.02em;font-size:24px;display:flex;align-items:center;gap:6px}#logo b{font-weight:800}#logo span{color:var(--acc)}#logo svg{width:16px;height:16px;fill:var(--acc)}
 #stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .chip{background:var(--panel2);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--dim)}.chip b{color:var(--ink)}
 #devmsg{min-width:180px;font-weight:600;color:var(--ok)}#devmsg.badm{color:var(--bad)}
@@ -19,12 +23,12 @@ button,select,input{font:inherit;color:inherit}
 #app{flex:1;display:flex;min-height:0}
 /* the tabs */
 #tabs{width:168px;background:var(--bg2);border-right:1px solid var(--line);padding:8px 6px;overflow:auto;flex:none}
-#tabs button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-radius:8px;padding:9px 10px;margin:1px 0;cursor:pointer;color:var(--dim);font-weight:600;text-align:left}
+#tabs button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-radius:8px;padding:9px 10px;margin:1px 0;cursor:pointer;color:var(--dim);font-family:var(--head);font-size:16px;letter-spacing:.02em;font-weight:600;text-align:left}
 #tabs button:hover{background:var(--panel);color:var(--ink)}#tabs button.on{background:var(--panel2);color:var(--acc)}
 #tabs button i{font-style:normal;width:18px;text-align:center}
 #main{flex:1;overflow:auto;padding:14px 16px 30px}
 section.tab{display:none}section.tab.on{display:block}
-h2{font-size:17px;margin:2px 0 10px}h3{font-size:12px;margin:0 0 8px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+h2{font-family:var(--head);font-weight:700;font-size:22px;letter-spacing:.02em;margin:2px 0 10px}h3{font-family:var(--head);font-weight:600;font-size:14px;margin:0 0 8px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
 h3 .help{margin-left:auto}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
@@ -32,9 +36,9 @@ h3 .help{margin-left:auto}
 .sub{font-size:12px;color:var(--dim);margin:-4px 0 8px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .btn{background:var(--panel3);border:1px solid #3d3552;border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:600;font-size:13px;user-select:none;white-space:nowrap}
-.btn:hover{border-color:#5a4f78}.btn.on{background:var(--acc);color:#1a1400;border-color:var(--acc)}
-.btn.pri{background:var(--acc);color:#1a1400;border-color:var(--acc)}.btn.red{background:#5a1f26;border-color:#7a2b33}.btn.red.on{background:var(--bad);color:#200}
-.btn.grn.on{background:var(--ok);color:#022;border-color:var(--ok)}
+.btn:hover{border-color:#7A7A86}.btn.on{background:var(--acc);color:#0A0A0C;border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:#0A0A0C;border-color:var(--acc)}.btn.red{background:#3A1218;border-color:#6A1A26}.btn.red.on{background:var(--bad);color:#200}
+.btn.grn.on{background:#FFFFFF;color:#0A0A0C;border-color:#FFFFFF}
 .btn:disabled{opacity:.35;cursor:default}
 .btn.sm{padding:3px 8px;font-size:12px}.btn.big{padding:10px 18px;font-size:15px}
 .help{background:none;border:1px solid var(--line);border-radius:50%;width:20px;height:20px;padding:0;font-size:11px;color:var(--dim);cursor:pointer}
@@ -50,7 +54,7 @@ h3 .help{margin-left:auto}
 .fader .fill{position:absolute;left:0;right:0;bottom:0;border-radius:6px;opacity:.28}
 .fader .cap{position:absolute;left:3px;right:3px;height:14px;background:var(--ink);border-radius:4px}
 .meter{width:8px;height:150px;background:var(--bg2);border-radius:4px;position:relative;overflow:hidden}
-.meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--ok),#e6f05a 75%,var(--bad))}
+.meter i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,#CFCFD8,#FFFFFF 75%,var(--bad))}
 /* the mixer */
 .strips{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
 .strip{background:var(--panel2);border-radius:9px;padding:8px;min-width:150px;display:flex;flex-direction:column;gap:6px;border-top:3px solid var(--c,#888)}
@@ -69,7 +73,7 @@ h3 .help{margin-left:auto}
 #kb{position:relative;height:120px;user-select:none;touch-action:none;margin-top:6px}
 #kb .w,#kb .b{position:absolute;top:0;border-radius:0 0 6px 6px;cursor:pointer}
 #kb .w{height:120px;background:#e8e4f0;border:1px solid #888}#kb .b{height:74px;background:#1a1722;z-index:2;border:1px solid #000}
-#kb .w.down{background:var(--acc)}#kb .b.down{background:#a07f10}#kb span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;color:#666}
+#kb .w.down{background:var(--acc)}#kb .b.down{background:#B83A80}#kb span{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:10px;color:#666}
 /* scenes */
 .scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .scene{height:44px;border-radius:8px;background:var(--panel2);border:1px solid #3a3450;cursor:pointer;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px}
@@ -100,7 +104,7 @@ body.simple .adv{display:none}
 </style></head>
 <body>
 <div id="top">
-  <div id="logo">SLOOP <span>3</span> <small class="dim" data-t="editor"></small></div>
+  <div id="logo"><b>Lo<span>V</span>E</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg> <small class="dim" data-t="editor"></small></div>
   <button class="btn pri" id="con" data-t="connect"></button>
   <div id="stat">
     <span class="chip"><span data-t="fw"></span> <b id="s_ver">-</b></span>
@@ -121,6 +125,7 @@ body.simple .adv{display:none}
     <section class="tab" id="tab_live"></section>
     <section class="tab" id="tab_sound"></section>
     <section class="tab" id="tab_seq"></section>
+    <section class="tab" id="tab_gen"></section>
     <section class="tab" id="tab_mixer"></section>
     <section class="tab" id="tab_song"></section>
     <section class="tab" id="tab_library"></section>
@@ -150,9 +155,9 @@ const L = k => (T[lang][k] !== undefined ? T[lang][k] : T.en[k] !== undefined ? 
 const $ = id => document.getElementById(id);
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; $('log').appendChild(d); $('log').scrollTop = 1e9; };
 words({
-  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'SLOOP', noport: 'No "SLOOP 3" MIDI port. Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome or Edge.',
-  found: 'Connected: SLOOP ', proto: ', protocol ', oldfw: 'This FM-1 runs an older SLOOP 3 (protocol 1): install 3.1.5 or later for LIVE, the sequencer, the song and the settings.',
-  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a SLOOP 3 file', 'flash error'],
+  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'LoVE', noport: 'No FM-1 MIDI port ("FM-1 SLOOP 3"). Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome, Edge or Opera on a computer (not Safari, not an iPhone or iPad).',
+  found: 'Connected: LoVE ', proto: ', protocol ', oldfw: 'This FM-1 runs an older firmware (protocol 1): install LoVE for LIVE, the sequencer, the song and the settings.',
+  err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a LoVE file', 'flash error', 'no room that long in the sample memory'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
   track: 'Track ', tnames: ['SAMPLE', 'PAD', 'BASS'], drums: 'DRUMS', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
@@ -160,9 +165,9 @@ words({
   tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings', tab_theme: 'Theme',
   learnHint: 'MIDI learn: tap a control of the page, then move a knob or press a pad on your controller. Right-click a control: forget it.', learned: 'Learned: ', learnWait: 'now move a knob or press a pad on the controller…'
 }, {
-  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'SLOOP', noport: 'Pas de port MIDI « SLOOP 3 ». Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome ou Edge.',
-  found: 'Connecté : SLOOP ', proto: ', protocole ', oldfw: 'Ce FM-1 a un SLOOP 3 plus ancien (protocole 1) : installe la 3.1.5 ou plus récente pour le LIVE, le séquenceur, la song et les réglages.',
-  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier SLOOP 3', 'erreur de flash'],
+  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 SLOOP 3 »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome, Edge ou Opera sur un ordinateur (pas Safari, pas d\'iPhone ni d\'iPad).',
+  found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
+  err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
   track: 'Piste ', tnames: ['SAMPLE', 'PAD', 'BASSE'], drums: 'BATTERIE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
@@ -203,7 +208,7 @@ let ask = function (cmd, raw = []) {
 const fail = e => log(L('bad') + (e && e.message || e), 'bad');
 /* ---------------------------------------------------------------- the device */
 const NTRK = 4, SHOWN = [0, 1, 2, 3], DRUM_T = 3;                  /* (LoVE) the 4 tracks: SAMPLE PAD BASS DRUMS */
-const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t5)'];   /* (by the track inside) */
+const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)'];   /* (LoVE: the charte's SAMPLE PAD BASS DRUMS) */   /* (by the track inside) */
 const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];   /* (LoVE: each track by its instrument) */
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (LoVE: the engines kept, engine.h ENG_* order) */
 const trkOfEng = e => [1, 3, 0, 0, 2][e] ?? 0;               /* (LoVE) each track its instrument: the track a sound goes to (fw/main.c trk_takes) */
@@ -278,7 +283,7 @@ function ctlIn(e) {                                    /* a controller's message
 function knob(o) {
   const el = document.createElement('div'); el.className = 'knob';
   const min = o.min ?? 0, max = o.max ?? 127, span = max - min || 1; let v = o.value ?? min;
-  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#2f2940" stroke-width="5" stroke-dasharray="75 26" transform="rotate(135 21 21)"/><path fill="none" stroke-width="5" stroke-linecap="round"/><line x1="21" y1="21" x2="21" y2="8" stroke="#efeaf7" stroke-width="2.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l"></div>';
+  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#34343C" stroke-width="5" stroke-dasharray="75 26" transform="rotate(135 21 21)"/><path fill="none" stroke-width="5" stroke-linecap="round"/><line x1="21" y1="21" x2="21" y2="8" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l"></div>';
   const arc = el.querySelector('path'), ln = el.querySelector('line'), vt = el.querySelector('.v'), lt = el.querySelector('.l');
   arc.setAttribute('stroke', o.color || 'var(--acc)'); lt.textContent = o.label || '';
   if (o.tip) el.title = o.tip;
@@ -429,6 +434,90 @@ function condName(c) {
 }
 const CONDS = [0, 1, 2, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x80 + 16, 0x80 + 17, 0x80 + 24, 0x80 + 25, 0x80 + 26, 0x80 + 32, 0x80 + 33, 0x80 + 34, 0x80 + 35];
 words({ always: 'always' }, { always: 'toujours' });
+
+/* SPDX-License-Identifier: GPL-3.0-only
+ * (LoVE) the sample pool (app/pool.h): 24 slots in the FM-1's flash, each as long as its sample, in two rooms (288 KB
+ * and 84 KB). SAMPLE 0 tells the pool and each slot: its zones, name, data, place, the most it may take, where it is.
+ * A slot is sent as BEGIN (its whole size: the FM-1 finds it a place), DATA, END (the header). Shared by the samples,
+ * the kit maker and the library. */
+words({
+  poolTitle: 'Sample memory', poolFree: '{f} KB free of {t} KB (about {s} s at 22 kHz) · the longest place: {l} KB ({ls} s)', poolOld: 'This FM-1 has the 4 slots of SLOOP: install LoVE for the pool of 24.',
+  poolFull: 'Not enough room in one place: {n} KB wanted, {l} KB at most for this slot. Empty a slot, or shorten the sound.',
+  poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here ({ms} s)'
+}, {
+  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Ce FM-1 a les 4 cases de SLOOP : installe LoVE pour le pool de 24.',
+  poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
+  poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici ({ms} s)'
+});
+/* KB of the pool as seconds of sound: IMA ADPCM, 4 bits a sample, at 22.05 kHz */
+const poolSec = kb => Math.floor(kb * 2048 / 22050);
+const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = 'var(--t1)';   /* (KB from the pool's start: app/pool.c) */
+const POOL = { ok: false, old: false, total: 0, free: 0, largest: 0, slots: [] };
+const slotLabel = k => { const s = POOL.slots[k]; return s && s.nz && s.name ? s.name : 'U' + (k + 1); };
+async function readPool() {
+  try {
+    const b = await ask(ED.SAMPLE, [0]), n = b[1];
+    POOL.slots = [];
+    if (b[2]) {                                            /* (SLOOP: 4 slots of b[2] KB each, where they are) */
+      POOL.old = true; POOL.total = n * b[2]; POOL.free = 0; POOL.largest = b[2];
+      for (let i = 0; i < n; i++) { const o = 3 + 11 * i; POOL.slots.push({ nz: b[o], name: str(b, o + 1, 8), kb: u16(b, o + 9), place: b[2], most: b[2], at: i * b[2] }); POOL.free += b[o] ? 0 : b[2]; }
+    } else {
+      POOL.old = false; POOL.total = u16(b, 3); POOL.free = u16(b, 5); POOL.largest = u16(b, 7);
+      for (let i = 0; i < n; i++) { const o = 9 + 17 * i; POOL.slots.push({ nz: b[o], name: str(b, o + 1, 8), kb: u16(b, o + 9), place: u16(b, o + 11), most: u16(b, o + 13), at: u16(b, o + 15) * 4 }); }
+    }
+    POOL.ok = true;
+  } catch (e) { POOL.ok = false; }
+  return POOL;
+}
+/* the most a sample may take in slot k, its header included (bytes) */
+const slotRoom = k => (POOL.slots[k] ? POOL.slots[k].most * 1024 : 0);
+/* the first empty slot (else the current one) */
+const firstEmpty = cur => { const i = POOL.slots.findIndex(s => !s.nz); return i >= 0 ? i : cur; };
+/* a slot to the FM-1: its header (480 bytes) and its data; prog(fraction) while it goes */
+async function sendSlot(k, h, data, prog) {
+  const total = 512 + data.length;
+  if (POOL.ok && !POOL.old && total > slotRoom(k)) throw new Error(L('poolFull').replace('{n}', Math.ceil(total / 1024)).replace('{l}', POOL.slots[k].most));
+  await retryBusy(() => ask(ED.SAMPLE, POOL.old ? [1, k] : [1, k, ...w32(total)]), 80);
+  for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); if (prog) prog(off / data.length); }
+  await ask(ED.SAMPLE, [3, k, ...h]);
+}
+/* the pool drawn: the two rooms, each slot a bar where it is (its data dark in its place), the free room; onPick(k) */
+function poolMap(sel, onPick) {
+  const w = el('div', 'poolmap');
+  const head = el('div', 'row'); head.append(el('b', '', L('poolTitle')));
+  if (POOL.ok) head.append(el('span', 'dim', POOL.old ? L('poolOld') : L('poolFree').replace('{f}', POOL.free).replace('{t}', POOL.total).replace('{l}', POOL.largest).replace('{s}', poolSec(POOL.free)).replace('{ls}', poolSec(POOL.largest))));
+  w.appendChild(head);
+  if (!POOL.ok || POOL.old) return w;
+  const bar = el('div', ''); bar.style.cssText = 'display:flex;gap:6px;margin:6px 0 2px;height:34px';
+  for (const [a, b] of POOL_ROOMS) {
+    const room = el('div', ''); room.style.cssText = 'position:relative;flex:' + (b - a) + ' 1 0;background:var(--bg2);border:1px solid var(--line);border-radius:6px;overflow:hidden';
+    POOL.slots.forEach((s, k) => {
+      if (!s.place || s.at < a || s.at >= b) return;
+      const d = el('div', ''); d.title = slotLabel(k) + ' · U' + (k + 1) + ' · ' + s.kb + ' / ' + s.place + ' KB';
+      d.style.cssText = 'position:absolute;top:2px;bottom:2px;cursor:pointer;border-radius:3px;overflow:hidden;font-size:10px;line-height:30px;padding-left:3px;white-space:nowrap;color:#fff;' +
+        'left:' + ((s.at - a) / (b - a) * 100) + '%;width:calc(' + (s.place / (b - a) * 100) + '% - 2px);background:' + (k === sel ? '#fff' : POOL_COL) + (k === sel ? ';color:#0A0A0C' : '');
+      d.textContent = s.place >= 12 ? slotLabel(k) : '';
+      d.onclick = () => onPick && onPick(k);
+      room.appendChild(d);
+    });
+    bar.appendChild(room);
+  }
+  w.appendChild(bar);
+  w.appendChild(el('div', 'dim', L('poolHint'))); w.lastChild.style.fontSize = '11px';
+  return w;
+}
+/* the 24 slots to choose from: name, size, the most it may take */
+function slotGrid(sel, onPick) {
+  const g = el('div', 'slots'); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin-top:6px';
+  for (let k = 0; k < (POOL.slots.length || POOL_N); k++) {
+    const s = POOL.slots[k], d = el('div', 'slot' + (k === sel ? ' on' : '')); d.style.cursor = 'pointer';
+    d.append(el('b', '', 'U' + (k + 1) + ' '), el('span', s && s.nz ? '' : 'dim', s && s.nz ? s.name : L('emptySlot')), el('br'),
+      el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most).replace('{ms}', poolSec(s.most)) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
+    d.lastChild.style.fontSize = '11px';
+    d.onclick = () => onPick(k); g.appendChild(d);
+  }
+  return g;
+}
 
 /* LIVE: the FM-1 played from here, as SLOOP 2.8.5's editor did: the transport, the patterns (and a chain), the
  * scenes (and their morph), the mix, the keys and the pads, the punch-ins, the master, a set list of projects,
@@ -817,7 +906,7 @@ async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.
 function drawSound() {
   const P = $('tab_sound'); P.innerHTML = '';
   const tr = el('div', 'row'); tr.style.marginBottom = '10px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); b.style.borderColor = TCOL[t]; tr.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === SND.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } tr.appendChild(b); }
   P.appendChild(tr);
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,2fr) minmax(280px,1fr)'; P.appendChild(cards);
   const left = el('div'), right = el('div'); left.style.cssText = right.style.cssText = 'display:flex;flex-direction:column;gap:12px;min-width:0'; cards.append(left, right);
@@ -898,7 +987,7 @@ async function keepSound(place, name, kind) {
   const s = SND.s; if (!s) return;
   if (SND.t === DRUM_T) { log(L('drumNo'), 'bad'); return; }
   try {
-    const f = await fileRead(1, 0); if (f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x55 || f[3] !== 0x53) throw new Error(L('err')[5]);
+    const f = await usFile(); if (f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x55 || f[3] !== 0x53) throw new Error(L('err')[5]);
     const r = new Uint8Array(80), tk = LV ? LV.t[SND.t] : { cho: 0, dly: 0, rev: 0 };
     r[0] = 0xA5; r[1] = s.e; r[2] = kind; r[3] = 0;
     const nm = (name || s.name || 'MINE').toUpperCase().slice(0, 12); for (let i = 0; i < nm.length; i++) r[4 + i] = nm.charCodeAt(i) & 127;
@@ -923,7 +1012,7 @@ liveHooks.push(st => {                                  /* the sound changed on 
 words({
   seqHelp: 'Click an empty place: a note (drums: a hit). Drag a note: move it; its right edge: its length. Shift-click: add to the selection; drag on empty ground with Shift: a box. Right-click or double-click a note: delete. Delete: the selection out.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
   playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
-  note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
+  note: 'Note', cond: 'probability / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
   clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
   trkSet: 'Track', trkHelp: 'DIV: how long a step is, for this track. GATE: the notes\' length (100 %: as written). SWING: this track\'s own. QUANT: how much what you play is put on the steps.',
   midiIn: 'MIDI file in', midiOut: 'MIDI file out', midiHelp: 'IN: a .mid file\'s notes into this pattern (the first track with notes; the drums from channel 10 by their GM notes). OUT: the patterns of every track as a .mid file (the drums on channel 10).',
@@ -933,7 +1022,7 @@ words({
 }, {
   seqHelp: 'Clic sur une place vide : une note (batterie : un coup). Glisse une note : la déplacer ; son bord droit : sa longueur. Maj-clic : ajouter à la sélection ; glisser sur le vide avec Maj : un cadre. Clic droit ou double-clic sur une note : la supprimer. Suppr : la sélection enlevée.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
-  note: 'Note', cond: 'condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
+  note: 'Note', cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
   trkSet: 'Piste', trkHelp: 'DIV : la durée d\'un pas, pour cette piste. GATE : la longueur des notes (100 % : telle qu\'écrite). SWING : celui de la piste. QUANT : combien ce que tu joues est posé sur les pas.',
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
@@ -964,7 +1053,7 @@ function rollSend(locks) {
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
   const top = el('div', 'row'); top.style.marginBottom = '8px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; top.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === R.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
@@ -1024,17 +1113,17 @@ function drawRoll() {
   const G = rollGeom(), dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   if (cv.width !== Math.round(G.W * dpr) || cv.height !== Math.round(G.H * dpr)) { cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr); cv.style.height = G.H + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#ffd23c';
-  g.fillStyle = '#09080e'; g.fillRect(0, 0, G.W, G.H);
+  const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#FF4FB0';
+  g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, G.W, G.H);
   for (let r = 0; r < R.rows; r++) {
     const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && [1, 3, 6, 8, 10].includes(k);
-    g.fillStyle = black ? '#100e17' : '#1a1724'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
-    g.fillStyle = '#a49cb6'; g.font = '11px system-ui';
+    g.fillStyle = black ? '#131317' : '#1B1B20'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
+    g.fillStyle = '#A4A4AE'; g.font = '11px system-ui';
     const lab = drumT() ? PADS[n] : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
     if (lab) g.fillText(lab, 4, y + G.rh * 0.72);
   }
   const steps = R.P.steps;
-  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#5a5070' : s % 4 === 0 ? '#3a3450' : '#211d2c'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
+  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#7A7A86' : s % 4 === 0 ? '#34343C' : '#25252B'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
   /* the playhead */
   if (LV && LV.t[R.t].cur === R.P.pt && LV.t[R.t].step !== 255) { g.fillStyle = '#ffffff22'; g.fillRect(X0 + LV.t[R.t].step * G.sw, 0, G.sw, G.H1); }
   for (const n of R.P.notes) {
@@ -1042,21 +1131,21 @@ function drawRoll() {
     const x = X0 + n.at / 96 * G.sw, w = drumT() ? Math.max(4, G.sw * 0.8) : Math.max(3, n.len / 96 * G.sw - 1), sel = R.sel.has(n);
     g.globalAlpha = 0.4 + 0.6 * n.vel / 127; g.fillStyle = sel ? '#ffffff' : col; g.fillRect(x + 1, r * G.rh + 1, w - 1, G.rh - 3); g.globalAlpha = 1;
     const rat = (n.rat || 1) & 7; if (rat > 1) { g.fillStyle = '#000a'; for (let i = 1; i < rat; i++) g.fillRect(x + 1 + (w - 1) * i / rat, r * G.rh + 2, 1, G.rh - 5); }
-    if (n.rat & SEQ_ACCENT) { g.fillStyle = '#ff6b6b'; g.fillRect(x + 1, r * G.rh + 1, 3, G.rh - 3); }
-    if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#5ef08a'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
-    if (n.cond) { g.fillStyle = '#ffb03c'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
+    if (n.rat & SEQ_ACCENT) { g.fillStyle = '#FF2A3D'; g.fillRect(x + 1, r * G.rh + 1, 3, G.rh - 3); }
+    if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#FFFFFF'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
+    if (n.cond) { g.fillStyle = '#FF4FB0'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
   }
-  if (R.box) { g.strokeStyle = '#ffd23c'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
+  if (R.box) { g.strokeStyle = '#FF4FB0'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
   /* velocities */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#a49cb6'; g.fillText('VEL', 4, G.vy + 14);
+  g.fillStyle = '#121216'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#A4A4AE'; g.fillText('VEL', 4, G.vy + 14);
   for (const n of R.P.notes) { const h = n.vel / 127 * (VH - 4), x = X0 + n.at / 96 * G.sw; g.fillStyle = R.sel.has(n) ? '#fff' : col; g.fillRect(x + 1, G.vy + VH - h, Math.max(2, Math.min(6, G.sw * 0.3)), h); }
   /* the locks of the value chosen */
-  g.fillStyle = '#0d0c13'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
+  g.fillStyle = '#121216'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
   const lname = R.lockP >= 48 ? LK_MIX[R.lockP - 48] : R.d && R.d.p[R.lockP] ? R.d.p[R.lockP].name : '#' + R.lockP;
-  g.fillStyle = '#a49cb6'; g.fillText(lname.slice(0, 8), 4, G.ky + 14);
-  for (let s = 0; s < steps; s++) { g.fillStyle = '#1a1724'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
-  for (const l of R.P.locks) if (l.param === R.lockP) { const h = l.value / 255 * (KH - 4); g.fillStyle = '#ffb03c'; g.fillRect(X0 + l.step * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
-  const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = '#ffb03c66';
+  g.fillStyle = '#A4A4AE'; g.fillText(lname.slice(0, 8), 4, G.ky + 14);
+  for (let s = 0; s < steps; s++) { g.fillStyle = '#1B1B20'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
+  for (const l of R.P.locks) if (l.param === R.lockP) { const h = l.value / 255 * (KH - 4); g.fillStyle = '#FF4FB0'; g.fillRect(X0 + l.step * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
+  const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = '#FF4FB066';
   for (const s of others) g.fillRect(X0 + s * G.sw + G.sw / 2 - 2, G.ky + 2, 4, 4);
   drawInspector();
 }
@@ -1270,6 +1359,308 @@ function drawSongTable() {
 }
 liveHooks.push(st => { if (SONG.bPlay && $('tab_song').classList.contains('on')) { SONG.bPlay.classList.toggle('on', st.song); SONG.bRec.classList.toggle('on', st.songRec); } });
 
+/* SPDX-License-Identifier: GPL-3.0-only
+ * (LoVE, Loup: "in the MIDI generators, genres to choose from") GENERATORS: four genres, each with its own name,
+ * that write the 4 tracks' patterns at once, in the key chosen, linked as a band plays (the bass on the chords'
+ * roots and around the kick, the chops on the hats). Written here, in the web editor, as ordinary notes: they stay
+ * editable in the sequencer, and ↶ puts back what was there. The same seed gives the same patterns.
+ *   ÉCLATS   IDM, drill'n'bass (as Squarepusher, Aphex Twin): broken breaks, drilled hats, a bass that jumps
+ *   VELOURS  UK garage, 2-step and housy: the kick that skips the 3, swung hats, organ stabs, a rolling bass
+ *   ABYSSE   deep techno, deep house, hypnotic and industrial: four on the floor, dub stabs, a bass between the kicks
+ *   NÉON     French touch and outrun (as Kavinsky, Justice): i-VI-III-VII, octave bass, the claps, the fills
+ * A note: { at (ticks, 96 a step), len, note, vel, cond (0 always, 1 FILL, 0x4n n*10 %, 0x80|B<<3|A-1 A:B), rat (the
+ * repeats, |SEQ_SLIDE |SEQ_ACCENT) }; drums: the pad (0 KICK .. 15 BELL, core.js PADS). At most 128 a pattern. */
+words({
+  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks: GENERATE writes their patterns on the FM-1 (the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\n🎲 a new take of the same genre (or only one track\'s). ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
+  genGenre: 'Genre', genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genTempo: 'its tempo and swing', genGo: 'GENERATE',
+  genUndo: '↶ as before', genSeed: 'take', genDone: 'Generated: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
+  scales: ['minor', 'dorian', 'phrygian', 'major', 'harmonic minor', 'lydian'],
+  genAbout: ['IDM, drill\'n\'bass: broken breaks, drilled hats and ratchets, a bass that jumps octaves, open chords.',
+    'UK garage, 2-step and housy: the kick skips the 3, swung hats, rimshots, minor 7th organ stabs, a rolling bass.',
+    'Deep techno, deep house, hypnotic and industrial: four on the floor, dub chords, a bass between the kicks, metal that comes and goes.',
+    'French touch, outrun: i-VI-III-VII, an octave bass that pumps, big claps, fills at the end of the line.']
+}, {
+  tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes : GÉNÉRER écrit leurs patterns sur le FM-1 (celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\n🎲 une autre prise du même genre (ou d\'une seule piste). ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
+  genGenre: 'Genre', genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
+  genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Généré : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
+  scales: ['mineur', 'dorien', 'phrygien', 'majeur', 'mineur harmonique', 'lydien'],
+  genAbout: ['IDM, drill\'n\'bass : breaks cassés, charleys en rafales et ratchets, une basse qui saute d\'octave, des accords ouverts.',
+    'UK garage, 2-step et house : le kick saute le 3, charleys swingués, rimshots, stabs d\'orgue en 7e mineure, une basse qui roule.',
+    'Deep techno, deep house, hypnotique et indus : quatre temps au kick, accords dub, une basse entre les kicks, du métal qui va et vient.',
+    'French touch, outrun : i-VI-III-VII, une basse en octaves qui pompe, gros claps, des fills en fin de ligne.']
+});
+const GEN_SCALES = [[0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 9, 10], [0, 1, 3, 5, 7, 8, 10], [0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 11], [0, 2, 4, 6, 7, 9, 11]];
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const GT = { S: 0, P: 1, B: 2, D: 3 };                    /* the tracks inside (core.js): SAMPLE PAD BASS DRUMS */
+const D = { K: 0, K2: 1, SN: 2, CP: 3, HH: 4, OH: 5, RIM: 7, SN2: 8, TL: 9, TH: 10, CR: 11, RD: 12, SH: 13, CG: 14, BL: 15 };
+const C_FILL = 1, cPct = p => 0x40 | clamp(Math.round(p / 10), 1, 9), cAB = (a, b) => 0x80 | b << 3 | (a - 1);
+
+/* a seeded random (mulberry32): r() 0..1, ri(n) 0..n-1, chance(p) p in 0..1, pickOf(list) */
+function genRng(seed) {
+  let a = seed >>> 0;
+  const r = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return { r, ri: n => Math.floor(r() * n), chance: p => r() < p, pickOf: l => l[Math.floor(r() * l.length)] };
+}
+/* the scale's degree d (any integer) from base: a MIDI note */
+const gDeg = (sc, base, d) => { const s = GEN_SCALES[sc], o = Math.floor(d / s.length); return base + 12 * o + s[((d % s.length) + s.length) % s.length]; };
+const inScale = (sc, root, n) => GEN_SCALES[sc].includes(((n - root) % 12 + 12) % 12);
+/* n moved k steps along the key's scale (n not in it: as it is) */
+const gStep = (sc, root, n, k) => { for (let d = -10; d < 80; d++) if (gDeg(sc, root, d) === n) return gDeg(sc, root, d + k); return n; };
+const fold = (n, lo, hi) => { while (n > hi) n -= 12; while (n < lo) n += 12; return n; };
+
+/* a pattern being written: notes with a priority (what goes first when there are more than 128) */
+function genPat(steps) {
+  const notes = [];
+  return {
+    notes, steps,
+    put(step, len, note, vel, cond = 0, rat = 1, prio = 5) {
+      if (step < 0 || step >= steps) return;
+      notes.push({ at: Math.round(step * 96), len: Math.max(12, Math.round(len * 96)), note: note & 127, vel: clamp(Math.round(vel), 1, 127), cond, rat, prio });
+    },
+    done() {
+      notes.sort((a, b) => b.prio - a.prio || a.at - b.at);
+      const keep = notes.slice(0, 128).map(({ prio, ...n }) => n);
+      return keep.sort((a, b) => a.at - b.at || a.note - b.note);
+    }
+  };
+}
+/* chords: deg's stack (degrees above it) voice-led near prev; returns the notes and the new centre */
+function gChord(sc, root, deg, stack, prev) {
+  const notes = stack.map(k => { let n = gDeg(sc, 48 + root, deg + k); while (n < prev - 7) n += 12; while (n > prev + 7) n -= 12; return n; });
+  const c = notes.reduce((a, b) => a + b, 0) / notes.length;
+  return { notes: [...new Set(notes)], centre: Math.round((c + 64) / 2) };
+}
+
+/* ---- the genres: each gives its drums, chords (and the roots under them), bass, chops ---- */
+const GENRES = [
+  { id: 'eclats', name: 'ÉCLATS', bpm: 168, swing: 0, root: 2, scale: 1, steps: 32 },
+  { id: 'velours', name: 'VELOURS', bpm: 132, swing: 55, root: 5, scale: 0, steps: 32 },
+  { id: 'abysse', name: 'ABYSSE', bpm: 124, swing: 8, root: 7, scale: 2, steps: 32 },
+  { id: 'neon', name: 'NÉON', bpm: 118, swing: 0, root: 4, scale: 0, steps: 32 }
+];
+/* the bus: what one track leaves the next (kick, hats, accents: steps; roots: a MIDI note a step, or -1) */
+const genBus = steps => ({ kick: new Set(), hat: new Set(), acc: new Set(), root: Array(steps).fill(-1), drums: false, pad: false });
+
+const G_DRUMS = {
+  eclats(R, s, dn) {
+    const P = genPat(s), T = [[[0, 10], [4, 12], [7, 9, 14]], [[0, 3, 8, 11], [4, 12, 14], [6, 15]], [[0, 6, 10], [4, 13], [2, 9, 11]], [[0, 2, 7, 10], [4, 12], [5, 13, 15]]];
+    for (let b = 0; b < s / 16; b++) {
+      const [ks, ns, gs] = R.pickOf(T), o = b * 16, last = b === s / 16 - 1;
+      for (let k of ks) { if (k && R.chance(0.25)) k += R.chance(0.5) ? 1 : -1; P.put(o + k, 0.75, R.chance(0.2) ? D.K2 : D.K, k ? 105 : 122, 0, R.chance(0.12) ? 2 : 1, 9); }
+      for (const n of ns) P.put(o + n, 0.75, D.SN, 118, 0, 1 | SEQ_ACCENT, 9);
+      for (const g of gs) P.put(o + g, 0.75, D.SN, 45 + R.ri(20), R.pickOf([0, cPct(50), cPct(70), cAB(1, 2)]), 1, 4);
+      for (let st = 0; st < 16; st++) {
+        if (last && st >= 12) { P.put(o + st, 0.75, D.SN2, 70 + st * 3, C_FILL, 2 + R.ri(3), 6); continue; }
+        if (R.chance(0.35 + dn * 0.5)) P.put(o + st, 0.5, st % 4 === 2 && R.chance(0.3) ? D.OH : D.HH, st % 2 ? 50 + R.ri(25) : 75 + R.ri(25), R.chance(0.2) ? cPct(60) : 0, R.chance(0.3) ? 2 + R.ri(3) : 1, 3);
+        if (R.chance(0.1)) P.put(o + st, 0.5, R.pickOf([D.RIM, D.TL, D.TH, D.BL, D.CG]), 60 + R.ri(40), cPct(50), R.chance(0.4) ? 3 : 1, 2);
+      }
+    }
+    return P;
+  },
+  velours(R, s, dn) {
+    const P = genPat(s);
+    for (let b = 0; b < s / 16; b++) {
+      const o = b * 16;
+      P.put(o, 0.75, D.K, 122, 0, 1, 9); P.put(o + (R.chance(0.7) ? 10 : 11), 0.75, D.K, 112, 0, 1, 9);
+      if (R.chance(0.4)) P.put(o + R.pickOf([7, 15]), 0.75, D.K, 78, cPct(60), 1, 5);
+      P.put(o + 4, 0.75, D.CP, 115, 0, 1 | SEQ_ACCENT, 9); P.put(o + 12, 0.75, D.CP, 118, 0, 1 | SEQ_ACCENT, 9);
+      P.put(o + 12, 0.75, D.SN, 80, 0, 1, 6);
+      for (const h of [2, 6, 10, 14]) P.put(o + h, 0.5, h === 14 && R.chance(0.5) ? D.OH : D.HH, 98, 0, 1, 7);
+      for (let st = 1; st < 16; st += 2) if (R.chance(0.2 + dn * 0.4)) P.put(o + st, 0.5, D.HH, 45 + R.ri(15), 0, R.chance(0.1) ? 2 : 1, 3);
+      for (const r of [3, 7, 9, 13]) if (R.chance(0.45)) P.put(o + r, 0.5, D.RIM, 80, R.chance(0.3) ? cAB(2, 2) : 0, 1, 4);
+      for (let st = 0; st < 16; st++) if (R.chance(0.15 * dn + 0.05)) P.put(o + st, 0.5, D.SH, 40, 0, 1, 1);
+    }
+    return P;
+  },
+  abysse(R, s, dn) {
+    const P = genPat(s), hyp = R.pickOf([[5, 16, 3], [7, 16, 1], [3, 8, 2]]), metal = R.pickOf([D.SN2, D.TL, D.CG, D.RIM]), deep = R.chance(0.5);
+    for (let st = 0; st < s; st++) {
+      const q = st % 16;
+      if (q % 4 === 0) P.put(st, 0.75, D.K, 122, 0, 1, 9);
+      if (q % 4 === 2) P.put(st, 0.75, D.OH, 92, 0, 1, 8);
+      else if (R.chance(0.3 + dn * 0.6)) P.put(st, 0.5, D.HH, q % 2 ? 55 : 70, cPct(80), 1, 3);
+      if (deep && (q === 4 || q === 12)) P.put(st, 0.75, D.CP, 100, 0, 1, 7);
+      const e = ((q + hyp[2]) * hyp[0]) % hyp[1] < hyp[0];   /* (an euclid: hyp[0] hits over hyp[1]) */
+      if (e && q % 4) P.put(st, 0.5, metal, 72 + R.ri(20), R.pickOf([0, cAB(1, 2), cAB(2, 4), cPct(70)]), R.chance(0.1) ? 2 : 1, 5);
+      if (!deep && (q === 4 || q === 12) && st >= 16) P.put(st, 0.75, D.RIM, 95, cAB(2, 2), 1, 6);
+      if (q === 15 && R.chance(0.5)) P.put(st, 0.75, D.K2, 70, cAB(1, 2), 1, 4);
+    }
+    return P;
+  },
+  neon(R, s, dn) {
+    const P = genPat(s);
+    for (let b = 0; b < s / 16; b++) {
+      const o = b * 16, last = b === s / 16 - 1;
+      if (b === 0) P.put(o, 1, D.CR, 100, cAB(1, 4), 1, 6);
+      for (let st = 0; st < 16; st++) {
+        if (st % 4 === 0) P.put(o + st, 0.75, D.K, 124, 0, 1, 9);
+        if (st === 4 || st === 12) { P.put(o + st, 0.75, D.SN, 120, 0, 1 | SEQ_ACCENT, 9); P.put(o + st, 0.75, D.CP, 110, 0, 1, 8); }
+        if (st % 4 === 2) P.put(o + st, 0.5, st === 14 ? D.OH : D.HH, 100, 0, 1, 7);
+        else if (st % 2 === 0) P.put(o + st, 0.5, D.HH, 70, 0, 1, 5);
+        else if (R.chance(dn * 0.5)) P.put(o + st, 0.5, D.HH, 45, 0, 1, 2);
+        if (last && st >= 12) P.put(o + st, 0.75, st >= 14 ? D.TL : D.SN, 80 + (st - 12) * 12, C_FILL, st === 15 ? 2 : 1, 6);
+      }
+    }
+    return P;
+  }
+};
+/* the chords: a progression (degrees), the stack, the rhythm (hits as [step, length] in the chord's span) */
+const G_PAD = {
+  eclats(R, s, sc, root) { return { prog: R.pickOf([[0, 5], [0, 3], [5, 3, 0, 4]]), stack: R.pickOf([[0, 2, 4, 6], [0, 4, 6, 8], [0, 2, 6, 8]]), hits: span => [[0, span]], vel: 72, extra: 0.3 }; },
+  velours(R, s) { const rh = R.pickOf([[0, 3, 6], [3, 6, 11], [0, 6, 10, 13], [2, 5, 10]]); return { prog: R.pickOf([[0, 3], [0, 5], [3, 4], [0, 3, 5, 4]]), stack: [0, 2, 4, 6], hits: span => rh.filter(h => h < span).map(h => [h, R.chance(0.6) ? 1 : 2]), vel: 92, per: 8, rh16: rh }; },
+  abysse(R, s) { const stab = R.chance(0.6); return { prog: R.pickOf([[0], [0, 5], [0, 6]]), stack: [0, 2, 4, 8], hits: span => stab ? [...Array(Math.ceil(span / 16))].flatMap((_, b) => [3, 11, ...(R.chance(0.4) ? [6] : [])].map(h => [b * 16 + h, 1])).filter(([h]) => h < span) : [[0, span]], vel: stab ? 74 : 60, cond: stab ? () => R.pickOf([0, 0, cAB(1, 2), cPct(70)]) : null }; },
+  neon(R, s) { const pump = R.chance(0.5); return { prog: [0, 5, 2, 6], stack: [0, 2, 4], hits: span => pump ? [...Array(Math.ceil(span / 2))].map((_, i) => [i * 2, 1.5]) : [[0, span]], vel: 94 }; }
+};
+function genPad(g, R, s, sc, root, bus) {
+  const P = genPat(s), c = G_PAD[g.id](R, s, sc, root);
+  const nch = c.per ? Math.max(1, Math.round(s / c.per)) : Math.min(c.prog.length, Math.max(1, s / 8)), span = Math.floor(s / nch);
+  let prev = 64;
+  for (let k = 0; k < nch; k++) {
+    const deg = c.prog[k % c.prog.length], ch = gChord(sc, root, deg, c.stack, prev); prev = ch.centre;
+    const first = k * span, last = k === nch - 1 ? s : first + span, rt = gDeg(sc, 36 + root, deg);
+    for (let st = first; st < last; st++) bus.root[st] = rt;
+    for (const [h, len] of c.hits(last - first)) for (const n of ch.notes) P.put(first + h, Math.min(len, last - first - h) - 0.1, n, h ? c.vel - 8 : c.vel, c.cond ? c.cond() : 0, 1, 8 - (h ? 1 : 0));
+    if (c.extra && R.chance(c.extra)) P.put(first + 2 + R.ri(Math.max(1, last - first - 3)), 1, gDeg(sc, 72 + root, R.pickOf([0, 2, 4, 6])), 64, cPct(50), 1, 2);
+  }
+  bus.pad = true;
+  return P;
+}
+const G_BASS = {
+  eclats(R, s, sc, root, bus, dn) {
+    const P = genPat(s), mot = [...Array(8)].map(() => ({ on: R.chance(0.45 + dn * 0.35), d: R.ri(10) - 3, up: R.chance(0.25), sl: R.chance(0.25), ac: R.chance(0.3), half: R.chance(0.25) }));
+    for (let st = 0; st < s; st++) {
+      let m = mot[st % 8]; if (st >= 8 && R.chance(0.2)) m = { ...m, d: R.ri(10) - 3, on: !m.on || R.chance(0.6) };
+      if (!m.on && st % 8) continue;
+      let n = bus.root[st] >= 0 && st % 8 === 0 ? bus.root[st] : gDeg(sc, 36 + root, m.d);
+      if (m.up) n += 12; if (R.chance(0.08)) n += R.chance(0.5) ? 1 : -1;     /* (a chromatic passing note) */
+      P.put(st, m.half ? 0.5 : m.sl ? 1 : 0.75, fold(n, 28, 62), m.ac ? 120 : 92, 0, 1 | (m.sl ? SEQ_SLIDE : 0) | (m.ac ? SEQ_ACCENT : 0), st % 8 ? 5 : 8);
+    }
+    return P;
+  },
+  velours(R, s, sc, root, bus, dn) {
+    const P = genPat(s), rh = R.pickOf([[0, 3, 6, 10, 11], [0, 3, 7, 10, 14], [0, 6, 8, 11, 14], [0, 2, 6, 10, 13]]);
+    for (let b = 0; b < s / 16; b++) for (const h of rh) {
+      const st = b * 16 + h, rt = bus.root[st] >= 0 ? bus.root[st] : 36 + root;
+      if (h && !R.chance(0.6 + dn * 0.35)) continue;
+      const w = R.r(), n = w < 0.6 ? rt : w < 0.8 ? rt + 12 : gStep(sc, root, rt, R.pickOf([2, 4, -1]));
+      const sl = R.chance(0.2); P.put(st, sl ? 2 : R.pickOf([1, 1.5, 2]), fold(n, 28, 60), h ? 96 : 110, 0, 1 | (sl ? SEQ_SLIDE : 0), h ? 6 : 8);
+    }
+    return P;
+  },
+  abysse(R, s, sc, root, bus, dn) {
+    const P = genPat(s), beat = R.pickOf([[1, 2, 3], [2, 3], [2], [1, 3], [2, 3]]), fifth = R.chance(0.3);
+    for (let st = 0; st < s; st++) {
+      const q = st % 4; if (!beat.includes(q) || bus.kick.has(st)) continue;
+      const rt = bus.root[st] >= 0 ? bus.root[st] : 36 + root, turn = st % 16 >= 12 && st >= s - 16 && R.chance(0.5);
+      const n = turn ? gStep(sc, root, rt, R.pickOf([4, 6, -2])) : fifth && q === 3 ? gStep(sc, root, rt, 4) : rt;
+      P.put(st, 0.5, fold(n, 28, 55), q === 2 ? 112 : 88, 0, 1 | (q === 2 ? SEQ_ACCENT : 0) | (R.chance(0.04) ? SEQ_SLIDE : 0), 7);
+    }
+    return P;
+  },
+  neon(R, s, sc, root, bus, dn) {
+    const P = genPat(s), oct = R.chance(0.6);
+    for (let st = 0; st < s; st += oct ? 2 : 1) {
+      const rt = bus.root[st] >= 0 ? bus.root[st] : 36 + root, hi = oct && (st / 2) % 2 === 1;
+      if (!oct && st % 4 === 3 && !R.chance(0.5 + dn * 0.4)) continue;
+      P.put(st, oct ? 1.5 : 0.75, fold(rt, 28, 52) + (hi ? 12 : 0), st % 4 === 0 ? 122 : 98, 0, 1 | (st % 4 === 0 ? SEQ_ACCENT : 0), 7);
+    }
+    return P;
+  }
+};
+const G_CHOP = {
+  eclats(R, s, bus, dn) { const P = genPat(s); for (let st = 0; st < s; st++) if (R.chance(0.25 + dn * 0.35)) P.put(st, 1, 60 + R.ri(16), 90 + R.ri(30), R.chance(0.25) ? cPct(50) : 0, R.chance(0.35 + (bus.hat.has(st) ? 0.15 : 0)) ? 2 + R.ri(3) : 1, 5); return P; },
+  velours(R, s, bus, dn) { const P = genPat(s), at = R.pickOf([[2, 5, 7, 11, 14], [3, 6, 9, 14], [1, 5, 8, 13]]); let k = 0;
+    for (let b = 0; b < s / 16; b++) for (const h of at) if (R.chance(0.55 + dn * 0.4)) P.put(b * 16 + h, R.pickOf([1, 2]), 60 + (k++ % 8), 100, 0, R.chance(0.15) ? 2 : 1, 5); return P; },
+  abysse(R, s, bus, dn) { const P = genPat(s), [hits, len, rot] = R.pickOf([[3, 16, 2], [5, 16, 0], [3, 8, 1]]);
+    for (let st = 0; st < s; st++) if (((st + rot) * hits) % len < hits) P.put(st, 2, 60 + R.ri(4), 85, R.pickOf([0, cAB(1, 2), cAB(2, 2), cPct(60)]), 1, 5); return P; },
+  neon(R, s, bus, dn) { const P = genPat(s);
+    for (let st = 0; st < s; st += 2) { const end = st % 32 >= 28; if (!end && !R.chance(0.4 + dn * 0.5)) continue; P.put(st, 2, 60 + (st / 2) % 8, end ? 115 : 95, end ? cAB(2, 2) : 0, end ? 4 : 1, end ? 7 : 5); } return P; }
+};
+/* the bus as a pattern already on the FM-1 leaves it (a track not ticked still leads the others) */
+function genBusFrom(bus, t, P, s) {
+  if (t === GT.D) { for (const n of P.notes) { const st = Math.round(n.at / 96) % s; if (n.note <= 1) bus.kick.add(st); if (n.note === 4 || n.note === 5) bus.hat.add(st); if (n.rat & SEQ_ACCENT) bus.acc.add(st); } bus.drums = P.notes.length > 0; }
+  if (t === GT.P && P.notes.length) { let rt = -1; for (let st = 0; st < s; st++) { const here = P.notes.filter(n => Math.round(n.at / 96) === st); if (here.length) rt = 36 + Math.min(...here.map(n => n.note)) % 12; bus.root[st] = rt; } bus.pad = true; }
+}
+/* the four patterns of genre g: { [track]: notes }, for the tracks in `which` (the others read from `have`) */
+function genRender(g, o) {
+  const s = o.steps, dn = o.dens / 100, bus = genBus(s), out = {}, seedOf = t => (o.seed * 7919 + (o.tseed[t] || 0) * 104729 + t * 31) >>> 0;
+  const order = [GT.D, GT.P, GT.B, GT.S];
+  for (const t of order) {
+    if (!o.which.includes(t)) { if (o.have && o.have[t]) genBusFrom(bus, t, o.have[t], s); continue; }
+    const R = genRng(seedOf(t));
+    let P;
+    if (t === GT.D) { P = G_DRUMS[g.id](R, s, dn); for (const n of P.notes) { const st = n.at / 96; if (n.note <= 1) bus.kick.add(st); if (n.note === D.HH || n.note === D.OH) bus.hat.add(st); if (n.rat & SEQ_ACCENT) bus.acc.add(st); } bus.drums = true; }
+    else if (t === GT.P) P = genPad(g, R, s, o.scale, o.root, bus);
+    else if (t === GT.B) P = G_BASS[g.id](R, s, o.scale, o.root, bus, dn);
+    else P = G_CHOP[g.id](R, s, bus, dn);
+    out[t] = P.done();
+  }
+  return out;
+}
+
+/* ---- the page ---- */
+const GEN = { g: 0, root: GENRES[0].root, scale: GENRES[0].scale, steps: 32, dens: 50, seed: 1, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], pt: 255, tempo: true, undo: null, el: null };
+try { const k = JSON.parse(localStorage.getItem('love.gen') || 'null'); if (k) Object.assign(GEN, k, { undo: null, el: null }); } catch (e) {}
+const genKeep = () => { try { const { undo, el: e, ...k } = GEN; localStorage.setItem('love.gen', JSON.stringify(k)); } catch (e) {} };
+async function genGo(only) {
+  const g = GENRES[GEN.g], which = only !== undefined ? [only] : GEN.which;
+  if (!which.length) return;
+  const have = {}, pts = {};
+  for (const t of SHOWN) { have[t] = await patRead(t, GEN.pt); pts[t] = have[t].pt; }
+  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes }));
+  const out = genRender(g, { steps: GEN.steps, dens: GEN.dens, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
+  for (const t of which) await patWrite(t, pts[t], GEN.steps, out[t]);
+  if (GEN.tempo && only === undefined) { const v = g.bpm * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
+  log(L('genDone').replace('{g}', g.name).replace('{s}', GEN.seed + (only !== undefined ? '.' + GEN.tseed[only] : '')), 'ok');
+  drawGenUndo();
+  return out;
+}
+async function genUndo() {
+  if (!GEN.undo) return;
+  for (const u of GEN.undo) await patWrite(u.t, u.pt, u.steps, u.notes);
+  GEN.undo = null; log(L('genBack'), 'ok'); drawGenUndo();
+}
+function drawGenUndo() { if (GEN.undoB) GEN.undoB.disabled = !GEN.undo; }
+const genRun = f => async () => { try { await f(); } catch (e) { fail(e); } };
+function drawGen() {
+  const P = $('tab_gen'); P.innerHTML = '';
+  const c = card(P, L('genTitle'), '', L('genHelp'), 'wide');
+  const gl = el('div', 'genres'); gl.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:12px';
+  GENRES.forEach((g, i) => {
+    const b = el('div', 'genre' + (i === GEN.g ? ' on' : '')); b.dataset.g = g.id;
+    b.style.cssText = 'cursor:pointer;border:1px solid ' + (i === GEN.g ? 'var(--acc)' : 'var(--line)') + ';border-radius:8px;padding:10px;background:' + (i === GEN.g ? 'var(--panel2)' : 'var(--bg2)');
+    const h = el('div', '', g.name); h.style.cssText = 'font-family:var(--head);font-weight:800;font-size:24px;letter-spacing:.03em;color:' + (i === GEN.g ? 'var(--acc)' : 'var(--ink)');
+    b.append(h, el('div', 'dim', L('genAbout')[i]), el('div', 'dim', g.bpm + ' BPM · ' + NOTE_NAMES[g.root] + ' ' + L('scales')[g.scale]));
+    b.children[1].style.fontSize = '12.5px'; b.children[2].style.cssText = 'font-size:11px;margin-top:6px';
+    b.onclick = () => { GEN.g = i; GEN.root = g.root; GEN.scale = g.scale; GEN.steps = g.steps; genKeep(); drawGen(); };
+    gl.appendChild(b);
+  });
+  c.appendChild(gl);
+  const row = el('div', 'tools');
+  const rs = select(NOTE_NAMES.map((n, i) => [i, n]), GEN.root, v => { GEN.root = +v; genKeep(); });
+  const ss = select(L('scales').map((n, i) => [i, n]), GEN.scale, v => { GEN.scale = +v; genKeep(); });
+  const st = select([[16, '16'], [32, '32'], [64, '64']], GEN.steps, v => { GEN.steps = +v; genKeep(); });
+  const dn = el('input'); dn.type = 'range'; dn.min = 0; dn.max = 100; dn.value = GEN.dens; dn.oninput = () => { GEN.dens = +dn.value; genKeep(); };
+  const pt = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; genKeep(); });
+  const tl = el('label', 'dim'), tc = el('input'); tc.type = 'checkbox'; tc.checked = GEN.tempo; tc.onchange = () => { GEN.tempo = tc.checked; genKeep(); }; tl.append(tc, ' ' + L('genTempo'));
+  row.append(el('span', 'dim', L('genKey')), rs, ss, el('span', 'dim', L('genSteps')), st, el('span', 'dim', L('genDens')), dn, el('span', 'dim', L('genTo')), pt, tl);
+  c.appendChild(row);
+  const tr = el('div', 'tools'); tr.append(el('span', 'dim', L('genTracks')));
+  for (const t of SHOWN) {
+    const on = GEN.which.includes(t), b = button(trkName(t), () => { GEN.which = on ? GEN.which.filter(x => x !== t) : [...GEN.which, t].sort(); genKeep(); drawGen(); }, on ? 'on' : '');
+    b.style.borderColor = TCOL[t]; if (on) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; }
+    tr.append(b, button('🎲', genRun(async () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); await genGo(t); }), 'sm', L('genSeed') + ' · ' + trkName(t)));
+  }
+  c.appendChild(tr);
+  const go = el('div', 'tools');
+  const sd = el('input', 'num'); sd.type = 'number'; sd.min = 1; sd.max = 99999; sd.value = GEN.seed; sd.onchange = () => { GEN.seed = clamp(+sd.value || 1, 1, 99999); genKeep(); };
+  GEN.undoB = button(L('genUndo'), genRun(genUndo), 'sm');
+  const gb = button(L('genGo'), genRun(() => genGo()), 'pri', '', 'gen.go'); gb.id = 'b_gen';
+  go.append(gb, button('🎲', genRun(async () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); await genGo(); }), '', L('genSeed')),
+    el('span', 'dim', L('genSeed')), sd, GEN.undoB);
+  c.appendChild(go); drawGenUndo();
+}
+
 /* Mixer: the five strips in full (DRIVE too) and the effects shared by the tracks (delay, reverb, chorus: HOME ids
  * 41-45), the master. Settings: everything of HOME + SELECT and of the MIDI pages (ED_HOME). */
 words({
@@ -1354,7 +1745,7 @@ function drawHomeVals() {
   const b = HOME.r; if (!b) return; const o = 32;
   const val = id => id < 32 ? b[id] : id <= 40 ? b[o + id - 32] : id === 41 ? b[o + 9] : id <= 45 ? b[o + 10 + id - 42] : id === 49 ? (b[o + 20 + b[o + 19]] || 0) : b[o + 14 + id - 46];   /* (49: 3.3.6, after the maxima) */
   for (const c of SET.ctl) { const vs = c.vals(); fill(c.s, vs.map((t, i) => [i, t]).filter(([, t]) => t !== '')); c.s.value = val(c.id); }
-  if (SET.info) SET.info.textContent = L('calOk') + (b[o + 17] ? 'OK' : '-') + ' · ' + L('learnt') + b[o + 18] + L('ccs') + (info ? ' · SLOOP ' + info.ver : '');
+  if (SET.info) SET.info.textContent = L('calOk') + (b[o + 17] ? 'OK' : '-') + ' · ' + L('learnt') + b[o + 18] + L('ccs') + (info ? ' · LoVE ' + info.ver : '');
   if (MIX.fx) { MIX.fx[0].set(val(41)); for (let i = 0; i < 4; i++) MIX.fx[1 + i].set(val(42 + i)); }
 }
 
@@ -1362,7 +1753,7 @@ function drawHomeVals() {
  * and back) and your 16 favourites (first in PRESETS). Drum kit: the kits on the drum track, each pad's TUNE and
  * DECAY (ED_LIVE op 11), heard. */
 words({
-  libTitle: 'Your sounds', libHelp: 'Your 32 places (EDIT 5 on the FM-1). Rename, choose the kind, move (↑), erase, put on the track chosen (▶). Nothing changes on the FM-1 until SEND.\nTO A FILE / FROM A FILE: all 32 (with your favourites and your theme), as SLOOP 3 keeps them.',
+  libTitle: 'Your sounds', libHelp: 'Your 32 places (EDIT 5 on the FM-1). Rename, choose the kind, move (↑), erase, put on the track chosen (▶). Nothing changes on the FM-1 until SEND.\nTO A FILE / FROM A FILE: all 32 (with your favourites and your theme), as the FM-1 keeps them.',
   read: 'READ', send: 'SEND TO THE FM-1', toFile: 'TO A FILE', fromFile: 'FROM A FILE', erase: 'erase', onTrack: '▶ track', empty: '(empty)',
   sent: 'Your sounds sent: the FM-1 saves them.', notUs: 'Not a file of your sounds (.s3u).', sureUs: 'Replace your 32 sounds, your favourites and your theme on the FM-1 by these?',
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (EDIT 6 on the FM-1). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', addFav: '+ favourite', favFull: '16 favourites already.',
@@ -1370,7 +1761,7 @@ words({
   yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the drum track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0'
 }, {
-  libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme SLOOP 3 les garde.',
+  libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris et ton thème), comme la FM-1 les garde.',
   read: 'LIRE', send: 'ENVOYER AU FM-1', toFile: 'VERS UN FICHIER', fromFile: 'D\'UN FICHIER', erase: 'effacer', onTrack: '▶ piste', empty: '(vide)',
   sent: 'Tes sons envoyés : le FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).', sureUs: 'Remplacer tes 32 sons, tes favoris et ton thème sur le FM-1 par ceux-ci ?',
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (EDIT 6 sur le FM-1). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', addFav: '+ favori', favFull: 'Déjà 16 favoris.',
@@ -1379,6 +1770,14 @@ words({
   tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0'
 });
 const US_N = 32, US_REC = 80, US_LEN = 8 + US_N * US_REC, US_FV = US_LEN + 2 + 32, US_FILE = US_FV + 40;
+/* your sounds' bank as the FM-1 keeps it; (LoVE) none yet (a new FM-1: "nothing there"): an empty one, all places free */
+async function usFile() {
+  try { return await fileRead(1, 0); }
+  catch (e) {
+    if (e.message !== L('err')[3]) throw e;
+    const f = new Uint8Array(US_FV); f.set([0x53, 0x33, 0x55, 0x53, 1, US_N, 0, 0]); f[US_LEN] = 0x46; f[US_LEN + 1] = 0x56; f.fill(0xFF, US_LEN + 2, US_FV); return f;
+  }
+}
 const LIB = { f: null, recs: [], fav: [] };
 function usParse(f) {
   if (!f || f.length < US_LEN || f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x55 || f[3] !== 0x53) return false;
@@ -1396,7 +1795,7 @@ function usBytes() {
 }
 const recName = r => r[0] === 0xA5 ? str(r, 4, 12) : '';
 function favName(v) { if (v >= 2000) return dxName(v - 2000); if (v >= 1000) { const r = LIB.recs[v - 1000]; return (r && recName(r)) || 'USER ' + (v - 999); } const p = NAMES.presets[v]; return p ? p.name : '#' + v; }
-async function libRead() { try { if (!usParse(await fileRead(1, 0))) throw new Error(L('notUs')); drawLibrary(); } catch (e) { fail(e); } }
+async function libRead() { try { if (!usParse(await usFile())) throw new Error(L('notUs')); drawLibrary(); } catch (e) { fail(e); } }
 function drawLibrary() {
   const P = $('tab_library'); P.innerHTML = '';
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,3fr) minmax(280px,2fr)'; P.appendChild(cards);
@@ -1455,12 +1854,12 @@ function drawKits() {
   const c = card(cards, L('kitsTitle'), '', L('kitsHelp'), 'wide');
   const kl = el('div', 'row'); c.appendChild(kl); KIT.btns = [];
   for (const p of NAMES.presets.filter(p => (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
-  /* (3.3.6) your kits: USR1-4 (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
+  /* (3.3.6) your kits: the pool's slots holding one (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
   const ul = el('div', 'row'); ul.style.marginTop = '8px'; ul.append(el('span', 'dim', L('yourKits'))); c.appendChild(ul);
   const ukBtn = (kit, name, ok) => { const v = UK_BASE + kit, b = button(name, () => act(10, DRUM_T, v & 255, v >> 8), 'sm'); b.dataset.i = v; b.disabled = !ok; ul.appendChild(b); KIT.btns.push(b); };
-  (async () => { let sl = null; try { const b = await ask(ED.SAMPLE, [0]); sl = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; sl.push({ nz: b[o], name: str(b, o + 1, 8) }); } } catch (e) {}
-    for (let k = 0; k < 4; k++) { const s = sl && sl[k]; ukBtn(KIT_USR + k, s && s.nz ? s.name + ' (USR' + (k + 1) + ')' : 'USR' + (k + 1) + ' · ' + L('empty'), !!(s && s.nz)); }
-    { const a3 = sl && sl[2] && sl[2].nz, a4 = sl && sl[3] && sl[3].nz; ukBtn(KIT_USR + 4, 'USR3+4' + (a3 || a4 ? '' : ' · ' + L('empty')), !!(a3 || a4)); }   /* (4.0.3: one kit over two slots) */
+  (async () => { await readPool();
+    let any = 0; POOL.slots.forEach((s, k) => { if (s.nz) { any++; ukBtn(KIT_USR + k, s.name + ' (U' + (k + 1) + ')', true); } });
+    if (!any) ul.append(el('span', 'dim', ' ' + L('empty')));
     if (LV) KIT.upd(LV); })();
   const g = el('div', 'drumpads'); g.style.marginTop = '12px'; c.appendChild(g); KIT.knobs = [];
   PADS.forEach((n, p) => {
@@ -1481,43 +1880,43 @@ KIT.upd = st => {
 };
 liveHooks.push(st => KIT.upd(st));
 
-/* Samples: audio files into USR1-4 (SLOOP's "FSMP" slots, IMA ADPCM at 22.05 kHz, where SLOOP 2.8 keeps them),
+/* Samples: audio files into the pool's 24 slots (LoVE: pool.js; SLOOP's "FSMP" layout, IMA ADPCM at 22.05 kHz),
  * heard, trimmed, looped first. Projects: the one project of the FM-1 (3.3.5), file out and in; it and your sounds in one backup. */
 words({
-  smpTitle: 'Your samples (USR1-4)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. A slot holds 80 KB: about 7 s at 22 kHz, 10 s at 16 kHz, 14 s at 11 kHz (QUALITY AUTO: the best that fits).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the drum track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break. In SLOOP 2.8 too, the slices are the 16 pads.\n● RECORD takes the computer\'s audio input. The slot is written where SLOOP 2.8 keeps it: it reads it too (SLOOP 3 plays every quality; for SLOOP 2.8, keep 22 kHz).',
+  smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the drum track as one of YOUR KITS, named by the sample (slice 1 on the first pad, up to 16; on the FM-1: SOUNDS > YOUR KITS, to find it again): the break as the pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
   smpChoose: 'Choose audio files…', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['an instrument', 'a kit (16 pads)', 'a BREAK (slices)'], loop: 'loop', loops: ['no loop', 'loop'],
   quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', rev: 'REVERSE', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
-  after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, USR{k}): press PLAY.',
-  root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot USR{k} on the FM-1?', smpDone: 'Sample sent: USR', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
+  after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
+  root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot U{k} on the FM-1?', smpDone: 'Sample sent: U', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ hear', stopIt: '■', files: ' file(s)', noAudio: 'This file could not be read as audio: ',
   projTitle: 'Your project', projHelp: 'The FM-1 keeps one project, at its fullest (8 patterns of up to 128 steps on every track, each its own sound). Keep the others here, as files.\n⇩ FILE: the project saved on the FM-1. ⇧ FILE: a file in its place (what was there is replaced), then opened. OPEN: the saved one again (what is not saved is lost).\nTHE PROJECT NOW: as it is, even unsaved. BACKUP: the project and your sounds in one file; RESTORE writes them back.',
   cur: 'saved', used: 'saved', emptyP: 'nothing saved yet', dl: '⇩ file', up: '⇧ file', openP: 'OPEN', now: '⇩ THE PROJECT NOW', backup: 'BACKUP ALL', restore: 'RESTORE…',
-  sureP: 'Replace the project on the FM-1 by this file? Keep it first as a file (⇩) if you want it again.', got: 'Saved: ', wrote: 'Sent: the FM-1 saved it and opened it.', opened: 'Opened: the saved project', bkDone: 'Backup: ', bkBad: 'Not a SLOOP 3 backup (.s3b).',
+  sureP: 'Replace the project on the FM-1 by this file? Keep it first as a file (⇩) if you want it again.', got: 'Saved: ', wrote: 'Sent: the FM-1 saved it and opened it.', opened: 'Opened: the saved project', bkDone: 'Backup: ', bkBad: 'Not a LoVE backup (.s3b).',
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
-  smpTitle: 'Tes échantillons (USR1-4)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. Une case garde 80 Ko : environ 7 s à 22 kHz, 10 s à 16 kHz, 14 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste de batterie comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur le FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break. Dans SLOOP 2.8 aussi, les tranches sont les 16 pads.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur. La case est écrite là où SLOOP 2.8 la garde : il la lit aussi (SLOOP 3 joue toutes les qualités ; pour SLOOP 2.8, garde 22 kHz).',
+  smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), la piste de batterie comme un de TES KITS, au nom de l\'échantillon (la tranche 1 sur le premier pad, jusqu\'à 16 ; sur la FM-1 : SOUNDS > YOUR KITS, pour le retrouver) : le break comme pattern en cours, le tempo du break.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
   smpChoose: 'Choisir des fichiers audio…', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['un instrument', 'un kit (16 pads)', 'un BREAK (tranches)'], loop: 'boucle', loops: ['sans boucle', 'en boucle'],
   quality: 'qualité', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● ENREGISTRER', smpRecStop: '■ STOP', noMic: 'Pas d\'entrée audio : ', rev: 'INVERSER', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'jusqu\'à', brkGrid: 'GRILLE', brkSnap: 'CALER 1/16', brkClear: 'EFFACER', bars: 'mesures', slicesN: ' tranches', max16: '16 tranches au plus.',
-  after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, USR{k}) : appuie sur PLAY.',
-  root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case USR{k} du FM-1 ?', smpDone: 'Échantillon envoyé : USR', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
+  after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', padTag: ' · pads (kit)', kitWord: 'kit', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
+  root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case U{k} de la FM-1 ?', smpDone: 'Échantillon envoyé : U', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ écouter', stopIt: '■', files: ' fichier(s)', noAudio: 'Ce fichier n\'a pas pu être lu comme de l\'audio : ',
   projTitle: 'Ton projet', projHelp: 'Le FM-1 garde un projet, au plus plein (8 patterns jusqu\'à 128 pas sur chaque piste, chacun avec son son). Garde les autres ici, en fichiers.\n⇩ FICHIER : le projet sauvé sur le FM-1. ⇧ FICHIER : un fichier à sa place (ce qui y était est remplacé), puis ouvert. OUVRIR : le projet sauvé à nouveau (ce qui n\'est pas sauvé est perdu).\nLE PROJET MAINTENANT : tel qu\'il est, même non sauvé. SAUVEGARDE : le projet et tes sons dans un fichier ; RESTAURER les réécrit.',
   cur: 'sauvé', used: 'sauvé', emptyP: 'rien de sauvé encore', dl: '⇩ fichier', up: '⇧ fichier', openP: 'OUVRIR', now: '⇩ LE PROJET MAINTENANT', backup: 'TOUT SAUVEGARDER', restore: 'RESTAURER…',
-  sureP: 'Remplacer le projet du FM-1 par ce fichier ? Garde-le d\'abord en fichier (⇩) si tu le veux encore.', got: 'Enregistré : ', wrote: 'Envoyé : le FM-1 l\'a sauvé et ouvert.', opened: 'Ouvert : le projet sauvé', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde SLOOP 3 (.s3b).',
+  sureP: 'Remplacer le projet du FM-1 par ce fichier ? Garde-le d\'abord en fichier (⇩) si tu le veux encore.', got: 'Enregistré : ', wrote: 'Envoyé : le FM-1 l\'a sauvé et ouvert.', opened: 'Ouvert : le projet sauvé', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde LoVE (.s3b).',
   sureBk: 'Écrire cette sauvegarde sur le FM-1 : son projet et tes sons ? Ce qui y est maintenant est remplacé.', restored: 'Restauré : ',
   oldBk: 'Une sauvegarde d\'avant 3.3.5, avec {n} projets : {list}. Le FM-1 n\'en garde plus qu\'un. Lequel y va ? (les autres restent dans le fichier)', oneP: 'PROJET'
 });
 /* ---------------------------------------------------------------- samples */
 const SM = { slots: null, slot: 0, mode: 0, loop: 0, root: 60, name: 'SAMPLE', norm: true, files: [], x: null, a: 0, b: 0, ls: 0, src: null,
   cuts: [], bars: 1, auto: 16, grid: 16, quality: 0, tgt: 0, doTrack: true, doPat: true, doTempo: true, playing: -1, ctx: null, rec: null };
-async function readSlots() { try { const b = await ask(ED.SAMPLE, [0]); SM.slots = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; SM.slots.push({ nz: b[o], name: str(b, o + 1, 8), kb: u16(b, o + 9) }); } drawSlots(); } catch (e) { fail(e); } }
-function drawSlots() {
+async function readSlots(first) { await readPool(); if (!POOL.ok) return; SM.slots = POOL.slots; if (first) SM.slot = firstEmpty(SM.slot); drawSlots(); showInfo(); }
+function drawSlots() {                                     /* (LoVE) the pool's map, then its 24 slots */
   const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
-  for (let k = 0; k < 4; k++) { const s = SM.slots && SM.slots[k], d = el('div', 'slot' + (k === SM.slot ? ' on' : '')); d.style.cursor = 'pointer';
-    d.append(el('b', '', 'USR' + (k + 1) + ' '), el('span', 'dim', s && s.nz ? s.name + ' · ' + s.nz + L('zones') + ' · ' + s.kb + ' KB' : L('emptySlot'))); d.onclick = () => { SM.slot = k; drawSlots(); }; E.appendChild(d); }
+  const pick = k => { SM.slot = k; drawSlots(); showInfo(); };
+  E.append(poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
 }
 const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
 const IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
@@ -1549,7 +1948,9 @@ const GM_IN = [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56];
  * and tempo, a quality that fits long sounds (22, 16 or 11 kHz), the audio input recorded, REVERSE, a WAV out; once
  * sent, SLICE on a track, the break as its pattern, the tempo. A break is sent as a kit: a zone a slice, each its own
  * sound (SLOOP 2.8 and the drum track play them on the pads; SLICE plays zone k as slice k). */
-const RATES = [22050, 16000, 11025], SMAX = (0x14000 - 512) * 2 - 64, CUTMIN = 256;
+const RATES = [22050, 16000, 11025], CUTMIN = 256;
+/* the most samples (4 bits each) the chosen slot takes: its room in the pool (SLOOP: 80 KB) */
+const smax = () => ((POOL.ok ? slotRoom(SM.slot) : 0x14000) - 512) * 2 - 64;
 const bounds = () => [SM.a, ...SM.cuts, SM.b];
 const partDur = () => (SM.b - SM.a) / 22050;
 const bpmOf = () => SM.bars * 240 / partDur();
@@ -1581,12 +1982,12 @@ function onsetIn(s, e) {                                   /* the hit in a windo
 }
 function gridCuts(n) { SM.cuts = []; for (let i = 1; i < n; i++) SM.cuts.push(SM.a + (SM.b - SM.a) * i / n); normCuts(); }
 function snapCuts() { const st = (SM.b - SM.a) / (SM.bars * 16); SM.cuts = SM.cuts.map(c => SM.a + Math.round((c - SM.a) / st) * st); normCuts(); }
-function rateFor(n) { if (SM.quality) return RATES[SM.quality - 1]; for (const r of RATES) if (n * r / 22050 <= SMAX) return r; return RATES[2]; }
+function rateFor(n) { if (SM.quality) return RATES[SM.quality - 1]; for (const r of RATES) if (n * r / 22050 <= smax()) return r; return RATES[2]; }
 function showInfo() {
   if (!SM.info) return; if (!SM.x) { SM.info.textContent = ''; return; }
   const n = SM.mode === 1 ? SM.x.length : SM.b - SM.a, r = rateFor(n), kb = Math.ceil(n * r / 22050 / 2 / 1024);
-  let t = (SM.files[0] ? SM.files[0].name + ' · ' : '') + (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + Math.min(999, kb) + ' / 80 KB';
-  if (n * r / 22050 > SMAX) t += ' · ' + L('tooLong') + (SMAX / r).toFixed(1) + L('sec');
+  let t = (SM.files[0] ? SM.files[0].name + ' · ' : '') + (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + kb + ' / ' + Math.floor((smax() + 64) / 2048) + ' KB';
+  if (n * r / 22050 > smax()) t += ' · ' + L('tooLong') + (smax() / r).toFixed(1) + L('sec');
   if (SM.mode === 2) t += ' · ' + (SM.cuts.length + 1) + L('slicesN') + ' · ' + bpmOf().toFixed(1) + ' BPM';
   SM.info.textContent = t; if (SM.bpmEl) SM.bpmEl.textContent = '≈ ' + bpmOf().toFixed(1) + ' BPM';
 }
@@ -1594,7 +1995,7 @@ function redraw() { drawWave(); drawPads(); showInfo(); }
 function drawSamples() {
   const P = $('tab_samples'); P.innerHTML = '';
   const c = card(P, L('smpTitle'), '', L('smpHelp'), 'wide');
-  SM.slotsEl = el('div', 'slots'); c.appendChild(SM.slotsEl); drawSlots();
+  SM.slotsEl = el('div', ''); c.appendChild(SM.slotsEl); drawSlots();
   const r = el('div', 'tools');
   const md = select(L('modes').map((t, i) => [i, t]), SM.mode, v => { SM.mode = +v; if (SM.mode === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); });
   const lp = select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); });
@@ -1630,7 +2031,7 @@ function drawSamples() {
     r3.append(el('span', 'dim', L('after')), ck('doTrack', L('onTrk')), ts, ck('doPat', L('patOn')), ck('doTempo', L('tempoOn')));
     c.appendChild(r3);
   }
-  if (info) readSlots(); redraw();
+  if (info) readSlots(!SM.slots); redraw();
 }
 async function loadFiles(files) {
   SM.files = files; SM.x = null; SM.cuts = []; if (!files.length) return;
@@ -1643,17 +2044,17 @@ async function loadFiles(files) {
 function drawWave() {
   const cv = SM.cv; if (!cv) return; const W = cv.clientWidth || 800, H = 150, dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#09080e'; g.fillRect(0, 0, W, H); const x = SM.x; if (!x) return;
+  g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, W, H); const x = SM.x; if (!x) return;
   const n = x.length, px = i => i / n * W;
-  if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? '#ffd23c30' : k & 1 ? '#ffffff08' : '#ffffff14'; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
+  if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? '#FF4FB030' : k & 1 ? '#ffffff08' : '#ffffff14'; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
   else if (!SM.mode) { g.fillStyle = '#ffffff10'; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
-  g.strokeStyle = '#50a0ff'; g.beginPath();
+  g.strokeStyle = '#3D7BFF'; g.beginPath();
   for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * H / 2); g.lineTo(i + 0.5, H / 2 - mn * H / 2); }
   g.stroke();
   const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = '11px system-ui'; g.fillText(t, px(i) + 4, 12); };
-  if (SM.mode !== 1) { mark(SM.a, '#5ef08a', L('start')); mark(SM.b, '#ff6b6b', L('end')); }
-  if (!SM.mode && SM.loop) mark(SM.ls, '#ffd23c', L('lstart'));
-  if (SM.mode === 2) { SM.cuts.forEach(c => { g.fillStyle = '#ffd23c'; g.fillRect(px(c) - 1, 0, 2, H); }); g.font = 'bold 11px system-ui'; g.fillStyle = '#ffd23c';
+  if (SM.mode !== 1) { mark(SM.a, '#FFFFFF', L('start')); mark(SM.b, '#FF2A3D', L('end')); }
+  if (!SM.mode && SM.loop) mark(SM.ls, '#FF4FB0', L('lstart'));
+  if (SM.mode === 2) { SM.cuts.forEach(c => { g.fillStyle = '#FF4FB0'; g.fillRect(px(c) - 1, 0, 2, H); }); g.font = 'bold 11px system-ui'; g.fillStyle = '#FF4FB0';
     const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) g.fillText(String(k + 1), px(bd[k]) + 4, H - 6); }
 }
 function sliceAt(i) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) if (i >= bd[k] && i < bd[k + 1]) return k; return -1; }
@@ -1724,7 +2125,7 @@ async function uploadSamples() {
   if (!SM.files.length || !SM.x) return;
   if (!confirm(L('smpSure').replace('{k}', k + 1))) return;
   if (mode === 2 && SM.doPat && !confirm(L('surePat').replace('{t}', trkName(SM.tgt)))) return;
-  const MAX = 0x14000 - 512, zones = [], blob = []; let used = 0; liveBusy++;
+  const MAX = Math.floor((smax() + 64) / 2), zones = [], blob = []; let used = 0; liveBusy++;
   try {
     /* what goes: each sound at 22.05 kHz first, then all at the rate that fits */
     let parts = [];
@@ -1749,14 +2150,12 @@ async function uploadSamples() {
     dv.setUint32(16, data.length, true); dv.setUint32(20, crc32(data), true);
     zones.forEach((z, i) => { const b = 32 + 28 * i; dv.setUint32(b, z.off, true); dv.setUint32(b + 4, z.n, true); dv.setUint32(b + 8, z.ls, true); dv.setUint32(b + 12, z.le, true);
       dv.setUint32(b + 16, z.rate, true); dv.setInt16(b + 20, z.root16, true); dv.setInt16(b + 22, z.pred, true); h[b + 24] = z.idx; h[b + 25] = z.lo; h[b + 26] = z.hi; h[b + 27] = z.looped; });
-    await retryBusy(() => ask(ED.SAMPLE, [1, k]), 80);
-    for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); SM.prog.textContent = Math.floor(off * 100 / data.length) + ' %'; }
-    await ask(ED.SAMPLE, [3, k, ...h]);
+    await sendSlot(k, h, data, f => { SM.prog.textContent = Math.floor(f * 100) + ' %'; });
     SM.prog.textContent = ''; log(L('smpDone') + (k + 1) + ' (' + zones.length + L('zones') + ', ' + Math.ceil(data.length / 1024) + ' KB, ' + (R / 1000).toFixed(R % 1000 ? 2 : 0) + ' kHz)', 'ok'); readSlots();
     if (mode === 2) await breakOnTrack(k, zones.length);
   } catch (e) { SM.prog.textContent = ''; fail(e); } finally { liveBusy--; }
 }
-/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the drum track, the slot as its kit (USR1-4:
+/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot); on the drum track, the slot as its kit (U1..U24:
  * slice k on pad k). Its tempo, its pattern (slice k where it was: key k for SLICE, pad k for the drums) */
 async function breakOnTrack(k, nz) {
   const t = SM.tgt, bpm = bpmOf(), drums = t === DRUM_T;
@@ -1787,48 +2186,256 @@ async function refreshInfo() {
   return info;
 }
 async function dlFile(kind, slot, name) { try { log(name + '…'); const d = await fileRead(kind, slot); save(d, name); log(L('got') + name + ' (' + d.length + ' B)', 'ok'); } catch (e) { fail(e); } }
-function drawProjects() {
-  const P = $('tab_projects'); P.innerHTML = '';
-  const c = card(P, L('projTitle'), '', L('projHelp'), 'wide');
-  const r = el('div', 'tools');
-  r.append(button(L('now'), () => dlFile(2, 0, 'sloop3-project-now.s3p')), button(L('backup'), backupAll, 'pri'), button(L('restore'), () => pick(restoreAll, '.s3b')));
-  c.appendChild(r);
-  const g = el('div', 'slots'); c.appendChild(g);
-  {                                                       /* (3.3.5) one project, at its fullest */
-    const used = info && info.used & 1;
-    const d = el('div', 'slot on'); d.append(el('b', '', L('oneP') + ' '), el('span', 'dim', used ? L('used') : L('emptyP')), el('br'));
-    const a = button(L('dl'), () => dlFile(0, 0, 'sloop3-project-' + new Date().toISOString().slice(0, 10) + '.s3p'), 'sm'); a.disabled = !info || !used;
-    const b = button(L('up'), () => pick(async f => { if (!confirm(L('sureP'))) return; try { await fileWrite(0, 0, f); await retryBusy(() => refreshInfo(), 80); log(L('wrote'), 'ok'); } catch (e) { fail(e); } }, '.s3p'), 'sm'); b.disabled = !info;
-    const o = button(L('openP'), async () => { try { await retryBusy(() => ask(ED.LOAD, [0]), 80); log(L('opened'), 'ok'); await refreshInfo(); } catch (e) { fail(e); } }, 'sm'); o.disabled = !info || !used;
-    d.append(a, b, o); g.appendChild(d);
-  }
+
+/* SPDX-License-Identifier: GPL-3.0-only
+ * (LoVE) PROJECTS: the FM-1 keeps one project; the others live here, in this browser's library (IndexedDB), each
+ * with its name, its date and what is in it (read from its bytes: app/project.c's format 18). From the FM-1 to the
+ * library in one click, from the library to the FM-1 in one (the one there kept first, by itself, so nothing is lost),
+ * files in and out (.s3p, several at once, dropped on the page), and a whole backup: the project, your sounds and your
+ * samples (.s3b; the samples: SAMPLE READ, protocol of fw/main.c). */
+words({
+  pjTitle: 'Projects', pjHelp: 'The FM-1 keeps one project. Keep as many as you like here, in this browser: ★ KEEP takes the one on the FM-1 (as it is now), → FM-1 puts one back on it (the one there is kept here first, so nothing is lost). Drop .s3p files anywhere on the page to add them. A backup (.s3b) holds everything: the project, your sounds and your samples.',
+  pjOnFm1: 'On the FM-1', pjKeep: '★ Keep in my library', pjKeepName: 'its name', pjRead: 'Read', pjReading: 'reading the FM-1…', pjNothing: 'nothing saved on the FM-1 yet',
+  pjLib: 'My library', pjSearch: 'search…', pjSort: ['newest first', 'by name', 'by tempo'], pjEmpty: 'Nothing here yet: ★ KEEP the FM-1\'s project, or drop .s3p files here.',
+  pjSend: '→ FM-1', pjDup: 'duplicate', pjDel: 'delete', pjFile: '⇩ .s3p', pjImport: '⇧ Add files…', pjAll: '⇩ All as ZIP',
+  pjSure: 'Put "{n}" on the FM-1? Its project now is kept first in your library ({a}).', pjSent: 'On the FM-1: {n}', pjKept: 'Kept: {n}', pjAuto: 'BEFORE {n}',
+  pjDelSure: 'Delete "{n}" from this library? (the FM-1 is not touched)', pjDeleted: 'Deleted: {n}', pjUndo: 'undo', pjAdded: '{k} project(s) added', pjBad: 'Not a project: {f}',
+  pjSame: 'on the FM-1', pjPats: 'patterns', pjNotes: 'notes', pjBars: 'bars of song', pjNoDb: 'This browser keeps nothing between visits here (private window?): save your projects as files.',
+  pjBackup: 'Backup everything (.s3b)', pjRestore: 'Restore a backup…', pjBkWhat: '{p} · {s} sounds · {k} samples', pjSmp: 'sample ',
+  pjRename: 'click to rename'
+}, {
+  pjTitle: 'Projets', pjHelp: 'La FM-1 garde un projet. Garde-en autant que tu veux ici, dans ce navigateur : ★ GARDER prend celui de la FM-1 (tel qu\'il est maintenant), → FM-1 en remet un dessus (celui qui y était est d\'abord gardé ici, rien ne se perd). Dépose des fichiers .s3p n\'importe où sur la page pour les ajouter. Une sauvegarde (.s3b) garde tout : le projet, tes sons et tes échantillons.',
+  pjOnFm1: 'Sur la FM-1', pjKeep: '★ Garder dans ma bibliothèque', pjKeepName: 'son nom', pjRead: 'Lire', pjReading: 'lecture de la FM-1…', pjNothing: 'rien de sauvé sur la FM-1 pour l\'instant',
+  pjLib: 'Ma bibliothèque', pjSearch: 'chercher…', pjSort: ['les plus récents', 'par nom', 'par tempo'], pjEmpty: 'Rien encore : ★ GARDE le projet de la FM-1, ou dépose des fichiers .s3p ici.',
+  pjSend: '→ FM-1', pjDup: 'dupliquer', pjDel: 'supprimer', pjFile: '⇩ .s3p', pjImport: '⇧ Ajouter des fichiers…', pjAll: '⇩ Tout en ZIP',
+  pjSure: 'Mettre « {n} » sur la FM-1 ? Son projet actuel est d\'abord gardé dans ta bibliothèque ({a}).', pjSent: 'Sur la FM-1 : {n}', pjKept: 'Gardé : {n}', pjAuto: 'AVANT {n}',
+  pjDelSure: 'Supprimer « {n} » de cette bibliothèque ? (la FM-1 n\'est pas touchée)', pjDeleted: 'Supprimé : {n}', pjUndo: 'annuler', pjAdded: '{k} projet(s) ajouté(s)', pjBad: 'Pas un projet : {f}',
+  pjSame: 'sur la FM-1', pjPats: 'patterns', pjNotes: 'notes', pjBars: 'mesures de song', pjNoDb: 'Ce navigateur ne garde rien d\'une visite à l\'autre ici (fenêtre privée ?) : enregistre tes projets en fichiers.',
+  pjBackup: 'Tout sauvegarder (.s3b)', pjRestore: 'Restaurer une sauvegarde…', pjBkWhat: '{p} · {s} sons · {k} échantillons', pjSmp: 'échantillon ',
+  pjRename: 'clique pour renommer'
+});
+/* ---------------------------------------------------------------- what a project holds (its bytes) */
+const PJ_TRK = 4;                                         /* (seq.h SEQ_NTRK; the file has room for 8) */
+function prjInfo(b) {
+  if (!b || b.length < 9 || u32(b, 0) !== 0x4A504247) return null;   /* "GBPJ" */
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), m = { ver: b[4], bpm: Math.round(dv.getFloat32(5, true) * 10) / 10, trk: [], pats: 0, notes: 0, bars: 0 };
+  if (m.ver < 18) return m;                                /* (the details: format 18 and later: 19 only adds DUCK at the end) */
+  try {
+    let o = 9;
+    for (let t = 0; t < 8; t++) { const eng = b[o]; o += 4 + 48 * 4 + 16; if (t < PJ_TRK) m.trk.push({ eng, mute: b[o], pats: 0, notes: 0, steps: 0 }); o += 3; }
+    const cnt = u16(b, o); o += 2;
+    for (let i = 0; i < cnt; i++) {
+      const t = b[o], steps = u16(b, o + 2), n = u16(b, o + 4), nl = b[o + 6], len = u16(b, o + 8); o += 10 + len + 3 * nl;
+      if (o > b.length) return m;
+      if (t < PJ_TRK && (n || nl)) { m.trk[t].pats++; m.trk[t].notes += n; m.trk[t].steps = Math.max(m.trk[t].steps, steps); m.pats++; m.notes += n; }
+    }
+    m.bars = u16(b, o + 2);
+  } catch (e) {}
+  return m;
 }
-/* a backup: "S3BK", 1, its count; then each: kind (0 a project, 1 your sounds), place, length (u32), the bytes */
+const prjTrkName = t => (t === DRUM_T ? L('drums') : L('tnames')[t] || 'T' + (t + 1));
+/* ---------------------------------------------------------------- the library (IndexedDB, else this visit only) */
+const PJ = { db: null, mem: [], list: [], now: null, nowCrc: 0, nowAt: 0, q: '', sort: 0, sel: -1, undo: null, noDb: false };
+function pjOpen() {
+  if (PJ.db || PJ.noDb) return Promise.resolve(PJ.db);
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('love-projects', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id', autoIncrement: true });
+      r.onsuccess = () => { PJ.db = r.result; res(PJ.db); };
+      r.onerror = () => { PJ.noDb = true; res(null); };
+    } catch (e) { PJ.noDb = true; res(null); }
+  });
+}
+function pjTx(mode, fn) {
+  return pjOpen().then(db => new Promise((res, rej) => {
+    if (!db) { res(fn(null)); return; }
+    const tx = db.transaction('p', mode), st = tx.objectStore('p'); let out; const q = fn(st);
+    if (q) q.onsuccess = () => { out = q.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error);
+  }));
+}
+async function pjAll() {
+  const got = await pjTx('readonly', st => (st ? st.getAll() : null));
+  PJ.list = (got || PJ.mem).map(p => ({ ...p, info: prjInfo(p.bytes) }));
+  return PJ.list;
+}
+async function pjPut(p) {
+  const rec = { name: (p.name || 'PROJECT').slice(0, 40), at: p.at || Date.now(), bytes: p.bytes, crc: crc32(p.bytes) };
+  if (p.id !== undefined) rec.id = p.id;
+  if (PJ.noDb || !(await pjOpen())) { if (rec.id === undefined) rec.id = Date.now() + Math.random(); PJ.mem = PJ.mem.filter(x => x.id !== rec.id).concat([rec]); return rec.id; }
+  return pjTx('readwrite', st => st.put(rec));
+}
+async function pjDelete(id) { if (PJ.noDb || !PJ.db) { PJ.mem = PJ.mem.filter(x => x.id !== id); return; } await pjTx('readwrite', st => st.delete(id)); }
+/* ---------------------------------------------------------------- with the FM-1 */
+async function pjReadNow() {                              /* the project as it is now (kind 2), its summary */
+  PJ.now = null; PJ.nowCrc = 0;
+  try { const b = await retryBusy(() => fileRead(2, 0), 80); PJ.now = b; PJ.nowCrc = crc32(b); PJ.nowAt = Date.now(); } catch (e) { if (e.message !== L('err')[3]) fail(e); }
+  return PJ.now;
+}
+const pjStamp = t => { const d = new Date(t), p = v => String(v).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+async function pjKeep(name) {
+  const b = await pjReadNow(); if (!b) { log(L('pjNothing'), 'bad'); return; }
+  await pjPut({ name: name || 'PROJECT ' + pjStamp(Date.now()), bytes: b });
+  log(L('pjKept').replace('{n}', name), 'ok'); await drawProjects();
+}
+async function pjSend(p) {
+  const auto = L('pjAuto').replace('{n}', p.name).slice(0, 40);
+  if (!confirm(L('pjSure').replace('{n}', p.name).replace('{a}', auto))) return;
+  liveBusy++;
+  try {
+    const cur = await pjReadNow();                        /* (the one there first: nothing lost; not twice the same) */
+    if (cur && !PJ.list.some(x => x.crc === crc32(cur))) await pjPut({ name: auto, bytes: cur });
+    await fileWrite(0, 0, p.bytes); await retryBusy(() => refreshInfo(), 80);
+    PJ.now = p.bytes; PJ.nowCrc = crc32(p.bytes);
+    log(L('pjSent').replace('{n}', p.name), 'ok');
+  } catch (e) { fail(e); } finally { liveBusy--; }
+  await drawProjects();
+}
+async function pjAddFiles(files) {
+  let k = 0;
+  for (const f of files) {
+    const b = new Uint8Array(await f.arrayBuffer());
+    if (/\.zip$/i.test(f.name)) { for (const z of await zipIn(b)) if (prjInfo(z.data)) { await pjPut({ name: z.name.split('/').pop().replace(/\.s3p$/i, ''), bytes: z.data }); k++; } continue; }
+    if (/\.s3b$/i.test(f.name)) { await restoreAll(b); continue; }
+    if (!prjInfo(b)) { log(L('pjBad').replace('{f}', f.name), 'bad'); continue; }
+    await pjPut({ name: f.name.replace(/\.s3p$/i, ''), at: f.lastModified || Date.now(), bytes: b }); k++;
+  }
+  if (k) log(L('pjAdded').replace('{k}', k), 'ok');
+  await drawProjects();
+}
+const pjFileName = p => (p.name || 'project').toLowerCase().replace(/[^a-z0-9àâçéèêëîïôûùüÿñæœ_-]+/gi, '-').replace(/^-+|-+$/g, '') + '.s3p';
+/* ---------------------------------------------------------------- the page */
+function pjBars(info) {                                    /* each track a bar: its patterns (blocks), its notes (height) */
+  const w = el('div', ''); w.style.cssText = 'display:flex;gap:3px;align-items:flex-end;height:26px;min-width:84px';
+  const most = Math.max(1, ...(info && info.trk.length ? info.trk.map(t => t.notes) : [1]));
+  for (let t = 0; t < PJ_TRK; t++) {
+    const x = info && info.trk[t], d = el('div', ''), h = x && x.notes ? 6 + Math.round(20 * x.notes / most) : 3;
+    d.style.cssText = 'width:18px;border-radius:2px;height:' + h + 'px;background:' + TCOL[t] + ';opacity:' + (x && x.notes ? (x.mute ? 0.45 : 1) : 0.25);
+    d.title = prjTrkName(t) + (x ? ' · ' + x.pats + ' ' + L('pjPats') + ' · ' + x.notes + ' ' + L('pjNotes') : '');
+    w.appendChild(d);
+  }
+  return w;
+}
+function pjSummary(info) {
+  if (!info) return '';
+  const a = [info.bpm.toFixed(info.bpm % 1 ? 1 : 0) + ' BPM'];
+  if (info.trk.length) a.push(info.pats + ' ' + L('pjPats'), info.notes + ' ' + L('pjNotes'));
+  if (info.bars) a.push(info.bars + ' ' + L('pjBars'));
+  return a.join(' · ');
+}
+async function drawProjects() {
+  const P = $('tab_projects'); if (!P) return; P.innerHTML = '';
+  await pjAll();
+  const c = card(P, L('pjTitle'), '', L('pjHelp'), 'wide');
+  if (PJ.noDb) c.appendChild(el('div', 'warn', L('pjNoDb')));
+  /* on the FM-1 */
+  const top = el('div', 'pgroup'); top.style.cssText = 'display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px';
+  const ni = PJ.now ? prjInfo(PJ.now) : null, same = PJ.now ? PJ.list.find(x => x.crc === PJ.nowCrc) : null;
+  const tl = el('div', ''); tl.append(el('b', '', L('pjOnFm1')), el('br'), el('span', 'dim', PJ.now ? pjSummary(ni) + (same ? ' · ★ ' + same.name : '') : info && !(info.used & 1) ? L('pjNothing') : '—'));
+  top.append(tl, pjBars(ni));
+  const nm = el('input', 'txt'); nm.placeholder = L('pjKeepName'); nm.maxLength = 40; nm.style.width = '180px'; nm.value = '';
+  const kb = button(L('pjKeep'), async () => { kb.disabled = true; try { await pjKeep(nm.value.trim() || 'PROJECT ' + pjStamp(Date.now())); } finally { kb.disabled = false; } }, 'pri');
+  const rb = button(L('pjRead'), async () => { rb.textContent = L('pjReading'); await pjReadNow(); drawProjects(); }, 'sm');
+  kb.disabled = rb.disabled = !info;
+  const sp = el('div', 'row'); sp.style.marginLeft = 'auto'; sp.append(nm, kb, rb); top.appendChild(sp);
+  c.appendChild(top);
+  /* the library */
+  const bar = el('div', 'tools');
+  const q = el('input', 'txt'); q.placeholder = L('pjSearch'); q.value = PJ.q; q.style.width = '160px'; q.oninput = () => { PJ.q = q.value; drawRows(); };
+  const fi = el('input'); fi.type = 'file'; fi.multiple = true; fi.accept = '.s3p,.zip,.s3b'; fi.style.display = 'none'; fi.onchange = () => pjAddFiles([...fi.files]);
+  const zb = button(L('pjAll'), () => { if (PJ.list.length) save(zipOut(PJ.list.map(p => ({ name: 'love-projects/' + pjFileName(p), data: p.bytes }))), 'love-projects-' + new Date().toISOString().slice(0, 10) + '.zip', 'application/zip'); }, 'sm');
+  zb.disabled = !PJ.list.length;
+  bar.append(el('b', '', L('pjLib') + ' (' + PJ.list.length + ')'), q, select(L('pjSort').map((t, i) => [i, t]), PJ.sort, v => { PJ.sort = +v; drawRows(); }),
+    button(L('pjImport'), () => { fi.value = ''; fi.click(); }, 'sm'), fi, zb);
+  c.appendChild(bar);
+  const rows = el('div', ''); rows.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-top:6px'; c.appendChild(rows);
+  function drawRows() {
+    rows.innerHTML = '';
+    const s = PJ.q.trim().toLowerCase();
+    let l = PJ.list.filter(p => !s || p.name.toLowerCase().includes(s));
+    l.sort(PJ.sort === 1 ? (a, b) => a.name.localeCompare(b.name) : PJ.sort === 2 ? (a, b) => ((a.info && a.info.bpm) || 0) - ((b.info && b.info.bpm) || 0) : (a, b) => b.at - a.at);
+    if (!l.length) { const e = el('div', 'dim', PJ.list.length ? '—' : L('pjEmpty')); e.style.padding = '18px 4px'; rows.appendChild(e); return; }
+    for (const p of l) {
+      const on = PJ.now && p.crc === PJ.nowCrc, r = el('div', 'pgroup');
+      r.style.cssText = 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:6px 10px' + (on ? ';border-color:var(--acc)' : '');
+      const n = el('b', '', p.name); n.title = L('pjRename'); n.style.cssText = 'cursor:text;min-width:140px';
+      n.onclick = () => { const i = el('input', 'txt'); i.value = p.name; i.maxLength = 40; i.style.width = '200px'; n.replaceWith(i); i.focus(); i.select();
+        const done = async ok => { if (ok && i.value.trim() && i.value.trim() !== p.name) { p.name = i.value.trim(); await pjPut(p); } drawProjects(); };
+        i.onkeydown = e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); }; i.onblur = () => done(true); };
+      const meta = el('div', ''); meta.style.cssText = 'display:flex;flex-direction:column;min-width:220px;flex:1';
+      meta.append(n, el('span', 'dim', pjStamp(p.at) + ' · ' + pjSummary(p.info) + ' · ' + Math.ceil(p.bytes.length / 1024) + ' KB' + (on ? ' · ' + L('pjSame') : '')));
+      meta.lastChild.style.fontSize = '12px';
+      const acts = el('div', 'row');
+      const send = button(L('pjSend'), () => pjSend(p), on ? 'sm' : 'sm pri'); send.disabled = !info;
+      acts.append(send, button(L('pjFile'), () => save(p.bytes, pjFileName(p)), 'sm'),
+        button(L('pjDup'), async () => { await pjPut({ name: (p.name + ' 2').slice(0, 40), bytes: p.bytes.slice() }); drawProjects(); }, 'sm'),
+        button(L('pjDel'), async () => {
+          if (!confirm(L('pjDelSure').replace('{n}', p.name))) return;
+          await pjDelete(p.id); PJ.undo = p; await drawProjects();
+          const u = button(L('pjUndo'), async () => { if (PJ.undo) { const x = PJ.undo; PJ.undo = null; await pjPut(x); drawProjects(); } }, 'sm');
+          log(L('pjDeleted').replace('{n}', p.name), 'ok'); const t = $('tab_projects').querySelector('.tools'); if (t) t.appendChild(u);
+        }, 'sm red'));
+      r.append(meta, pjBars(p.info), acts); rows.appendChild(r);
+    }
+  }
+  drawRows();
+  /* the whole backup */
+  const bk = el('div', 'tools'); bk.style.marginTop = '14px';
+  bk.append(button(L('pjBackup'), backupAll, 'sm'), button(L('pjRestore'), () => pick(restoreAll, '.s3b'), 'sm'));
+  c.appendChild(bk);
+  if (!P.dataset.drop) {                                   /* files dropped anywhere on the page */
+    P.dataset.drop = 1;
+    P.addEventListener('dragover', e => { e.preventDefault(); P.style.outline = '2px dashed var(--acc)'; });
+    P.addEventListener('dragleave', e => { if (e.target === P) P.style.outline = ''; });
+    P.addEventListener('drop', e => { e.preventDefault(); P.style.outline = ''; if (e.dataTransfer.files.length) pjAddFiles([...e.dataTransfer.files]); });
+  }
+  if (info && !PJ.now && !PJ.reading) { PJ.reading = true; pjReadNow().then(() => { PJ.reading = false; if (PJ.now) drawProjects(); }); }
+}
+/* ---------------------------------------------------------------- a backup: "S3BK", 1, its count; then each: kind (0
+ * the project, 1 your sounds, 2 a sample slot (LoVE): its header and data), place, length (u32), the bytes */
+async function smpRead(k) {
+  let off = 0, total = 1; const parts = [];
+  while (off < total) { const b = await retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(off), ...w16(384)]), 80); total = u32(b, 6); const d = b.slice(10); if (!d.length) break; parts.push(d); off += d.length; }
+  const out = new Uint8Array(off); let o = 0; for (const d of parts) { out.set(d, o); o += d.length; } return out;
+}
 async function backupAll() {
+  liveBusy++;
   try {
     const parts = [];
     if (info.used & 1) { log(L('oneP') + '…'); parts.push([0, 0, await retryBusy(() => fileRead(0, 0), 80)]); }
     try { parts.push([1, 0, await fileRead(1, 0)]); } catch (e) { /* no sounds of yours yet */ }
+    await readPool();
+    if (POOL.ok && !POOL.old) for (let k = 0; k < POOL.slots.length; k++) if (POOL.slots[k].nz) { log(L('pjSmp') + slotLabel(k) + '…'); parts.push([2, k, await smpRead(k)]); }
     let n = 8; for (const p of parts) n += 6 + p[2].length;
     const f = new Uint8Array(n); f.set([0x53, 0x33, 0x42, 0x4B, 1, parts.length, 0, 0]); let o = 8;
     for (const [k, s, d] of parts) { f.set([k, s, ...w32(d.length)], o); f.set(d, o + 6); o += 6 + d.length; }
-    const name = 'sloop3-backup-' + new Date().toISOString().slice(0, 10) + '.s3b'; save(f, name); log(L('bkDone') + name + ' (' + parts.length + ')', 'ok');
-  } catch (e) { fail(e); }
+    const name = 'love-backup-' + new Date().toISOString().slice(0, 10) + '.s3b'; save(f, name);
+    log(L('bkDone') + name + ' (' + L('pjBkWhat').replace('{p}', parts.some(p => !p[0]) ? L('oneP') : '—').replace('{s}', parts.some(p => p[0] === 1) ? '✓' : '—').replace('{k}', parts.filter(p => p[0] === 2).length) + ')', 'ok');
+  } catch (e) { fail(e); } finally { liveBusy--; }
 }
 async function restoreAll(f) {
   if (f.length < 8 || f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x42 || f[3] !== 0x4B) { log(L('bkBad'), 'bad'); return; }
   const parts = []; let o = 8; for (let i = 0; i < f[5] && o + 6 <= f.length; i++) { const len = u32(f, o + 2); parts.push([f[o], f[o + 1], f.slice(o + 6, o + 6 + len)]); o += 6 + len; }
   const projs = parts.filter(p => p[0] === 0);
-  if (projs.length > 1) {                                 /* (3.3.5) a backup of the 8 places: one of them goes on the FM-1 */
+  if (projs.length > 1) {                                 /* (3.3.5) a backup of the 8 places: one of them goes on the FM-1, all into the library */
+    for (const p of projs) if (prjInfo(p[2])) await pjPut({ name: 'BACKUP ' + (p[1] + 1), bytes: p[2] });
     const list = projs.map(p => p[1] + 1).join(', '), a = prompt(L('oldBk').replace('{n}', projs.length).replace('{list}', list), String(projs[projs.length - 1][1] + 1));
-    const keep = projs.find(p => String(p[1] + 1) === String(a || '').trim()); if (!keep) return;
+    const keep = projs.find(p => String(p[1] + 1) === String(a || '').trim()); if (!keep) { drawProjects(); return; }
     for (let i = parts.length - 1; i >= 0; i--) if (parts[i][0] === 0 && parts[i] !== keep) parts.splice(i, 1);
   }
   if (!confirm(L('sureBk'))) return;
+  liveBusy++;
   try {
-    for (const [k, s, d] of parts) { await fileWrite(k, k ? s : 0, d); log(L('restored') + (k ? L('libTitle') : L('oneP')), 'ok'); }
-    await retryBusy(() => refreshInfo()); await retryBusy(() => readNames());
-  } catch (e) { fail(e); }
+    const cur = await pjReadNow(); if (cur && !PJ.list.some(x => x.crc === crc32(cur))) await pjPut({ name: L('pjAuto').replace('{n}', 'BACKUP'), bytes: cur });
+    for (const [k, s, d] of parts) {
+      if (k === 2) { if (d.length > 512) { await sendSlot(s, d.slice(0, 480), d.slice(512)); log(L('restored') + L('pjSmp') + 'U' + (s + 1), 'ok'); } continue; }
+      if (k > 1) continue;
+      await fileWrite(k, k ? s : 0, d); log(L('restored') + (k ? L('libTitle') : L('oneP')), 'ok');
+    }
+    await retryBusy(() => refreshInfo()); await retryBusy(() => readNames()); await readPool();
+  } catch (e) { fail(e); } finally { liveBusy--; }
+  PJ.now = null; drawProjects();
 }
 
 /* (4.0.3, Sam: "the editor as SLOOP 2.8.5 to make a drum kit with samples") A KIT FROM YOUR SAMPLES, the ways of
@@ -1837,33 +2444,33 @@ async function restoreAll(f) {
  *     (kick, bd, snare, hh, open, crash...; a second kick to KICK 2), or a ZIP; each pad: PITCH (+-12 semitones, the
  *     sound played faster or slower, as a sampler), GAIN (0 .. -24 dB), LENGTH (cut, a 4 ms fade); MATCH LEVELS (as the
  *     ear hears: K-weighted, the loud ones down to the quietest); the time used; FIT THE SLOT
- *   2 where it goes: USR3+4 (two slots, ~15 s: the pads shared out, each whole in one) or one slot USR1-4 (~7 s), what
+ *   2 where it goes: (LoVE) one of the pool's 24 slots (pool.js), as long as the kit needs (up to 288 KB, ~26 s), what
  *     it holds now and what a send replaces
  *   3 send, then the drum track on it; the kit as a ZIP of WAVs, and back
  * A pad is a zone at its lane's GM note (engine/drum.c usr_zone), 22.05 kHz IMA ADPCM, as SLOOP 2.8 writes them. */
 words({
-  tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples (as SLOOP 2.8.5)',
-  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: USR3+4 (about 15 s over two slots: the editor shares the pads out) or one slot (about 7 s). Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
+  tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples',
+  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE DRUM TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
-  mkSend: 'Send to {x}', mkUse: 'The drum track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long', mkBig: 'two slots, about 15 s', mkOne: 'one slot, about 7 s',
+  mkSend: 'Send to {x}', mkUse: 'The drum track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long',
   mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The drum track plays {x}.',
-  mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.', mkOld: 'This FM-1 cannot play USR3+4: install 4.0.3.'
+  mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
-  tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons (comme SLOOP 2.8.5)',
-  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : USR3+4 (environ 15 s sur deux cases : l\'éditeur répartit les pads) ou une case (environ 7 s). Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
+  tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons',
+  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE DE BATTERIE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
-  mkSend: 'Envoyer dans {x}', mkUse: 'La batterie sur {x}', mkUsed: '{s} s sur {t} s', mkOver: 'trop long', mkBig: 'deux cases, environ 15 s', mkOne: 'une case, environ 7 s',
+  mkSend: 'Envoyer dans {x}', mkUse: 'La batterie sur {x}', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
   mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste de batterie joue {x}.',
-  mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.', mkOld: 'Ce FM-1 ne joue pas USR3+4 : installe la 4.0.3.'
+  mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
-const KN = ['KICK', 'KICK 2', 'SNARE', 'CLAP', 'HAT', 'OPEN HAT', 'PEDAL', 'RIM', 'SNARE 2', 'LOW TOM', 'HI TOM', 'CRASH', 'RIDE', 'SHAKER', 'CONGA', 'COWBELL'];
+const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */
 const KKEY = ['F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
-const KR = 22050, KFADE = Math.round(KR * 0.004), KROOM = 0x14000 - 512 - 64, KPAIR = 4, KGMIN = -24;
-const KD = { name: 'KIT', dest: KPAIR, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
-const kSlots = (d = KD.dest) => (d === KPAIR ? [2, 3] : [d]);
-const kDest = (d = KD.dest) => (d === KPAIR ? 'USR3+4' : 'USR' + (d + 1));
+const KR = 22050, KFADE = Math.round(KR * 0.004), KGMIN = -24;
+const KD = { name: 'KIT', dest: 0, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
+const kroom = () => (POOL.ok ? slotRoom(KD.dest) : 0x14000) - 512 - 64;   /* (bytes of sound the chosen slot takes) */
+const kDest = (d = KD.dest) => 'U' + (d + 1);
 const kRate = p => Math.pow(2, (p.tune || 0) / 12);
 /* the samples a pad keeps after its pitch and its cut (len: samples after the pitch, 0 all) */
 const kLen = p => { const full = p.tune ? Math.floor((p.x.length - 1) / kRate(p)) : p.x.length; return Math.max(1, Math.min(full, p.len > 0 ? Math.round(p.len) : full)); };
@@ -1893,26 +2500,14 @@ function kLoud(y0) {
   for (let a = 0; a < Math.max(1, y.length - W + hop); a += hop) { let e = 0; for (let i = a; i < Math.min(y.length, a + W); i++) e += y[i] * y[i]; best = Math.max(best, e / W); }
   return 10 * Math.log10(best);
 }
-/* the longest pads shortened to fit (room: bytes); a pair: no pad longer than a slot, and the pads must share out */
-function kFit(pads, room = KROOM, bins = 1) {
-  if (bins > 1) {
-    let ch = false;
-    for (const p of pads) if (p && ((kLen(p) + 1) >> 1) > room) { p.len = room * 2 - 1; ch = true; }
-    for (let r = room * 2; !kSplit(pads, room) && r > 64; r = Math.floor(r * 0.98)) { kFit(pads, r); ch = true; }
-    return ch;
-  }
+/* the longest pads shortened to fit (room: bytes) */
+function kFit(pads, room = kroom()) {
   const use = pads.map((p, l) => (p ? { l, n: kLen(p) } : null)).filter(Boolean), sum = M => use.reduce((a, u) => a + ((Math.min(u.n, M) + 1) >> 1), 0);
   if (sum(Infinity) <= room) return false;
   let lo = 1, hi = Math.max(...use.map(u => u.n));
   while (lo < hi) { const M = (lo + hi + 1) >> 1; if (sum(M) <= room) lo = M; else hi = M - 1; }
   for (const u of use) if (u.n > lo) pads[u.l].len = lo;
   return true;
-}
-/* USR3+4: the pads over two slots, each whole in one (the biggest first, into the emptier that takes it); null: no fit */
-function kSplit(pads, room = KROOM) {
-  const it = pads.map((p, l) => (p ? { l, b: (kLen(p) + 1) >> 1 } : null)).filter(Boolean).sort((a, b) => b.b - a.b || a.l - b.l), bins = [[], []], used = [0, 0];
-  for (const i of it) { const k = (used[0] <= used[1] ? [0, 1] : [1, 0]).find(j => used[j] + i.b <= room); if (k === undefined) return null; bins[k].push(i.l); used[k] += i.b; }
-  return bins.map(b => b.sort((a, c) => a - c));
 }
 /* a file's name -> its pad (-1: none) */
 const KWORDS = [[5, /open|\boh\b|ophat|o ?hat/], [6, /pedal|\bph\b|foot/], [4, /clos|\bch\b|\bhh\b|hi ?hat|hihat|\bhat/], [7, /\brim|\brs\b|side ?stick|stick/],
@@ -2004,9 +2599,9 @@ async function kMatch() {
   KD.pads.forEach((p, l) => { if (p) p.gain = clamp(Math.round(tg - Ls[l]), KGMIN, 0); });
   log(L('mkMatched'), 'ok'); drawMkKit();
 }
-const kOver = () => (KD.dest === KPAIR ? !kSplit(KD.pads) : kBytes(KD.pads) > KROOM);
+const kOver = () => kBytes(KD.pads) > kroom();
 /* ---------------------------------------------------------------- to the FM-1 */
-async function kReadSlots() { try { const b = await ask(ED.SAMPLE, [0]); KD.slots = []; for (let i = 0; i < b[1]; i++) { const o = 3 + 11 * i; KD.slots.push({ nz: b[o], name: str(b, o + 1, 8) }); } } catch (e) { KD.slots = null; } }
+async function kReadSlots(first) { await readPool(); KD.slots = POOL.ok ? POOL.slots : null; if (first && KD.slots) KD.dest = firstEmpty(KD.dest); }
 async function kWriteSlot(k, lanes) {
   const zones = [], blob = []; let used = 0;
   for (const l of lanes) {
@@ -2021,21 +2616,16 @@ async function kWriteSlot(k, lanes) {
   dv.setUint32(16, data.length, true); dv.setUint32(20, crc32(data), true);
   zones.forEach((z, i) => { const b = 32 + 28 * i; dv.setUint32(b, z.off, true); dv.setUint32(b + 4, z.n, true); dv.setUint32(b + 8, z.ls, true); dv.setUint32(b + 12, z.le, true);
     dv.setUint32(b + 16, z.rate, true); dv.setInt16(b + 20, z.root16, true); dv.setInt16(b + 22, z.pred, true); h[b + 24] = z.idx; h[b + 25] = z.lo; h[b + 26] = z.hi; h[b + 27] = 0; });
-  await retryBusy(() => ask(ED.SAMPLE, [1, k]), 80);
-  for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); if (KD.ui) KD.ui.prog.textContent = 'USR' + (k + 1) + ' ' + Math.floor(off * 100 / data.length) + ' %'; }
-  await ask(ED.SAMPLE, [3, k, ...h]);
+  await sendSlot(k, h, data, f => { if (KD.ui) KD.ui.prog.textContent = kDest(k) + ' ' + Math.floor(f * 100) + ' %'; });
 }
 async function kSend() {
   if (!KD.pads.some(Boolean)) { log(L('mkNone'), 'bad'); return; }
-  const ks = kSlots(), parts = ks.length > 1 ? kSplit(KD.pads) : [KD.pads.map((p, l) => (p ? l : -1)).filter(l => l >= 0)];
-  if (!parts || kOver()) { log(L('mkOver'), 'bad'); return; }
-  if (!confirm(L('mkSure').replace('{x}', ks.map(k => 'USR' + (k + 1)).join(' + ')))) return;
+  const lanes = KD.pads.map((p, l) => (p ? l : -1)).filter(l => l >= 0);
+  if (kOver()) { log(L('mkOver'), 'bad'); return; }
+  if (!confirm(L('mkSure').replace('{x}', kDest()))) return;
   liveBusy++;
   try {
-    for (let j = 0; j < ks.length; j++) {
-      if (parts[j].length) await kWriteSlot(ks[j], parts[j]);
-      else await retryBusy(() => ask(ED.SAMPLE, [4, ks[j]]), 80);          /* (a slot of the pair without a pad: emptied, nothing old plays) */
-    }
+    await kWriteSlot(KD.dest, lanes);
     log(L('mkSent').replace('{x}', kDest()), 'ok');
   } catch (e) { fail(e); } finally { liveBusy--; if (KD.ui) KD.ui.prog.textContent = ''; }
   await kReadSlots(); drawMkKit();
@@ -2043,7 +2633,6 @@ async function kSend() {
 async function kUse() {
   const v = UK_BASE + KIT_USR + KD.dest;
   try { await retryBusy(() => live(10, DRUM_T, v & 255, v >> 8), 80); await sleep(150);
-    const st = await live(0); if (KD.dest === KPAIR && st && st.t && (st.t[DRUM_T].preset & 0x7FFF) !== v) { log(L('mkOld'), 'bad'); return; }
     log(L('mkUsing').replace('{x}', kDest()), 'ok'); } catch (e) { fail(e); }
 }
 async function kZip() {
@@ -2056,7 +2645,7 @@ function kWave(cv, p) {
   const w = cv.width = Math.max(60, cv.clientWidth || 150), h = cv.height = 40, g = cv.getContext('2d'), x = p.x, n = x.length, keep = kLen(p) * kRate(p);
   g.clearRect(0, 0, w, h);
   for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.max(a + 1, Math.floor((i + 1) / w * n)); let pk = 0; for (let j = a; j < b && j < n; j += 2) pk = Math.max(pk, Math.abs(x[j]));
-    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#3a3450'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
+    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[DRUM_T] : '#34343C'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
 }
 function drawMkKit() {
   const P = $('tab_mkkit'); if (!P) return; P.innerHTML = '';
@@ -2066,9 +2655,9 @@ function drawMkKit() {
   const pickFor = l => { u.want = l; fi.value = ''; fi.click(); };
   /* 1: the sounds */
   c.appendChild(el('h3', '', L('mkStep1')));
-  const nb = KD.dest === KPAIR ? 2 : 1, bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
-  const r1 = el('div', 'tools'), meter = el('progress'); meter.max = KROOM * nb; meter.value = Math.min(bytes, KROOM * nb); meter.style.width = '160px';
-  const mt = el('span', over ? 'bad' : 'dim', (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (KROOM * nb * 2 / KR).toFixed(1)));
+  const room = kroom(), bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
+  const r1 = el('div', 'tools'), meter = el('progress'); meter.max = room; meter.value = Math.min(bytes, room); meter.style.width = '160px';
+  const mt = el('span', over ? 'bad' : 'dim', (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (room * 2 / KR).toFixed(1)));
   const oz = button(L('mkOpenZip'), () => pick((b, n) => kOpenZip(b, n), '.zip'), 'sm');
   const zb = button(L('mkZip'), kZip, 'sm'); zb.disabled = !KD.pads.some(Boolean);
   r1.append(button(L('mkAdd'), () => pickFor(-1), 'pri'), fi, oz, zb, button(L('mkClear'), () => { KD.pads = Array(16).fill(null); drawMkKit(); }, 'red sm'), meter, mt);
@@ -2096,19 +2685,13 @@ function drawMkKit() {
     g.appendChild(b);
   }
   c.appendChild(g);
-  const r2 = el('div', 'tools'), mb = button(L('mkMatch'), kMatch, 'sm'), fb = button(L('mkFit'), () => { if (kFit(KD.pads, KROOM, nb)) drawMkKit(); }, 'sm');
+  const r2 = el('div', 'tools'), mb = button(L('mkMatch'), kMatch, 'sm'), fb = button(L('mkFit'), () => { if (kFit(KD.pads)) drawMkKit(); }, 'sm');
   mb.disabled = KD.pads.filter(Boolean).length < 2; fb.disabled = !over; r2.append(mb, fb); c.appendChild(r2);
   /* 2: where it goes */
   c.appendChild(el('h3', '', L('mkStep2')));
-  const ds = el('div', 'slots');
-  for (const d of [KPAIR, 0, 1, 2, 3]) {
-    const s = el('div', 'slot' + (d === KD.dest ? ' on' : '')); s.style.cursor = 'pointer'; s.onclick = () => { KD.dest = d; drawMkKit(); };
-    const now = kSlots(d).map(k => KD.slots && KD.slots[k]).filter(x => x && x.nz).map(x => x.name), un = [...new Set(now)];
-    s.append(el('b', '', kDest(d) + ' '), el('span', 'dim', d === KPAIR ? L('mkBig') : L('mkOne')), el('br'), el('span', un.length ? 'warn' : 'dim', un.length ? un.join(' + ') : (KD.slots ? L('emptySlot') : '')));
-    ds.appendChild(s);
-  }
-  c.appendChild(ds);
-  const rep = kSlots().map(k => KD.slots && KD.slots[k]).filter(x => x && x.nz).map(x => x.name);
+  const pick = d => { KD.dest = d; drawMkKit(); };
+  c.append(poolMap(KD.dest, pick), slotGrid(KD.dest, pick));
+  const rep = [KD.slots && KD.slots[KD.dest]].filter(x => x && x.nz).map(x => x.name);
   if (rep.length) c.appendChild(el('div', 'warn', L('mkReplaces').replace('{x}', [...new Set(rep)].join(' + '))));
   const r3 = el('div', 'tools'), nm = el('input', 'txt'); nm.maxLength = 8; nm.value = KD.name; nm.style.width = '110px';
   nm.oninput = () => { const v = nm.value.toUpperCase().replace(/[^A-Z0-9 .+-]/g, '').slice(0, 8); if (v !== nm.value) nm.value = v; KD.name = v; };
@@ -2116,19 +2699,19 @@ function drawMkKit() {
   /* 3: send it */
   c.appendChild(el('h3', '', L('mkStep3')));
   const r4 = el('div', 'tools'), sb = button(L('mkSend').replace('{x}', kDest()), kSend, 'pri'), ub = button(L('mkUse').replace('{x}', kDest()), kUse);
-  sb.disabled = !KD.pads.some(Boolean) || over; ub.disabled = !kSlots().some(k => KD.slots && KD.slots[k] && KD.slots[k].nz);
+  sb.disabled = !KD.pads.some(Boolean) || over; ub.disabled = !(KD.slots && KD.slots[KD.dest] && KD.slots[KD.dest].nz);
   u.prog = el('span', 'dim'); r4.append(sb, ub, u.prog); c.appendChild(r4);
   c.addEventListener('dragover', e => e.preventDefault());
   c.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) kAdd([...e.dataTransfer.files]); });
-  u.meter = meter; u.mt = mt; u.fb = fb; u.sb = sb; u.nb = nb;
-  if (!KD.slots && info) kReadSlots().then(() => { if (KD.slots) drawMkKit(); });
+  u.meter = meter; u.mt = mt; u.fb = fb; u.sb = sb; u.room = room;
+  if (!KD.slots && info) kReadSlots(true).then(() => { if (KD.slots) drawMkKit(); });
 }
 /* the meter while a slider moves (the page drawn again only when it is let go) */
 function kInfo() {
   const u = KD.ui; if (!u || !u.meter) return;
   const bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
   u.meter.value = Math.min(bytes, u.meter.max); u.mt.className = over ? 'bad' : 'dim';
-  u.mt.textContent = (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (KROOM * u.nb * 2 / KR).toFixed(1));
+  u.mt.textContent = (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (u.room * 2 / KR).toFixed(1));
   u.fb.disabled = !over; u.sb.disabled = !KD.pads.some(Boolean) || over;
 }
 
@@ -2233,7 +2816,7 @@ let fTry = 0;
 function dxName(k) { return F.img && (F.used >>> k) & 1 ? fName(k) : 'DX7 ' + (k + 1); }   /* (a sound numbered 2000 + k: the FM-1's SOUNDS, 3.2) */
 async function fRead() { const i = await ask(14, [0]); F.src = i[1]; F.img = await bankRead(0); F.used = u32(F.img, 8) & 0x7FFFFFF; F.dirty = false; }
 function fChanged() { F.dirty = true; if (F.info) fInfo(); F.used |= 1 << F.sel; clearTimeout(fTry); fTry = setTimeout(() => ask(14, [6, F.sel, ...fVoice(F.sel)]).catch(fail), 120); drawFm6Slots(); }
-function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[F.src] || ''; F.info.style.color = F.dirty ? 'var(--warn, #ffb84d)' : ''; }
+function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[F.src] || ''; F.info.style.color = F.dirty ? 'var(--acc)' : ''; }
 function drawFm6() {
   const P = $('tab_fm6'); P.innerHTML = '';
   const c = card(P, L('fm6'), '', L('fhelp'), 'wide');
@@ -2298,7 +2881,7 @@ function fm6Syx() {                                    /* a DX7 32-voice bank: B
 }
 /* ---- your theme (SLOOP 2.7's 40 bytes). TH.trk: LoVE's 4 tracks, SAMPLE PAD BASS DRUMS, at bytes 22 24 26 28
  * (bytes 34-35, SLOOP 3's 5th track, left 0) */
-const TH = { name: 'MINE', c: ['#283c50', '#3c5a78', '#7896b4', '#b4c8dc', '#ffffff'], bg: '#08080c', hi: '#ffd23c', trk: ['#287cff', '#1ecc70', '#ffc618', '#ff621a'] };
+const TH = { name: 'MINE', c: ['#1B1B20', '#34343C', '#7A7A86', '#A4A4AE', '#CFCFD8'], bg: '#0A0A0C', hi: '#FF4FB0', trk: ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'] };   /* (LoVE: the charte) */
 const TH_AT = [22, 24, 26, 28];
 const to565 = h => { const v = parseInt(h.slice(1), 16), r = v >> 16, g = v >> 8 & 255, b = v & 255; return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3; };
 const from565 = c => '#' + [((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -2315,7 +2898,7 @@ const hexRGB = h => { const v = parseInt(h.slice(1), 16); return [v >> 16, v >> 
 const rgbHex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const mixC = (a, b, t) => { const x = hexRGB(a), y = hexRGB(b); return rgbHex(x.map((v, i) => v + (y[i] - v) * t)); };
 const dimC = c => rgbHex(hexRGB(c).map(v => v / 3));
-const KNOBC = ['#287cff', '#1ecc70', '#ffc618', '#ff621a'];
+const KNOBC = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'];   /* (LoVE: the charte, app/charte.h) */
 /* the FM-1's main screen (TRACKS, app/ui.c page_tracks), drawn here with these colours: 240 x 240, at scale z */
 function drawHomePreview(cv, z) {
   const g = cv.getContext('2d'), G = k => mixC(TH.bg, '#ffffff', [0, 3, 7, 15, 25][k] / 32), sel = 0;
@@ -2326,8 +2909,8 @@ function drawHomePreview(cv, z) {
   /* the header: the tempo, LOOP, the four beats, the pattern's square (the selected track's colour), the battery */
   const w = T(4, 3, '92', G(4), 28); T(6 + w, 20, 'BPM', G(3), 11);
   R(104, 7, 12, 12, G(3)); T(122, 5, 'LOOP', G(3), 12);
-  for (let k = 0; k < 4; k++) R(104 + k * 9, 26, 7, 7, k ? G(2) : '#ff2c34');
-  R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#000000', 17);
+  for (let k = 0; k < 4; k++) R(104 + k * 9, 26, 7, 7, k ? G(2) : '#FF2A3D');
+  R(210, 1, 28, 22, TH.trk[sel]); T(219, 3, '1', '#0A0A0C', 17);
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
   /* the four tracks */
@@ -2335,7 +2918,7 @@ function drawHomePreview(cv, z) {
   const PAT = [0x0101, 0x2222, 0x8888, 0x5555], LV = [45, 60, 80, 85];
   for (let i = 0; i < 4; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;
-    R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#000000' : col, 14);
+    R(2, y + 2, 26, 24, s ? col : dm); T(11, y + 6, String(i + 1), s ? '#0A0A0C' : col, 14);
     const nw = T(34, y + 1, NM[i][0], s ? '#ffffff' : G(4), 13); T(40 + nw, y + 1, NM[i][1], s ? col : G(3), 13);
     for (let j = 0; j < 16; j++) { const on = (PAT[i] >> j) & 1, x = 34 + j * 10; R(x, y + 17, 8, 6, on ? (s ? col : dm) : G(1)); if (on && !s) R(x, y + 17, 8, 2, col); }
     R(198, y + 19, 38, 5, G(1)); R(198, y + 19, LV[i] * 38 / 100, 5, s ? col : G(3));
@@ -2385,9 +2968,9 @@ function drawTheme() {
 }
 
 /* main: the tabs, the connection, the state polled, the top bar, the language, the views, the lock. */
-const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '▦', drawSeq], ['mixer', '☰', drawMixer], ['song', '≡', drawSong], ['library', '★', drawLibrary],
+const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '▦', drawSeq], ['gen', '✦', drawGen], ['mixer', '☰', drawMixer], ['song', '≡', drawSong], ['library', '★', drawLibrary],
   ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings], ['theme', '◐', drawTheme]];
-const NEEDS2 = ['live', 'seq', 'mixer', 'song', 'library', 'kits', 'settings'];
+const NEEDS2 = ['live', 'seq', 'gen', 'mixer', 'song', 'library', 'kits', 'settings'];
 let tab = 'live';
 try { tab = localStorage.getItem('sloop3.tab') || 'live'; } catch (e) {}
 function showTab(t) {

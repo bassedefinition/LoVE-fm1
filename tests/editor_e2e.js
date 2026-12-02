@@ -34,7 +34,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   const LVs = () => pg.evaluate(() => LV && { playing: LV.playing, bpm: LV.bpm, trk: LV.trk, cur: LV.t.map(t => t.cur), level: LV.t.map(t => t.level), mute: LV.t.map(t => t.mute), punch: LV.punch, pads: LV.pads });
   await pg.click('#con'); await pg.waitForTimeout(1500);
   check(await pg.evaluate(() => !!info && info.proto === 2), 'connected, protocol 2');
-  check(await pg.evaluate(() => NAMES.presets.length > 50 && NAMES.kits.length > 0 && NAMES.user.length === 32 && NAMES.kinds.length >= 9), 'the lists read (NAMES)');
+  check(await pg.evaluate(() => NAMES.presets.length > 20 && NAMES.kits.length === 29 && NAMES.user.length === 32 && NAMES.kinds.length >= 9), 'the lists read (NAMES)');
   /* LIVE */
   await tab('live'); await shot('live-0');
   await pg.click('#tab_live .btn.big.grn'); await pg.waitForTimeout(900);
@@ -86,6 +86,17 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     check(same, 'SEQ: the inspector\'s lists stay while it plays (#31)'); }
   await pg.evaluate(() => { const n = R.P.notes[0]; snapshot(); n.cond = 0x45; n.rat = 3 | SEQ_ACCENT; R.P.locks = [{ step: 1, param: 48, value: 99 }]; rollSend(true); }); await pg.waitForTimeout(900);
   P = await pg.evaluate(async () => await patRead(R.t, 5)); check(P.notes.some(n => n.cond === 0x45 && n.rat === (3 | 0x20)) && P.locks.length === 1 && P.locks[0].value === 99, 'SEQ: condition, ratchet, accent and a lock on the FM-1');
+  /* (LoVE, Loup: "the box to choose a note's probability was broken") the inspector's own lists, as a hand uses them,
+   * while it plays: 30 %, then x2, on the FM-1; the list shows what was chosen */
+  { await pg.evaluate(async () => { await live(5, 2); R.sel = new Set([R.P.notes[0]]); R.inspKey = null; drawInspector(); });
+    const sels = await pg.$$('#tab_seq select.sel'); let cs = null, rs = null;
+    for (const h of sels) { const o = await h.evaluate(e => [...e.options].map(x => x.textContent).join('|')); if (/30%/.test(o)) cs = h; if (/\u00d72/.test(o)) rs = h; }
+    if (cs) await cs.selectOption(String(0x43)); await pg.waitForTimeout(600);
+    for (const h of await pg.$$('#tab_seq select.sel')) { const o = await h.evaluate(e => [...e.options].map(x => x.textContent).join('|')); if (/×2/.test(o)) rs = h; }   /* (drawn again: the list found again) */
+    if (rs) await rs.selectOption('2'); await pg.waitForTimeout(900);
+    const got = await pg.evaluate(async () => { const P = await patRead(R.t, 5); const sel = [...R.insp.querySelectorAll('select')].map(s => s.options[s.selectedIndex] && s.options[s.selectedIndex].textContent); await live(5, 2); return { n: P.notes.map(n => [n.cond, n.rat]), sel, playing: LV && LV.playing }; });
+    console.log('  probability by hand:', JSON.stringify(got));
+    check(!!cs && !!rs && got.n.some(([c, r]) => c === 0x43 && (r & 7) === 2) && got.sel[0] === '30%' && got.sel[1] === '\u00d72', 'SEQ: the probability and ratchet lists by hand, on the FM-1 (' + JSON.stringify(got.n) + ', ' + got.sel + ')'); }
   await pg.evaluate(() => { snapshot(); R.P.notes = []; R.P.locks = []; rollSend(true); }); await pg.waitForTimeout(700);
   await pg.evaluate(() => { const o = JSON.parse(R.hist.pop()); R.P.notes = o.n; R.P.locks = o.l; rollSend(true); }); await pg.waitForTimeout(700);
   P = await pg.evaluate(async () => (await patRead(R.t, 5)).notes.length); check(P === 2, 'SEQ: undo sends the notes back');
@@ -126,7 +137,8 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await tab('kits'); await shot('kits');
   await pg.evaluate(() => act(11, 4, 5, (-3) & 255)); await pg.waitForTimeout(400); s = await LVs(); check(s.pads[4].tune === 5 && s.pads[4].dec === -3, 'KITS: a pad\'s TUNE and DECAY');
   /* SAMPLES, PROJECTS, banks, theme */
-  await tab('samples'); await pg.waitForTimeout(500); check(await pg.evaluate(() => SM.slots && SM.slots.length === 4), 'SAMPLES: the slots read'); await shot('samples');
+  await tab('samples'); await pg.waitForTimeout(500); check(await pg.evaluate(() => SM.slots && SM.slots.length === 24 && POOL.total === 372), 'SAMPLES: the pool\'s 24 slots read'); await shot('samples');
+  check(await pg.evaluate(() => /KB free of 372 KB \(about \d+ s at 22 kHz\).*KB \(\d+ s\)/.test(document.querySelector('.poolmap').textContent)), 'SAMPLES: the room left told in seconds too');
   await tab('projects'); await shot('projects');
   const pj = await pg.evaluate(() => fileRead(2, 0).then(d => d.length)); check(pj > 100, 'PROJECTS: the project now read (' + pj + ' B)');
   /* 3.3.5: the one project: the project now written to the FM-1 (through its flash as it comes), read back the same */
@@ -148,7 +160,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   if (ob !== 1) console.log(ob);
   check(ob === 1, 'PROJECTS: an old backup of 8 places: the one chosen written; BACKUP ALL holds the one project');
   /* 3.3.6: a BREAK: 2 bars at 100 BPM, a hit on each 8th (kick, hat, snare...) as a WAV; AUTO finds the 16 hits; sent to
-   * USR2: 16 zones; SLICE on track 2 (SRC USR2), the tempo 100, the pattern: slice k on its 8th */
+   * U2: 16 zones; SLICE on track 2 (SRC U2), the tempo 100, the pattern: slice k on its 8th */
   await tab('samples'); await pg.waitForTimeout(300);
   const bk = await pg.evaluate(async () => {
     const R = 22050, dur = 2 * 4 * 60 / 100, n = Math.round(dur * R), x = new Float32Array(n), hits = [];
@@ -159,12 +171,13 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     w(0, 'RIFF'); dv.setUint32(4, 36 + 2 * n, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
     dv.setUint32(24, R, true); dv.setUint32(28, 2 * R, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, 2 * n, true);
     for (let i = 0; i < n; i++) dv.setInt16(44 + 2 * i, Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767))), true);
-    SM.mode = 2; SM.slot = 1; SM.tgt = 1; SM.auto = 16; SM.name = 'SAMPLE';
+    SM.mode = 2; SM.slot = 1; SM.tgt = 0;   /* (LoVE: SLICE on the SAMPLE track, the PAD track is FM6's) */
+    SM.auto = 16; SM.name = 'SAMPLE';
     await loadFiles([new File([f], 'AMEN TEST.wav', { type: 'audio/wav' })]);
     const cuts = SM.cuts.slice(), near = cuts.filter((c, k) => Math.abs(c - hits[k + 1]) < 300).length;
     window.confirm = () => true;
     await uploadSamples(); await sleep(1500); await readSlots();
-    const s = await getSound(1), P = await patRead(1, 255); await live(0);
+    const s = await getSound(0), P = await patRead(0, 255); await live(0);
     return { cuts: cuts.length, near, bars: SM.bars, bpm: +bpmOf().toFixed(1), nz: SM.slots[1].nz, name: SM.slots[1].name, eng: ENGINES[s.e], src: s.v[0],
       notes: P.notes.length, steps: P.steps, at5: P.notes[5] && P.notes[5].at, n5: P.notes[5] && P.notes[5].note, tempo: LV && LV.bpm };
   });
@@ -172,32 +185,32 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(bk.cuts === 15 && bk.near === 15, 'BREAK: AUTO finds the 16 hits (' + bk.near + ' of ' + bk.cuts + ' cuts on them)');
   check(bk.bars === 2 && Math.abs(bk.bpm - 100) < 0.2, 'BREAK: 2 bars, 100 BPM (' + bk.bars + ', ' + bk.bpm + ')');
   check(bk.nz === 16 && bk.name === 'AMEN TES', 'BREAK: sent as 16 zones (' + bk.nz + ', ' + bk.name + ')');
-  check(bk.eng === 'SLICE' && bk.src === 2, 'BREAK: SLICE on track 2, SRC USR2 (' + bk.eng + ', ' + bk.src + ')');
+  check(bk.eng === 'SLICE' && bk.src === 2, 'BREAK: SLICE on track 1, SRC U2 (' + bk.eng + ', ' + bk.src + ')');
   check(bk.notes === 16 && bk.steps === 32 && Math.abs(bk.at5 - 5 * 2 * 96) <= 6 && bk.n5 === 65, 'BREAK: its pattern, slice k on its 8th (' + bk.notes + ' notes, ' + bk.steps + ' steps, ' + bk.at5 + ', ' + bk.n5 + ')');
   await shot('samples-break');
-  /* the same break to the drum track instead: USR3 as its kit, the pattern on its pads (slice k on pad k) */
+  /* the same break to the drum track instead: U3 as its kit, the pattern on its pads (slice k on pad k) */
   const bd2 = await pg.evaluate(async () => {
     SM.slot = 2; SM.tgt = DRUM_T; drawSamples(); await uploadSamples(); await sleep(1500); await readSlots();
-    const s = await getSound(DRUM_T), P = await patRead(DRUM_T, 255), s2 = await getSound(1);
+    const s = await getSound(DRUM_T), P = await patRead(DRUM_T, 255), s2 = await getSound(0);
     /* (3.3.6) one of YOUR KITS, named by the sample: another kit chosen, then this one found again */
     const nameNow = s.name, pre = LV.t[DRUM_T].preset & 0x7FFF;
-    const techno = NAMES.presets.find(p => p.name === 'TECHNO'); await live(10, DRUM_T, techno.i & 255, techno.i >> 8);
-    const away = (await getSound(DRUM_T)).v[0]; await live(10, DRUM_T, (3000 + 39) & 255, (3000 + 39) >> 8);
+    const techno = NAMES.presets.find(p => p.name === 'X-BUD'); await live(10, DRUM_T, techno.i & 255, techno.i >> 8);
+    const away = (await getSound(DRUM_T)).v[0]; await live(10, DRUM_T, (3000 + KIT_USR + 2) & 255, (3000 + KIT_USR + 2) >> 8);
     const back = await getSound(DRUM_T);
     return { nameNow, pre, away, backKit: back.v[0], backName: back.name, nz: SM.slots[2].nz, kit: NAMES.kits[s.v[0]] && NAMES.kits[s.v[0]].name, notes: P.notes.length, n5: P.notes[5] && P.notes[5].note, at5: P.notes[5] && P.notes[5].at, synth: ENGINES[s2.e], src: s2.v[0],
       opts: [...document.querySelectorAll('#tab_samples select')].some(x => [...x.options].some(o => /pads/.test(o.textContent))) };
   });
   console.log('  break on the drums:', JSON.stringify(bd2));
-  check(bd2.opts && bd2.nz === 16 && bd2.kit === 'USR3', 'BREAK: on the drum track, USR3 its kit (' + bd2.kit + ')');
+  check(bd2.opts && bd2.nz === 16 && bd2.kit === 'U3', 'BREAK: on the drum track, U3 its kit (' + bd2.kit + ')');
   check(bd2.notes === 16 && bd2.n5 === 5 && Math.abs(bd2.at5 - 960) <= 6, 'BREAK: the drums\' pattern, slice k on pad k (' + bd2.notes + ', pad ' + bd2.n5 + ' at ' + bd2.at5 + ')');
-  check(bd2.synth === 'SLICE' && bd2.src === 2, 'BREAK: track 2 kept as it was (SLICE, USR2)');
-  check(bd2.pre === 3039 && bd2.nameNow === 'AMEN TES', 'BREAK: the drums play one of YOUR KITS, named by the sample (' + bd2.pre + ', ' + bd2.nameNow + ')');
-  check(bd2.away !== 39 && bd2.backKit === 39 && bd2.backName === 'AMEN TES', 'BREAK: TECHNO chosen, then the break\'s kit found again (' + bd2.away + ' -> ' + bd2.backKit + ', ' + bd2.backName + ')');
+  check(bd2.synth === 'SLICE' && bd2.src === 2, 'BREAK: track 1 kept as it was (SLICE, U2)');
+  check(bd2.pre === 3000 + 5 + 2 && bd2.nameNow === 'AMEN TES', 'BREAK: the drums play one of YOUR KITS, named by the sample (' + bd2.pre + ', ' + bd2.nameNow + ')');
+  check(bd2.away !== 7 && bd2.backKit === 7 && bd2.backName === 'AMEN TES', 'BREAK: X-BUD chosen, then the break\'s kit found again (' + bd2.away + ' -> ' + bd2.backKit + ', ' + bd2.backName + ')');
   await tab('kits'); await pg.waitForTimeout(800);
   check(await pg.evaluate(() => KIT.btns.some(b => b.textContent.startsWith('AMEN TES') && !b.disabled)), 'DRUM KIT: YOUR KITS shows the break by its name');
   await shot('kits-yours');
   /* 4.0.3: A KIT FROM SAMPLES (as SLOOP 2.8.5's Drum kit page): files onto the pads by their names, PITCH, MATCH LEVELS,
-   * USR3+4 over two slots, the drum track on it (KIT USR3+4), FIT THE SLOT for one slot, a ZIP out and back */
+   * (LoVE) the kit into one slot of the pool as long as it needs (U4), the drum track on it, FIT THE SLOT, a ZIP out and back */
   await tab('mkkit'); await pg.waitForTimeout(400);
   const mk = await pg.evaluate(async () => {
     const R = 22050, wav = (sec, f, amp, noise) => { const n = Math.round(sec * R), x = new Float32Array(n); let sd = 3;
@@ -212,24 +225,78 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     const at = KD.pads.map(p => p && p.fname);
     const l0 = kLen(KD.pads[2]); KD.pads[2].tune = 12; const l1 = kLen(KD.pads[2]);
     await kMatch(); const gains = KD.pads.filter(Boolean).map(p => p.gain);
-    KD.dest = 0; const over1 = kOver(); kFit(KD.pads, KROOM, 1); const over1b = kOver();
-    for (const p of KD.pads) if (p) p.len = 0;                      /* (back to whole, for the pair) */
-    KD.dest = KPAIR; KD.name = 'E2E KIT'; const split = kSplit(KD.pads);
+    const over1 = kBytes(KD.pads) > 40000; kFit(KD.pads, 40000); const over1b = kBytes(KD.pads) > 40000;
+    for (const p of KD.pads) if (p) p.len = 0;                      /* (back to whole: 125 KB, more than SLOOP's slot) */
+    KD.dest = 3; KD.name = 'E2E KIT'; const split = !kOver() && kBytes(KD.pads) > 0x14000;
     window.confirm = () => true; await kSend(); await sleep(800); await kReadSlots();
     await kUse(); await sleep(300); await live(0); const s = await getSound(DRUM_T);
     const z = await zipIn(zipOut([{ name: 'K/01 KICK.wav', data: kWav(await kRender(KD.pads[0])) }, { name: 'K/03 SNARE.wav', data: kWav(await kRender(KD.pads[2])) }]));
     const back = Array(16).fill(null), save_ = KD.pads; KD.pads = back; await kAdd(z.map(x => new File([x.data], x.name.split('/').pop()))); const zback = KD.pads.map(p => p && p.fname); KD.pads = save_; drawMkKit();
-    return { at, l0, l1, gains, over1, over1b, split, n3: KD.slots[2].nz, n4: KD.slots[3].nz, name3: KD.slots[2].name, pre: LV.t[DRUM_T].preset & 0x7FFF, kit: s.v[0], zn: z.length, zback };
+    return { at, l0, l1, gains, over1, over1b, split, n3: KD.slots[3].nz, n4: 0, name3: KD.slots[3].name, pre: LV.t[DRUM_T].preset & 0x7FFF, kit: s.v[0], zn: z.length, zback };
   });
   console.log('  kit from samples:', JSON.stringify(mk));
   check(mk.at[0] === 'BD 808.wav' && mk.at[2] === 'Snare_01.wav' && mk.at[4] === 'hh closed.wav' && mk.at[5] === 'OH open.wav' && mk.at[3] === 'clap.wav' && mk.at[1] === 'pad one.wav', 'KIT FROM SAMPLES: the files on the pads by their names');
   check(Math.abs(mk.l1 - mk.l0 / 2) < 3, 'KIT FROM SAMPLES: PITCH +12, the sound half as long (' + mk.l0 + ' -> ' + mk.l1 + ')');
   check(mk.gains.every(g => g <= 0 && g >= -24) && mk.gains.some(g => g === 0) && mk.gains.some(g => g < 0), 'KIT FROM SAMPLES: MATCH LEVELS (' + mk.gains.join(' ') + ')');
-  check(mk.over1 && !mk.over1b, 'KIT FROM SAMPLES: one slot too small, FIT THE SLOT');
-  check(mk.split && mk.n3 > 0 && mk.n4 > 0 && mk.n3 + mk.n4 === 7 && mk.name3 === 'E2E KIT', 'KIT FROM SAMPLES: USR3+4, the pads over the two slots (' + mk.n3 + ' + ' + mk.n4 + ')');
-  check(mk.pre === 3041 && mk.kit === 41, 'KIT FROM SAMPLES: the drum track on USR3+4 (' + mk.pre + ', kit ' + mk.kit + ')');
+  check(mk.over1 && !mk.over1b, 'KIT FROM SAMPLES: FIT THE SLOT to a small room');
+  check(mk.split && mk.n3 === 7 && mk.name3 === 'E2E KIT', 'KIT FROM SAMPLES: the 7 pads in U4, longer than SLOOP\'s slot (' + mk.n3 + ')');
+  check(mk.pre === 3000 + 5 + 3 && mk.kit === 5 + 3, 'KIT FROM SAMPLES: the drum track on U4 (' + mk.pre + ', kit ' + mk.kit + ')');
   check(mk.zn === 2 && mk.zback[0] === '01 KICK.wav' && mk.zback[2] === '03 SNARE.wav', 'KIT FROM SAMPLES: a ZIP out and back on its pads');
   await shot('mkkit');
+  /* (LoVE) PROJECTS: the library in the browser: the FM-1's project kept twice (two tempos), the first sent back (its
+   * tempo on the FM-1 again), what each holds read from its bytes; a backup holds the samples, a sample erased comes back */
+  await tab('projects'); await pg.waitForTimeout(1500);
+  const lib = await pg.evaluate(async () => {
+    window.confirm = () => true;
+    for (const p of await pjAll()) await pjDelete(p.id);
+    await live(13, 1200 & 255, 1200 >> 8, 255); await sleep(300); await pjKeep('E2E ONE');
+    await live(13, 1400 & 255, 1400 >> 8, 255); await sleep(300); await pjKeep('E2E TWO');
+    const l = await pjAll(), one = l.find(p => p.name === 'E2E ONE'), two = l.find(p => p.name === 'E2E TWO');
+    await pjSend(one); await sleep(500); await live(0);
+    const rows = document.querySelectorAll('#tab_projects .pgroup').length;
+    let got = null; const keep = window.save; window.save = x => { got = x; }; await backupAll(); window.save = keep;
+    const kinds = []; let o = 8; for (let i = 0; got && i < got[5]; i++) { kinds.push(got[o] + ':' + got[o + 1]); o += 6 + u32(got, o + 2); }
+    await ask(ED.SAMPLE, [4, 3]); await readPool(); const gone = !POOL.slots[3].nz;
+    await restoreAll(got); await readPool();
+    return { n: l.length, b1: one && one.info.bpm, b2: two && two.info.bpm, trk: one && one.info.trk.length, bpm: LV && LV.bpm, rows, kinds, gone, back: POOL.slots[3].nz, name: POOL.slots[3].name, after: (await pjAll()).length };
+  });
+  console.log('  projects:', JSON.stringify(lib));
+  check(lib.n === 2 && lib.b1 === 120 && lib.b2 === 140 && lib.trk === 4, 'PROJECTS: two kept in the library, their tempo read from their bytes (' + lib.b1 + ', ' + lib.b2 + ')');
+  check(Math.abs(lib.bpm - 120) < 0.2, 'PROJECTS: → FM-1 puts the first back (' + lib.bpm + ' BPM)');
+  check(lib.rows >= 3, 'PROJECTS: the FM-1 and the library drawn (' + lib.rows + ' rows)');
+  check(lib.kinds.filter(k => k[0] === '2').length >= 3 && lib.kinds.includes('2:3'), 'PROJECTS: the backup holds the samples (' + lib.kinds.join(' ') + ')');
+  check(lib.gone && lib.back === 7 && lib.name === 'E2E KIT', 'PROJECTS: a sample erased, back from the backup (' + lib.back + ', ' + lib.name + ')');
+  await shot('projects-lib');
+  /* (LoVE, Loup: "genres in the MIDI generators") GENERATORS: NÉON by hand (its card, GENERATE): the 4 patterns on the
+   * FM-1 are the ones the genre writes for that take, its tempo set; ↶ puts the patterns back; VELOURS on the drums
+   * alone: the 2-step kick (the 1, then the 3 skipped), the other tracks kept; the 4 genres drawn */
+  await tab('gen'); await pg.waitForTimeout(500);
+  const gnBefore = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
+  await pg.evaluate(() => { GEN.which = [0, 1, 2, 3]; GEN.seed = 4242; GEN.tseed = [0, 0, 0, 0]; GEN.dens = 50; GEN.pt = 255; GEN.tempo = true; drawGen(); });
+  await pg.click('#tab_gen .genre[data-g="neon"]'); await pg.click('#b_gen'); await pg.waitForTimeout(2500);
+  const gn = await pg.evaluate(async () => {
+    const want = genRender(GENRES[3], { steps: GEN.steps, dens: 50, root: GEN.root, scale: GEN.scale, seed: 4242, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3] });
+    const same = []; for (const t of SHOWN) { const P = await patRead(t, 255); same.push(P.steps === GEN.steps && JSON.stringify(P.notes.map(n => [n.at, n.note, n.vel, n.cond, n.rat])) === JSON.stringify(want[t].map(n => [n.at, n.note, n.vel, n.cond, n.rat]))); }
+    await live(0); const bpm = LV && LV.bpm;
+    const cards = document.querySelectorAll('#tab_gen .genre').length, names = [...document.querySelectorAll('#tab_gen .genre > div:first-child')].map(e => e.textContent);
+    return { same, bpm, cards, names, g: GEN.g };
+  });
+  console.log('  generators:', JSON.stringify(gn));
+  check(gn.g === 3 && gn.same.every(x => x) && Math.abs(gn.bpm - 118) < 0.2, 'GENERATORS: NÉON on the 4 tracks as written, its tempo (' + gn.same + ', ' + gn.bpm + ')');
+  check(gn.cards === 4 && gn.names.join() === 'ÉCLATS,VELOURS,ABYSSE,NÉON', 'GENERATORS: the 4 genres (' + gn.names + ')');
+  await shot('generators');
+  await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
+  const gu = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
+  check(JSON.stringify(gu) === JSON.stringify(gnBefore), 'GENERATORS: ↶ puts the 4 patterns back (' + JSON.stringify(gu) + ')');
+  const gv = await pg.evaluate(async () => {
+    const keep = (await patRead(2, 255)).notes.length;
+    GEN.g = 1; GEN.root = 5; GEN.scale = 0; GEN.steps = 32; GEN.which = [3]; GEN.tempo = false; drawGen(); await genGo();
+    const d = await patRead(3, 255), k = d.notes.filter(n => n.note === 0).map(n => n.at / 96 % 16);
+    const r = { kick: [...new Set(k)].sort((a, b) => a - b), bass: (await patRead(2, 255)).notes.length === keep, claps: d.notes.filter(n => n.note === 3).length };
+    await genUndo(); GEN.which = [0, 1, 2, 3]; GEN.tempo = true; return r;
+  });
+  console.log('  velours:', JSON.stringify(gv));
+  check(gv.kick.includes(0) && !gv.kick.includes(8) && (gv.kick.includes(10) || gv.kick.includes(11)) && gv.bass && gv.claps === 4, 'GENERATORS: VELOURS on the drums alone: 2-step, the bass kept (' + JSON.stringify(gv) + ')');
   await tab('fm6'); await pg.click('#tab_fm6 .tools .btn >> nth=0'); await pg.waitForTimeout(1500); check(await pg.evaluate(() => !!F.img), 'FM6: the bank read'); await shot('fm6');
   /* 3.2: a .syx loaded with the bank not read yet: read first, the file's voices put in B1.. at once; saved; then on
    * the FM-1 a voice is a sound (2000 + k) that a track takes, and the editor names it */
@@ -245,23 +312,23 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     check(await pg.evaluate(() => !!F.img && F.used === 0x7FFFFFF && F.dirty && fName(4) === 'E2E VC 5'), 'FM6: a .syx placed in the empty bank at once'); await shot('fm6-syx');
     await pg.click('#tab_fm6 .tools .btn >> nth=2'); await pg.waitForTimeout(3000);
     check(await pg.evaluate(() => !F.dirty && F.src === 2), 'FM6: the bank saved');
-    await pg.evaluate(() => live(10, 0, 2004 & 255, 2004 >> 8)); await pg.waitForTimeout(700);
-    check(await pg.evaluate(() => LV && (LV.t[0].preset & 0x7FFF) === 2004 && soundName(LV.t[0]) === 'E2E VC 5'), 'FM6: voice 5 on track 1, named (' + await pg.evaluate(() => LV && LV.t[0].preset + ' ' + soundName(LV.t[0])) + ')');
+    await pg.evaluate(() => live(10, 1, 2004 & 255, 2004 >> 8)); await pg.waitForTimeout(700);   /* (LoVE: the PAD track, FM6's) */
+    check(await pg.evaluate(() => LV && (LV.t[1].preset & 0x7FFF) === 2004 && soundName(LV.t[1]) === 'E2E VC 5'), 'FM6: voice 5 on the PAD track, named (' + await pg.evaluate(() => LV && LV.t[1].preset + ' ' + soundName(LV.t[1])) + ')');
   }
   await tab('theme'); await shot('theme');
-  /* 4.0.8: the 5 tracks' colours (synth 4 at bytes 34-35), sent and read back; the previews drawn */
+  /* the 4 tracks' colours (LoVE: SAMPLE PAD BASS DRUMS, bytes 22-29), sent and read back; the previews drawn */
   const th = await pg.evaluate(async () => {
-    TH.trk = ['#ff0000', '#00ff00', '#0000ff', '#ff00ff', '#00ffff']; drawTheme();
+    TH.trk = ['#ff0000', '#00ff00', '#0000ff', '#ff00ff']; drawTheme();
     await ask(ED.THEME, themeBytes()); await sleep(1500);
-    TH.trk = ['#000000', '#000000', '#000000', '#000000', '#000000'];
+    TH.trk = ['#000000', '#000000', '#000000', '#000000'];
     const b = await ask(ED.THEME, []); const t = b.slice(1, 41);
     const got = TH_AT.map(a => from565(u16(t, a)));
-    TH.trk = ['#287cff', '#1ecc70', '#ffc618', '#f06ec8', '#ff621a'];   /* (the defaults again, for the picture) */
+    TH.trk = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'];   /* (the defaults again, for the picture) */
     const cv = document.querySelectorAll('#tab_theme canvas');
     return { got, cv: cv.length, w: cv[0] && cv[0].width };
   });
   console.log('  theme:', JSON.stringify(th));
-  check(th.got.join() === '#ff0000,#00ff00,#0000ff,#ff00ff,#00ffff' && th.cv === 2 && th.w === 480, 'THEME: the 5 tracks\' colours sent and read back, the 2 previews');
+  check(th.got.join() === '#ff0000,#00ff00,#0000ff,#ff00ff' && th.cv === 2 && th.w === 480, 'THEME: the 4 tracks\' colours sent and read back, the 2 previews');
   await pg.evaluate(() => drawTheme()); await pg.waitForTimeout(300); await shot('theme-5');
   /* the language, the views */
   await pg.click('#b_lang'); await pg.waitForTimeout(300); check(await pg.$eval('#tabs button[data-t="sound"] span', e => e.textContent) === (await pg.evaluate(() => lang === 'fr' ? 'Son' : 'Sound')), 'FR / EN');

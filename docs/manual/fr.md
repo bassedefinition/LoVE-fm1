@@ -49,7 +49,7 @@ LoVE avance vite. Chaque fonction porte donc un repère :
 
 - une **FM-1** avec **m-bootloader** installé (le filet de sécurité, chapitre suivant) ;
 - un câble **USB de données** (pas seulement de charge) ;
-- **Chrome ou Edge** sur un ordinateur, pour l'installation et l'éditeur web ;
+- **Chrome, Edge ou Opera** sur un ordinateur, pour l'installation et l'éditeur web (pas Safari, ni iPhone ou iPad : il leur manque le MIDI web) ;
 - pour jouer au contrôleur : un **MiniLab 3** et un câble **MIDI DIN 5 broches vers mini-jack TRS** (type A).
 
 ## Les branchements
@@ -93,7 +93,7 @@ LoVE s'installe comme SLOOP 3 : depuis une page web, en USB, **uniquement par m-
 
 ## Installer
 
-1. Ouvrez la page d'installation de LoVE (`installer-fm1.html`, produite par la compilation) dans Chrome ou Edge.
+1. Ouvrez la page d'installation de LoVE (`installer-fm1.html`, produite par la compilation) dans Chrome, Edge ou Opera. Elle est aux couleurs de LoVE et rappelle les crédits de SLOOP 3.
 2. Allumez la FM-1 en tenant <kbd>PLAY</kbd>, choisissez **MIDI MODE**, branchez l'USB, cliquez **Connect**. La page trouve la FM-1 toute seule.
 3. **Sauvegarde** : toute la mémoire (1 Mo) part dans vos téléchargements. Rien n'est écrit.
 4. **Installation** : environ une minute. Le paquet est lu et vérifié en entier avant que quoi que ce soit soit effacé. La FM-1 redémarre sur LoVE. Montez le MASTER doucement.
@@ -192,7 +192,7 @@ Ce tableau rassemble tout ce que font les boutons. Les chapitres des pistes dét
 | <kbd>LFO</kbd> | le LFO (RATE, WAVE, SYNC, FADE), ses destinations, son déclenchement | |
 | <kbd>SEL</kbd> | la tonalité, la gamme, KEYS, l'accord ; puis STRUM, VLEAD | **KEY** : une touche donne la tonalité du morceau |
 | <kbd>ARP</kbd> | l'arpégiateur (15 modes) | + une touche : le **roll** |
-| <kbd>GLO</kbd> | GLOBAL (tempo, swing, clic), TEXTURE, MIDI, REC ; <kbd>GLO</kbd> + F#3 : MIDI LEARN | **MIX** : mutes, solos, fill, tap tempo |
+| <kbd>GLO</kbd> | GLOBAL (tempo, swing, clic), MASTER, **DUCK**, TEXTURE, MIDI, REC (10 pages) ; <kbd>GLO</kbd> + F#3 : MIDI LEARN | **MIX** : mutes, solos, fill, tap tempo |
 | <kbd>SAVE</kbd> | SONG ; encore : PROJECT (KNOB 1 SAVE, 2 NEW, 3 LOAD) | les patterns 1–8 ; une touche tenue 1,5 s : sauvegarde dans ce pattern |
 | <kbd>PLAY</kbd> | lecture / arrêt | |
 | <kbd>REC</kbd> | enregistrement on / off | 2 s : la piste effacée |
@@ -238,7 +238,7 @@ Chaque touche joue une tranche, **la plus grave en premier** (en MIDI, la note 6
 À 120 BPM et DIV 16, les tranches du BREAK tombent sur les pas : jouer les 16 dans l'ordre rend la mesure.
 </div>
 
-## Vos samples : 24 cases <b class="st pr">EN ATTENTE</b>
+## Vos samples : 24 cases <b class="st ok">DISPONIBLE</b>
 
 Le nouveau sampler de LoVE (inspiré de MASIF) remplace les 4 cases de SLOOP par **24 cases de taille libre**, qui se partagent **372 Ko** de mémoire. Chaque sample prend juste la place dont il a besoin : jusqu'à environ 26 s à 22 kHz pour un seul. Un kit de batterie entier tient dans une case.
 
@@ -272,7 +272,7 @@ La piste PAD est une **FM à six opérateurs** (le moteur FM6), compatible avec 
 | **PADS LIBRES** | la compilation SynprezFM livrée avec Dexed (GPL-3.0) | les plus sûres à redistribuer |
 | **PADS HOMMAGES** | des hommages de la communauté (Eno, Vangelis, Jarre…) | auteurs inconnus ; ce ne sont pas les patches des artistes |
 
-<b class="st pr">EN ATTENTE</b> Une 4e banque, **KEYS DX7**, ajoute 32 claviers : pianos (1–8), pianos électriques (9–20), clavinets et clavecin (21–24), orgues (25–29), mallets (30–32). Elle vient aussi de SynprezFM (Dexed, GPL-3.0) : PTCH 131 à 162, banque MIDI 12.
+<b class="st ok">DISPONIBLE</b> Une 4e banque, **KEYS DX7**, ajoute 32 claviers : pianos (1–8), pianos électriques (9–20), clavinets et clavecin (21–24), orgues (25–29), mallets (30–32). Elle vient aussi de SynprezFM (Dexed, GPL-3.0) : PTCH 131 à 162, banque MIDI 12.
 
 Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis relâché. Chaque nappe a son **trim** pour sonner aussi fort que les autres. La liste complète est en annexe.
 
@@ -291,7 +291,7 @@ Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis rel�
 | MEG | la quantité d'enveloppe des modulateurs |
 | VMOD | la sensibilité à la vélocité |
 | DTUN | le désaccord entre voix (épaisseur) |
-| PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), puis les 32 KEYS (en attente) |
+| PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), P97–P128 (les KEYS) |
 
 Ensuite, comme sur toutes les pistes mélodiques : **FILTER**, **VOICE** (POLY / MONO / LEGATO, GLIDE, priorité), **VOICE 2** (TRIM, DTUNE, PAN, MUTE), <kbd>ENV</kbd> et <kbd>LFO</kbd>.
 
@@ -444,7 +444,7 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 - **SONG** : <kbd>SAVE</kbd> tapé sur l'écran principal. Le morceau s'enregistre en direct (<kbd>SAVE</kbd> tenu + 14 SONG REC) ou s'écrit ligne par ligne (SONG 2/3 : LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
-**Ce qui joue est libre, les 8 patterns sont sûrs.** Ce que vous changez en jouant est gardé par la sauvegarde automatique ; un pattern ne change que quand vous le sauvegardez. Un pattern que vous quittez puis rejouez revient tel qu'il a été sauvegardé.
+**Ce qui joue est libre, les 8 patterns sont sûrs.** Ce que vous changez en jouant est gardé par la sauvegarde automatique ; un pattern ne change que quand vous le sauvegardez. Un pattern que vous quittez puis rejouez revient tel qu'il a été sauvegardé. Tant que le pattern qui joue a des changements non sauvegardés, l'écran affiche une étoile après son numéro (**P1\***). Le premier appui qui le quitterait (ou le remettrait comme sauvegardé) affiche seulement **P1 CHANGED: AGAIN TO LEAVE** ; un nouvel appui dans les 3 s part, et les changements sont perdus. Pour les garder, tenez la touche (sauvegarde). <b class="st ok">DISPONIBLE</b>
 </div>
 
 # Mixage et effets {: .ch-love }
@@ -481,6 +481,8 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 2 **DUST**, 3 **DUCK** (pompe sous le kick), 4 le filtre de la piste ; <kbd>SELECT</kbd> le fondu ; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
+**DUCK par piste** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **DUCK** (juste après MASTER). KNOB 1 à 3 règlent combien SAMPLE, PAD et BASS pompent sous le kick (100 % : tout le DUCK, 0 : pas du tout), KNOB 4 **LEN** sa durée : 1/16, 1/8 (comme avant) ou 1/4. Gardé avec le projet.
+
 **TEXTURE** (<kbd>GLO</kbd>, pages TEXTURE) : un fond sonore sous le mix.
 
 <div class="tip" markdown="1">
@@ -494,7 +496,7 @@ Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 
 - **Sauvegarder à la main** : sur l'écran principal, <kbd>SAVE</kbd>, encore <kbd>SAVE</kbd> (PROJECT), puis KNOB 1 ; ou <kbd>HOME</kbd> tenu + touche blanche 5.
 - <kbd>HOME</kbd> tenu + touche blanche 1 **OPEN** (le projet sauvegardé), 3 **NEW** (un projet vide). NEW et OPEN demandent une confirmation si quelque chose serait perdu.
 
-## Le gestionnaire de projets (éditeur web) <b class="st pr">EN ATTENTE</b>
+## Le gestionnaire de projets (éditeur web) <b class="st ok">DISPONIBLE</b>
 
 Vos autres projets vivent **dans l'éditeur web** : une bibliothèque rangée dans le navigateur (nom, date, tempo, aperçu). Un clic **envoie** un projet dans la FM-1 ou **garde** celui qu'elle a. La **sauvegarde complète** emporte le projet, vos sons et vos samples dans un fichier, et la restauration remet tout.
 
@@ -652,7 +654,7 @@ De petits générateurs, **un par piste**, écrivent dans les patterns normaux. 
 
 Tout est **déterministe** : la même graine et les mêmes réglages redonnent le même pattern.
 
-## La page Générateurs de l'éditeur web <b class="st pr">EN ATTENTE</b>
+## La page Générateurs de l'éditeur web <b class="st ok">DISPONIBLE</b>
 
 En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'éditeur web, onglet **Générateurs**. On part d'un **genre**, qui donne un tempo, une tonalité et un caractère :
 
@@ -672,7 +674,7 @@ En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'édit
 
 # L'éditeur web {: .ch-love }
 
-Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome ou Edge, branchez la FM-1 en USB, **Connect**. Les onglets, à gauche :
+Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome, Edge ou Opera sur ordinateur, branchez la FM-1 en USB, **Connect**. Les onglets, à gauche :
 
 | Onglet | Ce qu'il fait |
 |---|---|
@@ -682,7 +684,7 @@ Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome ou Edg
 | **Mixer** | les pistes, le delay, la reverb, le chorus, le master |
 | **Song** | le morceau ligne par ligne |
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
-| **Générateurs** | les générateurs par genre (chapitre *Les générateurs*) <b class="st pr">EN ATTENTE</b> |
+| **Générateurs** | les générateurs par genre (chapitre *Les générateurs*) <b class="st ok">DISPONIBLE</b> |
 | **Samples** | vos cases : envoi, découpe, enregistrement (chapitre SAMPLE) |
 | **Drum kit** | les kits, TUNE et DECAY par pad |
 | **FM6 bank** | B1–B27 et vos fichiers .syx (chapitre PAD) |
@@ -691,13 +693,13 @@ Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome ou Edg
 
 Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un transfert interrompu est abandonné après 10 s : renvoyez-le.
 
-<b class="st pr">EN ATTENTE</b> L'éditeur web passe sur la charte LoVE : logo LoVE ♥, mêmes couleurs et mêmes noms que l'écran de la FM-1, la piste choisie dans sa couleur, l'accent rose LoVE des deux côtés. La case de note « probabilité / condition » règle la chance ou la condition d'un pas.
+<b class="st ok">DISPONIBLE</b> L'éditeur web passe sur la charte LoVE : logo LoVE ♥, mêmes couleurs et mêmes noms que l'écran de la FM-1, la piste choisie dans sa couleur, l'accent rose LoVE des deux côtés. La case de note « probabilité / condition » règle la chance ou la condition d'un pas.
 
 # Réglages, MIDI et secours {: .ch-love }
 
 ## Le menu
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st pr">EN ATTENTE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la version). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple LoVE 0.9.0 ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 

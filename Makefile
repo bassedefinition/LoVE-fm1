@@ -12,7 +12,7 @@ LXRFLAGS = -O2 -std=gnu11 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Ien
 build/liblxr.a: $(LXRSRC) engine/lxr/love_lxr.h
 	mkdir -p build/lxr && for f in $(LXRSRC); do $(CC) $(LXRFLAGS) -c $$f -o build/lxr/$$(echo $$f | tr / _).o || exit 1; done && ar rcs $@ build/lxr/*.o
 .PHONY: test clean levels fuzz twin denorm fonts
-test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots build/pads_test build/pad_levels
+test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots build/pads_test build/pad_levels build/pool_test
 	./build/sound_test
 	./build/seq_test
 	./build/store_test
@@ -24,6 +24,10 @@ test: build/sound_test build/seq_test build/store_test build/harmony_test build/
 	./build/pads_test
 	./build/pad_levels check
 	mkdir -p build/shots && ./build/ui_shots
+	./build/pool_test
+	python3 tools/chartecheck.py
+build/pool_test: tests/pool_test.c app/pool.c app/pool.h app/store.c app/store.h
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pool_test.c app/pool.c app/store.c
 build/pad_levels: tests/pad_levels.c app/love_pads.c app/love_pads.h $(ENGINE)
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pad_levels.c app/love_pads.c $(ENGINE) -lm
 build/pads_test: tests/pads_test.c app/love_pads.c app/love_pads.h
@@ -58,13 +62,13 @@ denorm: build/denorm_test
 build/denorm_test: tests/denorm_test.c app/presets.c app/preset_data.c $(ENGINE)
 	mkdir -p build && gcc -O2 -g -no-pie -std=gnu11 -w -ffp-contract=off -o $@ tests/denorm_test.c app/presets.c app/preset_data.c $(ENGINE) -lm
 # the readers of what comes from outside, fed damaged inputs, under the sanitizers (gcc: its ASan runtime is here)
-FUZZSRC = tests/fuzz.c app/project.c app/psound.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c app/xbank.c app/edproto.c app/store.c seq/seq.c $(ENGINE)
+FUZZSRC = tests/fuzz.c app/pool.c app/project.c app/psound.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c app/xbank.c app/edproto.c app/store.c seq/seq.c $(ENGINE)
 fuzz: build/fuzz
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./build/fuzz 3000
 build/fuzz: $(FUZZSRC)
 	mkdir -p build && gcc -O1 -g -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -o $@ $(FUZZSRC) -lm
 # the PC twin: fw/main.c itself on a simulated FM-1 (host/), its scenarios (host/twin.sh), under the sanitizers
-TWINSRC = host/twin.c host/hal.c app/project.c app/psound.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c app/xbank.c app/edproto.c app/store.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c app/midi.c app/arp.c app/engdesc.c app/love_pads.c seq/seq.c $(ENGINE)
+TWINSRC = host/twin.c host/hal.c app/pool.c app/project.c app/psound.c app/presets.c app/preset_data.c app/sloopflash.c app/usersnd.c app/xbank.c app/edproto.c app/store.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c app/midi.c app/arp.c app/engdesc.c app/love_pads.c seq/seq.c $(ENGINE)
 twin: build/twin build/fw/fw.area
 	sh host/twin.sh 60 "1 2"
 # (3.4.1) the window's code (fw/ram.ld .xtext: these files whole, and main.c's COLD, store.c's XT) in the twin's

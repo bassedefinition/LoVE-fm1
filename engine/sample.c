@@ -2,7 +2,7 @@
  * SAMPLE: SLOOP's sample sets (docs/sloop/SPEC-MOTEURS.md), written for this project. The note's zone of the set,
  * read at its pitch (linear between the decoded samples), looped where the set loops (LOOP), fewer bits (BITS), a
  * drive, a gentle low-pass (CUT). A note played again starts the sample over (the old one fades in a tail).
- *   E0 SET  the factory sets, then USR1..USR4   E1 TUNE +-24   E2 BITS   E3 LOOP OFF ON   E4 CUT   E6 DRV */
+ *   E0 SET  the factory sets, then your 24 slots (U1..U24)   E1 TUNE +-24   E2 BITS   E3 LOOP OFF ON   E4 CUT   E6 DRV */
 #include "engine.h"
 #include "sample.h"
 #include "slice.h"
@@ -65,31 +65,26 @@ const uint8_t *smp_data(void) { return gb_bank + H()->data_off; }
 /* ---- the user slots */
 static const uint8_t *usr[SMP_NUSR];
 static uint8_t usr_n[SMP_NUSR];
-int smp_user_head_ok(const uint8_t *s)
+int smp_user_head_ok(const uint8_t *s, uint32_t size)
 {
-    uint32_t magic = s[0] | s[1] << 8 | s[2] << 16 | (uint32_t)s[3] << 24, len = s[16] | s[17] << 8 | s[18] << 16 | (uint32_t)s[19] << 24;
+    if (!s || size < 1024u || size > SMP_USR_MAX) return 0;
+    uint32_t magic = s[0] | s[1] << 8 | s[2] << 16 | (uint32_t)s[3] << 24, len = s[16] | s[17] << 8 | s[18] << 16 | (uint32_t)s[19] << 24;   /* (magic, version, zones, a byte, a name of 8, the data's length) */
     int nz = s[6];
-    if (magic != 0x504D5346u || (s[4] | s[5] << 8) != 1 || !nz || nz > 16 || len > SMP_USR_SIZE - 512u) return 0;
+    if (magic != 0x504D5346u || (s[4] | s[5] << 8) != 1 || !nz || nz > 16 || len > size - 512u) return 0;   /* "FSMP" 1 */
     for (int i = 0; i < nz; i++) {
         const uint8_t *q = s + 32 + 28 * i; smp_zone z;
         for (uint32_t j = 0; j < sizeof z; j++) ((uint8_t *)&z)[j] = q[j];
-        if (z.off > len || z.n > 2u * SMP_USR_SIZE || z.off + (z.n + 1u) / 2u > len || z.idx > 88 || !z.rate ||
+        if (z.off > len || z.n > 2u * size || z.off + (z.n + 1u) / 2u > len || z.idx > 88 || !z.rate ||
             z.rate > 4u << 16 || z.ls > z.le || z.le >= z.n || z.lo > z.hi) return 0;
     }
     return nz;
 }
-GB_SMALL void smp_user_scan(int k, const uint8_t *s)
+GB_SMALL void smp_user_scan(int k, const uint8_t *s, uint32_t size)
 {
+    if (k < 0 || k >= SMP_NUSR) return;
     usr_n[k] = 0; usr[k] = s; slice_drop(k + 1);
-    if (!s) return;
-    uint32_t magic = s[0] | s[1] << 8 | s[2] << 16 | (uint32_t)s[3] << 24, len = s[16] | s[17] << 8 | s[18] << 16 | (uint32_t)s[19] << 24;   /* (magic, version, zones, a byte, a name of 8, the data's length) */
-    int nz = s[6];
-    if (magic != 0x504D5346u || (s[4] | s[5] << 8) != 1 || !nz || nz > 16 || len > SMP_USR_SIZE - 512u) return;   /* "FSMP" 1 */
-    for (int i = 0; i < nz; i++) {
-        const smp_zone *z = (const smp_zone *)(const void *)(s + 32 + 28 * i);
-        if (z->off > len || z->n > 2u * SMP_USR_SIZE || z->off + (z->n + 1u) / 2u > len || z->idx > 88 || !z->rate ||
-            z->rate > 4u << 16 || z->ls > z->le || z->le >= z->n || z->lo > z->hi) return;
-    }
+    int nz = s ? smp_user_head_ok(s, size) : 0;
+    if (!nz) return;
     usr_n[k] = (uint8_t)nz;
     slice_scan(k + 1);                                         /* (SLICE on this slot: its states and hits; the main loop scans) */
 #ifndef __PI32V2__
@@ -100,7 +95,7 @@ int smp_user_nz(int k) { return k >= 0 && k < SMP_NUSR ? usr_n[k] : 0; }
 const char *smp_user_name(int k, char *b)
 {
     int i = 0;
-    if (usr_n[k]) for (; i < 8 && usr[k][8 + i] >= 32 && usr[k][8 + i] < 127; i++) b[i] = (char)(usr[k][8 + i] >= 'a' && usr[k][8 + i] <= 'z' ? usr[k][8 + i] - 32 : usr[k][8 + i]);
+    if (k >= 0 && k < SMP_NUSR && usr_n[k]) for (; i < 8 && usr[k][8 + i] >= 32 && usr[k][8 + i] < 127; i++) b[i] = (char)(usr[k][8 + i] >= 'a' && usr[k][8 + i] <= 'z' ? usr[k][8 + i] - 32 : usr[k][8 + i]);
     b[i] = 0;
     return b;
 }
@@ -108,10 +103,10 @@ void smp_user_drop(int k) { if (k >= 0 && k < SMP_NUSR) { usr_n[k] = 0; slice_dr
 const smp_zone *smp_zone_of(uint32_t zi)
 {
     static const smp_zone none = { 0, 0, 0, 0, 1u << 16, 960, 0, 0, 0, 127, 0 };   /* (a slot being written: nothing) */
-    if (zi & SMP_USR) return (zi & 31u) < usr_n[(zi >> 5) & 3u] ? (const smp_zone *)(const void *)(usr[(zi >> 5) & 3u] + 32 + 28 * (zi & 31u)) : &none;
+    if (zi & SMP_USR) return SMP_USR_K(zi) < SMP_NUSR && (zi & 31u) < usr_n[SMP_USR_K(zi)] ? (const smp_zone *)(const void *)(usr[SMP_USR_K(zi)] + 32 + 28 * (zi & 31u)) : &none;
     return smp_zone_at((int)zi);
 }
-const uint8_t *smp_zone_data(uint32_t zi) { return zi & SMP_USR ? usr[(zi >> 5) & 3u] + 512 : smp_data(); }
+const uint8_t *smp_zone_data(uint32_t zi) { return zi & SMP_USR ? usr[SMP_USR_K(zi) < SMP_NUSR ? SMP_USR_K(zi) : 0] + 512 : smp_data(); }
 int smp_find(int set, int note)
 {
     int zi = -1;
@@ -133,7 +128,7 @@ uint32_t smp_seek(int zone, uint32_t k)
     return first[h->nzones + first[zone] + k];
 }
 
-static const gb_pd ED[8] = { { 0, 8, 0 },   /* (LoVE: the bank's 5 sets, PIANO HORNS PERC gone, then USR1..4) */
+static const gb_pd ED[8] = { { 0, 4 + SMP_NUSR, 0 },   /* (LoVE: the bank's 5 sets, PIANO HORNS PERC gone, then your 24 slots) */
                               { -24, 24, 0 }, { 0, 127, 0 }, { 0, 1, 1 }, { 0, 127, 127 }, { 0, 0, 0 },
                              { 0, 127, 0 }, { 0, 0, 0 } };
 #define SS(v) (v)->s.smp

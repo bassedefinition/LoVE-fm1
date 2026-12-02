@@ -9,6 +9,8 @@
 #include "../app/usersnd.h"
 #include "../app/xbank.h"
 #include "../app/edproto.h"
+#include "../app/pool.h"
+#include "../app/store.h"
 #include "../engine/sample.h"
 #include "../engine/slice.h"
 #include <stdio.h>
@@ -135,7 +137,7 @@ static void banks(int rounds)
 }
 
 /* ---- a user slot (the editor writes it), SAMPLE GRAIN and SLICE on it */
-static uint8_t slot[SMP_USR_SIZE], sseed[SMP_USR_SIZE];
+static uint8_t slot[0x14000], sseed[0x14000];
 static void slots(int rounds)
 {
     printf("user slots: %d rounds\n", rounds);
@@ -157,10 +159,11 @@ static void slots(int rounds)
         mutate(slot, 512, 1 + (int)(rnd() % 8));
         if (rnd() % 4 == 0) mutate(slot + 512, 60000, 50);
         int k = (int)(rnd() % SMP_NUSR);
-        int h = smp_user_head_ok(slot);
-        smp_user_scan(k, slot);
+        uint32_t sz = (uint32_t)(1 + rnd() % (sizeof slot / 4096u)) * 4096u;   /* (LoVE: a pool slot's place, any size) */
+        int h = smp_user_head_ok(slot, sz);
+        smp_user_scan(k, slot, sz);
         CHECK(!!h == !!smp_user_nz(k), "the header's check and the scan disagree");
-        if (!smp_user_nz(k)) { smp_user_scan(k, 0); continue; }
+        if (!smp_user_nz(k)) { smp_user_scan(k, 0, 0); continue; }
         ok++;
         static const int ENG[2] = { ENG_SAMPLE, ENG_SLICE };   /* (LoVE: GRAIN cut) */
         for (int e = 0; e < 2; e++) {
@@ -173,10 +176,28 @@ static void slots(int rounds)
             for (int b = 0; b < 60; b++) { snd_render(&S, out); for (int i = 0; i < 2 * GB_BLOCK; i++) { float a = (float)(out[i] < 0 ? -out[i] : out[i]); if (a > pk) pk = a; } if (b == 30) snd_all_off(&S); }
             CHECK(pk == pk && pk < 2.2e9f, "a user slot played wild");
         }
-        if (rnd() & 1) { mutate(slot, 512, 3); smp_user_scan(k, slot); }   /* (written again while it may sound) */
-        smp_user_scan(k, 0);
+        if (rnd() & 1) { mutate(slot, 512, 3); smp_user_scan(k, slot, sz); }   /* (written again while it may sound) */
+        smp_user_scan(k, 0, 0);
     }
     printf("  %d slots taken and played\n", ok);
+}
+/* ---- (LoVE) the sample pool's directory (app/pool.c): damaged, it is refused or still a good pool */
+static void pooldir(int rounds)
+{
+    printf("pool directory: %d rounds\n", rounds);
+    uint8_t a[POOL_DIR_BYTES], b[POOL_DIR_BYTES]; pool_dir d, e; int took = 0;
+    for (int r = 0; r < rounds; r++) {
+        memset(&d, 0, sizeof d); d.gen = rnd();
+        for (int k = 0; k < POOL_N; k++) if (rnd() & 1) { uint32_t want = 1 + rnd() % 0x30000u, at = pool_place(&d, k, want); if (at) { d.at[k] = at; d.size[k] = (want + POOL_SECT - 1u) / POOL_SECT * POOL_SECT; } }
+        CHECK(pool_valid(&d), "a pool built by pool_place is not valid");
+        pool_write(&d, a); memcpy(b, a, sizeof b);
+        mutate(b, POOL_DIR_BYTES, 1 + (int)(rnd() % 6));
+        if (rnd() & 1) { uint32_t c = crc32_ieee(0, b, POOL_DIR_BYTES - 4u); for (int i = 0; i < 4; i++) b[POOL_DIR_BYTES - 4u + (uint32_t)i] = (uint8_t)(c >> (8 * i)); }   /* (its CRC made good again) */
+        if (!pool_parse(&e, b, POOL_DIR_BYTES)) { took++; CHECK(pool_valid(&e), "a directory taken with slots out of the rooms or over each other"); }
+        pool_pick(&e, rnd() & 1 ? a : 0, b, 0);
+        CHECK(pool_valid(&e) && pool_free(&e) <= POOL_TOTAL, "the picked pool is not good");
+    }
+    printf("  %d damaged directories taken (their CRC made good), all of them good pools\n", took);
 }
 
 /* ---- the editor's frames */
@@ -207,6 +228,7 @@ int main(int argc, char **argv)
     projects(rounds);
     banks(rounds / 4);
     slots(rounds / 6);
+    pooldir(rounds);
     frames(rounds * 4);
     printf("%s\n", fails ? "FAILED" : "fuzz: nothing found");
     return fails != 0;

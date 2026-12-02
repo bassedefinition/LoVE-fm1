@@ -65,6 +65,8 @@
 #include "../app/harmony.h"
 #include "../app/engdesc.h"
 #include "../app/sloopflash.h"
+#include "../app/pool.h"
+#include "../app/charte.h"
 #include "../app/midi.h"
 #include "../app/edproto.h"
 #include "../app/psound.h"
@@ -74,7 +76,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "3.4.4"
+#define VERSION "0.9.0"                       /* (LoVE's own number, on SLOOP 3.4.4: 0.9 until the FM-1 test, then 1.0) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -174,7 +176,7 @@ static uint32_t proj_at, saving_len, save_retry, home_arm_t; static int home_arm
  * a synth shown 4th, is gone: the order is the tracks' own) */
 static const uint8_t POS[NTRK] = { 0, 1, 2, 3 };
 #define MIX_SOLO 5                          /* MIX (GLO held): the solo keys, the row below the mutes (6-9) */
-static uint16_t TRK_COL[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26) };   /* (4.0: SLOOP 2.8.5's) */
+static uint16_t TRK_COL[NTRK] = LV_TRACKS;   /* (4.0: SLOOP 2.8.5's) */
 /* HOME > SCREEN > COLOR: the built-in palettes (app/ui.h), then your theme (UI_NTHEMES, when there is one: SLOOP 2.7's
  * theme, or the web editor's) with its tracks' colours */
 static uint8_t scr_color;
@@ -185,7 +187,7 @@ static int theme_ok(void)
 }
 COLD static void color_apply(void)
 {
-    static const uint16_t DEF[NTRK] = { RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26) };
+    static const uint16_t DEF[NTRK] = LV_TRACKS;
     for (int k = 0; k < NTRK; k++) TRK_COL[k] = DEF[k];
     if (scr_color >= UI_NTHEMES && theme_ok()) {         /* (no theme (yet): the first palette meanwhile) */
         const uint8_t *t = us_theme; uint16_t c[5];
@@ -204,6 +206,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
        /* (4.0, as SLOOP 2.8.5) */
        PG_PAT, PG_AFLT, PG_VOICE2, PG_TFLT, PG_SYS, PG_GDRUM, PG_PRESETS, PG_SAVEPAT, PG_TOOLS, PG_PROJ,
        PG_DSHAPE,                                         /* (LoVE) the drums: a sound's TONE RESO DRIVE PUNCH */
+       PG_DUCK,                                           /* (LoVE) DUCK: each synth track's depth, how long */
        PG_NPG };
 /* (4.0) each button's pages, in SLOOP 2.8.5's order: tapped again, the next; SELECT, the previous / next (it stops at
  * the ends). PG_PLAY (3.x's PLUS) is gone: its values went where SLOOP 2.8.5 has them (GLMOD to VOICE, TYPE to
@@ -212,14 +215,14 @@ static const uint8_t GRP_EDIT[6] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_FX[7] = { PG_FX, PG_TFLT, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },
                      GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[2] = { PG_ENV, PG_ENVDEST },
                      GRP_SEL[2] = { PG_SEL, PG_SEL2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
-                     GRP_GLO[9] = { PG_GLOBAL, PG_MASTER, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
+                     GRP_GLO[10] = { PG_GLOBAL, PG_MASTER, PG_DUCK, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
                      GRP_SAVE[4] = { PG_PRESETS, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (as SLOOP 2.8.5; 4.0.7: PROJECT only after SONG) */
                      GRP_SEQ[3] = { PG_NOTES, PG_PAT, PG_SONG2 },                    /* a synth track (SONG: a screen of its own) */
                      GRP_DSEQ[6] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_PAT, PG_SONG2 };   /* the drums: GRID, KIT, SOUND, SHAPE, then PATTERN, SONG */
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "GLOBAL", "SONG",
     "LFO", "SEL", "ARP", "LFO DEST", "MASTER", "PLUS", "ARP 2", "DLY", "SOUND", "SEL 2", "MIDI", "MIDI 2", "NOTES",
     "LFO 2", "INSERT", "INSERT 2", "SLICER", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
-    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE" };
+    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE", "DUCK" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
@@ -339,7 +342,7 @@ static int trk_takes(int t, int eng)
 /* (3.3.6) your kits on the drum track: UK_BASE + the kit (USR1..USR4: a sample slot as a kit, named by its sample;
  * LoVE: SLOOP's SYN1..SYN4 gone), a sound as the factory kits are: chosen in SOUNDS (YOUR KITS), kept with the project, never lost */
 #define UK_BASE 3000
-/* (LoVE) the 96 DX7 pads (app/love_pads.c, in the flash): LP_BASE + the pad, PTCH FM6_NFACTORY + FM6_NBANK + the pad, on
+/* (LoVE) the 128 DX7 voices (96 pads, then 32 keys) (app/love_pads.c, in the flash): LP_BASE + the pad, PTCH FM6_NFACTORY + FM6_NBANK + the pad, on
  * the PAD track; in SOUNDS, a category a bank (PADS HISTO, LIBRES, HOMMAGES). Their names: read once at the start */
 #define LP_BASE 2100
 static char lp_nm[LOVE_PADS_N][11];
@@ -352,16 +355,18 @@ COLD static void lp_names(void)                          /* (the flash window on
         n[e] = 0;
     }
 }
-COLD static int uk_ok(int kit)
+COLD static int uk_ok(int kit) { return kit >= GB_KIT_USR && kit < GB_NKITS && smp_user_nz(kit - GB_KIT_USR) > 0; }
+/* (LoVE) the pool's slot k as the player sees it: its sample's name, else U1..U24 */
+COLD static const char *usr_label(int k)
 {
-    if (kit >= GB_KIT_USR && kit < GB_KIT_USR + 4) return smp_user_nz(kit - GB_KIT_USR) > 0;
-    if (kit == GB_KIT_USR + 4) return smp_user_nz(2) > 0 || smp_user_nz(3) > 0;   /* (4.0.3) USR3+4: one kit over two slots, as SLOOP 2.8.5 */
-    return 0;
+    static char b[10];
+    if (k >= 0 && k < SMP_NUSR && smp_user_name(k, b)[0]) return b;
+    if (k < 0 || k >= SMP_NUSR) return "?";
+    b[0] = 'U'; *put_u(b + 1, (uint32_t)k + 1u) = 0; return b;
 }
 COLD static const char *uk_name(int kit)
 {
-    static char b[10];
-    if (kit >= GB_KIT_USR && kit < GB_KIT_USR + 4 && smp_user_name(kit - GB_KIT_USR, b)[0]) return b;
+    if (kit >= GB_KIT_USR && kit < GB_NKITS) return usr_label(kit - GB_KIT_USR);
     return kit >= 0 && kit < GB_NKITS ? gb_dkit_names[kit] : "";
 }
 #define FB_GAIN 0.75f
@@ -394,7 +399,7 @@ COLD static int fav_here(int f) { return f >= FB_BASE ? trk_takes(trk, ENG_FM6) 
  * knob is, the keys play as ever, and it goes back by itself (EDIT: it stays, the keys choose) */
 enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_UKIT, SB_LP0, SB_NCAT = SB_LP0 + LOVE_PADS_NBANK };   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1; SB_UKIT: your kits, the drum track's) */
 #define UK_N (GB_NKITS - GB_KIT_USR)
-static int uk_at(int i) { return GB_KIT_USR + i; }   /* YOUR KITS: USR1-4, USR3+4 (4.0.3) (LoVE: SLOOP's SYN1-4 gone) */
+static int uk_at(int i) { return GB_KIT_USR + i; }   /* YOUR KITS: the pool's 24 slots (LoVE: SLOOP's SYN1-4 and USR3+4 gone) */
 static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty;             /* sb_n: the category's places; sb_was: the page was shown last round */
 static int8_t sb_trk = -1, sb_back = -1;                           /* the track it shows; the page PRESETS opened it from (-1: EDIT did) */
 static int16_t sb_o[16];                                           /* the page's sounds (-1: none there) */
@@ -408,11 +413,11 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c == SB_BANK) { for (int i = 0; i < 16; i++) if (fb_ok(first + i)) o[i] = (int16_t)(FB_BASE + first + i); return fm6_bank_at && fm6_bank_used ? FM6_NBANK : 0; }
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
-    if (c == SB_UKIT) { for (int i = 0; i < UK_N && !first; i++) if (uk_ok(uk_at(i))) o[i] = (int16_t)(UK_BASE + uk_at(i)); return UK_N; }
+    if (c == SB_UKIT) { for (int i = 0; i < 16 && first + i < UK_N; i++) if (uk_ok(uk_at(first + i))) o[i] = (int16_t)(UK_BASE + uk_at(first + i)); return UK_N; }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
     return n;
 }
-static const char *const LP_CAT[LOVE_PADS_NBANK] = { "PADS HISTO", "PADS LIBRES", "PADS HOMMAGES" };
+static const char *const LP_CAT[LOVE_PADS_NBANK] = { "PADS HISTO", "PADS LIBRES", "PADS HOMMAGES", "KEYS DX7" };
 COLD static const char *sb_cat_name(int c) { return c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c == SB_BANK ? "DX7" : c == SB_UKIT ? "YOUR KITS" : gb_kind_name[c - 1]; }
 /* the sound f: its place in *cat if it is there (a favourite, while FAVS is shown), else its own category and place */
 COLD static int sb_where(int f, int *cat)
@@ -523,6 +528,14 @@ static int pat_used(int t, int w) { return Q.t[t].pat[w].n || Q.t[t].pat[w].nloc
 static void keep_take(int t) { Q.t[t].pat[Q.t[t].cur] = keep[t]; }   /* (the saved one back in place) */
 static void keep_all(void) { for (int t = 0; t < NTRK; t++) keep[t] = Q.t[t].pat[Q.t[t].cur]; }
 static void commit_trk(int t) { keep[t] = Q.t[t].pat[Q.t[t].cur]; ps_keep(t); }   /* (saved: as it is now) */
+/* (LoVE, the Electribe 2's trap: a pattern left came back as saved, its changes lost without a word) the current
+ * pattern changed since saved: shown by a * after its number, and asked again before it is left */
+static int pat_mod(int t)
+{
+    const seq_pat *a = &Q.t[t].pat[Q.t[t].cur], *b = &keep[t];
+    if (Q.t[t].cur >= SEQ_NPAT) return 0;
+    return a->n != b->n || a->steps != b->steps || a->nlock != b->nlock || memcmp(a->ev, b->ev, a->n * sizeof(seq_ev)) || memcmp(a->lk, b->lk, a->nlock * sizeof(seq_lock));
+}
 static void ps_follow(void)                         /* (in the audio block: the sequencer may have changed pattern) */
 {
     for (int t = 0; t < NTRK; t++) {
@@ -710,6 +723,7 @@ COLD static void new_project(int with_loop)
     S.dly_fb = 0.45f; S.rev_fb = 0.82f; dly_div = 6;
     { static const uint8_t FX0[4] = { 70, 90, 60, 40 }; for (int i = 0; i < 4; i++) fxv[i] = FX0[i]; fxv_apply(); }
     S.dust = 0.0f; S.duck = 0.0f; sm_set(&S.mfilt, 0.0f); S.pk_fade = 0; S.cho_depth = 0.5f;
+    S.duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) S.duck_trk[t] = 100;   /* (LoVE: DUCK a 1/8, every synth track) */
     { static const uint8_t TX0[7] = { 0, 64, 0, 40, 2, 0, 0 }; for (int i = 0; i < 7; i++) S.tx[i] = TX0[i]; }   /* (TEXTURE off) */
     for (int t = 0; t < NTRK; t++) { arpc[t] = (arp_cfg){ 0, 3, 1, 50, 0, 100, 0, 0 }; strum[t] = 0; vlead[t] = 0; }
     for (int t = 0; t < GB_NTRACK; t++) sm_set(&S.trk[t].filt, 0.0f);
@@ -875,7 +889,7 @@ static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages */
     case BTN_ENV: *l = GRP_ENV; return 2;
     case BTN_SEL: *l = GRP_SEL; return 2;
     case BTN_ARP: *l = GRP_ARP; return 2;
-    case BTN_GLO: *l = GRP_GLO; return 9;
+    case BTN_GLO: *l = GRP_GLO; return 10;
     case BTN_SAVE: *l = GRP_SAVE; return 4;
     case BTN_SEQ: if (is_drum(trk)) { *l = GRP_DSEQ; return 6; } *l = GRP_SEQ; return 3;
     default: *l = 0; return 0;
@@ -945,7 +959,9 @@ COLD static void param_text(char *b, int engine, int pi, float x)
             int src = gb_ev(&S.trk[trk].patch, 0);
             if (src > 0 && src < SLC_SRCS && slc_tabs[src].brk) { p = put_s(b, "EDIT"); break; }
         }
-        if (engine == ENG_DRUM && pi == 0 && v >= GB_KIT_USR && v < GB_KIT_USR + 4) { p = put_s(b, uk_name(v)); break; }   /* (3.3.6) a slot as a kit: its sample's name */
+        if (engine == ENG_DRUM && pi == 0 && v >= GB_KIT_USR && v < GB_NKITS) { p = put_s(b, uk_name(v)); break; }   /* (3.3.6) a slot as a kit: its sample's name */
+        if (engine == ENG_SAMPLE && pi == 0 && v >= smp_nsets() && v < smp_nsets() + SMP_NUSR) { p = put_s(b, usr_label(v - smp_nsets())); break; }   /* (LoVE) a pool slot: its name */
+        if (engine == ENG_SLICE && pi == 0 && v >= 1 && v <= SMP_NUSR) { p = put_s(b, usr_label(v - 1)); break; }
         p = put_s(b, d->ch && v - r->min < d->n ? d->ch[v - r->min] : "?"); break;
     case PF_PCT: p = put_u(b, (uint32_t)((v - r->min) * 100 / (r->max > r->min ? r->max - r->min : 1))); break;
     case PF_BI: p = put_i(b, v); break;
@@ -1287,13 +1303,13 @@ COLD static void fill_view(ui_view *v)
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
     const seq_track *k = &Q.t[trk];
-    if (ft_on) { put_s(v->status, "TAKE")[0] = 0; v->status_col = RGB(255, 80, 80); }
-    else if (Q.recording) { put_s(v->status, "REC")[0] = 0; v->status_col = RGB(255, 80, 80); }
-    else if (Q.song_rec) { put_s(v->status, "SONG REC")[0] = 0; v->status_col = RGB(255, 80, 80); }
-    else if (Q.song_play && Q.playing) { p = put_s(v->status, "S "); p = put_u(p, seq_song_bar(&Q) + 1u); *p++ = '/'; p = put_u(p, Q.song_len); *p = 0; v->status_col = RGB(80, 220, 255); }
+    if (ft_on) { put_s(v->status, "TAKE")[0] = 0; v->status_col = LV_REC; }
+    else if (Q.recording) { put_s(v->status, "REC")[0] = 0; v->status_col = LV_REC; }
+    else if (Q.song_rec) { put_s(v->status, "SONG REC")[0] = 0; v->status_col = LV_REC; }
+    else if (Q.song_play && Q.playing) { p = put_s(v->status, "S "); p = put_u(p, seq_song_bar(&Q) + 1u); *p++ = '/'; p = put_u(p, Q.song_len); *p = 0; v->status_col = LV_ROSE; }
     else {
-        p = v->status; *p++ = 'P'; p = put_u(p, k->cur + 1u);
-        if (k->next != SEQ_NONE) { p = put_s(p, "→"); p = put_u(p, k->next + 1u); v->status_col = v->blink ? RGB(255, 210, 60) : RGB(255, 255, 255); }
+        p = v->status; *p++ = 'P'; p = put_u(p, k->cur + 1u); if (pat_mod(trk)) *p++ = '*';
+        if (k->next != SEQ_NONE) { p = put_s(p, "→"); p = put_u(p, k->next + 1u); v->status_col = v->blink ? LV_ROSE : RGB(255, 255, 255); }
         *p = 0;
     }
     /* each track */
@@ -1345,12 +1361,12 @@ COLD static void fill_view(ui_view *v)
     if (layer < 0 && pg == PG_STEPS) layer = BTN_SEQ;                 /* (these pages are tiles too) */
     if (layer < 0 && pg == PG_SONG) layer = BTN_SAVE;
     if (rescue) {                                           /* RESCUE (OCT- at power-on): what each key does */
-        v->page = UI_LAYER; v->title_col = RGB(255, 80, 80);
+        v->page = UI_LAYER; v->title_col = LV_REC;
         put_s(v->title, "RESCUE")[0] = 0; put_s(v->sub, "SAFE START · YOUR PROJECT IS KEPT")[0] = 0;
         for (int i = 0; i < 16; i++) tile(v, i, "", T_NONE, 0, 0);
-        tile(v, 0, "PLAY", T_ON, 0, RGB(80, 240, 120)); tile(v, 1, "START", T_DIM, 0, 0); tile(v, 2, "EMPTY", T_DIM, 0, 0);
+        tile(v, 0, "PLAY", T_ON, 0, LV_WHITE); tile(v, 1, "START", T_DIM, 0, 0); tile(v, 2, "EMPTY", T_DIM, 0, 0);
         tile(v, 4, "REC", T_RED, 0, 0); tile(v, 5, "USB", T_DIM, 0, 0); tile(v, 6, "DOWNLD", T_DIM, 0, 0); tile(v, 7, "MODE", T_DIM, 0, 0);
-        tile(v, 8, "OFF,", T_FRAME, 0, RGB(255, 210, 60)); tile(v, 9, "PLAY", T_FRAME, 0, RGB(255, 210, 60)); tile(v, 10, "ON:", T_FRAME, 0, RGB(255, 210, 60)); tile(v, 11, "MIDI", T_FRAME, 0, RGB(255, 210, 60));
+        tile(v, 8, "OFF,", T_FRAME, 0, LV_ROSE); tile(v, 9, "PLAY", T_FRAME, 0, LV_ROSE); tile(v, 10, "ON:", T_FRAME, 0, LV_ROSE); tile(v, 11, "MIDI", T_FRAME, 0, LV_ROSE);
         for (int i = 0; i < 4; i++) v->knob[i].label = 0;
         return;
     }
@@ -1380,7 +1396,7 @@ COLD static void fill_view(ui_view *v)
         knob(v, 3, "QUANT", b, qv, 0);
         if (countin) for (int i = 0; i < 4; i++) v->knob[i].label = 0;
     } else if (layer < 0 && pg == PG_SONG2) {              /* SONG 2/2: the song's entries (as SLOOP's SONG screen) */
-        v->page = UI_SONG; v->title_col = RGB(80, 220, 255);
+        v->page = UI_SONG; v->title_col = LV_ROSE;
         put_s(v->title, "SONG")[0] = 0;
         p = put_s(v->sub, Q.song_rec ? "2/3 · SONG REC" : Q.song_play ? "2/3 · SONG" : "2/3 · LOOP");
         p = put_s(p, scope_one ? " · THIS TRACK" : " · ALL"); *p = 0;
@@ -1412,7 +1428,7 @@ COLD static void fill_view(ui_view *v)
         v->page = UI_LAYER; v->title_col = 0;
         for (int i = 0; i < 16; i++) tile(v, i, "", T_NONE, 0, 0);
         if (layer == BTN_FX) {                                  /* PUNCH: the 27 keys, the master bus */
-            v->page = UI_PUNCH; v->title_col = RGB(255, 150, 40);
+            v->page = UI_PUNCH; v->title_col = LV_ROSE;
             put_s(v->title, "PUNCH")[0] = 0;                  /* (4.0, as SLOOP 2.8.5) */
             *put_u(put_s(v->head_r, "FADE "), S.pk_fade) = 0;
             { int r = (held_btn >> BTN_OCT_DOWN) & 1u, e = (held_btn >> BTN_OCT_UP) & 1u;
@@ -1507,7 +1523,7 @@ COLD static void fill_view(ui_view *v)
                 int tm = POS[t], ts = MIX_SOLO + POS[t];
                 char a[4] = { (char)('1' + POS[t]), 0, 0, 0 }, s2[4] = { 'S', (char)('1' + POS[t]), 0, 0 };
                 tile(v, tm, a, Q.t[t].mute ? T_EMPTY : T_ON, TF_LEVEL, TRK_COL[t]); v->tile[tm].lvl = (uint8_t)level_of(t);
-                tile(v, ts, s2, solo[t] ? T_ON : T_EMPTY, TF_BAR, solo[t] ? RGB(255, 210, 60) : TRK_COL[t]);
+                tile(v, ts, s2, solo[t] ? T_ON : T_EMPTY, TF_BAR, solo[t] ? LV_ROSE : TRK_COL[t]);
             }
             tile(v, 10, "FILL", Q.fill ? T_WHITE : T_EMPTY, 0, 0);
             tile(v, 11, "BAR", Q.fill_bar ? T_WHITE : T_EMPTY, 0, 0);
@@ -1534,21 +1550,21 @@ COLD static void fill_view(ui_view *v)
             for (int i = 0; i < SEQ_NPAT; i++) {
                 *put_u(b, (uint32_t)i + 1) = 0;
                 if (i == k->cur) tile(v, i, b, T_ON, 0, TRK_COL[trk]);
-                else if (i == k->next) tile(v, i, b, T_FRAME, TF_BLINK, RGB(255, 210, 60));
+                else if (i == k->next) tile(v, i, b, T_FRAME, TF_BLINK, LV_ROSE);
                 else tile(v, i, b, k->pat[i].n ? T_DIM : T_EMPTY, 0, 0);
                 if (chain_on) for (int c = 0; c < chain_n; c++) if (chain[c] == i) v->tile[i].flags |= TF_BAR;
                 if (pat_key >= 0 && !pat_done && i == pat_w) {   /* (3.3.8) held: the tile fills, saved when full */
                     uint32_t ms = (time_ticks() - pat_t0) / lsb / 1000u;
-                    tile(v, i, b, T_GAUGE, 0, RGB(255, 210, 60)); v->tile[i].lvl = (uint8_t)(ms >= 1500u ? 100u : ms / 15u);
+                    tile(v, i, b, T_GAUGE, 0, LV_ROSE); v->tile[i].lvl = (uint8_t)(ms >= 1500u ? 100u : ms / 15u);
                 }
-                if (save_key == i && (saving || saved_kind)) tile(v, i, saving ? "SAVING" : saved_kind == 1 ? "SAVED" : "FAILED", saving ? T_GAUGE : saved_kind == 1 ? T_ON : T_RED, 0, saving ? RGB(255, 210, 60) : RGB(60, 220, 110));
+                if (save_key == i && (saving || saved_kind)) tile(v, i, saving ? "SAVING" : saved_kind == 1 ? "SAVED" : "FAILED", saving ? T_GAUGE : saved_kind == 1 ? T_ON : T_RED, 0, saving ? LV_ROSE : LV_WHITE);
                 if (save_key == i && saving) v->tile[i].lvl = (uint8_t)store_progress();
             }
-            tile(v, 12, Q.song_play ? "SONG" : "LOOP", Q.song_play ? T_ON : T_DIM, 0, RGB(80, 220, 255));   /* (4.0: SLOOP 2.8.5's 13 14 16) */
-            tile(v, 13, "SONG REC", Q.song_rec ? T_RED : T_FRAME, 0, RGB(255, 80, 80));
+            tile(v, 12, Q.song_play ? "SONG" : "LOOP", Q.song_play ? T_ON : T_DIM, 0, LV_ROSE);   /* (4.0: SLOOP 2.8.5's 13 14 16) */
+            tile(v, 13, "SONG REC", Q.song_rec ? T_RED : T_FRAME, 0, LV_REC);
             tile(v, 14, scope_one ? "TRACK" : "ALL", T_DIM, 0, 0);
-            tile(v, 15, "SONG", T_FRAME, 0, RGB(80, 220, 255));
-            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm, "AGAIN", T_FRAME, TF_BLINK, RGB(255, 198, 24));
+            tile(v, 15, "SONG", T_FRAME, 0, LV_ROSE);
+            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm, "AGAIN", T_FRAME, TF_BLINK, LV_ROSE);
             for (int i = 0; i < 4; i++) v->knob[i].label = 0;
             for (int i = 0; i < SEQ_NPAT; i++) if (i != k->cur && !ps_same(&PS, trk, i, k->cur)) v->tile[i].flags |= TF_DOT;
         } else if (layer == BTN_HOME && home_sec) {             /* the menu: a section's four settings */
@@ -1590,13 +1606,13 @@ COLD static void fill_view(ui_view *v)
                 *put_i(b, h->transpose) = 0; knob(v, 3, "TRANSP", b, 50 + h->transpose * 50 / 24, 0);
             }
         } else if (layer == BTN_ARP) {                           /* ROLL */
-            put_s(v->title, "ROLL")[0] = 0; v->title_col = RGB(80, 220, 255);
+            put_s(v->title, "ROLL")[0] = 0; v->title_col = LV_ROSE;
             put_s(v->sub, "KEY HELD · REPEATS")[0] = 0;
             for (int i = 0; i < 16; i++) { int n = is_drum(trk) ? i : note_of_key(white_key[i]); note_name(b, trk, n); tile(v, i, b, key_nn[white_key[i]] ? T_WHITE : T_EMPTY, 0, 0); }
             knob(v, 0, "RATE", ROLL_NAME[roll_rate], roll_rate * 25, 0);
             for (int i = 1; i < 4; i++) v->knob[i].label = 0;
         } else if (is_drum(trk) && dm_mode) {                    /* (3.3.8) EDIT, the drums' MUTE: a muted sound red, OFF */
-            put_s(v->title, "MUTE")[0] = 0; v->title_col = RGB(255, 80, 80);
+            put_s(v->title, "MUTE")[0] = 0; v->title_col = LV_REC;
             put_s(v->sub, "KEY: ITS SOUND · BLACK KEY: ERASE")[0] = 0;
             for (int i = 0; i < 16; i++) {
                 int off = (dm_live >> i) & 1u;
@@ -1755,11 +1771,11 @@ COLD static void fill_view(ui_view *v)
                 v->knob[3].label = 0;
             }
         } else if (pg == PG_TEX1 || pg == PG_TEX2) {          /* TEXTURE: the bed under the mix */
-            static const char *const SRC[11] = { "OFF", "VINYL", "TAPE", "RAIN", "WIND", "RADIO", "ROOM", "USR1", "USR2", "USR3", "USR4" };
+            static const char *const SRC[7] = { "OFF", "VINYL", "TAPE", "RAIN", "WIND", "RADIO", "ROOM" };   /* (then the pool's slots) */
             static const char *const RT[5] = { "1BAR", "2BAR", "4BAR", "8BAR", "16BAR" };
             v->page = UI_GENERIC;
             if (pg == PG_TEX1) {
-                knob(v, 0, "SRC", SRC[S.tx[0] % 11], S.tx[0] * 10, 0);
+                knob(v, 0, "SRC", S.tx[0] < 7 ? SRC[S.tx[0]] : usr_label(S.tx[0] - 7), S.tx[0] * 100 / (6 + SMP_NUSR), 0);
                 knob_n(v, 1, "LEVEL", S.tx[1] * 100 / 127, S.tx[1] * 100 / 127);
                 int tn = (int8_t)S.tx[2]; p = put_s(b, tn < 0 ? "LP " : tn > 0 ? "HP " : "OFF"); if (tn) p = put_u(p, (uint32_t)(tn < 0 ? -tn : tn)); *p = 0;
                 knob(v, 2, "TONE", b, 50 + tn * 50 / 64, 0);
@@ -1800,6 +1816,11 @@ COLD static void fill_view(ui_view *v)
             knob_n(v, 1, "DUCK", (int)(S.duck * 100.0f + 0.5f), (int)(S.duck * 100.0f + 0.5f));
             bip_text(b, S.mfilt.tgt); knob(v, 2, "FILT", b, (int)(S.mfilt.tgt * 50.0f + 50.5f), 0);
             knob(v, 3, "ROLL", ROLL_NAME[roll_rate], roll_rate * 25, 0);
+        } else if (pg == PG_DUCK) {                              /* (LoVE) GLO > DUCK: SAMPLE PAD BASS's depth, LEN */
+            v->page = UI_GENERIC;
+            static const char *const DK_LBL[3] = { "SAMPLE", "PAD", "BASS" }, *const DK_LEN[3] = { "1/16", "1/8", "1/4" };
+            for (int i = 0; i < 3; i++) { *put_u(b, S.duck_trk[i]) = 0; knob(v, i, DK_LBL[i], b, S.duck_trk[i], 0); }
+            knob(v, 3, "LEN", DK_LEN[S.duck_len < 3 ? S.duck_len : 1], S.duck_len * 50, 0);
         } else if (pg == PG_TFLT) {                              /* (4.0) FX > FILTER: the track's one-knob filter */
             v->page = UI_GENERIC;
             bip_text(b, S.trk[trk].filt.tgt); knob(v, 0, "FILT", b, (int)(S.trk[trk].filt.tgt * 50.0f + 50.5f), 0);
@@ -2469,9 +2490,22 @@ static uint32_t ed_r32(const uint8_t *b) { return b[0] | b[1] << 8 | b[2] << 16 
 static const gb_pd *ed_pd(int e, int k) { static const gb_pd none = { 0, 0, 0 }; return k < 8 ? &gb_engines[e < gb_nengines ? e : 0]->ed[k] : k < SP_N ? &gb_sp[k] : &none; }
 COLD static void ed_request(void);
 COLD static int us_bank(void);
-/* a user sample slot written from the editor (SLOOP's "FSMP" layout, where SLOOP keeps it: SLOOP 2.8 reads it too) */
-static const uint32_t SLOT_AT[SMP_NUSR] = { 0xA0000u, 0xB4000u, 0xC8000u, 0xE7000u };
-static struct { uint8_t on, k, cur, phase, buf, flushing; uint32_t got, crc, half; } ed_sm;   /* phase: 1 END's last data, 2 its header */
+/* (LoVE) a slot of the sample pool (app/pool.h) written from the editor, in SLOOP's "FSMP" layout: BEGIN finds it a
+ * place and writes the directory first (the slot there, its header not yet: empty if cut), then its first sector
+ * erased; DATA, a sector at a time; END the last data, then the header. ERASE: the directory without it */
+static struct { uint8_t on, k, cur, phase, buf, flushing; uint32_t got, crc, half, at, size; } ed_sm;   /* phase: 1 END's last data, 2 its header, 3 the directory, BEGIN's or ERASE's */
+static int ed_job(uint32_t sector, uint32_t off, const uint8_t *d, uint32_t n, int erase);
+static pool_dir ed_pool;                 /* the directory being written (pool: once it is) */
+#define WIN_AT(a) ((const uint8_t *)(uintptr_t)(FLASH_WIN + (a) - 0x4000u))
+COLD static int pool_old_ok(int k) { return smp_user_head_ok(WIN_AT(pool_old_at[k]), POOL_OLD_SIZE) > 0; }
+COLD static int pool_dir_job(void)       /* ed_pool into the copy not read (sbuf + 8192 + 512: clear of the data's halves and the header) */
+{
+    ed_pool.gen = pool.gen + 1u; ed_pool.from = pool.from;
+    uint8_t *o = sbuf + 8192 + 512;
+    uint32_t n = pool_write(&ed_pool, o);
+    ed_sm.phase = 3;
+    return ed_job(pool_next_at(&pool), 0, o, n, 1);
+}
 static uint8_t ed_rep[24]; static uint32_t ed_rep_n; static int ed_rep_cmd;   /* the answer sent once the flash is done */
 static struct { uint8_t on, which, phase; uint32_t total, got; } ed_bk;   /* an FM6 bank or SYN kits image being written (phase 1: its sector) */
 COLD static int sbuf_held(void) { return ed_wr.on || ed_sm.on || ed_bk.on || ed_bk.phase; }
@@ -2664,7 +2698,7 @@ COLD static void midi_program(int t, int pc, int bank)
         return;
     }
     if (bank == 8) { if (pc < US_N && us_used(pc)) apply_user(t, pc); return; }
-    if (bank >= 9 && bank < 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-11: the DX7 pads */
+    if (bank >= 9 && bank < 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-12: the DX7 pads, then the keys */
     int n = bank * 128 + pc, nf, np = midi_nth_preset(t, n, &nf);   /* (LoVE: the track's own sounds, in PRESETS' order) */
     if (np >= 0) { apply_preset(t, np); return; }
     for (int k = 0, j = n - nf; k < US_N && j >= 0; k++) if (us_used(k) && !j--) { apply_user(t, k); return; }
@@ -2963,35 +2997,61 @@ COLD static void ed_request(void)
         }
         ed_err(ED_ERR_BAD); return;
     }
-    case ED_SAMPLE: {                                         /* your samples: USR1..USR4 */
+    case ED_SAMPLE: {                                         /* your samples: the pool's 24 slots (LoVE) */
         int sub = n ? r[0] : 255, k = n > 1 ? r[1] : 255;
-        if (sub == 0) {                                       /* what each slot holds */
-            r[0] = 0; r[1] = SMP_NUSR; r[2] = (uint8_t)(SMP_USR_SIZE / 1024u);
+        if (sub == 0) {                                       /* the pool (r[2] 0: SLOOP's slot size there before): KB in all, free, in one; each slot: zones, name, data KB, place KB, most KB, where */
+            r[0] = 0; r[1] = SMP_NUSR; r[2] = 0;
+            ed_w16(r + 3, (int)(POOL_TOTAL / 1024u)); ed_w16(r + 5, (int)(pool_free(&pool) / 1024u)); ed_w16(r + 7, (int)(pool_largest(&pool, -1) / 1024u));
             for (int i = 0; i < SMP_NUSR; i++) {
-                uint8_t *o = r + 3 + 11 * i; char nm[10]; smp_user_name(i, nm);
+                uint8_t *o = r + 9 + 17 * i; char nm[10]; smp_user_name(i, nm);
                 o[0] = (uint8_t)smp_user_nz(i); for (int j = 0; j < 8; j++) o[1 + j] = 0;
                 for (int j = 0; j < 8 && nm[j]; j++) o[1 + j] = (uint8_t)nm[j];
-                const uint8_t *h = (const uint8_t *)(uintptr_t)(FLASH_WIN + SLOT_AT[i] - 0x4000u);
+                const uint8_t *h = WIN_AT(pool.at[i]);
                 uint32_t len = o[0] ? (uint32_t)(h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24) : 0u;
-                ed_w16(o + 9, (int)((len + 1023u) / 1024u));
+                ed_w16(o + 9, (int)((len + 1023u) / 1024u));                   /* its data */
+                ed_w16(o + 11, (int)(pool.size[i] / 1024u));                   /* its place */
+                ed_w16(o + 13, (int)(pool_largest(&pool, i) / 1024u));         /* the most it may take */
+                ed_w16(o + 15, pool.size[i] ? (int)((pool.at[i] - pool_room[0][0]) / POOL_SECT) : 0);   /* where (sectors from the pool's start: its map) */
             }
-            ed_send(cmd, 3 + 11 * SMP_NUSR); return;
+            ed_send(cmd, 9 + 17 * SMP_NUSR); return;
+        }
+        if (sub == 5) {                                       /* (LoVE) READ k off(u32) n(u16 <= 384) -> k off total(u32: header and data) bytes: a backup */
+            if (n < 8 || k >= SMP_NUSR) { ed_err(ED_ERR_BAD); return; }
+            if (!smp_user_nz(k) || ed_sm.on || ed_sm.phase) { ed_err(ED_ERR_NONE); return; }
+            if (!flash_xip_on()) { ed_err(ED_ERR_BUSY); return; }
+            const uint8_t *h = WIN_AT(pool.at[k]);
+            uint32_t off = ed_r32(r + 2), m = (uint32_t)(r[6] | r[7] << 8), total = 512u + (uint32_t)(h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24);
+            if (total > pool.size[k] || off > total || m > 384u) { ed_err(ED_ERR_BAD); return; }
+            if (m > total - off) m = total - off;
+            ed_w32(r + 2, off); ed_w32(r + 6, total);
+            for (uint32_t i = 0; i < m; i++) r[10 + i] = h[off + i];
+            ed_send(cmd, 10 + m); return;
         }
         if (k >= SMP_NUSR || !flash_ok) { ed_err(ED_ERR_BAD); return; }
-        if (saving || ed_bk.on || ed_bk.phase || ed_wr.on) { ed_err(ED_ERR_BUSY); return; }
+        if (saving || ed_bk.on || ed_bk.phase || ed_wr.on || ed_sm.phase) { ed_err(ED_ERR_BUSY); return; }
         ed_rep[0] = (uint8_t)sub; ed_rep[1] = (uint8_t)k; ed_rep_n = 2; ed_rep_cmd = cmd;
-        if (sub == 1 || sub == 4) {                           /* BEGIN, ERASE: the slot out, its header's sector erased */
+        if (sub == 1 || sub == 4) {                           /* BEGIN total(u32: header and data), ERASE: the slot out, the directory written */
+            uint32_t at = 0, need = 0;
+            if (sub == 1) {
+                uint32_t total = n >= 6 ? ed_r32(r + 2) : 0u;
+                if (total < 512u + 1u) { ed_err(ED_ERR_BAD); return; }
+                at = pool_place(&pool, k, total);
+                if (!at) { ed_err(ED_ERR_FULL); return; }
+                need = (total + POOL_SECT - 1u) / POOL_SECT * POOL_SECT;
+            }
             smp_user_drop(k); snd_kill(&S);
             ed_sm.on = sub == 1; ed_sm.k = (uint8_t)k; ed_sm.cur = 0; ed_sm.got = 0; ed_sm.crc = 0; ed_sm.phase = 0; ed_sm.buf = 0; ed_sm.half = 0;
+            ed_sm.at = at; ed_sm.size = need;
             for (int i = 0; i < 8192; i++) sbuf[i] = 0xFF;
-            if (ed_job(SLOT_AT[k], 0, sbuf, 0, 1)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+            ed_pool = pool; ed_pool.at[k] = at; ed_pool.size[k] = need;
+            if (pool_dir_job()) { ed_sm.on = 0; ed_sm.phase = 0; ed_err(ED_ERR_FLASH); }
             return;
         }
         if (!ed_sm.on || ed_sm.k != k) { ed_err(ED_ERR_BAD); return; }
         if (sub == 2) {                                       /* DATA: off (from the data's start), bytes */
             if (n < 6) { ed_err(ED_ERR_BAD); return; }
             uint32_t off = ed_r32(r + 2), m = n - 6;
-            if (off != ed_sm.got || 512u + off + m > SMP_USR_SIZE) { ed_err(ED_ERR_BAD); return; }
+            if (ed_sm.phase || off != ed_sm.got || 512u + off + m > ed_sm.size) { ed_err(ED_ERR_BAD); return; }
             const uint8_t *d = r + 6;
             ed_sm.crc = crc32_ieee(ed_sm.crc, d, m);
             uint32_t abs = 512u + off, flush = 0xFFFFFFFFu, fbuf = 0;
@@ -3005,7 +3065,7 @@ COLD static void ed_request(void)
             ed_w32(ed_rep + 2, ed_sm.got); ed_rep_n = 6;
             if (flush != 0xFFFFFFFFu) {                       /* a sector full: written (the next one's bytes in the other half) */
                 uint32_t from = flush ? 0u : 512u;
-                if (ed_job(SLOT_AT[k] + flush * 4096u, from, sbuf + fbuf * 4096u + from, 4096u - from, flush != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+                if (ed_job(ed_sm.at + flush * 4096u, from, sbuf + fbuf * 4096u + from, 4096u - from, flush != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
                 return;
             }
             for (uint32_t i = 0; i < ed_rep_n; i++) r[i] = ed_rep[i];
@@ -3016,16 +3076,16 @@ COLD static void ed_request(void)
             uint8_t *h = sbuf + 8192;
             for (int i = 0; i < 480; i++) h[i] = r[2 + i];
             uint32_t len = h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24, crc = h[20] | h[21] << 8 | h[22] << 16 | (uint32_t)h[23] << 24;
-            if (!smp_user_head_ok(h) || len != ed_sm.got || crc != ed_sm.crc) { ed_sm.on = 0; ed_err(ED_ERR_CRC); return; }
+            if (ed_sm.phase || !smp_user_head_ok(h, ed_sm.size) || len != ed_sm.got || crc != ed_sm.crc) { ed_sm.on = 0; ed_err(ED_ERR_CRC); return; }
             uint32_t abs = 512u + ed_sm.got;
             ed_sm.phase = 1;
             if (abs % 4096u) {                                /* the last sector, part full */
                 uint32_t sec = abs / 4096u, from = sec ? 0u : 512u;
-                if (ed_job(SLOT_AT[k] + sec * 4096u, from, sbuf + ed_sm.buf * 4096u + from, abs % 4096u - from, sec != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+                if (ed_job(ed_sm.at + sec * 4096u, from, sbuf + ed_sm.buf * 4096u + from, abs % 4096u - from, sec != 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
                 return;
             }
             ed_sm.phase = 2;
-            if (ed_job(SLOT_AT[k], 0, h, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+            if (ed_job(ed_sm.at, 0, h, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
             return;
         }
         ed_err(ED_ERR_BAD); return;
@@ -3183,17 +3243,25 @@ COLD static void ed_job_done(int ok)
         for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];
         ed_send(ed_rep_cmd, ed_rep_n); return;
     }
-    flash_xip_forget(SLOT_AT[ed_sm.k], SMP_USR_SIZE);
+    if (ed_sm.size) flash_xip_forget(ed_sm.at, ed_sm.size);
     if (!ok) { ed_sm.on = 0; ed_sm.phase = 0; ed_err(ED_ERR_FLASH); return; }
+    if (ed_sm.phase == 3) {                                   /* the directory written: it counts */
+        ed_sm.phase = 0;
+        ed_pool.from = pool_next_at(&pool) == POOL_DIR_A ? 0u : 1u; pool = ed_pool;
+        if (ed_sm.on && ed_job(ed_sm.at, 0, sbuf, 0, 1)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); return; }   /* BEGIN: its first sector erased (its answer then) */
+        if (ed_sm.on) return;
+        for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];   /* ERASE: done */
+        ed_send(ed_rep_cmd, ed_rep_n); return;
+    }
     if (ed_sm.phase == 1) {                                   /* END: the last data written, now the header */
         ed_sm.phase = 2;
-        if (ed_job(SLOT_AT[ed_sm.k], 0, sbuf + 8192, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+        if (ed_job(ed_sm.at, 0, sbuf + 8192, 480, 0)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
         return;
     }
     if (ed_sm.phase == 2) {                                   /* the header: the slot is there */
         ed_sm.phase = 0; ed_sm.on = 0;
-        flash_xip_forget(SLOT_AT[ed_sm.k], SMP_USR_SIZE);
-        smp_user_scan(ed_sm.k, (const uint8_t *)(uintptr_t)(FLASH_WIN + SLOT_AT[ed_sm.k] - 0x4000u));
+        flash_xip_forget(ed_sm.at, ed_sm.size);
+        smp_user_scan(ed_sm.k, WIN_AT(ed_sm.at), ed_sm.size);
         ed_rep[2] = (uint8_t)smp_user_nz(ed_sm.k); ed_rep_n = 3;
         say_imp(smp_user_nz(ed_sm.k) ? "SAMPLE RECEIVED" : "SAMPLE: BAD SLOT");
     }
@@ -3369,7 +3437,8 @@ COLD static void erase_pass(void)
 /* SAVE + a key 1-8 (3.0.2): tapped, that pattern at the next bar, as it is (an empty one: a new pattern, no notes,
  * the sound playing); held 1.5 s, the pattern playing copied into it first, notes and sound (undo: EDIT + OCT-), then
  * the project written */
-static int pat_key = -1, pat_w, pat_done;
+static int pat_key = -1, pat_w, pat_done, leave_ok;
+static uint32_t leave_t0;
 static uint32_t pat_t0;
 static uint8_t ctap[SEQ_NPAT], ctap_n;                   /* (4.0) the pattern keys tapped in this SAVE hold: 2 or more, a chain */
 COLD static void pat_go(int w, int held)
@@ -3387,6 +3456,12 @@ COLD static void pat_go(int w, int held)
         if (w != from) { p = put_s(p, " FROM "); p = put_u(p, (uint32_t)from + 1u); }
         p = put_s(p, " · SAVING"); *p = 0; say(b); return;
     }
+    /* (LoVE) a pattern changed and not saved: the first tap only says so; another tap within 3 s goes (and drops the changes) */
+    { int mod = 0; for (int t = 0; t < NTRK; t++) if ((!scope_one || t == trk) && pat_mod(t)) mod = 1;
+      if (mod && !(leave_ok && (uint32_t)(time_ticks() - leave_t0) < 3000000u * lsb)) {
+          leave_ok = 1; leave_t0 = time_ticks();
+          char c[40], *q = put_s(c, "P"); q = put_u(q, (uint32_t)from + 1u); q = put_s(q, " CHANGED: AGAIN TO LEAVE"); *q = 0; say_imp(c); return; }
+    }   /* (within those 3 s every key goes: a chain tapped after the question) */
     /* tapped: that pattern, as saved, at the next bar (stopped: at once); the one playing: back as saved, now */
     for (int t = 0; t < NTRK; t++) {
         if (scope_one && t != trk) continue;
@@ -4477,7 +4552,7 @@ COLD static void encoders(void)
         if (pg == PG_TEX1 || pg == PG_TEX2) {
             uint8_t *x = S.tx;
             if (pg == PG_TEX1) {
-                if (kn == 0) { int v2 = x[0] + d; x[0] = (uint8_t)(v2 < 0 ? 0 : v2 > 10 ? 10 : v2); }
+                if (kn == 0) { int v2 = x[0] + d; x[0] = (uint8_t)(v2 < 0 ? 0 : v2 > 6 + SMP_NUSR ? 6 + SMP_NUSR : v2); }
                 if (kn == 1) { int v2 = x[1] + da; x[1] = (uint8_t)(v2 < 0 ? 0 : v2 > 127 ? 127 : v2); }
                 if (kn == 2) { int v2 = (int8_t)x[2] + da; x[2] = (uint8_t)(int8_t)(v2 < -64 ? -64 : v2 > 63 ? 63 : v2); }
                 if (kn == 3) { int v2 = x[3] + da; x[3] = (uint8_t)(v2 < 0 ? 0 : v2 > 127 ? 127 : v2); }
@@ -4522,6 +4597,12 @@ COLD static void encoders(void)
             if (kn == 0) tempo(Q.bpm + (float)da);
             if (kn == 1) seq_set_swing(&Q, -1, Q.swing + 2 * da);
             if (kn == 2) { click_mode += d; click_mode = click_mode < 0 ? 0 : click_mode > 2 ? 2 : click_mode; }
+            if (e == ENC_PRESETS) choose_preset(d);
+            continue;
+        }
+        if (pg == PG_DUCK) {                                  /* (LoVE) GLO > DUCK */
+            if (kn >= 0 && kn < 3) { int x = S.duck_trk[kn] + da; S.duck_trk[kn] = (uint8_t)(x < 0 ? 0 : x > 100 ? 100 : x); }
+            if (kn == 3) { int x = S.duck_len + d; S.duck_len = (uint8_t)(x < 0 ? 0 : x > 2 ? 2 : x); }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
@@ -4633,7 +4714,8 @@ COLD __attribute__((noinline)) static void ui_round(void)
         ed_wr.on = 0; ed_bk.on = 0;
         if (ed_sm.on) { ed_sm.on = 0; ed_sm.phase = 0; say_bad("SAMPLE: STOPPED"); }
     }
-    /* the autosave: stopped, untouched for 2.5 s, at most every 20 s */
+    /* the autosave: stopped, untouched for 2.5 s, at most every 20 s. (LoVE: not while it plays: measured in the twin
+     * (pagecost), a save made then is late by up to 1 ms on the audio, a crackle; the changed pattern shows a *) */
     if (!Q.playing && !saving && !ed_wr.on && (uint32_t)(now - t_input) > 2500000u * lsb && (uint32_t)(now - t_autosave) > 20000000u * lsb) {
         t_autosave = now; TWP("autosave", save_project(0));
     }
@@ -4667,7 +4749,7 @@ COLD __attribute__((noinline)) static void ui_round(void)
  * it stops. In RAM: it must not need the flash window. The panel first, then the second core, then the window's checks:
  * the RAM image's code against the window's copy of it (green: the same), then a call into the window's code */
 static void boot_mark(int n, uint16_t c) { lcd_fill(10 + (n - 1) * 11, 104, 8, 32, c); time_wait_us(400000); }
-static void boot_step(int n) { boot_mark(n, n % 5 ? RGB(255, 210, 60) : RGB(255, 255, 255)); }
+static void boot_step(int n) { boot_mark(n, n % 5 ? LV_ROSE : RGB(255, 255, 255)); }
 extern const uint32_t __text_end[];
 COLD __attribute__((noinline)) static int boot_xcall(int v) { return v * 3 + 1; }   /* (code in the window) */
 static void boot_window(int n)
@@ -4746,9 +4828,11 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         if (safe_start && proj_used) safe_hold = 1;       /* (the empty project never over yours: saved only when asked twice, HOME) */
         BOOT_STEP(12);
         flash_plain_from(0x93000u);                       /* SLOOP's data, in clear through the window: its user slots */
-        for (int k = 0; k < SMP_NUSR; k++) {
-            static const uint32_t AT[SMP_NUSR] = { 0xA0000u, 0xB4000u, 0xC8000u, 0xE7000u };
-            smp_user_scan(k, (const uint8_t *)(uintptr_t)(FLASH_WIN + AT[k] - 0x4000u));
+        {                                                 /* (LoVE) the sample pool: its directory's newest good copy, else SLOOP's 4 slots */
+            uint8_t *a = sbuf, *b = sbuf + 512;
+            int ra = !flash_read(POOL_DIR_A, a, POOL_DIR_BYTES), rb = !flash_read(POOL_DIR_B, b, POOL_DIR_BYTES);
+            pool_pick(&pool, ra ? a : 0, rb ? b : 0, pool_old_ok);
+            for (int k = 0; k < SMP_NUSR; k++) smp_user_scan(k, pool.size[k] ? WIN_AT(pool.at[k]) : 0, pool.size[k]);
         }
         slice_scan_all();                                 /* (SLICE's tables: BREAK, the user slots; before the sound) */
         BOOT_STEP(13);
