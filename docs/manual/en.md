@@ -238,7 +238,7 @@ Each key plays a slice, **the lowest first** (in MIDI, note 60 is slice 1). The 
 At 120 BPM and DIV 16, the BREAK's slices fall on the steps: playing the 16 in order gives the bar back.
 </div>
 
-## Your samples: 24 slots <b class="st pr">PENDING</b>
+## Your samples: 24 slots <b class="st ok">AVAILABLE</b>
 
 LoVE's new sampler (after MASIF) replaces SLOOP's 4 slots with **24 slots of any size**, sharing **372 KB** of memory. Each sample takes just the room it needs: up to about 26 s at 22 kHz for a single one. A whole drum kit fits in one slot.
 
@@ -272,7 +272,7 @@ The PAD track is **six-operator FM** (the FM6 engine), compatible with DX7 voice
 | **PADS LIBRES** | the SynprezFM compilation shipped with Dexed (GPL-3.0) | the safest to redistribute |
 | **PADS HOMMAGES** | community tributes (Eno, Vangelis, Jarre…) | authors unknown; not the artists' own patches |
 
-<b class="st pr">PENDING</b> A 4th bank, **KEYS DX7**, adds 32 keyboards: pianos (1–8), electric pianos (9–20), clavinets and harpsichord (21–24), organs (25–29), mallets (30–32). It also comes from SynprezFM (Dexed, GPL-3.0): PTCH 131 to 162, MIDI bank 12.
+<b class="st ok">AVAILABLE</b> A 4th bank, **KEYS DX7**, adds 32 keyboards: pianos (1–8), electric pianos (9–20), clavinets and harpsichord (21–24), organs (25–29), mallets (30–32). It also comes from SynprezFM (Dexed, GPL-3.0): PTCH 131 to 162, MIDI bank 12.
 
 Every pad was played and measured: a chord held 4 s, then released. Each has its **trim** so it sounds as loud as the others. The full list is in the appendix.
 
@@ -444,7 +444,7 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 - **SONG**: <kbd>SAVE</kbd> tapped on the main screen. The song records live (<kbd>SAVE</kbd> held + 14 SONG REC) or is written line by line (SONG 2/3: LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
-**What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved.
+**What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved. While the playing pattern has unsaved changes, the screen shows a star after its number (**P1\***). The first tap that would leave it (or put it back as saved) only shows **P1 CHANGED: AGAIN TO LEAVE**; another tap within 3 s goes, and the changes are lost. To keep them, hold the key (save). <b class="st ok">AVAILABLE</b>
 </div>
 
 # Mixing and effects {: .ch-love }
@@ -494,7 +494,7 @@ In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **DUS
 - **Saving by hand**: on the main screen, <kbd>SAVE</kbd>, <kbd>SAVE</kbd> again (PROJECT), then KNOB 1; or <kbd>HOME</kbd> held + white key 5.
 - <kbd>HOME</kbd> held + white key 1 **OPEN** (the saved project), 3 **NEW** (an empty project). NEW and OPEN ask for confirmation when something would be lost.
 
-## The project manager (web editor) <b class="st pr">PENDING</b>
+## The project manager (web editor) <b class="st ok">AVAILABLE</b>
 
 Your other projects live **in the web editor**: a library kept in the browser (name, date, tempo, preview). One click **sends** a project to the FM-1 or **keeps** the one it has. The **full backup** takes the project, your sounds and your samples in one file, and restoring puts it all back.
 
@@ -652,7 +652,7 @@ Small generators, **one per track**, write into the ordinary patterns. Everythin
 
 Everything is **deterministic**: the same seed and settings give the same pattern back.
 
-## The web editor's Generators page <b class="st pr">PENDING</b>
+## The web editor's Generators page <b class="st ok">AVAILABLE</b>
 
 Until they have their page on the FM-1, the generators are driven from the web editor, **Generators** tab. You start from a **genre**, which sets a tempo, a key and a character:
 
@@ -682,7 +682,7 @@ Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect th
 | **Mixer** | the tracks, delay, reverb, chorus, master |
 | **Song** | the song line by line |
 | **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
-| **Generators** | the generators by genre (chapter *The generators*) <b class="st pr">PENDING</b> |
+| **Generators** | the generators by genre (chapter *The generators*) <b class="st ok">AVAILABLE</b> |
 | **Samples** | your slots: sending, slicing, recording (SAMPLE chapter) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
 | **FM6 bank** | B1–B27 and your .syx files (PAD chapter) |
@@ -691,13 +691,13 @@ Open the editor (`editor.html`, made by the build) in Chrome or Edge, connect th
 
 While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save. A transfer cut halfway is dropped after 10 s: send it again.
 
-<b class="st pr">PENDING</b> The web editor moves to the LoVE charte: the LoVE ♥ logo, the same colours and names as the FM-1's screen, the chosen track in its colour, LoVE pink as the accent on both. The note's "probability / condition" box sets a step's chance or condition.
+<b class="st ok">AVAILABLE</b> The web editor moves to the LoVE charte: the LoVE ♥ logo, the same colours and names as the FM-1's screen, the chosen track in its colour, LoVE pink as the accent on both. The note's "probability / condition" box sets a step's chance or condition.
 
 # Settings, MIDI and rescue {: .ch-love }
 
 ## The menu
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st pr">PENDING</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the version). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the version). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 
