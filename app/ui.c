@@ -61,9 +61,9 @@ static uint16_t scale565(uint16_t c, int num, int den)
 }
 static uint16_t dimc(uint16_t c) { return scale565(c, 1, 3); }   /* TE_DIM */
 
-/* ---------------------------------------------------------------- text: Terminus Bold, by the top of its 16 px cell */
-#define CX_S 90                                  /* (Inter is wider than Terminus: the small type a little narrower) */
-#define CX_L 92
+/* ---------------------------------------------------------------- text: Barlow Condensed Bold (tools/mkfont.py), by the top of its cell */
+#define CX_S 100                                 /* (LoVE: Barlow Condensed is narrow already: the letters at their own width) */
+#define CX_L 100
 static int pend;                                  /* (cut: the small type narrower still for the next text, so that it fits) */
 static int ts(int x, int y, const char *s, uint16_t c) { gfx_condense(pend ? pend : CX_S); pend = 0; int r = gfx_text(&font_s, x, y + 2, s, c); gfx_condense(100); return r; }
 static int tl(int x, int y, const char *s, uint16_t c) { pend = 0; gfx_condense(CX_L); int r = gfx_text(&font_l, x, y + 3, s, c); gfx_condense(100); return r; }
@@ -90,11 +90,11 @@ static const char *cut(char *b, const char *s, int n, int w)   /* (n characters:
     b[i] = 0;
     pend = 0;
     if (ws(b) <= w) return b;
-    for (pend = 84; pend > 64 && ws(b) > w; pend -= 6) { }   /* (narrower first: the whole word kept) */
+    for (pend = 94; pend > 82 && ws(b) > w; pend -= 4) { }   /* (narrower first: the whole word kept) */
     while (i && ws(b) > w) { do i--; while (i && ((uint8_t)b[i] & 0xC0) == 0x80); b[i] = 0; }
     return b;
 }
-static int tile_fits(const char *s) { pend = 66; int r = ws(s) <= 56; pend = 0; return r; }   /* (a tile's line, as narrow as cut() goes) */
+static int tile_fits(const char *s) { pend = 82; int r = ws(s) <= 56; pend = 0; return r; }   /* (a tile's line, as narrow as cut() goes) */
 static void rect(int x, int y, int w, int h, uint16_t c) { if (w > 0 && h > 0) gfx_fill(x, y, w, h, c); }
 static void frame1(int x, int y, int w, int h, uint16_t c)
 {
@@ -482,7 +482,7 @@ static void page_drums(const ui_view *v)
         { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "PULSE"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
         ts(194, 41, "GRID", page == 0 ? WHITE : G3);
         ts(194, 55, "KIT", page == 1 ? WHITE : G3);
-        if (page == 3) { pend = 70; ts(193, 69, "SHAPE", WHITE); }   /* (LoVE) SOUND, then its SHAPE */
+        if (page == 3) { pend = 86; ts(193, 69, "SHAPE", WHITE); }   /* (LoVE) SOUND, then its SHAPE */
         else ts(194, 69, "SOUND", page == 2 ? WHITE : G3);
         rect(188, 45 + (page > 2 ? 2 : page) * 14, 3, 9, dc);
     }
@@ -615,10 +615,10 @@ static void tiles(const ui_view *v)
         if (top) rect(x, y, 56, 3, top);
         char b[24], b2[24], tn[24];
         const char *s = t->text;
-        { while (*s == ' ') s++; int l = 0; while (s[l] && l < 23) { tn[l] = s[l]; l++; } while (l && tn[l - 1] == ' ') l--; tn[l] = 0; s = tn; }   /* (DX7 names: " -RHODES- ") */
+        { while (*s == ' ') s++; int l = 0; for (int q = 0; s[q] && l < 23; q++) if (s[q] != ' ' || s[q + 1] != ' ') tn[l++] = s[q]; while (l && tn[l - 1] == ' ') l--; tn[l] = 0; s = tn; }   /* (DX7 names: " -RHODES- ", "VOICE    1": one space) */
         int spc = 0; for (int q = 0; s[q]; q++) spc |= s[q] == ' ';
-        int one = tile_fits(s) && (!spc || (pend = 72, ws(s) <= 54));   /* (one line while it fits, narrowed: TOM H, CRASH, SHIMMER; two words
-                                                            narrowed past 72 %: on two lines, larger) */
+        int one = ws(s) <= (spc ? 52 : 56);         /* (one line while it fits at the font's own width: Barlow is narrow
+                                                            already, and narrowed further it blurs; else on two lines) */
         pend = 0;
         if (one || !s[1]) tsc(x + 28, y + 7 + ((t->flags & TF_LEVEL) ? -3 : 0), cut(b, s, 23, 56), fg);
         else {                                           /* on two lines: at the last space when both halves fit (SOFT

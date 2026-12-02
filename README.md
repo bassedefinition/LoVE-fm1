@@ -201,5 +201,6 @@ the screen showed (HOME also shows the load: CPU, PEAK, LATE).
   describes.
 - The factory samples: CC0 recordings from VCSL and VSCO-2 Community Edition (Versilian Studios / Sam Gossner) and the
   Sonic Pi sample set ([assets/CREDITS-SAMPLES.txt](assets/CREDITS-SAMPLES.txt)).
-- The screen's fonts are rendered from [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1
-  ([assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)).
+- The screen's fonts are rendered from [Barlow Condensed](https://github.com/jpt/barlow) Bold, SIL Open Font License 1.1
+  ([assets/fonts/OFL-BarlowCondensed.txt](assets/fonts/OFL-BarlowCondensed.txt)), and its arrow from
+  [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1 ([assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)).
