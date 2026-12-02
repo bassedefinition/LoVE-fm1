@@ -670,6 +670,15 @@ static void sc_sample(void)                   /* an editor sends a sample while 
     printf("[%8.3f]    the pool: %u KB, %u KB free, %u KB in one; slot 6: %u KB in a place of %u\n", tw_s(), rep[3] | rep[4] << 8, fr, rep[7] | rep[8] << 8,
            rep[9 + 17 * 5 + 9] | rep[9 + 17 * 5 + 10] << 8, rep[9 + 17 * 5 + 11] | rep[9 + 17 * 5 + 12] << 8);
     EXPECT(fr * 1024u == pool_free(&pool) / 1024u * 1024u && fr < POOL_TOTAL / 1024u - 140u, "free %u KB", fr);
+    {                                                           /* READ: the slot back, as a backup takes it */
+        static uint8_t back[512 + 150000]; uint32_t got = 0, tot = 1; int ok = 1;
+        while (ok && got < tot) {
+            raw[0] = 5; raw[1] = 5; for (int i = 0; i < 4; i++) raw[2 + i] = (uint8_t)(got >> (8 * i)); raw[6] = 384 & 255; raw[7] = 384 >> 8;
+            ok = tw_ed(ED_SAMPLE, raw, 8, rep, &rn, 3000) == ED_SAMPLE && rn >= 10u;
+            if (ok) { tot = rep[6] | rep[7] << 8 | rep[8] << 16 | (uint32_t)rep[9] << 24; if (tot > sizeof back || rn == 10u) ok = 0; else { memcpy(back + got, rep + 10, rn - 10u); got += rn - 10u; } }
+        }
+        EXPECT(ok && tot == 512u + 150000u && !memcmp(back, big, 480) && !memcmp(back + 512, big + 512, 150000u), "READ: the 150 KB slot not read back whole (%u of %u)", got, tot);
+    }
     gb_patch_set(p, SP_E0, 6); base_from_sound();               /* SLICE on it */
     keydown(10); pk = peak_over(300); keyup(10);
     EXPECT(pk > 0.001, "SLICE on the 150 KB sample is silent (%.4f)", pk);

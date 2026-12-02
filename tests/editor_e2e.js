@@ -231,6 +231,30 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(mk.pre === 3000 + 5 + 3 && mk.kit === 5 + 3, 'KIT FROM SAMPLES: the drum track on U4 (' + mk.pre + ', kit ' + mk.kit + ')');
   check(mk.zn === 2 && mk.zback[0] === '01 KICK.wav' && mk.zback[2] === '03 SNARE.wav', 'KIT FROM SAMPLES: a ZIP out and back on its pads');
   await shot('mkkit');
+  /* (LoVE) PROJECTS: the library in the browser: the FM-1's project kept twice (two tempos), the first sent back (its
+   * tempo on the FM-1 again), what each holds read from its bytes; a backup holds the samples, a sample erased comes back */
+  await tab('projects'); await pg.waitForTimeout(1500);
+  const lib = await pg.evaluate(async () => {
+    window.confirm = () => true;
+    for (const p of await pjAll()) await pjDelete(p.id);
+    await live(13, 1200 & 255, 1200 >> 8, 255); await sleep(300); await pjKeep('E2E ONE');
+    await live(13, 1400 & 255, 1400 >> 8, 255); await sleep(300); await pjKeep('E2E TWO');
+    const l = await pjAll(), one = l.find(p => p.name === 'E2E ONE'), two = l.find(p => p.name === 'E2E TWO');
+    await pjSend(one); await sleep(500); await live(0);
+    const rows = document.querySelectorAll('#tab_projects .pgroup').length;
+    let got = null; const keep = window.save; window.save = x => { got = x; }; await backupAll(); window.save = keep;
+    const kinds = []; let o = 8; for (let i = 0; got && i < got[5]; i++) { kinds.push(got[o] + ':' + got[o + 1]); o += 6 + u32(got, o + 2); }
+    await ask(ED.SAMPLE, [4, 3]); await readPool(); const gone = !POOL.slots[3].nz;
+    await restoreAll(got); await readPool();
+    return { n: l.length, b1: one && one.info.bpm, b2: two && two.info.bpm, trk: one && one.info.trk.length, bpm: LV && LV.bpm, rows, kinds, gone, back: POOL.slots[3].nz, name: POOL.slots[3].name, after: (await pjAll()).length };
+  });
+  console.log('  projects:', JSON.stringify(lib));
+  check(lib.n === 2 && lib.b1 === 120 && lib.b2 === 140 && lib.trk === 4, 'PROJECTS: two kept in the library, their tempo read from their bytes (' + lib.b1 + ', ' + lib.b2 + ')');
+  check(Math.abs(lib.bpm - 120) < 0.2, 'PROJECTS: → FM-1 puts the first back (' + lib.bpm + ' BPM)');
+  check(lib.rows >= 3, 'PROJECTS: the FM-1 and the library drawn (' + lib.rows + ' rows)');
+  check(lib.kinds.filter(k => k[0] === '2').length >= 3 && lib.kinds.includes('2:3'), 'PROJECTS: the backup holds the samples (' + lib.kinds.join(' ') + ')');
+  check(lib.gone && lib.back === 7 && lib.name === 'E2E KIT', 'PROJECTS: a sample erased, back from the backup (' + lib.back + ', ' + lib.name + ')');
+  await shot('projects-lib');
   await tab('fm6'); await pg.click('#tab_fm6 .tools .btn >> nth=0'); await pg.waitForTimeout(1500); check(await pg.evaluate(() => !!F.img), 'FM6: the bank read'); await shot('fm6');
   /* 3.2: a .syx loaded with the bank not read yet: read first, the file's voices put in B1.. at once; saved; then on
    * the FM-1 a voice is a sound (2000 + k) that a track takes, and the editor names it */
