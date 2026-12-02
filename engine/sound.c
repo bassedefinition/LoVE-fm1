@@ -642,15 +642,18 @@ static void mono_lows(float *l, float *r, float *st)
     }
     *st = gb_flush(lp);
 }
-/* (LoVE) the reverb's and the chorus's sends cut below ~150 Hz (one pole): the kick and the bass do not fill them */
+/* (LoVE) the reverb's and the chorus's sends cut below ~150 Hz (one pole): the kick and the bass do not fill them.
+ * Each result goes through + GB_BIAS - GB_BIAS: what is far below hearing (under ~1e-25) becomes an exact 0, with no
+ * operation on a denormal on the way; a send's last trace no longer reaches the reverb's input as one (the twin's
+ * monkey, TWIN_DENORM=1: fx.c reverb_block, its input) */
 static void send_lowcut(float *rl, float *rr, float *cl, float *st, int cho)
 {
     float a = st[0], b = st[1], c = st[2];
     for (int n = 0; n < GB_BLOCK; n++) {
-        a += (rl[n] - a) * 0.0211f; rl[n] -= a;
-        b += (rr[n] - b) * 0.0211f; rr[n] -= b;
+        a += (rl[n] - a) * 0.0211f; rl[n] = ((rl[n] - a) + GB_BIAS) - GB_BIAS;
+        b += (rr[n] - b) * 0.0211f; rr[n] = ((rr[n] - b) + GB_BIAS) - GB_BIAS;
     }
-    if (cho) for (int n = 0; n < GB_BLOCK; n++) { c += (cl[n] - c) * 0.0211f; cl[n] -= c; }
+    if (cho) for (int n = 0; n < GB_BLOCK; n++) { c += (cl[n] - c) * 0.0211f; cl[n] = ((cl[n] - c) + GB_BIAS) - GB_BIAS; }
     st[0] = gb_flush(a); st[1] = gb_flush(b); st[2] = gb_flush(c);
 }
 /* (LoVE) GLUE: a bus compressor on the tracks' dry mix, before the effects and the limiter. Its detector hears every

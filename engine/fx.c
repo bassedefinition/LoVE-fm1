@@ -122,9 +122,9 @@ GB_HOT __attribute__((noinline)) static void reverb_block(gb_sound *s, const flo
     for (int i = 0; i < 8; i++) rev_read(s->rev_line[i], s->rev_pos[i], s->rev_n[i], &s->rev_lp[i], k, rev_y[i]);
     float ev[GB_BLOCK], od[GB_BLOCK];                         /* the even and the odd lines' sums */
     GB_UNROLL4
-    for (int n = 0; n < GB_BLOCK; n++) ev[n] = rev_y[0][n] + rev_y[2][n] + rev_y[4][n] + rev_y[6][n];
-    GB_UNROLL4
-    for (int n = 0; n < GB_BLOCK; n++) od[n] = rev_y[1][n] + rev_y[3][n] + rev_y[5][n] + rev_y[7][n];
+    for (int n = 0; n < GB_BLOCK; n++) ev[n] = ((rev_y[0][n] + rev_y[2][n] + rev_y[4][n] + rev_y[6][n]) + GB_BIAS) - GB_BIAS;
+    GB_UNROLL4   /* (LoVE: + GB_BIAS - GB_BIAS: a sum far below hearing becomes an exact 0, not a denormal for the products below) */
+    for (int n = 0; n < GB_BLOCK; n++) od[n] = ((rev_y[1][n] + rev_y[3][n] + rev_y[5][n] + rev_y[7][n]) + GB_BIAS) - GB_BIAS;
     GB_UNROLL4
     for (int n = 0; n < GB_BLOCK; n++) {
         sum[n] = (ev[n] + od[n]) * 0.25f;                      /* 2/N */
