@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The guarantees of docs/ARCHITECTURE.md section 1, checked on the PC: each test fails if the guarantee breaks. */
+#include "../engine/bass303.h"
 #include "../engine/engine.h"
 #include <stdio.h>
 #include "../engine/sample.h"
@@ -482,6 +483,40 @@ static void punch_test(void)
 }
 
 /* (LoVE) ACID, the 303: it sounds, an accent is louder, a note played while one is held slides (one voice) */
+/* (LoVE) the 303's filter: ANALOG squeezes the resonance (lower peaks, bounded), 0 is Open303's line; the knobs glide */
+static float acid303_peak(float an, int reso)
+{
+    static bass303_t b; bass303_init(&b); bass303_set_analog(&b, an);
+    bass303_set(&b, BASS303_RESO, reso); bass303_set(&b, BASS303_ENVMOD, 100); bass303_set(&b, BASS303_CUTOFF, 40);
+    float o[64], pk = 0.0f;
+    for (int n = 0; n < 8; n++) {
+        bass303_note_on(&b, 36 + n % 3 * 12, n % 2, 0);
+        for (int k = 0; k < 120; k++) { bass303_render(&b, o, 64); for (int i = 0; i < 64; i++) { if (o[i] != o[i]) return 1e9f; if (fabsf(o[i]) > pk) pk = fabsf(o[i]); } }
+        bass303_note_off(&b);
+    }
+    return pk;
+}
+static void acid303_filter_test(void)
+{
+    printf("(LoVE) the 303's filter: ANALOG, the knobs' glide\n");
+    float clean = acid303_peak(0.0f, 127), half = acid303_peak(0.5f, 127), full = acid303_peak(1.0f, 127), low = acid303_peak(1.0f, 0);
+    printf("  RESO 127 peaks: clean %.3f, analog .5 %.3f, analog 1 %.3f; RESO 0 analog 1 %.3f\n", clean, half, full, low);
+    CHECK(full < half && half < clean, "303: ANALOG does not squeeze the resonance (%g %g %g)", clean, half, full);
+    CHECK(full > 0.2f * clean && low < 2.0f, "303: ANALOG too strong or unbounded (%g, %g)", full, low);
+    /* the switch on the track (FILTER TYPE on ACID): PUR by default, ANALOG+ squeezes the resonance */
+    float tk[2];
+    for (int a = 0; a < 2; a++) {
+        reset(); sm_jump(&S.master, 1.0f);
+        gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_ACID);
+        gb_patch_set(p, SP_E1, 127); if (a) gb_patch_set(p, SP_FTYPE, 2);
+        sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36, 0.8f);
+        tk[a] = 0.0f;
+        for (int b = 0; b < 60; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) if (fabsf(snd_last_l[n]) > tk[a]) tk[a] = fabsf(snd_last_l[n]); }
+    }
+    printf("  the track's switch, RESO 127 peaks: PUR %.3f, ANALOG+ %.3f\n", tk[0], tk[1]);
+    CHECK(tk[1] < 0.95f * tk[0] && tk[1] > 0.2f * tk[0], "303: the track's ANALOG switch (%g, %g)", tk[0], tk[1]);
+}
 static void acid_test(void)
 {
     printf("acid: the 303 sounds, accents, slides\n");
@@ -996,7 +1031,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); lxr_test(); glue_test(); drum_level_test(); drum_shape_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); drum_level_test(); drum_shape_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

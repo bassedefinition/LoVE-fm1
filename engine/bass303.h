@@ -79,6 +79,7 @@ typedef struct { float x1, y1; } bass303_ap_t;                         /* halfba
 
 typedef struct bass303 {
     uint8_t pot[BASS303_NPARAMS];
+    float envmod_n;          /* (LoVE) ENVMOD 0..1, between the pot's steps (bass303_setf) */
 
     /* derived from the pots (bass303_set) */
     float cutoff;            /* nominal cutoff, Hz */
@@ -148,6 +149,12 @@ typedef struct bass303 {
     /* Runtime Morph state; persistent sound allocation stays at 16 bytes. */
     float morph;             /* slewed 0..127; 0 shark, 64 trap, 127 notch-trap */
     uint8_t morph_target;
+    /* (LoVE) the knobs glide: CUTOFF, ENV MOD and RESO followed with ~6 ms (a MiniLab encoder moves in 1/127 steps;
+     * at high RESO each step was a click, the zipper). And the filter's ANALOG amount: the ladder's input soft-clipped
+     * (a tanh), as the 303's diode ladder squeezes a loud resonance (the squelch); 0 = Open303 exactly */
+    float sm_pw[BASS303_CTRL + 1];
+    float cut_s, sc_s, off_s, reso_s;
+    float analog;                       /* 0 .. 1 */
 } bass303_t;
 
 void bass303_init(bass303_t *b);
@@ -158,9 +165,13 @@ void bass303_render(bass303_t *b, float *out, int n);
 /* the engine's overload guard: 1 = no oversampling from the next block (~12 % of the worst case
  * on the FM-1; some aliasing on bright, resonant notes), 0 = back to BASS303_OS */
 void bass303_set_lite(bass303_t *b, int on);
+void bass303_set_analog(bass303_t *b, float amount);   /* (LoVE) 0 (Open303 exactly) .. 1 */
 int bass303_nparams(void);
 const x0x_param_t *bass303_param(int i);
 void bass303_set(bass303_t *b, int i, int value);
+/* (LoVE) a pot between its steps (0..127, a float): CUTOFF ENVMOD RESO ACCENT DRIVE, the knobs that glide (no stair
+ * as they turn); the others as bass303_set, rounded */
+void bass303_setf(bass303_t *b, int i, float value);
 int bass303_get(const bass303_t *b, int i);
 
 /* Low-level oscillator controls; application exclusion belongs to engine.c.

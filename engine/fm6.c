@@ -275,7 +275,7 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
     float base = gb_note_hz(pitch);
     int fb = gb_clampi(p->fb + (int)((m->shape - 64.0f) * (1.0f / 8.0f)), 0, 7);
     float fbk = fb ? gb_exp2f((float)(fb - 8)) : 0.0f;                 /* the feedback: turns per unit of the last two's mean */
-    float mlvl = (float)gb_ev(gp, 2) * 24.0f + gb_clampf(m->cut, -150.0f, 150.0f) * 16.0f;   /* the modulators, 1/256 octave */
+    float mlvl = m->ke[2] * 24.0f + gb_clampf(m->cut, -150.0f, 150.0f) * 16.0f;   /* the modulators, 1/256 octave */
     static const float AMS[4] = { 0.0f, 0.3f, 0.7f, 1.4f };
     float amu = 0.5f * (L->v + 1.0f) * L->d * (float)p->lamd * (1.0f / 99.0f);
     uint32_t inc[6]; float g0[6], dg[6];

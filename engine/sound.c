@@ -77,16 +77,37 @@ static float seg_frames(const gb_sound *s, const float *q, int k)  /* a segment'
 }
 /* 99 % of the way in n frames: the factor a frame */
 static float seg_k(float n) { return n < 1.0f ? 0.0f : gb_exp2f(-6.6365f / n); }   /* e^(-4.6 / n) */
+static int track_voices(const gb_sound *s, int t);
+/* (LoVE, Loup: "sans escaliers ... beaucoup d'escaliers a neutraliser sur les differents instruments") the knobs
+ * that move a playing sound, glided: each block 1/7.4 of the way to the patch's value (a time constant of 7.3 ms,
+ * ~20 ms to settle), then exactly on it. A MIDI knob's 1/127 steps and its jumps were heard as a stair on a held
+ * note (the cutoff, the drive, the levels: a click a step). At rest every value is the patch's own: nothing else
+ * changes. A new engine on the track: its values at once (another engine's mean nothing to it); a silent track, or
+ * its first note: at once too (a sound loaded, then played: as it was saved, from its first sample) */
+static const uint8_t KS_SP[KS_N - 8] = { SP_EFLT, SP_EPIT, SP_ESHP, SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP, SP_SUS, SP_DIST, SP_IA, SP_IB, SP_IC };
+#define KS_K 0.135f
+static void ks_tick(gb_track *k, int snap)
+{
+    const gb_patch *p = &k->patch;
+    snap |= k->ks_eng != (uint8_t)(p->engine + 1);
+    k->ks_eng = (uint8_t)(p->engine + 1);
+    for (int i = 0; i < KS_N; i++) {
+        float tg = (float)(i < 8 ? gb_ev(p, i) : gb_pv(p->p, KS_SP[i - 8])), d = tg - k->ks[i];
+        k->ks[i] = snap || gb_absf(d) < 0.002f ? tg : k->ks[i] + d * KS_K;
+    }
+}
 GB_SMALL static void tracks_tick(gb_sound *s)
 {
     for (int t = 0; t < GB_NTRACK; t++) {
         gb_track *k = &s->trk[t];
         const float *q = k->patch.p;
+        ks_tick(k, !track_voices(s, t) && !k->fx_tail);
+        k->lfo_prev = k->lfo;
         float na = seg_frames(s, q, SP_ATK);
         k->att_inc = na < 1.0f ? 1.0f : 1.0f / na;
         k->dec_k = seg_k(seg_frames(s, q, SP_DEC));
         k->rel_k = seg_k(seg_frames(s, q, SP_REL));
-        k->sus = (float)gb_pv(q, SP_SUS) * (1.0f / 128.0f);
+        k->sus = k->ks[KS_SUS] * (1.0f / 128.0f);
         /* the LFO: a block's step of its phase, S&H at each new cycle, its fade, its polarity */
         int sy = gb_pv(q, SP_LSYNC);
         float turns = sy && s->beat > 1.0f ? (float)GB_BLOCK / (s->beat * (float)LSYNC_P[sy] * (1.0f / 24.0f))
@@ -220,6 +241,7 @@ GB_SMALL static void voice_go(gb_sound *s, int i, int fresh, gb_owner o, int t, 
     if (fresh) v->level = 1.0f;
     v->others = 0;
     for (int j = 0; j < GB_NVOICE; j++) if (j != i && s->v[j].state == V_ON && s->v[j].track == t) v->others = 1;
+    if (track_voices(s, t) <= 1) ks_tick(k, 1);                        /* (LoVE) the first note: the knobs as they are */
     gb_engines[p->engine]->start(v, p, fresh);
 }
 /* the track's voice for unison index u that can be played again (not a tail), -1 none */
@@ -507,17 +529,21 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
             continue;
         }
         m.lfo = lfo;
-        m.pitch = v->pitch + v->fine + k->bend + 0.1875f * (lfo * (float)gb_pv(q, SP_LPIT) + penv * (float)gb_pv(q, SP_EPIT));
+        const float *ks = k->ks;
+        float kx[8];
+        if (p == &vp) { for (int j = 0; j < 8; j++) kx[j] = (float)gb_ev(p, j); m.ke = kx; }   /* (its own engine's) */
+        else m.ke = ks;
+        m.pitch = v->pitch + v->fine + k->bend + 0.1875f * (lfo * ks[KS_LPIT] + penv * ks[KS_EPIT]);
         m.dt = gb_minf(gb_note_hz(m.pitch) * GB_ISR, 0.45f);
-        float ef = (float)gb_pv(q, SP_EFLT) + (v->vel > (110.0f / 127.0f) ? 24.0f : 0.0f), lf = lfo * (float)gb_pv(q, SP_LFLT);
-        m.cut0 = lf + (own ? 0.0f : m.env0) * ef;
-        m.cut = lf + m.env1 * ef;
-        m.shape = 64.0f + lfo * (float)gb_pv(q, SP_LSHP) + m.env1 * (float)gb_pv(q, SP_ESHP);
+        float ef = ks[KS_EFLT] + (v->vel > (110.0f / 127.0f) ? 24.0f : 0.0f);
+        m.cut0 = k->lfo_prev * ks[KS_LFLT] + (own ? 0.0f : m.env0) * ef;   /* (LoVE: the LFO's too, from the block's start) */
+        m.cut = lfo * ks[KS_LFLT] + m.env1 * ef;
+        m.shape = 64.0f + lfo * ks[KS_LSHP] + m.env1 * ks[KS_ESHP];
         int alive = e->render(v, p, &m, vb);                         /* (render writes every frame of vb) */
         if (!own) {                                                    /* the amplitude: envelope x velocity x LFO > AMP */
             float g = v->vel;
-            int la = gb_pv(q, SP_LAMP);
-            if (la) g *= 1.0f - (gb_pv(q, SP_LPOL) ? lfo : 0.5f * (lfo + 1.0f)) * (float)la * (1.0f / 127.0f);
+            float la = ks[KS_LAMP];
+            if (la > 0.0f) g *= 1.0f - (gb_pv(q, SP_LPOL) ? lfo : 0.5f * (lfo + 1.0f)) * la * (1.0f / 127.0f);
             if (v->flat) {                                             /* the engine's volume: the ADSR gates */
                 GB_UNROLL4
                 for (int n = 0; n < GB_BLOCK; n++) vb[n] *= g;
@@ -587,9 +613,9 @@ GB_INLINE float dist_adaa(float x, float *xp)
     if (hi > 1.5f) { float l = hi - gb_maxf(lo, 1.5f); sum += l; len += l; }
     return len > 0.0f ? sum / len : gb_softclip(x);
 }
-GB_HOT static void dist_block(float *l, float *r, int v, float *st)
+GB_HOT static void dist_block(float *l, float *r, float v, float *st)
 {
-    float g = gb_exp2f((float)v * (3.0f / 127.0f)), mk = 1.0f / (1.0f + (g - 1.0f) * 0.35f), bias = 0.12f;
+    float g = gb_exp2f(v * (3.0f / 127.0f)), mk = 1.0f / (1.0f + (g - 1.0f) * 0.35f), bias = 0.12f;
     float c0 = gb_softclip(bias), a = 0.0028f;                         /* (~20 Hz) */
     float hl = st[0], hr = st[1], dl = st[2], dr = st[3], pl = st[4], pr = st[5];
     if (pl == 0.0f && pr == 0.0f) pl = pr = bias;                      /* (its first block: silence before it) */
@@ -730,9 +756,9 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
             run = 1;
         } else tfx_slicer(s, t, 0, 0);                                 /* (the clock only) */
         if (run) {
-            int dv = gb_pv(k->patch.p, SP_DIST);
+            float dv = k->ks[KS_DIST];
             tfx_slicer(s, t, trk_l[t], trk_r[t]);
-            if (dv && k->patch.engine != ENG_DRUM) dist_block(trk_l[t], trk_r[t], dv, k->dist_st);
+            if (dv > 0.0f && k->patch.engine != ENG_DRUM) dist_block(trk_l[t], trk_r[t], dv, k->dist_st);
             tfx_insert(s, t, trk_l[t], trk_r[t]);
             if (gb_absf(k->filt.cur + sf * GB_BLOCK) > 1e-4f) gb_svf_dj(trk_l[t], trk_r[t], k->filt.cur + sf * GB_BLOCK, k->filt_st, s->flt_q);
             if (s->lowcut && k->patch.engine == ENG_DRUM) drum_speaker(trk_l[t], trk_r[t], spk_st[t]);

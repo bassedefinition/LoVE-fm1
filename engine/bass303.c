@@ -241,7 +241,7 @@ static void env_tables(bass303_t *b)
 /* Open303::calculateEnvModScalerAndOffset, the measured mapping */
 static void calc_envmod(bass303_t *b)
 {
-    float e = (float)b->pot[BASS303_ENVMOD] * (1.0f / 127.0f);
+    float e = b->envmod_n;
     float c = fm_log2f(b->cutoff * (1.0f / 313.8152786f)) * (1.0f / 2.931683907f); /* log2(c1/c0) */
     float slo = 3.773996325f * e + 0.736965594f;
     float shi = 4.194548788f * e + 0.864344901f;
@@ -314,23 +314,29 @@ static void rat_coeffs(bass303_t *b)
     b->r_corr_b1 = fm_expf(-FM_TWO_PI / BASS303_SR * 1119360.558f / (dist * 2306.231003f + 1.0f));
 }
 
-void bass303_set(bass303_t *b, int i, int v)
+void bass303_set(bass303_t *b, int i, int v) { bass303_setf(b, i, (float)v); }
+void bass303_setf(bass303_t *b, int i, float x)
 {
     float n;
+    int v;
     if (i < 0 || i >= BASS303_NPARAMS)
         return;
-    if (v < 0)
-        v = 0;
-    if (v > params[i].max)
-        v = params[i].max;
+    if (x < 0.0f)
+        x = 0.0f;
+    if (x > (float)params[i].max)
+        x = (float)params[i].max;
+    v = (int)(x + 0.5f);
     b->pot[i] = (uint8_t)v;
-    n = (float)v * (1.0f / 127.0f);
+    if (i != BASS303_CUTOFF && i != BASS303_ENVMOD && i != BASS303_RESO && i != BASS303_ACCENT && i != BASS303_DRIVE)
+        x = (float)v;                                          /* (the others: steps) */
+    n = x * (1.0f / 127.0f);
     switch (i) {
     case BASS303_CUTOFF:
         b->cutoff = 314.0f * fm_exp2f(n * 2.930586688f);       /* log2(2394/314) */
         calc_envmod(b);
         break;
     case BASS303_ENVMOD:
+        b->envmod_n = n;
         calc_envmod(b);
         break;
     case BASS303_RESO:                                         /* TeeBeeFilter::setResonance */
@@ -423,6 +429,7 @@ void bass303_init(bass303_t *b)
     powers(b->ampd_pw, rc_coeff(1230.0f, BASS303_SR));         /* amp: y += (1 - c)(0 - y) */
     powers(b->ampn_pw, rc_coeff(1.0f, BASS303_SR));            /* release, normal: 1 ms */
     powers(b->ampa_pw, rc_coeff(50.0f, BASS303_SR));           /* release, accented: 50 ms */
+    powers(b->sm_pw, rc_coeff(6.0f, BASS303_SR));              /* (LoVE) the knobs' glide: 6 ms */
 
     w = FM_TWO_PI * 200.0f / BASS303_SR;             /* de-clicker: LOWPASS12, q = sqrt(.5) */
     sn = fm_sinf(w);
@@ -538,6 +545,7 @@ void bass303_note_on(bass303_t *b, int note, int accent, int slide)
 
 void bass303_note_off(bass303_t *b) { b->gate = 0; }
 void bass303_set_lite(bass303_t *b, int on) { b->lite = on != 0; }
+void bass303_set_analog(bass303_t *b, float amount) { b->analog = fm_clampf(amount, 0.0f, 1.0f); }
 void bass303_all_off(bass303_t *b) { b->gate = 0; }
 
 /* ---- render ---------------------------------------------------------------------------- */
@@ -701,6 +709,8 @@ static void run(bass303_t *b, float *out, int n)
     const float sq_dc = b->sq_dc, sq_h2 = 0.5f * b->sq_h;
     const float out_gain = b->amp_scaler;
     const int square = b->wave;
+    /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
+    const float an = b->analog, an_d = 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
     float os[BASS303_OS];
     bass303_morph_mix_t mix;
     if (square == BASS303_WAVE_MORPH) morph_prepare(&mix, b->morph);
@@ -732,15 +742,28 @@ static void run(bass303_t *b, float *out, int n)
         }
         n_inc = b->slew_y * (1.0f / fso);
         n_a = b->amp_y + amp_boost * b->env_y;
-        fc = cutoff * fm_exp2f(scaler * (b->rc1_y - offset) + acc * b->rc2_y);   /* n1 = n2 = 1 */
+        if (b->snap) { b->cut_s = cutoff; b->sc_s = scaler; b->off_s = offset; b->reso_s = r; }
+        else {                                                 /* (LoVE) the knobs glide (the cutoff in octaves) */
+            float c = b->sm_pw[m];
+            b->cut_s = cutoff * fm_exp2f(c * fm_log2f(b->cut_s / cutoff));
+            b->sc_s = scaler + c * (b->sc_s - scaler);
+            b->off_s = offset + c * (b->off_s - offset);
+            b->reso_s = r + c * (b->reso_s - r);
+            /* (there: exactly, so a glide towards 0 does not run on into the denormals) */
+            if (fm_fabsf(b->reso_s - r) < 1e-6f) b->reso_s = r;
+            if (fm_fabsf(b->sc_s - scaler) < 1e-6f) b->sc_s = scaler;
+            if (fm_fabsf(b->off_s - offset) < 1e-6f) b->off_s = offset;
+            if (fm_fabsf(b->cut_s - cutoff) < 1e-3f) b->cut_s = cutoff;
+        }
+        fc = b->cut_s * fm_exp2f(b->sc_s * (b->rc1_y - b->off_s) + acc * b->rc2_y);   /* n1 = n2 = 1 */
         fc = fm_clampf(fc, 200.0f, 20000.0f);
         /* TeeBeeFilter::calculateCoefficientsApprox4, TB_303 branch only (the a1 polynomial
          * it computes first is overwritten there, so it is skipped) */
         fx = fc * (0.707106781f / fso);
         n_b0 = (0.00045522346f + 6.1922189f * fx) / (1.0f + 12.358354f * fx + 4.4156345f * (fx * fx));
         n_k = fx * (fx * (fx * (fx * (fx * (fx + 7198.6997f) - 5837.7917f) - 476.47308f) + 614.95611f) + 213.87126f) + 16.998792f;
-        n_g2 = 2.0f * ((n_k * (1.0f / 17.0f) - 1.0f) * r + 1.0f) * (1.0f + r);
-        n_k *= r;
+        n_g2 = 2.0f * ((n_k * (1.0f / 17.0f) - 1.0f) * b->reso_s + 1.0f) * (1.0f + b->reso_s);
+        n_k *= b->reso_s;
         if (b->snap) {                                         /* first chunk after init / idle */
             inc = n_inc; f_b0 = n_b0; k = n_k; g2 = n_g2; a = n_a;
             d_inc = d_b0 = d_k = d_g2 = d_a = 0.0f;
@@ -805,6 +828,7 @@ static void run(bass303_t *b, float *out, int n)
                     fby = fb_b0 * (t - fbx) + fb_a1 * fby;
                     fbx = t;
                     t = ym - fby;
+                    if (an > 0.0f && (t > 1e-4f || t < -1e-4f)) t = fm_tanhf(t * an_d) * an_i;   /* (LoVE) ANALOG: the ladder's input squeezed (below 1e-4 the curve is the line) */
                     y1 += 2.0f * f_b0 * (t - y1 + y2);
                     y2 += f_b0 * (y1 - 2.0f * y2 + y3);
                     y3 += f_b0 * (y2 - 2.0f * y3 + y4);

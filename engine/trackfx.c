@@ -204,7 +204,7 @@ static int slicer_run(gb_sound *snd, int t, float *l, float *r)
 }
 
 /* ---------------------------------------------------------------- INSERT */
-GB_INLINE float one_pole_k(int idx) { float g = gb_tan_pi(gb_minf(gb_cut_hz((float)idx) * GB_ISR, 0.49f)); return g / (1.0f + g); }
+GB_INLINE float one_pole_k(float idx) { float g = gb_tan_pi(gb_minf(gb_cut_hz(idx) * GB_ISR, 0.49f)); return g / (1.0f + g); }
 GB_INLINE float tpt(float x, float *s, float k) { float v = (x - *s) * k, y = v + *s; *s = y + v; return y; }
 /* the drives' shape, on our scale (a voice's full scale: 0.5) */
 GB_INLINE float shape(int ty, float v)
@@ -233,10 +233,12 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
         if (tw <= 0.0f) return 0;                                   /* dry: untouched */
         memset(s, 0, sizeof *s); s->type = (uint8_t)ty; s->slot = 0xFF;
     }
-    int a = gb_pv(q, SP_IA), b = gb_pv(q, SP_IB), c = gb_pv(q, SP_IC);
+    /* (LoVE) A B C glided (gb_track.ks: no stair as a knob turns); CRUSH's BITS and RATE are steps, rounded */
+    const float *ks = snd->trk[t].ks;
+    float a = ks[KS_IA], b = ks[KS_IB], c = ks[KS_IC];
     float w = s->w;
     if (s->type <= IT_FUZZ) {
-        float g = 1.0f + (float)(a * a) * (3.0f / 4096.0f), k = one_pole_k(b), lv = c ? gb_db((float)(c - 112) * 0.5f) : 0.0f;
+        float g = 1.0f + a * a * (3.0f / 4096.0f), k = one_pole_k(b), lv = c > 0.0f ? gb_db((c - 112.0f) * 0.5f) * gb_minf(c, 1.0f) : 0.0f;
         for (int ch = 0; ch < 2; ch++) {
             float *x = ch ? r : l, hp = s->hp[ch], l1 = s->lp1[ch], l2 = s->lp2[ch], dc = s->dc[ch], ww = w;
             for (int n = 0; n < GB_BLOCK; n++) {
@@ -251,8 +253,9 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
             if (ch) w = ww;
         }
     } else if (s->type == IT_CRUSH) {
-        float stp = (float)(1 << (15 - (a >> 3))) * (0.5f / 32768.0f), is = 1.0f / stp, k = one_pole_k(c);
-        int hold = INS_HOLD[b >> 3], cnt = s->cnt;
+        int ai = (int)(a + 0.5f), bi = (int)(b + 0.5f);
+        float stp = (float)(1 << (15 - (ai >> 3))) * (0.5f / 32768.0f), is = 1.0f / stp, k = one_pole_k(c);
+        int hold = INS_HOLD[bi >> 3], cnt = s->cnt;
         float hl = s->hold[0], hr = s->hold[1], l1 = s->lp1[0], l2 = s->lp2[0], r1 = s->lp1[1], r2 = s->lp2[1];
         for (int n = 0; n < GB_BLOCK; n++) {
             w += gb_clampf(tw - w, -SLOPE, SLOPE);
@@ -268,14 +271,22 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
         s->cnt = (uint8_t)cnt; s->hold[0] = hl; s->hold[1] = hr;
         s->lp1[0] = gb_flush(l1); s->lp2[0] = gb_flush(l2); s->lp1[1] = gb_flush(r1); s->lp2[1] = gb_flush(r2);
     } else if (s->type == IT_PHASER) {                              /* the coefficient a block at a time (its middle) */
-        uint32_t inc = (uint32_t)(gb_lfo_hz((float)a) * GB_ISR * 4294967296.0f);
-        float u = (float)(s->ph + (GB_BLOCK / 2) * inc) * (1.0f / 4294967296.0f), tri = u < 0.5f ? 2.0f * u : 2.0f - 2.0f * u;
-        float qq = 0.5f + (tri - 0.5f) * (float)b * (1.0f / 127.0f);
-        float tn = gb_tan_pi(150.0f * gb_exp2f(5.0f * qq) * GB_ISR), co = (tn - 1.0f) / (tn + 1.0f), fbk = (float)c * (180.0f / 32768.0f);
+        /* (LoVE) the coefficient at the block's two ends, linear between (was one a block: a stair at each block
+         * as the sweep moved, heard on a slow, deep sweep) */
+        uint32_t inc = (uint32_t)(gb_lfo_hz(a) * GB_ISR * 4294967296.0f);
+        float cs[2];
+        for (int e = 0; e < 2; e++) {
+            float u = (float)(s->ph + (uint32_t)(e * GB_BLOCK) * inc) * (1.0f / 4294967296.0f), tri = u < 0.5f ? 2.0f * u : 2.0f - 2.0f * u;
+            float qq = 0.5f + (tri - 0.5f) * b * (1.0f / 127.0f);
+            float tn = gb_tan_pi(150.0f * gb_exp2f(5.0f * qq) * GB_ISR);
+            cs[e] = (tn - 1.0f) / (tn + 1.0f);
+        }
+        float fbk = c * (180.0f / 32768.0f), dco = (cs[1] - cs[0]) * (1.0f / GB_BLOCK);
         for (int ch = 0; ch < 2; ch++) {
-            float *x = ch ? r : l, *px = s->px[ch], *py = s->py[ch], fb = s->fb[ch], dc = s->dc[ch], ww = w;
+            float *x = ch ? r : l, *px = s->px[ch], *py = s->py[ch], fb = s->fb[ch], dc = s->dc[ch], ww = w, co = cs[0];
             for (int n = 0; n < GB_BLOCK; n++) {
                 ww += gb_clampf(tw - ww, -SLOPE, SLOPE);
+                co += dco;
                 float in = gb_clampf(x[n], -2.0f, 2.0f) + fb * fbk, y = in;
                 for (int k = 0; k < 4; k++) { float o = px[k] + co * (y - py[k]); px[k] = y; py[k] = gb_clampf(o, -8.0f, 8.0f); y = py[k]; }
                 fb = gb_clampf(y, -4.0f, 4.0f);
@@ -295,8 +306,8 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
         } else line_last[s->slot] = gb_blocks;
         int16_t *ln = line_buf[s->slot];
         int chorus = s->type == IT_CHORUS;
-        uint32_t inc = (uint32_t)(gb_lfo_hz((float)a) * GB_ISR * 4294967296.0f), ph = s->ph, wp = s->wp;
-        float dep = (float)b * (1.0f / 127.0f), fbk = (float)c * ((chorus ? 103.0f : 219.0f) / 32768.0f), dl = s->dc[0], dr = s->dc[1];
+        uint32_t inc = (uint32_t)(gb_lfo_hz(a) * GB_ISR * 4294967296.0f), ph = s->ph, wp = s->wp;
+        float dep = b * (1.0f / 127.0f), fbk = c * ((chorus ? 103.0f : 219.0f) / 32768.0f), dl = s->dc[0], dr = s->dc[1];
         for (int n = 0; n < GB_BLOCK; n++, ph += inc) {
             w += gb_clampf(tw - w, -SLOPE, SLOPE);
             float u = (float)ph * (1.0f / 4294967296.0f), dly;

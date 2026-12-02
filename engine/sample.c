@@ -165,12 +165,17 @@ GB_HOT static int smp_render(gb_voice *v, const gb_patch *p, const gb_mod *m, fl
     if (!gb_flash_ok) return 1;                                /* (a save: the flash is not to be read; silent, waiting) */
     const smp_zone *z = smp_zone_of(SS(v).zone);
     const uint8_t *d = smp_zone_data(SS(v).zone);
-    int loop = gb_ev(p, 3) && (z->looped != 2 || v->state == V_ON), bits = gb_ev(p, 2) / 10, drv = gb_ev(p, 6);   /* (a user slot's LOOP+TAIL: loops while held, then on to its end) */
+    int loop = gb_ev(p, 3) && (z->looped != 2 || v->state == V_ON), bits = gb_ev(p, 2) / 10;
+    float drv = m->ke[6];                                      /* (LoVE: DRIVE and CUTOFF glided, gb_track.ks) */   /* (a user slot's LOOP+TAIL: loops while held, then on to its end) */
     float st = gb_exp2f(gb_clampf(m->pitch + (float)gb_ev(p, 1) - (float)z->root16 * (1.0f / 16.0f), -96.0f, 96.0f) * (1.0f / 12.0f))
              * (float)z->rate * (1.0f / 65536.0f);
     st = gb_minf(st, 8.0f);                                    /* (the decoding bounded: 8 a sample) */
-    float k = (4000.0f + gb_clampf((float)gb_ev(p, 4) + m->cut, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f);
-    float q = bits ? (float)(1 << bits) * (1.0f / 32768.0f) : 0.0f, dg = (float)drv * (600.0f / 32768.0f);
+    /* (LoVE) the cutoff from the block's start to its end (ENV > FLT, LFO > FLT): was one a block, a stair */
+    float k0 = (4000.0f + gb_clampf(m->ke[4] + m->cut0, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f);
+    float k = (4000.0f + gb_clampf(m->ke[4] + m->cut, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f);
+    float dk = (k - k0) * (1.0f / GB_BLOCK);
+    k = k0;
+    float q = bits ? (float)(1 << bits) * (1.0f / 32768.0f) : 0.0f, dg = drv * (600.0f / 32768.0f);
     if (!SS(v).primed) { SS(v).s1 = next(z, d, v, loop); SS(v).primed = 1; }
     float fr = SS(v).frac, s0 = SS(v).s0, s1 = SS(v).s1, lp = SS(v).lp;
     int ended = 0;
@@ -184,6 +189,7 @@ GB_HOT static int smp_render(gb_voice *v, const gb_patch *p, const gb_mod *m, fl
         float s = s0 + (s1 - s0) * fr;
         if (q > 0.0f) s = (float)(int)(s / q) * q;
         if (dg > 0.0f) s = gb_softclip(s + s * dg);
+        k += dk;
         lp += (s + GB_BIAS - lp) * k;
         out[i] = lp * 0.5f;
         if (ended) break;
