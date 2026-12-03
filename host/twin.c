@@ -2977,6 +2977,31 @@ static void sc_shape(void)
     tap(B_EDIT); wait_ms(200);
     EXPECT(sticky == PG_STEPS, "EDIT on MIX: not back to the grid (page %d)", sticky);
 }
+static void sc_pulseplay(void)          /* (Loup, beta 5.5) steps set on the PULSE grid, then PLAY: they stay */
+{
+    boot_wait(); wait_ms(3000);
+    int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;
+    while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
+    tap(B_SEQ); wait_ms(300);
+    tapkey(white_key[0]); wait_ms(150); tapkey(white_key[4]); wait_ms(150); tapkey(white_key[8]); wait_ms(150);
+    int n0 = seq_count(&Q, dt);
+    EXPECT(n0 >= 3, "grid: %d steps set", n0);
+    int tot0 = 0;
+    for (int t = 0; t < NTRK; t++) {               /* (Loup: "piste par piste au clavier") each synth track's NOTES, then PLAY */
+        if (is_drum(t)) continue;
+        while (trk != t) { turn(ENC_ALGORITHM, POS[t] > POS[trk] ? 1 : -1); wait_ms(100); }
+        tap(B_SEQ); wait_ms(300);
+        for (int i = 0; i < 4; i++) { tapkey(white_key[i]); wait_ms(150); }
+        EXPECT(seq_count(&Q, t) >= 4, "track %d NOTES: %d notes (page %d)", t, seq_count(&Q, t), sticky);
+        tot0 += seq_count(&Q, t);
+    }
+    tap(B_PLAY); wait_ms(1500);
+    EXPECT(Q.playing, "PLAY: not playing");
+    { int tot = 0; for (int t = 0; t < NTRK; t++) if (!is_drum(t)) tot += seq_count(&Q, t); EXPECT(tot == tot0, "PLAY: the synth notes went (%d of %d)", tot, tot0); }
+    EXPECT(seq_count(&Q, dt) == n0, "PLAY: the steps went (%d of %d)", seq_count(&Q, dt), n0);
+    tap(B_PLAY); wait_ms(300);
+    EXPECT(seq_count(&Q, dt) == n0, "STOP: the steps went (%d of %d)", seq_count(&Q, dt), n0);
+}
 static void sc_drums285(void)
 {
     boot_wait();
@@ -3000,9 +3025,15 @@ static void sc_drums285(void)
     turn(ENC_KNOB2, 3); wait_ms(100);
     EXPECT(dg_cur == 7, "KNOB 2: step %d (7)", dg_cur);
     turn(ENC_KNOB3, 1); wait_ms(100);
-    EXPECT(seq_step_has(&Q, dt, 7, 2), "KNOB 3 right: no hit on step 8");
-    turn(ENC_KNOB4, -2); wait_ms(100);
-    { int v = 0; seq_hit_get(&Q, dt, 7, 2, &v, 0); EXPECT(v < 50, "KNOB 4 left twice: not GHOST (%d)", v); }
+    EXPECT(seq_step_has(&Q, dt, 7, 2), "KNOB 3 (LEVEL) right: no hit on step 8");
+    { int v = 0; seq_hit_get(&Q, dt, 7, 2, &v, 0); EXPECT(v < 50, "LEVEL from OFF: not GHOST (%d)", v); }
+    turn(ENC_KNOB3, 3); wait_ms(100);
+    { int v = 0; seq_hit_get(&Q, dt, 7, 2, &v, 0); EXPECT(v > 115, "LEVEL right 3 more: not HARD (%d)", v); }
+    turn(ENC_KNOB3, -4); wait_ms(100);
+    EXPECT(!seq_step_has(&Q, dt, 7, 2), "LEVEL to OFF: the hit stays");
+    turn(ENC_KNOB3, 1); wait_ms(100);
+    turn(ENC_KNOB4, 3); wait_ms(100);
+    { int c = 0; seq_step_info(&Q, dt, 7, &c, 0); EXPECT(c == SEQ_CHANCE + 5, "PROB right 3: not 50 %% (%d)", c); }
     shot("drums-grid-285");
     /* the sheet: OCT+ held, RATCHET x2, OCT- closes */
     press(B_OCTU); wait_ms(600); release(B_OCTU); wait_ms(100);
@@ -3293,7 +3324,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "core2", sc_core2 }, { "follow", sc_follow }, { "record", sc_record },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
 static void (*tw_sc)(void);

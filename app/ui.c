@@ -305,7 +305,7 @@ static void graph_big(const ui_view *v)
     }
     /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo (lub on the beat, dub after) a
      * block bigger, its edge darker, a shine top left, four sparks out on each beat; rectangles only (beta 5's drawn
-     * heart lagged the pages) */
+     * heart lagged the pages; 2 frames a beat: fw/main.c's pulse) */
     static const uint16_t HB[12] = { 0x0E38, 0x1F7C, 0x3FFE, 0x3FFE, 0x3FFE, 0x3FFE, 0x1FFC, 0x0FF8, 0x07F0, 0x03E0, 0x01C0, 0x0080 };
     uint16_t c = tcol(v);
     int beat = v->playing && (v->pulse == 0 || v->pulse == 2), p = beat ? 8 : 7, x0 = 120 - 13 * p / 2, y0 = cy + 2 - 6 * p;
@@ -315,8 +315,8 @@ static void graph_big(const ui_view *v)
         int in = r > 0 && r < 11 && (HB[r - 1] >> (13 - k) & 1u) && (HB[r + 1] >> (13 - k) & 1u) && (HB[r] >> (14 - k) & 1u) && (HB[r] >> (12 - k) & 1u);
         rect(x0 + k * p, y0 + r * p, p, p, (r == 2 || r == 3) && (k == 2 || k == 3) && r + k != 6 ? shine : in ? body : edge);
     }
-    if (v->playing && v->pulse < 4) {                /* the sparks: out from the beat, fading */
-        int d = 52 + 7 * v->pulse, q = 4; uint16_t sc = gfx_mix(BG, c, 32u - 7u * v->pulse);
+    if (beat) {                                      /* the sparks, on the beat: further and brighter on the bar's first */
+        int d = v->pulse ? 50 : 58, q = v->pulse ? 4 : 6; uint16_t sc = gfx_mix(BG, c, v->pulse ? 20u : 32u);
         static const int8_t DX[4] = { -1, 1, -1, 1 }, DY[4] = { -1, -1, 1, 1 };
         for (int k = 0; k < 4; k++) rect(120 + DX[k] * d - q / 2, cy - 4 + DY[k] * d * 3 / 5 - q / 2, q, q, sc);
     }

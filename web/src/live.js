@@ -5,7 +5,7 @@ words({
   transport: 'Transport', play: 'PLAY', stop: 'STOP', rec: 'REC', fill: 'FILL', fillNext: 'FILL NEXT BAR', tap: 'TAP', swing: 'SWING', bpm: 'BPM',
   songMode: 'SONG', songRec: 'SONG REC', chainDev: 'CHAIN (FM-1)', octD: 'OCT−', octU: 'OCT+',
   transportHelp: 'PLAY / STOP (Space), REC (Shift+R) as on the FM-1. FILL plays the fills while held; FILL NEXT BAR, one bar of them.\nSONG switches the loop and the song (SAVE + key 13 on the FM-1); SONG REC records the patterns you play into the song.\nBPM: drag, the wheel, or TAP four times.',
-  patterns: 'Patterns', all: 'ALL', patHelp: 'A pad: that pattern next, on that track (it blinks until it starts). ALL: every track. A track\'s name: that track chosen on the FM-1.\nThe chain: + adds the pattern playing, in turn; while it is on, each pattern change queues the next one.',
+  patterns: 'Clips', all: 'ALL', scene: 'SCENE', pickTrk: 'this track on the FM-1', sceneTip: 'every track to this row\'s pattern (at the bar)', muteTip: 'mute the track', stopTip: 'stop', patHelp: 'As in a DAW\'s session view: a column per track, a clip per pattern. Click a clip: it starts at the next bar (it blinks until then); the one playing is full, with its loop\'s progress; a clip with notes shows ▶. ▶ at the end of a row: that scene, every track. ■ under a track: mute it; ■ STOP: stop. Shift-click a clip: its row on every track. A track\'s name: that track chosen on the FM-1.\nThe chain: + adds the pattern playing, in turn; while it is on, each pattern change queues the next one.',
   chain: 'Chain', chainOn: 'chain on', chainAdd: '+ pattern playing', chainClear: 'clear',
   scenes: 'Scenes', sceneHelp: 'A scene keeps the mix (levels, pans, sends, filters, mutes) and the master (DJ filter, dust, duck). Click: recall. Shift-click (or STORE then a scene): keep the mix now.\nMORPH: from scene A to scene B with the crossfader. Scenes stay in this browser.', store: 'STORE', morph: 'MORPH', sceneA: 'A', sceneB: 'B',
   mix: 'Mix', mixHelp: 'Each track: level (double-click: 100), pan, filter (centre: off), the sends to chorus, delay, reverb; M mute, S solo. The meter is the track\'s level on the FM-1.',
@@ -24,7 +24,7 @@ words({
   transport: 'Transport', play: 'PLAY', stop: 'STOP', rec: 'REC', fill: 'FILL', fillNext: 'FILL MESURE SUIV.', tap: 'TAP', swing: 'SWING', bpm: 'BPM',
   songMode: 'SONG', songRec: 'SONG REC', chainDev: 'CHAIN (FM-1)', octD: 'OCT−', octU: 'OCT+',
   transportHelp: 'PLAY / STOP (Espace), REC (Maj+R) comme sur le FM-1. FILL joue les fills tant qu\'il est tenu ; FILL MESURE SUIV., une mesure.\nSONG passe de la boucle à la song (SAVE + touche 13 sur le FM-1) ; SONG REC enregistre dans la song les patterns que tu joues.\nBPM : glisse, la molette, ou TAP quatre fois.',
-  patterns: 'Patterns', all: 'TOUS', patHelp: 'Un pad : ce pattern ensuite, sur cette piste (il clignote jusqu\'à son départ). TOUS : toutes les pistes. Le nom d\'une piste : la piste choisie sur le FM-1.\nLa chaîne : + ajoute le pattern qui joue, à la suite ; quand elle est active, chaque changement de pattern met le suivant en file.',
+  patterns: 'Clips', all: 'TOUS', scene: 'SCÈNE', pickTrk: 'cette piste sur le FM-1', sceneTip: 'toutes les pistes sur le pattern de cette ligne (à la mesure)', muteTip: 'couper la piste', stopTip: 'stop', patHelp: 'Comme la vue session d\'un DAW : une colonne par piste, un clip par pattern. Clic sur un clip : il part à la mesure suivante (il clignote jusque-là) ; celui qui joue est plein, avec l\'avancée de sa boucle ; un clip avec des notes montre ▶. ▶ en bout de ligne : cette scène, toutes les pistes. ■ sous une piste : la couper ; ■ STOP : arrêter. Maj-clic sur un clip : sa ligne sur toutes les pistes. Le nom d\'une piste : la piste choisie sur le FM-1.\nLa chaîne : + ajoute le pattern qui joue, à la suite ; quand elle est active, chaque changement de pattern met le suivant en file.',
   chain: 'Chaîne', chainOn: 'chaîne active', chainAdd: '+ pattern qui joue', chainClear: 'vider',
   scenes: 'Scènes', sceneHelp: 'Une scène garde le mix (niveaux, pans, envois, filtres, mutes) et le master (filtre DJ, dust, duck). Clic : la rappeler. Maj-clic (ou STORE puis une scène) : garder le mix actuel.\nMORPH : de la scène A à la scène B avec le crossfader. Les scènes restent dans ce navigateur.', store: 'STORE', morph: 'MORPH', sceneA: 'A', sceneB: 'B',
   mix: 'Mix', mixHelp: 'Chaque piste : niveau (double-clic : 100), pan, filtre (au centre : aucun), envois chorus, delay, réverb ; M mute, S solo. Le vumètre est le niveau de la piste sur le FM-1.',
@@ -129,15 +129,25 @@ function drawLive() {
   tc.appendChild(r3);
   /* patterns */
   const pc = card(cards, L('patterns'), '', L('patHelp'), 'wide');
-  const g = el('div', 'pgrid'); pc.appendChild(g);
-  g.appendChild(el('div', 'dim', ''));
-  for (let p = 0; p < 8; p++) { const a = button(L('all') + ' ' + (p + 1), () => act(6, 255, p), 'sm', '', 'pat.all' + (p + 1)); g.appendChild(a); }
-  const pads = [];
-  for (const t of SHOWN) {
-    const h = el('div', 'nm', trkName(t)); h.style.cssText = 'cursor:pointer;font-weight:700;font-size:12px;color:' + TCOL[t]; h.onclick = () => act(9, t); g.appendChild(h);
-    pads[t] = [];
-    for (let p = 0; p < 8; p++) { const d = el('div', 'pad', String(p + 1)); d.style.setProperty('--c', TCOL[t]); d.onclick = ev => { if (!learnMode) act(6, ev.shiftKey ? 255 : t, p); }; learnReg('pat.' + (SHOWN.indexOf(t) + 1) + '.' + (p + 1), d, x => { if (x) act(6, t, p); }); g.appendChild(d); pads[t].push(d); }
+  /* (LoVE, Loup: "lancer des clips comme dans Live, façon APC") a session grid: a column per track, a slot per pattern,
+   * a scene's ▶ at the end of its row; a clip with notes lit in its track's colour, the one playing full with its loop's
+   * progress, the one queued blinking until the bar; the row under: each track's mute, then STOP */
+  const g = el('div', 'pgrid session'); pc.appendChild(g);
+  const pads = [], heads = [];
+  for (const t of SHOWN) { const h = el('div', 'nm', trkName(t)); h.style.cssText = 'cursor:pointer;font-weight:700;font-size:12px;text-align:center;color:' + TCOL[t]; h.onclick = () => act(9, t); h.title = L('pickTrk'); g.appendChild(h); heads.push(h); pads[t] = []; }
+  g.appendChild(el('div', 'dim', L('scene')));
+  for (let p = 0; p < 8; p++) {
+    for (const t of SHOWN) {
+      const d = el('div', 'pad clip'); d.dataset.tp = SHOWN.indexOf(t) + '.' + p; d.style.setProperty('--c', TCOL[t]);
+      d.append(el('span', 'tri', ''), el('span', 'cn', String(p + 1)), el('i', 'prog'));
+      d.onclick = ev => { if (!learnMode) act(6, ev.shiftKey ? 255 : t, p); };
+      learnReg('pat.' + (SHOWN.indexOf(t) + 1) + '.' + (p + 1), d, x => { if (x) act(6, t, p); }); g.appendChild(d); pads[t].push(d);
+    }
+    g.appendChild(button('▶ ' + (p + 1), () => act(6, 255, p), 'sm scn', L('sceneTip'), 'pat.all' + (p + 1)));
   }
+  const mutes = [];
+  for (const t of SHOWN) { const m = button('■', () => act(4, t, 6, LV && LV.t[t].mute ? 0 : 1), 'sm mut', L('muteTip')); m.style.setProperty('--c', TCOL[t]); g.appendChild(m); mutes[t] = m; }
+  const bStop = button('■ ' + L('stop'), () => { if (LV && LV.playing) act(5, 2); }, 'sm red', L('stopTip')); g.appendChild(bStop);
   const cr = el('div', 'row'); cr.style.marginTop = '8px';
   const cl = el('span', 'dim'); const bCh = button(L('chainOn'), () => { LIVE.chainOn = !LIVE.chainOn; LIVE.chainPos = 0; LIVE.lastCur = -1; drawChain(); }, 'sm');
   const drawChain = () => { cl.textContent = L('chain') + ': ' + (LIVE.chain.length ? LIVE.chain.map((p, i) => (LIVE.chainOn && i === LIVE.chainPos ? '[' + (p + 1) + ']' : p + 1)).join(' → ') : '-'); bCh.classList.toggle('on', LIVE.chainOn); };
@@ -241,7 +251,12 @@ function drawLive() {
     kB.set(Math.round(st.bpm * 10)); kS.set(st.swing);
     if (st.master !== 255) kV.set(st.master); bK.classList.toggle('on', st.master === 255);
     kF.set(st.mfilt); kD.set(st.dust); kU.set(st.duck);
-    for (const t of SHOWN) { const tk = st.t[t]; pads[t].forEach((d, p) => { d.classList.toggle('has', !!(tk.used >> p & 1)); d.classList.toggle('cur', tk.cur === p); d.classList.toggle('next', tk.next === p && tk.next !== tk.cur); }); }
+    for (const t of SHOWN) { const tk = st.t[t], pr = st.playing && tk.step !== 255 && tk.steps ? Math.min(100, (tk.step + 1) * 100 / tk.steps) : 0;
+      pads[t].forEach((d, p) => { const has = !!(tk.used >> p & 1), cur = tk.cur === p, nx = tk.next === p && tk.next !== tk.cur;
+        d.classList.toggle('has', has); d.classList.toggle('cur', cur); d.classList.toggle('next', nx); d.classList.toggle('run', cur && st.playing);
+        d.firstChild.textContent = cur && st.playing ? '▶' : nx ? '▷' : has ? '▶' : ''; d.lastChild.style.width = cur ? pr + '%' : '0'; });
+      mutes[t].classList.toggle('on', !!tk.mute); heads[SHOWN.indexOf(t)].style.textDecoration = st.trk === t ? 'underline' : 'none'; }
+    bStop.style.opacity = st.playing ? 1 : 0.5;
     fpads.forEach((d, k) => d && d.classList.toggle('lit', st.punch === k));
     for (const s of LIVE.strips) s.upd(st);
     if (LIVE.chainOn && LIVE.chain.length > 1) {          /* the chain: each change, the next one queued */

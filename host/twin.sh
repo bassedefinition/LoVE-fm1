@@ -65,6 +65,7 @@ same calib calib-reboot
 run rescue rescue $O/boot/flash.bin
 run play play -
 run follow follow -   # LoVE: a value set from the web editor shows its page on the FM-1
+run pulseplay pulseplay -   # LoVE: notes typed track by track, then PLAY: they stay
 TWIN_C1FAIL=400 run core2 core2 -   # LoVE beta 5: core 2 lost once (a job over 4 ms) is started again, not every voice on core 0 till a power-off
 run play-reboot reboot $O/play/flash.bin
 same play play-reboot

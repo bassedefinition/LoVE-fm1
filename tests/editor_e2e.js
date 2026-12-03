@@ -40,7 +40,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await pg.click('#tab_live .btn.big.grn'); await pg.waitForTimeout(900);
   let s = await LVs(); check(s && s.playing, 'LIVE: PLAY plays');
   await pg.evaluate(() => act(13, 1333 & 255, 1333 >> 8, 255)); await pg.waitForTimeout(400); s = await LVs(); check(Math.abs(s.bpm - 133.3) < 0.05, 'LIVE: the tempo set (' + s.bpm + ')');
-  const pad = await pg.$$('#tab_live .pgrid .pad'); await pad[2].click(); await pg.waitForTimeout(300);   /* track 1, pattern 3 queued */
+  await (await pg.$('#tab_live .pgrid .pad[data-tp="0.2"]')).click(); await pg.waitForTimeout(300);   /* track 1, pattern 3 queued */
   s = await LVs(); check(s.cur[0] === 2 || (await pg.evaluate(() => LV.t[0].next)) === 2, 'LIVE: a pattern queued');
   await pg.evaluate(() => act(6, 0, 0)); await pg.waitForTimeout(200);
   const fx = await pg.$$('#tab_live .fxpads .pad'); await fx[4].scrollIntoViewIfNeeded(); const b = await fx[4].boundingBox(); await pg.mouse.move(b.x + 10, b.y + 10); await pg.mouse.down(); await pg.waitForTimeout(400);

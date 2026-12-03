@@ -99,3 +99,12 @@ table.tb{border-collapse:collapse;font-size:12px;width:100%}table.tb td,table.tb
 body.full #tabs,body.full #log{display:none}
 body.simple .adv{display:none}
 @media (max-width:760px){#tabs{width:56px}#tabs button span{display:none}.cards{grid-template-columns:1fr}}
+
+.session{grid-template-columns:repeat(4,1fr) 76px}
+.clip{position:relative;overflow:hidden;justify-content:flex-start;gap:6px;padding:0 8px;border-style:dashed;border-color:#2c2838}
+.clip .cn{opacity:.45;font-size:11px;margin-left:auto}.clip .tri{color:var(--c);font-size:13px}
+.clip.has{border-style:solid;border-color:color-mix(in srgb,var(--c) 45%,#3a3450)}.clip.cur .tri,.clip.cur .cn{color:#111;opacity:1}
+.clip .prog{position:absolute;left:0;bottom:0;height:4px;width:0;background:#0A0A0Ccc;transition:width .15s linear}
+.clip.next{border-style:solid;border-color:var(--c)}.clip.next .tri{color:var(--c)}
+.clip:hover{filter:brightness(1.2)}
+.session .scn{height:30px}.session .mut.on{background:var(--c);color:#111}

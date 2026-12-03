@@ -1178,6 +1178,7 @@ COLD static int grid_on(void) { return sticky == PG_STEPS && is_drum(trk) && !la
 COLD static int dg_steps(void) { return Q.t[trk].pat[Q.t[trk].cur].steps; }
 COLD static void dg_fix(void) { int n = dg_steps(); if (dg_cur >= n) dg_cur = n - 1; if (dg_cur < 0) dg_cur = 0; page = dg_cur / 16; }
 static const int DG_LV[4] = { 40, 70, 100, 127 };
+static const uint8_t DG_PR[8] = { SEQ_ALWAYS, SEQ_CHANCE + 9, SEQ_CHANCE + 7, SEQ_CHANCE + 5, SEQ_CHANCE + 3, SEQ_CHANCE + 1, SEQ_CYCLE + 16, SEQ_CYCLE + 17 };   /* 100 90 70 50 30 10 %, 1 OF 2, 2 OF 2 */
 COLD static int dg_lvl(int v) { return v < 50 ? 0 : v < 85 ? 1 : v < 115 ? 2 : 3; }
 COLD static void dg_sheet_do(void)                              /* OCT+ tapped in the sheet: COPY, DELETE */
 {
@@ -1350,7 +1351,9 @@ COLD static void fill_view(ui_view *v)
     v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
-    v->pulse = (uint8_t)(Q.playing ? Q.tick % (4 * SEQ_TPS) * 8u / (4 * SEQ_TPS) : 7u);
+    /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM") the heart's 2 frames a beat: the beat's first quarter
+     * (0 on the bar's first beat, 2 on the others), then 1: the screen redrawn twice a beat, no more */
+    v->pulse = (uint8_t)(!Q.playing ? 7u : Q.tick % (4 * SEQ_TPS) < SEQ_TPS ? (Q.tick % SEQ_BAR < SEQ_TPS ? 0u : 2u) : 1u);
     v->focus_k = (uint8_t)((uint32_t)(now - t_hot) < 2000000u * lsb ? hot_k : 255u);
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
@@ -1552,8 +1555,9 @@ COLD static void fill_view(ui_view *v)
             } else {
                 knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
                 *put_u(b, (uint32_t)dg_cur + 1u) = 0; knob(v, 1, "STEP", b, dg_cur * 100 / (steps > 1 ? steps - 1 : 1), 0);
-                knob(v, 2, "HIT", has ? "ON" : "--", has ? 100 : 0, 0);
-                if (has) knob(v, 3, "LEVEL", FORCE[dg_lvl(vv)], dg_lvl(vv) * 33, 0); else knob(v, 3, "LEVEL", "--", -1, 0);
+                knob(v, 2, "LEVEL", has ? FORCE[dg_lvl(vv)] : "OFF", has ? 25 + dg_lvl(vv) * 25 : 0, 0);
+                { int c = 0, i = 0; seq_step_info(&Q, trk, dg_cur, &c, 0); while (i < 8 && DG_PR[i] != c) i++;
+                  *cond_name(b, c) = 0; knob(v, 3, "PROB", c ? b : "100 %", i < 8 ? i * 100 / 7 : 0, 0); }
             }
         } else if (layer == BTN_SEQ) {
             put_s(v->title, "STEPS")[0] = 0; v->title_col = TRK_COL[trk];
@@ -3907,9 +3911,10 @@ COLD static void notes_advance(void)                              /* NOTES: ever
 }
 static uint32_t t_rec_down; static uint8_t rec_hint;
 static uint8_t grp_last[16];                         /* (4.0) the page each button showed last (0: its first) */
+static int8_t pg_trk = -1;                         /* the track the page was opened on */
 COLD static void open_page(int b)
 {
-    int pg = sticky;
+    int pg = sticky, same = pg_trk == trk; pg_trk = (int8_t)trk;
     if (b == BTN_HOME && sticky == PG_TRACKS && !vis_on) { vis_on = 1; vis_named = 25; S.vis_ring = vis_ring; return; }
     if (vis_on) { vis_on = 0; S.vis_ring = 0; if (b == BTN_HOME) return; }
     if (b == BTN_HOME) { sticky = PG_TRACKS; return; }
@@ -3937,6 +3942,7 @@ COLD static void open_page(int b)
     if (!n) return;
     int at = -1;
     for (int i = 0; i < n; i++) if (l[i] == sticky) at = i;
+    if (at >= 0 && !same) return;                    /* (LoVE, Loup: notes typed track by track) another track: the same page, not the next (PATTERN) */
     if (at >= 0) { do at = (at + 1) % n; while (!pg_shown(l[at])); }   /* tapped again: the next page */
     else { at = grp_last[b] < n ? grp_last[b] : 0; if (!pg_shown(l[at])) at = 0; }   /* the page it showed last */
     if (b == BTN_SEQ && at == 0 && !is_drum(trk)) { ne_step = page * 16; ne_sub = 0; }
@@ -4529,8 +4535,18 @@ COLD static void encoders(void)
             }
             if (kn == 0) { shown_note((n + d + 16) % 16); if (hs[HS_DPREV]) { int m = last_note & 15; play_on(GB_OWNER(OWN_PREVIEW, 0), trk, m, 0.8f); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, m); } }
             if (kn == 1) { dg_cur += d; dg_fix(); }
-            if (kn == 2) { Q.batch = 0; if ((d > 0) != seq_step_has(&Q, trk, dg_cur, n)) seq_step_toggle(&Q, trk, dg_cur, n, DG_LV[2]); }
-            if (kn == 3) { int vv; if (seq_hit_get(&Q, trk, dg_cur, n, &vv, 0)) { int i = dg_lvl(vv) + d; i = i < 0 ? 0 : i > 3 ? 3 : i; seq_hit_set(&Q, trk, dg_cur, n, DG_LV[i], -1); } else say_bad("NO HIT: KNOB 3"); }
+            if (kn == 2) {                               /* (LoVE, Loup) LEVEL: OFF (no hit) GHOST SOFT NORM HARD, one knob */
+                int vv, has = seq_hit_get(&Q, trk, dg_cur, n, &vv, 0), i = (has ? dg_lvl(vv) + 1 : 0) + (d > 0 ? 1 : -1);
+                i = i < 0 ? 0 : i > 4 ? 4 : i; Q.batch = 0;
+                if (!i) { if (has) seq_step_toggle(&Q, trk, dg_cur, n, 0); }
+                else if (!has) seq_step_toggle(&Q, trk, dg_cur, n, DG_LV[i - 1]);
+                else seq_hit_set(&Q, trk, dg_cur, n, DG_LV[i - 1], -1);
+            }
+            if (kn == 3) {                               /* (LoVE, Loup) PROB, in notches: the step's chance or cycle */
+                int c = 0, i = 0; seq_step_info(&Q, trk, dg_cur, &c, 0);
+                while (i < 8 && DG_PR[i] != c) i++; i = i >= 8 ? 0 : i + (d > 0 ? 1 : -1); i = i < 0 ? 0 : i > 7 ? 7 : i;
+                seq_step_cond(&Q, trk, dg_cur, DG_PR[i]);
+            }
             continue;
         }
         if ((L & (1u << BTN_SEQ)) || (!L && sticky == PG_STEPS)) {   /* STEPS */
