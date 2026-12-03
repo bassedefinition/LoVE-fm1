@@ -249,7 +249,7 @@ Les taps se comptent depuis la première page du bouton. Un bouton déjà utilis
 | Écrire des notes | <kbd>SEQ</kbd> : le piano roll | **NOTES 1/2** |
 | Changer la longueur du pattern | <kbd>SEQ</kbd> tapé deux fois : KNOB 1 LEN | **PATTERN 2/2** |
 | Programmer la batterie | piste PULSE, <kbd>SEQ</kbd> : noires = le son, blanches = les pas | **GRID** |
-| Mixer la batterie son par son | piste PULSE, <kbd>ARP</kbd> : KNOB 1 SOUND, 2 LEVEL, 3 PAN, 4 MUTE | **MIXER** |
+| Mixer la batterie son par son | piste PULSE, <kbd>ARP</kbd> : KNOB 1 SOUND, 2 LEVEL, 3 PAN, 4 MUTE (tapé encore : FILTERS, ENVELOPES) | **MIXER** |
 | Sculpter un son de batterie | piste PULSE, <kbd>SEQ</kbd> tapé quatre fois (puis FILTER, HIT, AMP, MIX) | **SOURCE** |
 | Lancer un clip ou une scène | <kbd>SAVE</kbd> tenu + touche 1–8 tapée (15 : une piste ou toutes) | **SONG (couche)** |
 | Sauver ce qui joue dans un pattern | <kbd>SAVE</kbd> tenu + touche tenue 1,5 s | **SAVED** |
@@ -407,7 +407,7 @@ Dans l'éditeur web, onglet **FM6 bank** : **Load DX7 voices (.syx)**. Si la ban
 
 - <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCALE : MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **TRANSP** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **VLEAD** (conduite des voix).
 - <kbd>SEL</kbd> tenu : les accords sur les touches blanches, les **CHORD+** (7e, sus4, 9e, renversement…) sur les noires.
-- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre la table de mixage de la batterie (voir plus bas).
+- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre la vue d'ensemble du kit : MIXER, FILTERS, ENVELOPES (chapitre PULSE).
 
 ## Le mode OMNI <b class="st plan">PRÉVU</b>
 
@@ -515,7 +515,13 @@ Chaque tap passe à la page suivante :
 
 La durée du son (**DEC**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
 
-**MIXER** <b class="st ok">DISPONIBLE</b> : sur PULSE, <kbd>ARP</kbd> tapé ouvre une table de mixage de **16 faders**, un par son de batterie. KNOB 1 **SOUND** le son, 2 **LEVEL** son niveau en dB, 3 **PAN**, 4 **MUTE**.
+**La vue d'ensemble du kit** <b class="st ok">DISPONIBLE</b> : sur PULSE, <kbd>ARP</kbd> montre les 16 sons d'un coup, sur trois pages ; chaque tap passe à la suivante.
+
+| Page | Ce qu'elle montre | KNOB 1 · 2 · 3 · 4 |
+|---|---|---|
+| **MIXER** | 16 faders, un par son | SOUND · LEVEL (dB) · PAN · MUTE |
+| **FILTERS** | une barre par son : son filtre | SOUND · TONE · RESO · TYPE |
+| **ENVELOPES** | les 16 formes attaque/chute | SOUND · ATTACK · DECAY · CURVE |
 
 **Muter un son** : <kbd>EDIT</kbd> tenu + une touche noire : mode **MUTE**, les touches blanches mutent leur son (non sauvegardé).
 
