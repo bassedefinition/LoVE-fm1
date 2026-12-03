@@ -40,7 +40,7 @@ LoVE moves fast. Each feature therefore carries a mark:
 | <b class="st plan">PLANNED</b> | designed and approved, not yet programmed. The manual describes the plan |
 
 <div class="warn" markdown="1">
-**LoVE has not yet been tried on a real FM-1.** Everything is tested on a computer (the PC "twin" that runs the whole firmware); the hardware test comes last. Keep a full backup of your FM-1 before installing (chapter *Installing LoVE*).
+**LoVE is in beta.** It has run on a real FM-1 since 3 December 2026 (installed with M-Flasher), and everything is also tested on a computer (the PC "twin" that runs the whole firmware). Hardware testing goes on. Keep a full backup of your FM-1 before installing (chapter *Installing LoVE*).
 </div>
 
 # Hardware and connections {: .ch-love }
@@ -106,8 +106,8 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 2. **Back up the whole flash** first.
 3. Write `LoVE.fwsc`. M-Flasher keeps the FM-1's boot area.
 
-<div class="warn" markdown="1">
-The `.fwsc` package was checked with an independent decoder, but **not yet tried in M-Flasher itself**. Keep your backup at hand.
+<div class="tip" markdown="1">
+**Tried on a real FM-1** on 3 December 2026: installed with M-Flasher in download mode, LoVE starts and plays. Keep your backup at hand all the same.
 </div>
 
 <div class="tip" markdown="1">
