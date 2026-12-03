@@ -2959,6 +2959,20 @@ static void sc_dmixer(void)                                        /* (LoVE, Lou
     EXPECT((p->dmute >> n) & 1u, "MUTE: not muted");
     EXPECT(V.knob[3].label && !strcmp(V.knob[3].label, "MUTE") && V.pad_lvl[n] < V.pad_lvl[0], "the MIXER's view");
     wait_ms(2500); shot("dmixer");
+    tap(B_ARP); wait_ms(300);
+    EXPECT(sticky == PG_DFLTS && V.dpage == 9 && V.knob[1].label && !strcmp(V.knob[1].label, "TONE"), "ARP x 2: not FILTERS (page %d)", sticky);
+    int t0 = drum_knob_get(p, n, GB_DK_TONE);
+    turn(ENC_KNOB2, -6); wait_ms(100);
+    EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 6, "FILTERS: TONE %d (%d)", drum_knob_get(p, n, GB_DK_TONE), t0 - 6);
+    wait_ms(2500); shot("dfilters");
+    tap(B_ARP); wait_ms(300);
+    EXPECT(sticky == PG_DENVS && V.dpage == 10 && V.knob[2].label && !strcmp(V.knob[2].label, "DECAY"), "ARP x 3: not ENVELOPES (page %d)", sticky);
+    int a0 = drum_knob_get(p, n, GB_DK_ATTACK);
+    turn(ENC_KNOB2, 4); wait_ms(100);
+    EXPECT(drum_knob_get(p, n, GB_DK_ATTACK) == a0 + 4, "ENVELOPES: ATTACK %d (%d)", drum_knob_get(p, n, GB_DK_ATTACK), a0 + 4);
+    wait_ms(2500); shot("denvs");
+    tap(B_ARP); wait_ms(300);
+    EXPECT(sticky == PG_DMIXER, "ARP x 4: not the MIXER again (page %d)", sticky);
     turn(ENC_ALGORITHM, -1); wait_ms(300);
     EXPECT(V.page != UI_KIT, "a synth track on the drums' MIXER: its own page (view %d)", V.page);
 }

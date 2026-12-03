@@ -77,8 +77,8 @@ BUTTONS = [
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),
         ("ARP 2", ["SWING", "PROB", "HOLD", "ORDER"], "swing, probabilité, maintien, ordre", "swing, probability, hold, order", None)],
-         drums=("MIXER", "sur PULSE, ARP ouvre le mixer de la batterie : SOUND, LEVEL, PAN, MUTE par son",
-                "on PULSE, ARP opens the drum mixer: SOUND, LEVEL, PAN, MUTE per sound"),
+         drums=("MIXER → FILTERS → ENVELOPES", "sur PULSE, ARP ouvre la vue des 16 sons : le mixer (LEVEL, PAN, MUTE), les filtres (TONE, RESO, TYPE), les enveloppes (ATTACK, DECAY, CURVE) ; KNOB 1 choisit le son",
+                "on PULSE, ARP opens the 16 sounds at a glance: the mixer (LEVEL, PAN, MUTE), filters (TONE, RESO, TYPE), envelopes (ATTACK, DECAY, CURVE); KNOB 1 picks the sound"),
          hold=("ROLL", "+ une touche : la note répétée sur la grille", "+ a key: the note repeated on the grid")),
     dict(key="GLO", count=True, pages=[
         ("GLOBAL", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),

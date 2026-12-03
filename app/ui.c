@@ -434,6 +434,33 @@ static void long_info(const char *s)
     if (lb) fit3(&font_s, 4, 22, 232, font_s.cap, b, WHITE, 0);
     rect(4, 41, 232, 2, LV_ROSE);
 }
+/* (LoVE, Loup) ARP on PULSE, FILTERS: a bar a sound (TONE), its RESO a cap; ENVELOPES: 2 rows of 8 shapes (ATTACK up,
+ * DECAY down); the sound chosen lit, a sound without them a dash */
+static void graph_drums(const ui_view *v, uint16_t c)
+{
+    if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
+    for (int i = 0; i < 16; i++) {
+        int sel = i == v->drum_sel, a = v->pad_lvl[i], b = v->pad_pan[i];
+        uint16_t col = sel ? c : dimc(c);
+        if (v->dpage == 9) {
+            int x = 6 + i * 14 + i / 4 * 2, y0 = Y_GRAPH + 10, h = 88;
+            if (a > 100) { rect(x, y0 + h - 1, 11, 1, C_DIM); continue; }
+            int o = 4 + (h - 4) * a / 100;
+            rect(x, y0, 11, h - o, C_LINE); rect(x, y0 + h - o, 11, o, col);
+            if (b > 0) rect(x, y0 + h - o, 11, 1 + b / 20, sel ? WHITE : c);
+            if (sel) rect(x, y0 + h + 10, 11, 3, WHITE);
+        } else {
+            int x = 4 + (i & 7) * 29, y0 = Y_GRAPH + 6 + (i >> 3) * 52, h = 40;
+            rect(x, y0 + h, 27, 1, sel ? WHITE : C_LINE);
+            if (a > 100) continue;
+            int at = 1 + a * 8 / 100, dc = 2 + (b < 0 ? 0 : b) * (24 - at) / 100;
+            for (int k = 0; k < at + dc && k < 27; k++) {
+                int hh = k < at ? h * (k + 1) / at : h - h * (k - at + 1) / (dc + 1);
+                if (hh > 0) rect(x + k, y0 + h - hh, 1, hh, col);
+            }
+        }
+    }
+}
 static void page_frame(const ui_view *v)
 {
     const char *msg = v->toast ? v->toast : v->info;
@@ -458,6 +485,7 @@ static void page_frame(const ui_view *v)
             }
         break;
     case UI_KIT:                                         /* (LoVE, Loup) PULSE's MIXER: a fader a sound, its PAN below, the one chosen lit */
+        if (v->dpage == 9 || v->dpage == 10) { graph_drums(v, c); break; }
         if (v->dpage != 8) { graph_big(v); break; }
         if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH))
             for (int i = 0; i < 16; i++) {
