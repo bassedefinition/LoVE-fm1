@@ -180,7 +180,7 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: its value, its name in its colour and, beneath, a row of 16 blocks showing its place in its range. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat, bigger on the bar's first beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
+On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: its value, its name and, beneath, a row of 16 blocks showing its place in its range. **One colour per screen**, the track's: gauges, dials and knob names take it; values are light grey, and the knob you turn goes white. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat, bigger on the bar's first beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
 
 ## Messages
 
@@ -513,15 +513,15 @@ Each tap moves to the next page:
 | **AMP** | **ATTACK**, **CURVE** (the decay's shape, linear to exponential), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (velocity sensitivity), **CHOKE** (KIT: the hats as before; A, B, C: sounds of one group cut each other), **GRIT**, shown as **FM** (DRUM), **NOISE** (SNARE, CLAP) or **RING** (hats, cymbal) |
 
-The sound's length (**DEC**) stays on the SOUND page. A knob the model has no use for shows **--**; on a **USR** kit, only PAN, VELO and CHOKE act.
+On **FILTER** and **AMP**, the screen draws the chosen sound instead of the big number: its filter curve, or its envelope (rise, fall, curve), in one clean line. The bottom of the screen names the track and the sound (**PULSE SNARE**). On PULSE, <kbd>LFO</kbd> and <kbd>SEL</kbd> have no page (**NO LFO ON PULSE**, **NO SEL ON PULSE**) and <kbd>ENV</kbd> goes straight to its page. The sound's length (**DEC**) stays on the SOUND page. A knob the model has no use for shows **--**; on a **USR** kit, only PAN, VELO and CHOKE act.
 
 **The kit at a glance** <b class="st ok">AVAILABLE</b>: on PULSE, <kbd>ARP</kbd> shows the 16 sounds at once, on three pages; each tap moves to the next.
 
 | Page | What it shows | KNOB 1 · 2 · 3 · 4 |
 |---|---|---|
 | **MIXER** | 16 faders, one per sound | SOUND · LEVEL (dB) · PAN · MUTE |
-| **FILTERS** | a bar per sound: its filter | SOUND · TONE · RESO · TYPE |
-| **ENVELOPES** | the 16 attack/decay shapes | SOUND · ATTACK · DECAY · CURVE |
+| **FILTERS** | the chosen sound's filter curve: TYPE its shape, TONE the cutoff, RESO a bump at the cutoff | SOUND · TONE · RESO · TYPE |
+| **ENVELOPES** | the chosen sound's envelope: the rise (ATTACK), the fall (DECAY), CURVE bending it | SOUND · ATTACK · DECAY · CURVE |
 
 **Muting a sound**: <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
 
@@ -1060,7 +1060,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. LoVE 0.9.0; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.14**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 

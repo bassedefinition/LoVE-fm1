@@ -180,7 +180,7 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : sa valeur, son nom dans sa couleur et, dessous, une rangée de 16 blocs qui montre sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps, plus grandes sur le premier temps de la mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
+Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : sa valeur, son nom et, dessous, une rangée de 16 blocs qui montre sa position dans sa course. **Une seule couleur par écran**, celle de la piste : jauges, cadrans et noms des potards la prennent ; les valeurs sont gris clair, et le potard que vous tournez passe en blanc. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps, plus grandes sur le premier temps de la mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
 
 ## Les messages
 
@@ -513,15 +513,15 @@ Chaque tap passe à la page suivante :
 | **AMP** | **ATTACK**, **CURVE** (la forme de la chute, de linéaire à exponentielle), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou **RING** (charleys, cymbale) |
 
-La durée du son (**DEC**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
+Sur **FILTER** et **AMP**, l'écran dessine le son choisi au lieu du gros chiffre : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). Sur PULSE, <kbd>LFO</kbd> et <kbd>SEL</kbd> n'ont pas de page (**NO LFO ON PULSE**, **NO SEL ON PULSE**) et <kbd>ENV</kbd> va droit à sa page. La durée du son (**DEC**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
 
 **La vue d'ensemble du kit** <b class="st ok">DISPONIBLE</b> : sur PULSE, <kbd>ARP</kbd> montre les 16 sons d'un coup, sur trois pages ; chaque tap passe à la suivante.
 
 | Page | Ce qu'elle montre | KNOB 1 · 2 · 3 · 4 |
 |---|---|---|
 | **MIXER** | 16 faders, un par son | SOUND · LEVEL (dB) · PAN · MUTE |
-| **FILTERS** | une barre par son : son filtre | SOUND · TONE · RESO · TYPE |
-| **ENVELOPES** | les 16 formes attaque/chute | SOUND · ATTACK · DECAY · CURVE |
+| **FILTERS** | la courbe du filtre du son choisi : TYPE sa forme, TONE la coupure, RESO une bosse à la coupure | SOUND · TONE · RESO · TYPE |
+| **ENVELOPES** | l'enveloppe du son choisi : la montée (ATTACK), la descente (DECAY), CURVE qui la courbe | SOUND · ATTACK · DECAY · CURVE |
 
 **Muter un son** : <kbd>EDIT</kbd> tenu + une touche noire : mode **MUTE**, les touches blanches mutent leur son (non sauvegardé).
 
@@ -1060,7 +1060,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple LoVE 0.9.0 ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.14** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 
