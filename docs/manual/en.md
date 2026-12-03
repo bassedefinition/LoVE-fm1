@@ -553,9 +553,12 @@ In both modes, a right-click on a note removes it.
 | <kbd class="ml">Shift</kbd> + <kbd class="ml">←</kbd> <kbd class="ml">→</kbd> | the length |
 | <kbd class="ml">Shift</kbd> + <kbd class="ml">↑</kbd> <kbd class="ml">↓</kbd> | an octave |
 | <kbd class="ml">Ctrl+C</kbd> <kbd class="ml">Ctrl+X</kbd> <kbd class="ml">Ctrl+V</kbd> | copy, cut, paste at the marker |
-| <kbd class="ml">Ctrl+D</kbd> | duplicate |
+| <kbd class="ml">Ctrl+D</kbd> | duplicate the selection; with nothing selected, double the pattern |
+| <kbd class="ml">Ctrl+U</kbd> | quantize the selection (every note when nothing is selected) |
 | <kbd class="ml">Delete</kbd> · <kbd class="ml">Esc</kbd> | delete · deselect all |
 | <kbd class="ml">Ctrl+Z</kbd> · <kbd class="ml">Ctrl+Y</kbd> | undo · redo |
+
+The **scale** menu: **auto**, **off**, or a root in major or minor. Rows outside the scale are dimmed, rows inside it tinted, the root marked, and the scale's name shows at the top right of the piano roll.
 
 Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **locks** of the value chosen: dragging sets a lock, a right-click removes it. Everything goes to the FM-1 as you work; <b>↶</b> undoes in the editor, and on the FM-1 it is <kbd>EDIT</kbd> held + <kbd>OCT-</kbd>.
 
@@ -836,7 +839,11 @@ Until they have their page on the FM-1, the generators are driven from the web e
 
 # The web editor {: .ch-love }
 
-Open the editor (`editor.html`, made by the build) in Chrome, Edge or Opera on a computer, connect the FM-1 over USB, **Connect**. The tabs, on the left:
+Open the editor (`editor.html`, made by the build) in Chrome, Edge or Opera on a computer, connect the FM-1 over USB, **Connect**.
+
+At the top, a **transport bar** always shows: play/stop, record, the position, the **BPM** (− and + buttons, drag or wheel, **TAP**) and the current track. When you move a setting in the editor, the FM-1 selects its track and opens its page, with the knob's dial.
+
+The tabs, on the left:
 
 | Tab | What it does |
 |---|---|

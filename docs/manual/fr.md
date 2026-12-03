@@ -553,9 +553,12 @@ Dans les deux modes, un clic droit sur une note l'enlève.
 | <kbd class="ml">Maj</kbd> + <kbd class="ml">←</kbd> <kbd class="ml">→</kbd> | la longueur |
 | <kbd class="ml">Maj</kbd> + <kbd class="ml">↑</kbd> <kbd class="ml">↓</kbd> | une octave |
 | <kbd class="ml">Ctrl+C</kbd> <kbd class="ml">Ctrl+X</kbd> <kbd class="ml">Ctrl+V</kbd> | copier, couper, coller au marqueur |
-| <kbd class="ml">Ctrl+D</kbd> | dupliquer |
+| <kbd class="ml">Ctrl+D</kbd> | dupliquer la sélection ; sans sélection, doubler le pattern |
+| <kbd class="ml">Ctrl+U</kbd> | quantifier la sélection (toutes les notes si rien n'est sélectionné) |
 | <kbd class="ml">Suppr</kbd> · <kbd class="ml">Échap</kbd> | effacer · tout désélectionner |
 | <kbd class="ml">Ctrl+Z</kbd> · <kbd class="ml">Ctrl+Y</kbd> | annuler · refaire |
+
+Le menu **gamme** : **auto**, **off**, ou une tonique en majeur ou mineur. Les lignes hors de la gamme sont assombries, celles de la gamme teintées, la tonique marquée, et le nom de la gamme s'affiche en haut à droite du piano roll.
 
 Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus bas, les **locks** de la valeur choisie : glisser pose un lock, un clic droit l'enlève. Tout part vers la FM-1 au fur et à mesure ; <b>↶</b> annule dans l'éditeur, et sur la FM-1 c'est <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd>.
 
@@ -836,7 +839,11 @@ En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'édit
 
 # L'éditeur web {: .ch-love }
 
-Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome, Edge ou Opera sur ordinateur, branchez la FM-1 en USB, **Connect**. Les onglets, à gauche :
+Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome, Edge ou Opera sur ordinateur, branchez la FM-1 en USB, **Connect**.
+
+En haut, une **barre de transport** reste toujours visible : lecture/arrêt, enregistrement, la position, le **BPM** (boutons − et +, glisser ou molette, **TAP**) et la piste en cours. Quand vous bougez un réglage dans l'éditeur, la FM-1 choisit sa piste et ouvre sa page, avec le cadran du potard.
+
+Les onglets, à gauche :
 
 | Onglet | Ce qu'il fait |
 |---|---|
