@@ -210,6 +210,7 @@ static void project_tests(void)
     for (int t = 0; t < SEQ_NTRK; t++) ps_fill(&PS1, t, 0, &S1.trk[t].patch, S1.trk[t].patch.p, 5);
     PS1.s[0][2].p[6] = 200; PS1.s[0][2].engine = ENG_FM6; PS1.s[0][2].preset = -9; PS1.d[5].dtune[3] = -7; PS1.d[5].dmute = 0x0102;
     S1.trk[3].patch.dx[4][GB_DX_TONE] = -30; S1.trk[3].patch.dx[15][GB_DX_PUNCH] = 63; PS1.d[5].dx[2][GB_DX_RESO] = 12;   /* (18) the drums' shapes */
+    S1.trk[3].patch.ddk[4] = -20; S1.trk[3].patch.ddk[15] = 31; PS1.d[5].ddk[2] = 7;   /* (22) the drums' fine decays */
     X1.ps = &PS1; X2.ps = &PS2;
     int n = project_save(&Q1, &S1, &X1, buf, sizeof buf);
     printf("  %d bytes\n", n);
@@ -240,6 +241,7 @@ static void project_tests(void)
     CHECK(S2.trk[3].patch.dtune[2] == -5 && S2.trk[3].patch.ddec[15] == 3 && S2.trk[3].patch.dmute == 0x8001 && S2.trk[0].patch.dtune[2] == 0, "the drums' sounds differ");
     CHECK(S2.trk[3].patch.dx[4][GB_DX_TONE] == -30 && S2.trk[3].patch.dx[15][GB_DX_PUNCH] == 63 && S2.trk[3].patch.dx[4][GB_DX_RESO] == 0 && S2.trk[0].patch.dx[4][GB_DX_TONE] == 0
           && PS2.d[5].dx[2][GB_DX_RESO] == 12 && PS2.d[4].dx[2][GB_DX_RESO] == 0, "the drum sounds' shapes (18) differ");
+    CHECK(S2.trk[3].patch.ddk[4] == -20 && S2.trk[3].patch.ddk[15] == 31 && S2.trk[3].patch.ddk[3] == 0 && PS2.d[5].ddk[2] == 7 && PS2.d[4].ddk[2] == 0, "the drum sounds' fine decays (22) differ");
     CHECK(GB_DDEC(S2.trk[3].patch.ddec[14]) == -2 && gb_dlev(S2.trk[3].patch.ddec[14]) == -7, "a drum sound's level (3.4.2) not kept");
     CHECK(X2.strum[1] == 40 && X2.vlead[2] == 1 && X2.strum[0] == 0, "STRUM or VLEAD differ");
     CHECK(X2.home[3] == 7 && X2.home[39] == 0 && X2.home[0] == 0xFF, "the device's settings differ");

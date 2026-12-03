@@ -55,13 +55,22 @@ static void put(uint16_t p, int v)
     v = v < 0 ? 0 : v > 127 ? 127 : v;
     if (lxr_host_getParam(p) != (uint8_t)v) lxr_host_setParam(p, (uint8_t)v);
 }
-void llxr_shape(int trig, int dsteps, const int8_t *off)
+void llxr_shape(int trig, int dsteps, const int8_t *off, int fine)
 {
     if (!ready || trig < 0 || trig >= LLXR_TRIGS) return;
     int e = llxr_engine_of(trig);
     {   /* the decay: shorter, a fifth of the kit's value a step down; longer, a quarter of the room up to LLXR_DEC_MAX */
-        int b = base[P_DEC[trig]], d = dsteps < -4 ? -4 : dsteps > 3 ? 3 : dsteps;
+        int b = base[P_DEC[trig]], d = dsteps < -4 ? -4 : dsteps > 3 ? 3 : dsteps, top = b > LLXR_DEC_MAX ? b : LLXR_DEC_MAX;
         int v = d < 0 ? b + b * d / 5 : b > LLXR_DEC_MAX ? b : b + (LLXR_DEC_MAX - b) * d / 4;
+        if (fine) {                                   /* (LoVE) the time x 2^(fine / 8), back to the value on the curve */
+            static const float OCT8[8] = { 1.0f, 1.0905077f, 1.1892071f, 1.2968396f, 1.4142136f, 1.5422108f, 1.6817928f, 1.8340081f };
+            fine = fine < -32 ? -32 : fine > 31 ? 31 : fine;
+            int sh = (fine + 64) >> 3;                /* (+8: a whole number of octaves, the rest an eighth's) */
+            float m = OCT8[(fine + 64) & 7] * (float)(1u << sh) * (1.0f / 256.0f);
+            float x = (float)(v < 126 ? v : 126) * (1.0f / 127.0f), t = (1.0f + 1998.0f * x) / (1.0f - x) * m;
+            int w = (int)(127.0f * (t - 1.0f) / (1998.0f + t) + 0.5f);
+            v = w < 0 ? 0 : w > top ? top : w;
+        }
         put(P_DEC[trig], v);
     }
     for (int k = 0; k < LLXR_NSHAPE; k++) if (P_SHAPE[k][e] != NOPAR) put(P_SHAPE[k][e], base[P_SHAPE[k][e]] + (off ? off[k] : 0));

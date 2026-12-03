@@ -860,6 +860,37 @@ static double drum_shape(int lane, int dec, int k, int off, double *bright)
     if (bright) *bright = a > 0 ? sqrt(d / a) : 0;
     return sqrt(a / (300.0 * GB_BLOCK));
 }
+/* (LoVE, project 22) a drum sound's fine DECAY: its length (to -40 dB under its peak, in blocks) at ddk */
+static int dk_len(int lane, int dk)
+{
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+    sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
+    gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR); p->ddk[lane] = (int8_t)dk;
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, lane, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, lane);
+    static float bp[4000]; float pk = 0.0f; int nb = 0;
+    for (int b = 0; b < 4000; b++, nb++) {
+        snd_render(&S, out);
+        float m = 0.0f; for (int n = 0; n < GB_BLOCK; n++) m = gb_maxf(m, fabsf(snd_last_l[n]));
+        bp[b] = m; pk = gb_maxf(pk, m);
+        if (b > 50 && !snd_voices(&S)) { nb++; break; }
+    }
+    int last = 0; for (int b = 0; b < nb; b++) if (bp[b] > pk * 0.01f) last = b;
+    return last;
+}
+static void drum_decay_test(void)
+{
+    printf("(LoVE) a drum sound's fine DECAY (eighths of an octave of time)\n");
+    static const int lanes[3] = { 0, 2, 4 };
+    for (int j = 0; j < 3; j++) {
+        dk_len(lanes[j], 0);
+        int s0 = dk_len(lanes[j], -16), m = dk_len(lanes[j], 0), l = dk_len(lanes[j], 16);
+        printf("  sound %d: -16 %d blocks, 0 %d, +16 %d\n", lanes[j], s0, m, l);
+        CHECK(s0 < m && m < l, "DECAY: sound %d not shorter / longer (%d %d %d)", lanes[j], s0, m, l);
+        CHECK(m > 2.0f * (float)s0 && (float)l > 1.5f * (float)m, "DECAY: sound %d too little change (%d %d %d)", lanes[j], s0, m, l);
+    }
+    int8_t dd = gb_dpack(-2, 3), dk = 0; gb_ddk_fold(&dd, &dk);
+    CHECK(GB_DDEC(dd) == 0 && gb_dlev(dd) == 3 && dk == -10, "DECAY: an old step folded (%d %d %d)", GB_DDEC(dd), gb_dlev(dd), dk);
+}
 static void drum_shape_test(void)
 {
     printf("(LoVE) each drum sound's own shape\n");
@@ -1118,7 +1149,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test(); drum_decay_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

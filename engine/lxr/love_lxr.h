@@ -22,7 +22,10 @@ void llxr_set_param(int param, int value);
  * kit's (-4 .. +3), and the LLXR_NSHAPE offsets (TONE, RESO, DRIVE, PUNCH; -64 .. 63) added to the kit's */
 #define LLXR_NSHAPE 4
 #define LLXR_DEC_MAX 112                 /* the longest a sound's own decay takes one (higher: some never end) */
-void llxr_shape(int trig, int dsteps, const int8_t *off);
+/* (LoVE) fine: the sound's own decay time, in eighths of an octave from the one dsteps gives (-32 .. +31: x1/16 ..
+ * x15), on the LXR's own curve (its envelope's time is (1 + 1998 x) / (1 - x), x the value / 127): even steps of
+ * time wherever the kit's value is (the value's own steps are 17 x apart at its bottom, 2 % in its middle) */
+void llxr_shape(int trig, int dsteps, const int8_t *off, int fine);
 int llxr_has_shape(int trig, int k);      /* does that engine have it (PUNCH: the 3 drums and the snare) */
 int llxr_get_param(int param);
 void llxr_block(void);                    /* once a block, before llxr_render: the LFOs, the modulations, the envelopes */

@@ -11,7 +11,7 @@
 #include "../seq/seq.h"
 #define PS_DRUM 3                                   /* the drum track (its sounds' tune, decay, mute per pattern) */
 typedef struct { uint8_t engine, poly, unison, protect; int16_t preset; uint16_t gain; uint8_t p[GB_NPARAM]; } psound;
-typedef struct { int8_t dtune[16], ddec[16]; uint16_t dmute; int8_t dx[16][GB_DX_N]; } pdrum;   /* (dx: project format 18, a section of its own) */
+typedef struct { int8_t dtune[16], ddec[16]; uint16_t dmute; int8_t dx[16][GB_DX_N]; int8_t ddk[16]; } pdrum;   /* (dx: project format 18, ddk: 22, sections of their own) */
 typedef struct {
     psound s[SEQ_NTRK][SEQ_NPAT];
     pdrum d[SEQ_NPAT];

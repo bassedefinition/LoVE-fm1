@@ -98,7 +98,11 @@ typedef struct {
     int8_t dx[16][GB_DX_N];         /* (LoVE) DRUM, an LXR kit: each sound's TONE, RESO, DRIVE, PUNCH, added to the kit's
                                      * values (-64 .. 63, 0: the kit's own), as an Elektron track's own sound */
     float p[GB_NPARAM];             /* the sound's parameters, 0..1 (SP_*) */
+    int8_t ddk[16];                 /* (LoVE) DRUM, an LXR kit: each sound's own DECAY, in eighths of an octave of its time
+                                     * from the kit's (GB_DDK_MIN .. GB_DDK_MAX: x1/16 .. x15, 0: the kit's own; project 22) */
 } gb_patch;
+#define GB_DDK_MIN (-32)
+#define GB_DDK_MAX 31
 /* (3.4.2, issue #25) a drum sound's decay and level, in its ddec byte: the decay in the low 3 bits (-4 .. +3, as
  * before: a project from before reads the same), the level (dB, GB_DLEV_MIN .. GB_DLEV_MAX) above, 0 in an old byte */
 #define GB_DDEC(b) ((int)(int8_t)((uint8_t)((uint8_t)(b) << 5)) >> 5)
@@ -109,6 +113,17 @@ static inline int8_t gb_dpack(int dec, int lev)
 {
     dec = dec < -4 ? -4 : dec > 3 ? 3 : dec; lev = lev < GB_DLEV_MIN ? GB_DLEV_MIN : lev > GB_DLEV_MAX ? GB_DLEV_MAX : lev;
     return (int8_t)(uint8_t)((dec & 7) | (((lev ^ (dec < 0 ? -1 : 0)) & 31) << 3));
+}
+/* (LoVE) an old sound's decay steps (GB_DDEC, -4 .. +3) taken into its fine DECAY, near the same time (a step down
+ * about 5 eighths shorter, a step up about 4.5 longer, measured on the LXR's curve at a kit's middle value), the steps
+ * then 0: the DEC knob edits the fine one only */
+static inline void gb_ddk_fold(int8_t *ddec, int8_t *ddk)
+{
+    int st = GB_DDEC(*ddec);
+    if (!st) return;
+    int f = *ddk + (st < 0 ? st * 5 : (st * 9 + 1) / 2);
+    *ddk = (int8_t)(f < GB_DDK_MIN ? GB_DDK_MIN : f > GB_DDK_MAX ? GB_DDK_MAX : f);
+    *ddec = gb_dpack(0, gb_dlev(*ddec));
 }
 GB_INLINE int gb_ev(const gb_patch *p, int k);     /* an engine value E0..E7 in its units (after gb_engines) */
 void gb_patch_default(gb_patch *p, int engine);    /* every value its default (the engine's for E0..E7) */

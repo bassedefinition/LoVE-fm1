@@ -3,7 +3,7 @@
 #include "project.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 21u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 22u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -20,7 +20,9 @@
                                                    * tracks' and the drum patterns' own, in a section at the end;
                                                    * 19 (LoVE): DUCK's length and each track's depth;
                                                    * 20 (LoVE): GLUE, the master's compressor: its amount, the tracks it leaves;
-                                                   * 21 (LoVE): COLOUR, the master's TILT LOW DRIVE */
+                                                   * 21 (LoVE): COLOUR, the master's TILT LOW DRIVE;
+                                                   * 22 (LoVE): each drum sound's fine DECAY (ddk), the tracks' and the
+                                                   * drum patterns', as 18's shapes (older: 0, their decay steps as before) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -152,7 +154,8 @@ static int ev_unpack(rd *r, seq_pat *p, uint32_t n)      /* 0: n notes read, eac
 }
 
 /* (18) a drum track's 16 sounds' shapes: which have one (16 bits), then theirs, GB_DX_N bytes each */
-#define PRJ_DX_MAX (2u + (uint32_t)SEQ_NTRK * (2u + 16u * GB_DX_N) + (uint32_t)SEQ_NPAT * (2u + 16u * GB_DX_N))
+#define PRJ_DX_MAX (2u + (uint32_t)SEQ_NTRK * (2u + 16u * GB_DX_N) + (uint32_t)SEQ_NPAT * (2u + 16u * GB_DX_N) \
+                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u) + 16u)   /* (and 22's fine decays, 19..21's bytes) */
 static void dx_put(wr *w, const int8_t dx[16][GB_DX_N])
 {
     uint32_t m = 0;
@@ -168,6 +171,19 @@ static void dx_get(rd *r, int8_t (*dx)[GB_DX_N])
         int v = (int8_t)r8(r); v = v < GB_DX_MIN ? GB_DX_MIN : v > GB_DX_MAX ? GB_DX_MAX : v;
         if (dx) dx[l][k] = (int8_t)v;
     }
+}
+/* (22) a drum track's 16 sounds' fine DECAY: which have one (16 bits), then theirs, a byte each */
+static void dk_put(wr *w, const int8_t *dk)
+{
+    uint32_t m = 0;
+    for (int l = 0; l < 16; l++) if (dk[l]) m |= 1u << l;
+    w16(w, m);
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) w8(w, (uint8_t)dk[l]);
+}
+static void dk_get(rd *r, int8_t *dk)
+{
+    uint32_t m = r16(r);
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) { int v = (int8_t)r8(r); if (dk) dk[l] = (int8_t)(v < GB_DDK_MIN ? GB_DDK_MIN : v > GB_DDK_MAX ? GB_DDK_MAX : v); }
 }
 static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_extra *x)
 {
@@ -283,6 +299,11 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     /* 21 (LoVE): the master's COLOUR: TILT and LOW -100..100 (+100), DRIVE 0..100 */
     { const float c[3] = { s->tilt, s->lowsh, s->odrive };
       for (int i = 0; i < 3; i++) { int x = (int)(c[i] * 100.0f + (c[i] >= 0.0f ? 0.5f : -0.5f)) + (i < 2 ? 100 : 0); w8(&w, (uint32_t)(x < 0 ? 0 : x > 200 ? 200 : x)); } }
+    /* 22 (LoVE): each drum sound's fine DECAY, the tracks' then the drum patterns' (as 18) */
+    w8(&w, SEQ_NTRK);
+    for (int t = 0; t < SEQ_NTRK; t++) dk_put(&w, s->trk[t].patch.ddk);
+    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dk_put(&w, x->ps->d[i].ddk);
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -366,6 +387,13 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     if (ver >= 19) chk.n += 1u + PRJ_NTRK;
     if (ver >= 20) chk.n += 2u;
     if (ver >= 21) chk.n += 3u;
+    if (ver >= 22 && !chk.bad) {
+        uint32_t nt = r8(&chk);
+        for (uint32_t t = 0; t < nt && !chk.bad; t++) chk.n += ones16(r16(&chk));
+        uint32_t np2 = r8(&chk);
+        if (nt > PRJ_NTRK || np2 > PRJ_NPAT) return -1;
+        for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += ones16(r16(&chk));
+    }
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -555,6 +583,14 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     s->tilt = s->lowsh = s->odrive = 0.0f;            /* 21: COLOUR (older: flat) */
     if (ver >= 21) { for (int i = 0; i < 3; i++) { int x = (int)r8(&r) - (i < 2 ? 100 : 0); float f = (float)(x < -100 ? -100 : x > 100 ? 100 : x) * 0.01f;
         if (i == 0) s->tilt = f; else if (i == 1) s->lowsh = f; else s->odrive = f < 0.0f ? 0.0f : f; } }
+    for (int t = 0; t < PRJ_NTRK; t++) memset(s->trk[t].patch.ddk, 0, sizeof s->trk[t].patch.ddk);   /* 22: the fine decays (older: 0) */
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) memset(x->ps->d[i].ddk, 0, sizeof x->ps->d[i].ddk);
+    if (ver >= 22) {
+        uint32_t nt = r8(&r);
+        for (uint32_t t = 0; t < nt; t++) dk_get(&r, t < SEQ_NTRK ? s->trk[t].patch.ddk : 0);
+        uint32_t np2 = r8(&r);
+        for (uint32_t i = 0; i < np2; i++) dk_get(&r, x && x->ps && i < SEQ_NPAT ? x->ps->d[i].ddk : 0);
+    }
     if (ver < 3 && x) {                               /* older: the effects as they were, no preset known */
         x->dly_div = 0xFF;
         for (int t = 0; t < SEQ_NTRK; t++) x->preset[t] = 0xFF;
