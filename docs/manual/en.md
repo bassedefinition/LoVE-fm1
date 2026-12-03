@@ -860,6 +860,8 @@ The tabs, on the left:
 | **Projects** | the project, the library, the full backup |
 | **Settings** | the menu's and MIDI's settings |
 
+**LIVE's clips**: clicking a clip selects it (white outline) and launches it. <kbd class="ml">Ctrl+C</kbd> copies it, <kbd class="ml">Ctrl+V</kbd> pastes, <kbd class="ml">Ctrl+D</kbd> duplicates it into the next empty slot below, <kbd class="ml">Delete</kbd> clears it, <kbd class="ml">Enter</kbd> launches it. The right-click menu offers launch, copy, paste, duplicate, delete and edit in the sequencer. A PULSE clip can only be pasted onto PULSE.
+
 While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save. A transfer cut halfway is dropped after 10 s: send it again.
 
 <b class="st ok">AVAILABLE</b> The web editor moves to the LoVE charte: the LoVE ♥ logo, the same colours and names as the FM-1's screen, the chosen track in its colour, LoVE pink as the accent on both. The note's "probability / condition" box sets a step's chance or condition.

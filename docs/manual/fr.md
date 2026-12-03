@@ -860,6 +860,8 @@ Les onglets, à gauche :
 | **Projects** | le projet, la bibliothèque, la sauvegarde complète |
 | **Settings** | les réglages du menu et du MIDI |
 
+**Les clips de LIVE** : un clic sur un clip le sélectionne (contour blanc) et le lance. <kbd class="ml">Ctrl+C</kbd> le copie, <kbd class="ml">Ctrl+V</kbd> le colle, <kbd class="ml">Ctrl+D</kbd> le duplique dans la première case vide en dessous, <kbd class="ml">Suppr</kbd> l'efface, <kbd class="ml">Entrée</kbd> le lance. Le clic droit propose lancer, copier, coller, dupliquer, effacer et éditer dans le séquenceur. Un clip de PULSE ne se colle que sur PULSE.
+
 Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un transfert interrompu est abandonné après 10 s : renvoyez-le.
 
 <b class="st ok">DISPONIBLE</b> L'éditeur web passe sur la charte LoVE : logo LoVE ♥, mêmes couleurs et mêmes noms que l'écran de la FM-1, la piste choisie dans sa couleur, l'accent rose LoVE des deux côtés. La case de note « probabilité / condition » règle la chance ou la condition d'un pas.
