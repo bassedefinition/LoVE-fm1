@@ -178,6 +178,10 @@ Chaque couleur a cinq nuances, du fond à la pleine couleur. Elles ont toujours 
 
 Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **N2** ardoise (filets, vide), **N3** étain (étiquettes), **N4** brume (texte second), **N5** blanc (valeurs). Le texte est toujours blanc ou noir, jamais coloré sur coloré. Les quatre teintes diffèrent aussi en clarté : elles restent lisibles en daltonisme.
 
+## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
+
+Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : un cadran rond avec sa valeur au centre, son nom dans sa couleur et sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste, dans sa couleur, bat au tempo pendant la lecture. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER) le gardent.
+
 ## Les messages
 
 - **Ce qui vient de changer** (un mode, une valeur, le nom d'un son) s'écrit dans la ligne de titre de la page, soulignée, pendant 1,5 s.
@@ -200,7 +204,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 - Un bouton **tapé** rouvre la page où vous l'aviez laissé ; **tapé encore**, il passe à la page suivante et revient à la première après la dernière. <kbd>SELECT</kbd> **tourné** recule ou avance d'une page.
 - **Le repère** : en bas à droite de l'écran, le nom de la page et sa place parmi celles du bouton, par exemple **GLUE 4/12**. Les numéros de cette carte sont les mêmes.
 - Une page ne s'affiche que sur les pistes qui l'ont : **FILTER** n'existe que sur ACID, et sur PULSE <kbd>EDIT</kbd> et <kbd>SEQ</kbd> ouvrent les pages de la batterie. Sur ACID, <kbd>EDIT</kbd> a donc 6 pages ; sur DUST et HALO, 5.
-- Sur chaque page, <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées en bas de l'écran, dans l'ordre de la carte.
+- Sur chaque page, <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées en haut de l'écran, de gauche à droite, dans l'ordre de la carte.
 - Un bouton **tenu** ouvre sa **couche** (encadré rose sur la carte) : elle dure tant que le bouton est tenu.
 
 ## Plonger dans les menus : les réflexes

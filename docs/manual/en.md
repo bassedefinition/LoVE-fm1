@@ -178,6 +178,10 @@ Each colour has five shades, from the ground to the full colour. They always mea
 
 The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles), **N2** slate (rules, empty), **N3** pewter (labels), **N4** mist (secondary text), **N5** white (values). Text is always white or black, never colour on colour. The four hues also differ in lightness, so they stay readable with colour blindness.
 
+## The knob you turn <b class="st ok">AVAILABLE</b>
+
+On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: a ring dial with its value inside, its name in its colour and its place in its range. When no knob moves, the track's heart, in its colour, beats with the tempo while playing. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER) keep it.
+
 ## Messages
 
 - **What just changed** (a mode, a value, a sound's name) is written in the page's title line, underlined, for 1.5 s.
@@ -200,7 +204,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 - A button **tapped** reopens the page you left it on; **tapped again**, it moves to the next page and wraps to the first after the last. <kbd>SELECT</kbd> **turned** goes back or forward one page.
 - **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 4/12**. The numbers on this map are the same.
 - A page only shows on the tracks that have it: **FILTER** only exists on ACID, and on PULSE <kbd>EDIT</kbd> and <kbd>SEQ</kbd> open the drum pages. So on ACID <kbd>EDIT</kbd> has 6 pages; on DUST and HALO, 5.
-- On every page, <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values along the bottom of the screen, in the map's order.
+- On every page, <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values along the top of the screen, left to right, in the map's order.
 - A button **held** opens its **layer** (pink box on the map): it lasts as long as the button is held.
 
 ## Diving into the menus: the reflexes
