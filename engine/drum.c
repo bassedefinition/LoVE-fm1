@@ -34,7 +34,7 @@ static void lxr_block(int kit)
     lxr_last = gb_blocks;
     llxr_block();
 }
-static void lxr_start(gb_voice *v, int kit, int lane, int tune, int ds, const int8_t *dx, float gain)
+static void lxr_start(gb_voice *v, int kit, int lane, int tune, int ds, const int8_t *dx, int fine, float gain)
 {
     if (!gb_flash_ok) { v->s.dlxr.smp = 2; return; }      /* (during a save: silent, as the sampled kits) */
     llxr_select_kit(kit - GB_KIT_LXR);
@@ -43,7 +43,7 @@ static void lxr_start(gb_voice *v, int kit, int lane, int tune, int ds, const in
     v->s.dlxr.smp = 3; v->s.dlxr.eng = (uint8_t)eng; v->s.dlxr.gen = ++lxr_gen[eng];
     v->s.dlxr.gain = gain * (llxr_vel_vol(eng) ? 1.0f : gb_clampf(v->vel, 0.0f, 1.25f));   /* (the velocity: the kit's, else
                                                                                                SLOOP's, the level) */
-    llxr_shape(trig, ds, dx);                                /* (LoVE) this sound's own decay and shape */
+    llxr_shape(trig, ds, dx, fine);                          /* (LoVE) this sound's own decay and shape */
     llxr_trigger(trig, 60 + LXR_OFS[lane] + tune, (int)(vel + 0.5f));
     float pn = (float)llxr_pan(eng) * (1.0f / 127.0f), g = v->pan_l * 1.41421356f;   /* the kit's pan, equal power */
     v->pan_l = g * gb_sqrtf(1.0f - pn); v->pan_r = g * gb_sqrtf(pn);
@@ -89,7 +89,7 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     int ds = gb_ev(p, 2) + GB_DDEC(p->ddec[lane]); ds = ds < -4 ? -4 : ds > 3 ? 3 : ds;
     float vel = v->vel, lg = vel * (lane < 2 ? GB_DRUM_GAIN * GB_KICK_GAIN : GB_DRUM_GAIN);   /* (3.4.0) the hit's gain */
     { int dl = gb_dlev(p->ddec[lane]); if (dl) lg *= gb_db((float)dl); }   /* (3.4.2, #25) the sound's own level */
-    if (kit < GB_KIT_USR) { int dl = gb_dlev(p->ddec[lane]); lxr_start(v, kit, lane, tune, ds, p->dx[lane], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return; }
+    if (kit < GB_KIT_USR) { int dl = gb_dlev(p->ddec[lane]); lxr_start(v, kit, lane, tune, ds, p->dx[lane], p->ddk[lane], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return; }
     memset(&v->s.dsmp, 0, sizeof v->s.dsmp);                 /* a user slot's kit */
     v->s.dsmp.smp = 1; v->s.dsmp.ended = 1;
     int zi = -1, gm = GM[lane];

@@ -1778,7 +1778,9 @@ COLD static void fill_view(ui_view *v)
             v->drum_sel = (uint8_t)n;                            /* (LoVE: the frame on the sound edited; was always on KICK) */
             knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
             *put_i(b, dp->dtune[n]) = 0; knob(v, 1, "TUNE", b, (dp->dtune[n] + 8) * 100 / 15, 0);
-            *put_i(b, GB_DDEC(dp->ddec[n])) = 0; knob(v, 2, "DEC", b, (GB_DDEC(dp->ddec[n]) + 4) * 100 / 7, 0);
+            { int st = GB_DDEC(dp->ddec[n]), f = dp->ddk[n] + (st < 0 ? st * 5 : (st * 9 + 1) / 2);   /* (LoVE) the fine DECAY (an old step: as folded) */
+              f = f < GB_DDK_MIN ? GB_DDK_MIN : f > GB_DDK_MAX ? GB_DDK_MAX : f;
+              *put_i(b, f) = 0; knob(v, 2, "DEC", b, (f - GB_DDK_MIN) * 100 / (GB_DDK_MAX - GB_DDK_MIN), 0); }
             { int dl = gb_dlev(dp->ddec[n]); char *e = put_i(b, dl); *e++ = 'D'; *e++ = 'B'; *e = 0;   /* (3.4.2, #25) the sound's own level */
               knob(v, 3, "LEVEL", b, (dl - GB_DLEV_MIN) * 100 / (GB_DLEV_MAX - GB_DLEV_MIN), 0); }
             v->dpage = 2;
@@ -4578,7 +4580,10 @@ COLD static void encoders(void)
             gb_patch *dp = &S.trk[trk].patch; int n = last_note & 15;
             if (kn == 0) shown_note(((last_note & 15) + d + 16) % 16);
             if (kn == 1) { int t2 = dp->dtune[n] + d; dp->dtune[n] = (int8_t)(t2 < -8 ? -8 : t2 > 7 ? 7 : t2); }
-            if (kn == 2) dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]) + d, gb_dlev(dp->ddec[n]));
+            if (kn == 2) {                                   /* (LoVE) the fine DECAY: an eighth of an octave of time a detent */
+                gb_ddk_fold(&dp->ddec[n], &dp->ddk[n]);
+                int f = dp->ddk[n] + d; dp->ddk[n] = (int8_t)(f < GB_DDK_MIN ? GB_DDK_MIN : f > GB_DDK_MAX ? GB_DDK_MAX : f);
+            }
             if (kn == 3) dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]), gb_dlev(dp->ddec[n]) + d);   /* (3.4.2, issue #25: this sound alone; the kit's level: MIX) */
             if (hs[HS_DPREV]) { int m = last_note & 15; play_on(GB_OWNER(OWN_PREVIEW, 0), trk, m, 0.8f); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, m); }   /* (DRUM PREVIEW: heard) */
             if (e == ENC_PRESETS) choose_preset(d);
