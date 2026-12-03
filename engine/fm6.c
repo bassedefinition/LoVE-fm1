@@ -78,7 +78,7 @@ static int scale_kbd(int note, const fm6_op *o)
 static int scale_rate(int note, int sens) { int x = note / 3 - 7; x = x < 0 ? 0 : x > 31 ? 31 : x; return (sens * x) >> 3; }
 
 /* a track's patch, through the macros (made once a block when anything changed: one core) */
-typedef struct { fm6_patch p; float dt[6]; int16_t e[8]; uint8_t ok, alg; int16_t uid; } eff_t;
+typedef struct { fm6_patch p; float dt[6]; int16_t e[8]; uint8_t ok, alg, gen; int16_t uid; } eff_t;   /* (gen: its sound or algorithm changed) */
 /* the bank's voices in use (B1..B27), a track each */
 fm6_patch fm6_user[GB_NTRACK];
 volatile int16_t fm6_user_id[GB_NTRACK] = { -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -129,6 +129,9 @@ GB_SMALL static void fm6_block(const gb_patch *gp, int t, float beat)
     int16_t uid = e[7] >= FM6_NFACTORY && fm6_user_id[t] == e[7] ? e[7] : -1;
     int same = E->ok && E->uid == uid; for (int k = 0; k < 8 && same; k++) same = E->e[k] == e[k];
     if (!same) {
+        /* (LoVE, Loup: "ça bug quand on touche aux paramètres de HALO") another sound or algorithm: the notes playing
+         * fade out in a block (they would go on with the new one's operators and envelopes: a burst, a click) */
+        if (E->ok && (E->e[7] != e[7] || E->uid != uid || E->e[0] != e[0])) E->gen++;
         const fm6_patch *src = e[7] < FM6_NFACTORY ? &fm6_factory[e[7]] : uid >= 0 ? &fm6_user[t] : &fm6_init_voice;   /* (a bank slot not read yet: the init voice) */
         E->uid = uid;
         E->p = *src;
@@ -198,7 +201,7 @@ static void env_step(env_t *e, const fm6_op *o, int down, float outlevel, int rs
 }
 
 /* the voice: six operators (their phase, envelope, last gain), the feedback's last two, the pitch envelope */
-typedef struct { uint32_t ph[6]; env_t env[6]; float g[6], out[6], fb0, fb1, pe, pe_t, pe_inc, dc; int16_t ol[6]; uint8_t pe_ix, down, rs[6], live; } note_t;
+typedef struct { uint32_t ph[6]; env_t env[6]; float g[6], out[6], fb0, fb1, pe, pe_t, pe_inc, dc; int16_t ol[6]; uint8_t pe_ix, down, rs[6], live, gen; } note_t;
 _Static_assert(sizeof(note_t) <= sizeof(((gb_voice *)0)->s), "an FM6 voice in the voice's state");
 #define N(v) ((note_t *)(void *)(v)->s.raw)
 /* the pitch envelope as the DX7 does it (msfa's tables, Dexed's core): a level's pitch in 1/32 octave, a rate's
@@ -242,7 +245,7 @@ GB_SMALL static void fm6_start(gb_voice *v, const gb_patch *gp, int fresh)
         if (p->oks && (fresh || !n->live)) n->ph[k] = 0;
     }
     pe_advance(n, p, 0);
-    n->down = 1; n->live = 1;
+    n->down = 1; n->live = 1; n->gen = E->gen;
     if (p->lks) { LF[t].ph = 0.0f; LF[t].t = 0; }
 }
 static void fm6_release(gb_voice *v, const gb_patch *gp)
@@ -337,7 +340,7 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
                 uint32_t pk = n->ph[k], ik = inc[k];
                 float g = gk[k], d = dg[k], yk = y[k], yb = yp[k], c = kc[a] ? 1.0f : 0.0f;
                 int32_t *o = YM[k];
-                const int32_t *m0 = YM[km[a][0]], *m1 = YM[km[a][nm > 1 ? 1 : 0]];
+                const int32_t *m0 = YM[nm ? km[a][0] : 0], *m1 = YM[nm > 1 ? km[a][1] : nm ? km[a][0] : 0];   /* (none: unread) */
 #define FM6_OP(IN) for (int i = 0; i < CH; i++) { uint32_t in = (IN); g += d; yb = yk; yk = gb_sin_u32(pk + (in << 3)) * g; \
                                                 o[i] = (int32_t)(yk * 536870912.0f); pk += ik; sc[i] += yk * c; }
                 if (fbon && k == fo) {                                /* (its own feedback: f0 f1 are its last two) */
@@ -378,6 +381,10 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
     }
     for (int k = 0; k < 6; k++) n->out[k] = y[k];
     n->fb0 = gb_flush(f0); n->fb1 = gb_flush(f1); n->dc = gb_flush(dc);
+    if (n->gen != E->gen) {                                           /* (its sound changed under it: out in this block) */
+        for (int i = 0; i < GB_BLOCK; i++) out[i] *= (float)(GB_BLOCK - 1 - i) * (1.0f / (GB_BLOCK - 1));
+        alive = 0;
+    }
     if (!alive) n->live = 0;
     return alive;
 }

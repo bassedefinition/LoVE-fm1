@@ -988,6 +988,29 @@ static void drum_motion_test(void)
         CHECK(drum_cuts(p, 4, 5) && !drum_cuts(p, 5, 4) && !drum_cuts(p, 0, 2), "the hats' choke");
     }
 }
+/* (LoVE, Loup: "ça bug quand on touche aux paramètres de HALO") another sound while a pad holds: the note fades out in
+ * a block, no burst; the next note plays the new sound */
+static void fm6_switch_test(void)
+{
+    printf("(LoVE) HALO: another sound while a note holds\n");
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[1].level, 1.0f);
+    sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f); sm_jump(&S.trk[1].send_cho, 0.0f);
+    gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f);
+    float pk0 = 0.0f, pk1 = 0.0f, tail = 0.0f;
+    for (int b = 0; b < 200; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) pk0 = gb_maxf(pk0, fabsf(snd_last_l[n])); }
+    for (int e = 5; e < 12; e++) {                              /* (SOUND turned through 7 sounds, a block each) */
+        gb_patch_set(p, SP_E7, e); snd_render(&S, out);
+        for (int n = 0; n < GB_BLOCK; n++) pk1 = gb_maxf(pk1, fabsf(snd_last_l[n]));
+    }
+    for (int b = 0; b < 8; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) tail = gb_maxf(tail, fabsf(snd_last_l[n])); }
+    CHECK(pk1 <= pk0 * 1.05f && snd_voices(&S) == 0, "HALO: the held note on another sound: peak %.3f (held %.3f), voices %d", pk1, pk0, snd_voices(&S));
+    CHECK(tail < 0.02f * pk0 + 1e-4f, "HALO: the held note goes on after another sound (%.4f)", tail);
+    snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 60);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f);
+    float pk2 = 0.0f; for (int b = 0; b < 100; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) pk2 = gb_maxf(pk2, fabsf(snd_last_l[n])); }
+    CHECK(pk2 > 0.01f, "HALO: the next note on the new sound is silent (%.4f)", pk2);
+}
 static void drum_shape_test(void)
 {
     printf("(LoVE) each drum sound's own shape\n");
@@ -1246,7 +1269,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test(); drum_decay_test(); drum_motion_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test(); drum_decay_test(); drum_motion_test(); fm6_switch_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
