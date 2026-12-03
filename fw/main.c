@@ -1780,7 +1780,9 @@ COLD static void fill_view(ui_view *v)
             *put_i(b, dp->dtune[n]) = 0; knob(v, 1, "TUNE", b, (dp->dtune[n] + 8) * 100 / 15, 0);
             { int st = GB_DDEC(dp->ddec[n]), f = dp->ddk[n] + (st < 0 ? st * 5 : (st * 9 + 1) / 2);   /* (LoVE) the fine DECAY (an old step: as folded) */
               f = f < GB_DDK_MIN ? GB_DDK_MIN : f > GB_DDK_MAX ? GB_DDK_MAX : f;
-              *put_i(b, f) = 0; knob(v, 2, "DEC", b, (f - GB_DDK_MIN) * 100 / (GB_DDK_MAX - GB_DDK_MIN), 0); }
+              { int x = (int)(gb_exp2f((float)f * 0.125f) * 100.0f + 0.5f);   /* (LoVE) as a time factor: x0.06 .. x1.0 .. x15 */
+                p = put_s(b, "X"); p = put_u(p, (uint32_t)(x / 100)); if (x < 1000) { *p++ = '.'; *p++ = (char)('0' + x / 10 % 10); if (x < 100) *p++ = (char)('0' + x % 10); } *p = 0; }
+              knob(v, 2, "DEC", b, (f - GB_DDK_MIN) * 100 / (GB_DDK_MAX - GB_DDK_MIN), 0); }
             { int dl = gb_dlev(dp->ddec[n]); char *e = put_i(b, dl); *e++ = 'D'; *e++ = 'B'; *e = 0;   /* (3.4.2, #25) the sound's own level */
               knob(v, 3, "LEVEL", b, (dl - GB_DLEV_MIN) * 100 / (GB_DLEV_MAX - GB_DLEV_MIN), 0); }
             v->dpage = 2;
