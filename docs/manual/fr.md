@@ -180,7 +180,7 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : un cadran rond avec sa valeur au centre, son nom dans sa couleur et sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
+Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : sa valeur, son nom dans sa couleur et, dessous, une rangée de 16 blocs qui montre sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
 
 ## Les messages
 
@@ -230,9 +230,9 @@ Les taps se comptent depuis la première page du bouton. Un bouton déjà utilis
 | Changer de son | <kbd>PRESETS</kbd> tourné ; la liste complète : <kbd>EDIT</kbd> tapé jusqu'à la dernière page | **SOUNDS** |
 | Ouvrir le filtre de la 303 | piste ACID, <kbd>EDIT</kbd> : KNOB 1 CUT, 2 RES, 3 ENV | **303 1/6** |
 | Changer le caractère du filtre ACID | piste ACID, <kbd>EDIT</kbd> tapé trois fois, KNOB 1 | **FILTER 3/6** |
-| Choisir une nappe HALO par son numéro | piste HALO, <kbd>EDIT</kbd> tapé deux fois, KNOB 4 PTCH | **PATCH 2/5** |
+| Choisir une nappe HALO par son numéro | piste HALO, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/5** |
 | Couper un break en tranches | piste DUST en SLICE, <kbd>EDIT</kbd>, KNOB 2 SLICES | **SLICES 1/5** |
-| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL | **ENV 1/2** |
+| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL (sur HALO : <kbd>EDIT</kbd>, KNOB 3 MOTION ; sur ACID : page 303) | **ENV 1/2** |
 | Moduler avec le LFO | <kbd>LFO</kbd> : sa vitesse ; tapé deux fois encore : ses profondeurs | **LFO 1/3 · LFO DEST 3/3** |
 | Envoyer la piste en reverb | <kbd>FX</kbd> : KNOB 4 REV | **FX 1/7** |
 | Ajouter une saturation à la piste | <kbd>FX</kbd> tapé quatre fois : KNOB 1 TYPE | **INSERT 4/7** |
@@ -373,26 +373,28 @@ Les nappes sont rangées en trois catégories de 32 :
 
 Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis relâché. Chaque nappe a son **trim** pour sonner aussi fort que les autres. La liste complète est en annexe.
 
-**Autres façons de choisir une nappe** : le réglage **PTCH** (<kbd>EDIT</kbd> page **PATCH** 2/5, KNOB 4 : P1 à P128) ; en MIDI, **Bank Select 9, 10 ou 11** (12 pour KEYS) puis un Program Change 0–31 sur le canal 2.
+**Autres façons de choisir une nappe** : le réglage **SOUND** (<kbd>EDIT</kbd> page **PAD** 1/5, KNOB 1 : P1 à P128) ; en MIDI, **Bank Select 9, 10 ou 11** (12 pour KEYS) puis un Program Change 0–31 sur le canal 2.
 
 ## Les réglages FM <b class="st ok">DISPONIBLE</b>
 
-@@PATH EDIT|OPS@@
+@@PATH EDIT|PAD@@
 
-<kbd>EDIT</kbd> tapé, pages **OPS** (1/5) puis **PATCH** (2/5) :
+Les réglages de HALO portent le nom de ce qu'ils font. <kbd>EDIT</kbd> tapé, pages **PAD** (1/5 : SOUND, BRIGHT, MOTION, WIDTH) puis **TONE** (2/5 : GRIT, VELO) :
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| ALG | l'algorithme : **PAT** (celui de la voix) ou 1 à 32 |
-| FB | le feedback de l'opérateur bouclé |
-| MLVL | le niveau des modulateurs (plus = plus brillant) |
-| MRAT | les rapports de fréquence des modulateurs |
-| MEG | la quantité d'enveloppe des modulateurs |
-| VMOD | la sensibilité à la vélocité |
-| DTUN | le désaccord entre voix (épaisseur) |
-| PTCH | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), P97–P128 (les KEYS) |
+| SOUND | la voix : F1–F8 (usine), B1–B27 (votre banque), P1–P96 (les nappes LoVE), P97–P128 (les KEYS) |
+| BRIGHT | la brillance : le niveau des modulateurs (plus = plus brillant) |
+| MOTION | le mouvement : les enveloppes de la voix, plus lentes ou plus vives |
+| WIDTH | la largeur : le désaccord entre voix (épaisseur) |
+| GRIT | le grain : le feedback de l'opérateur bouclé |
+| VELO | la réponse au toucher (vélocité) |
 
-<kbd>EDIT</kbd> tapé encore, comme sur DUST : **VOICE** 3/5 (VCE : POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DTUNE, PAN, MUTE), **SOUNDS** 5/5. L'enveloppe est sous <kbd>ENV</kbd>, le LFO sous <kbd>LFO</kbd>.
+L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils ne sont plus sur les pages (un projet qui les avait changés les garde).
+
+<kbd>EDIT</kbd> tapé encore, comme sur DUST : **VOICE** 3/5 (VCE : POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DTUNE, PAN, MUTE), **SOUNDS** 5/5. Le LFO est sous <kbd>LFO</kbd>.
+
+**Pas de potard mort** : HALO joue les enveloppes de ses opérateurs, donc sur HALO la page **ENV** cache ATK, DEC, SUS et REL et affiche **ITS ENV: EDIT > MOTION** ; **ENV DEST** ne garde que PIT, et le LFO vers le volume (AMP) est masqué.
 
 ## Vos propres voix DX7
 

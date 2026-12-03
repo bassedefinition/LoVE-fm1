@@ -180,7 +180,7 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: a ring dial with its value inside, its name in its colour and its place in its range. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
+On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: its value, its name in its colour and, beneath, a row of 16 blocks showing its place in its range. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
 
 ## Messages
 
@@ -230,9 +230,9 @@ Taps are counted from the button's first page. A button already used starts from
 | Change sound | <kbd>PRESETS</kbd> turned; the full list: <kbd>EDIT</kbd> tapped to its last page | **SOUNDS** |
 | Open up the 303's filter | ACID track, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/6** |
 | Change the ACID filter's character | ACID track, <kbd>EDIT</kbd> tapped three times, KNOB 1 | **FILTER 3/6** |
-| Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd> tapped twice, KNOB 4 PTCH | **PATCH 2/5** |
+| Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/5** |
 | Cut a break into slices | DUST track on SLICE, <kbd>EDIT</kbd>, KNOB 2 SLICES | **SLICES 1/5** |
-| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL | **ENV 1/2** |
+| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO: <kbd>EDIT</kbd>, KNOB 3 MOTION; on ACID: page 303) | **ENV 1/2** |
 | Modulate with the LFO | <kbd>LFO</kbd>: its speed; tapped twice more: its depths | **LFO 1/3 · LFO DEST 3/3** |
 | Send the track to reverb | <kbd>FX</kbd>: KNOB 4 REV | **FX 1/7** |
 | Add drive to the track | <kbd>FX</kbd> tapped four times: KNOB 1 TYPE | **INSERT 4/7** |
@@ -373,26 +373,28 @@ The pads sit in three categories of 32:
 
 Every pad was played and measured: a chord held 4 s, then released. Each has its **trim** so it sounds as loud as the others. The full list is in the appendix.
 
-**Other ways to pick a pad**: the **PTCH** setting (<kbd>EDIT</kbd> page **PATCH** 2/5, KNOB 4: P1 to P128); in MIDI, **Bank Select 9, 10 or 11** (12 for KEYS) then a Program Change 0–31 on channel 2.
+**Other ways to pick a pad**: the **SOUND** setting (<kbd>EDIT</kbd> page **PAD** 1/5, KNOB 1: P1 to P128); in MIDI, **Bank Select 9, 10 or 11** (12 for KEYS) then a Program Change 0–31 on channel 2.
 
 ## The FM settings <b class="st ok">AVAILABLE</b>
 
-@@PATH EDIT|OPS@@
+@@PATH EDIT|PAD@@
 
-<kbd>EDIT</kbd> tapped, pages **OPS** (1/5) then **PATCH** (2/5):
+HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD** (1/5: SOUND, BRIGHT, MOTION, WIDTH) then **TONE** (2/5: GRIT, VELO):
 
 | Setting | What it does |
 |---|---|
-| ALG | the algorithm: **PAT** (the voice's own) or 1 to 32 |
-| FB | the looped operator's feedback |
-| MLVL | the modulators' level (more = brighter) |
-| MRAT | the modulators' frequency ratios |
-| MEG | how much envelope on the modulators |
-| VMOD | velocity sensitivity |
-| DTUN | detune between voices (width) |
-| PTCH | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads), P97–P128 (the KEYS) |
+| SOUND | the voice: F1–F8 (factory), B1–B27 (your bank), P1–P96 (LoVE's pads), P97–P128 (the KEYS) |
+| BRIGHT | brightness: the modulators' level (more = brighter) |
+| MOTION | motion: the voice's envelopes, slower or quicker |
+| WIDTH | width: detune between voices (thickness) |
+| GRIT | grit: the looped operator's feedback |
+| VELO | touch response (velocity) |
 
-<kbd>EDIT</kbd> tapped again, as on DUST: **VOICE** 3/5 (VCE: POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DTUNE, PAN, MUTE), **SOUNDS** 5/5. The envelope is under <kbd>ENV</kbd>, the LFO under <kbd>LFO</kbd>.
+The algorithm and the operators' ratios come from the chosen voice; they are no longer on the pages (a project that changed them keeps them).
+
+<kbd>EDIT</kbd> tapped again, as on DUST: **VOICE** 3/5 (VCE: POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DTUNE, PAN, MUTE), **SOUNDS** 5/5. The LFO is under <kbd>LFO</kbd>.
+
+**No dead knobs**: HALO plays its operators' envelopes, so on HALO the **ENV** page hides ATK, DEC, SUS and REL and shows **ITS ENV: EDIT > MOTION**; **ENV DEST** keeps PIT only, and the LFO to volume (AMP) is hidden.
 
 ## Your own DX7 voices
 
