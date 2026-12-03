@@ -180,7 +180,7 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: a ring dial with its value inside, its name in its colour and its place in its range. When no knob moves, the track's heart shows in its colour. While playing it beats like a real heart: a strong beat on the tempo and a lighter one right after, with a glow, a shine and a ring that goes out on each beat (brighter on the bar's first beat). When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
+On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: a ring dial with its value inside, its name in its colour and its place in its range. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
 
 ## Messages
 
@@ -869,7 +869,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 Three <kbd>GLO</kbd> pages: **SYSTEM** 6/12 (OUT, SYNC, IN, CPU), **MIDI** 10/12 (IN, GOT, OUT, BEND), **MIDI 2** 11/12 (FX CH, DR MAP, REMOTE, CLOCK).
 
-SYSTEM's **CPU** knob always shows, USB plugged in or not: the **mean/worst** load since power-on (for example 41/63%). Above **70 %**, LoVE stops adding voices so the sound doesn't crackle.
+SYSTEM's **CPU** knob always shows, USB plugged in or not: the **mean/worst** load since power-on (for example 41/63%). If an overload stops the processor's second core, LoVE restarts it by itself; while it is off, the value ends in **1C** (for example 45/80% 1C).
 
 | Setting | Where | Choices |
 |---|---|---|

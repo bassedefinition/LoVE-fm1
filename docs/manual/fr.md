@@ -180,7 +180,7 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : un cadran rond avec sa valeur au centre, son nom dans sa couleur et sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. Pendant la lecture, il bat comme un vrai cœur : un battement fort sur le temps, un plus léger juste après, avec un halo, un reflet et un anneau qui part à chaque temps (plus vif sur le premier temps de la mesure). À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
+Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : un cadran rond avec sa valeur au centre, son nom dans sa couleur et sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
 
 ## Les messages
 
@@ -869,7 +869,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 Trois pages de <kbd>GLO</kbd> : **SYSTEM** 6/12 (OUT, SYNC, IN, CPU), **MIDI** 10/12 (IN, GOT, OUT, BEND), **MIDI 2** 11/12 (FX CH, DR MAP, REMOTE, CLOCK).
 
-Le potard **CPU** de SYSTEM est toujours affiché, USB branché ou non : la charge **moyenne/pire** depuis l'allumage (par exemple 41/63%). Au-dessus de **70 %**, LoVE n'ajoute plus de voix, pour que le son ne craque pas.
+Le potard **CPU** de SYSTEM est toujours affiché, USB branché ou non : la charge **moyenne/pire** depuis l'allumage (par exemple 41/63%). Si une surcharge arrête le second cœur du processeur, LoVE le relance tout seul ; tant qu'il est arrêté, la valeur se termine par **1C** (par exemple 45/80% 1C).
 
 | Réglage | Où | Choix |
 |---|---|---|
