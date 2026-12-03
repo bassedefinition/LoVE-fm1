@@ -217,7 +217,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 6. **Nothing is final.** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the last three writes.
 
 <div class="tip" markdown="1">
-**On PULSE**, <kbd>EDIT</kbd> and <kbd>SEQ</kbd> both lead to the drum pages: GRID → KIT → SOUND → SHAPE. <kbd>SEQ</kbd> then goes on to PATTERN and SONG.
+**On PULSE**, <kbd>EDIT</kbd> and <kbd>SEQ</kbd> both lead to the drum pages: GRID → KIT → SOUND → SHAPE → MOTION → MIX. <kbd>SEQ</kbd> then goes on to PATTERN and SONG. A knob a voice lacks shows **--**.
 </div>
 
 ## I want to…: 30 ways
@@ -249,7 +249,7 @@ Taps are counted from the button's first page. A button already used starts from
 | Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
 | Change the pattern's length | <kbd>SEQ</kbd> tapped twice: KNOB 1 LEN | **PATTERN 2/2** |
 | Program the drums | PULSE track, <kbd>SEQ</kbd>: black keys = the sound, white = the steps | **GRID** |
-| Shape a drum sound | PULSE track, <kbd>SEQ</kbd> tapped four times | **SHAPE** |
+| Shape a drum sound | PULSE track, <kbd>SEQ</kbd> tapped four times (five: MOTION, six: MIX) | **SHAPE** |
 | Go to the next pattern | <kbd>SAVE</kbd> held + key 1–8 tapped | **SONG (layer)** |
 | Save what plays into a pattern | <kbd>SAVE</kbd> held + key held 1.5 s | **SAVED** |
 | Save the project | <kbd>HOME</kbd>, then <kbd>SAVE</kbd> twice, KNOB 1 | **PROJECT** |
@@ -493,7 +493,7 @@ A closed or pedal hat chokes the open hat. The sounds of one LXR engine play one
 
 ## The drum pages <b class="st ok">AVAILABLE</b>
 
-<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd> or <kbd>EDIT</kbd> tapped: <b>GRID → KIT → SOUND → SHAPE</b> <i>then, with SEQ, PATTERN and SONG</i></p>
+<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd> or <kbd>EDIT</kbd> tapped: <b>GRID → KIT → SOUND → SHAPE → MOTION → MIX</b> <i>then, with SEQ, PATTERN and SONG</i></p>
 
 Each tap moves to the next page:
 
@@ -503,6 +503,8 @@ Each tap moves to the next page:
 | **KIT** | KNOB 1 **KIT** the kit, 2 **LEVEL** the drums' level, 3 **REVERB** their send, 4 **PAN** |
 | **SOUND** | KNOB 1 the sound, 2 its TUNE, 3 its **DEC**: its length against the kit's, from X0.06 to X15 (X1.0: the kit's own; 8 steps up double it, 8 down halve it), 4 its LEVEL (−12 to +6 dB) |
 | **SHAPE** | for each sound of an LXR kit: **TONE**, **RESO**, **DRIVE**, **PUNCH** (added to the kit's own). PUNCH, the pitch envelope, on the kicks, snares, clap, rim, toms and conga |
+| **MOTION** | for each sound of an LXR kit, added to the kit's value: **SWP T** (how long the pitch sweep lasts, with PUNCH; kicks, toms and snare), **SNAP** (the attack click), **ATTACK**, **CURVE** (the decay's shape, linear to exponential) |
+| **MIX** | for each sound: **PAN** (any kit), **CHOKE** (KIT: the hats as before; A, B, C: sounds in one group cut each other), **VELO** (velocity sensitivity, flat to steep), and a 4th knob by voice: **FM** (kicks, toms, clap, rim, conga), **NOISE** (snares), **METAL** (cymbals, hats) |
 
 **Muting a sound**: <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
 
@@ -526,7 +528,7 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 
 - **Step by step**: <kbd>SEQ</kbd> held, a key per step. A step held: KNOB note, velocity, ratchet, nudge; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
 - **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
-- **PATTERN**: <kbd>SEQ</kbd> tapped again, page 2/2 (on PULSE, after SHAPE): LEN (length), DIV (speed), SWG (swing), GATE.
+- **PATTERN**: <kbd>SEQ</kbd> tapped again, page 2/2 (on PULSE, after MIX): LEN (length), DIV (speed), SWG (swing), GATE.
 
 ## The web editor's piano roll <b class="st ok">AVAILABLE</b>
 
@@ -892,7 +894,7 @@ If LoVE ever restarts by itself, **GLO > SYSTEM** shows the full report until po
 
 - The **SOFT PAD** sound is almost silent under a fast arpeggio (slow attack): use a snappier pad for arpeggios.
 - In MIDI, one voice may stay on after the note-offs: CC 123 (ALL NOTES OFF) or stopping (<kbd>PLAY</kbd>) ends it.
-- The drums' SHAPE page is not in the web editor yet.
+- The drums' SHAPE, MOTION and MIX pages are not in the web editor yet.
 
 # Appendix A · The HALO track's DX7 voices {: .ch-pad .annex }
 
