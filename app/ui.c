@@ -266,29 +266,26 @@ static void columns(const ui_view *v)
     for (int c = 0; c < 4; c++) column(v, c);
 }
 /* the four values large, 2 x 2 as the knobs (one alone: in the middle), the one turned in white */
+/* (LoVE, Loup: the four values twice, small above and big here, told nothing more) the page's body: the knob
+ * turned these 2 s as a big dial, its place in its range, the value inside; else the heart in the track's colour,
+ * beating with the tempo while it plays */
 static void graph_big(const ui_view *v)
 {
-    int n = 0;
-    for (int c = 0; c < 4; c++) n += v->knob[c].label && v->knob[c].label[0];
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
-    if (n > 1) { rect(119, Y_GRAPH + 6, 1, 112, C_LINE); rect(6, Y_GRAPH + 62, 228, 1, C_LINE); }
-    for (int c = 0; c < 4; c++) {
-        const ui_knob *k = &v->knob[c];
+    int f = v->focus_k < 4 && v->knob[v->focus_k].label && v->knob[v->focus_k].label[0] ? v->focus_k : -1;
+    int cy = Y_GRAPH + 60;
+    if (f >= 0) {
+        const ui_knob *k = &v->knob[f];
         char b[24];
-        if (!k->label || !k->label[0]) continue;
-        int x0 = c & 1 ? 126 : 6, y0 = Y_GRAPH + (c & 2 ? 64 : 2);
-        cut(b, k->value, 12, 112);
-        if (wl(b) > 112) {                               /* (too long for the big type: the small one, twice as high) */
-            if (n == 1) { x0 = (240 - ws(b)) / 2; y0 = Y_GRAPH + 30; }
-            ts(x0, y0 + 2, k->label, ui_knob_col[c]);
-            ts(x0, y0 + 28, b, hot(v, c) ? WHITE : C_HI);
-            continue;
-        }
-        if (n == 1) { x0 = (240 - wl(b)) / 2; y0 = Y_GRAPH + 30; }
-        ts(x0, y0 + 2, cut(b, k->label, 8, 112), ui_knob_col[c]);
-        cut(b, k->value, 12, 112);
-        tl(x0, y0 + 20, b, k->value[0] == '-' && k->value[1] == '-' ? C_DIM : hot(v, c) ? WHITE : C_HI);
+        uint16_t kc = ui_knob_col[f];
+        if (k->bar >= 0) dial3(120, cy, 54, 7, k->bar, kc, WHITE);
+        cut(b, k->value, 12, 92);
+        if (wl(b) <= 92) tl(120 - wl(b) / 2, cy - 20, b, WHITE); else ts(120 - ws(b) / 2, cy - 10, b, WHITE);
+        cut(b, k->label, 8, 92); ts(120 - ws(b) / 2, cy + 14, b, kc);
+        return;
     }
+    float r = 22.0f + (v->playing ? 5.0f * (float)(7 - v->pulse) * (float)(7 - v->pulse) / 49.0f : 0.0f);
+    vis_heart(120.0f, (float)cy - 0.75f * r, r, gfx_mix(BG, tcol(v), v->playing ? 20u + 12u * (7u - v->pulse) / 7u : 14u));
 }
 /* the envelope as SLOOP 2.8.5 draws it: attack straight, decay and release falling as the voice does */
 static void graph_adsr(const ui_view *v, uint16_t c)
@@ -836,7 +833,7 @@ static void dial3(int cx, int cy, int r, int t, int val, uint16_t c, uint16_t ne
     }
     /* the needle, from the centre */
     float sn, cs; sincos_((225.0f - 270.0f * u) * 0.017453293f, &sn, &cs);
-    for (float s = 0.0f; s < ro - 1.5f; s += 0.5f) {
+    for (float s = r > 30 ? ri - 9.0f : 0.0f; s < ro - 1.5f; s += 0.5f) {   /* (LoVE: a big dial, a tick only: its value inside) */
         float fx = (float)cx + cs * s, fy = (float)cy - sn * s;
         gfx_fill((int)(fx - 0.5f), (int)(fy - 0.5f), 2, 2, needle);
     }

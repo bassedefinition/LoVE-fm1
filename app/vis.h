@@ -27,4 +27,5 @@ void vis_frame(uint8_t *mem, const vis_in *in);   /* a new picture: worked out o
 void vis_draw(void);                              /* into the tile (gfx.h) */
 void vis_splash(uint32_t ms, const char *ver, const uint16_t *col);   /* the start: the SLOOP logo drawn in, at ms (col: the 5 tracks') */
 void vis_splash_draw(void);
+void vis_heart(float cx, float cy, float r, uint16_t col);   /* (LoVE) the heart, for the pages too */
 #define VIS_SPLASH_MS 2600u

@@ -221,6 +221,7 @@ static void heart(float cx, float cy, float r, uint16_t col)
             if (c >= 1.0f) gfx_fill_a(x, y, col, 32u); else if (c > 0.0f) gfx_fill_a(x, y, col, (unsigned)(c * 32.0f)); }
     }
 }
+void vis_heart(float cx, float cy, float r, uint16_t col) { heart(cx, cy, r, col); }
 static float ease(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return 1.0f - (1.0f - x) * (1.0f - x) * (1.0f - x); }
 static float back(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; float c = 1.7f; return 1.0f + (c + 1.0f) * (x - 1.0f) * (x - 1.0f) * (x - 1.0f) + c * (x - 1.0f) * (x - 1.0f); }
 /* "LoVE": L, o and E white, the V rose, as the editor's wordmark; centred on cx, its top at y; k 0..32: faded in */

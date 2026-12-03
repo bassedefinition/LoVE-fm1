@@ -53,6 +53,8 @@ typedef struct {
     uint8_t page, ntrk, trk, blink;
     /* top bar */
     uint16_t bpm, bar; uint8_t beat, playing, recording, armed;
+    uint8_t focus_k, pulse;                        /* (LoVE) a page's body: the knob turned these 2 s (255 none), its big dial; else the
+                                                      heart, pulse 0..7 through the beat (0 on it) */
     char status[16]; uint16_t status_col;
     /* each track */
     uint16_t col[UI_NTRK];

@@ -348,6 +348,7 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
             for (int k = 0; k < P[i].taps; k++) {
                 tap(P[i].b); wait_ms(300);
                 char nm[64]; snprintf(nm, sizeof nm, "t%d-%s-%d", t + 1, P[i].n, k + 1); shot(nm);
+                if (k == 0) { turn(ENC_KNOB3, 2); wait_ms(100); snprintf(nm, sizeof nm, "t%d-%s-%d-turned", t + 1, P[i].n, k + 1); shot(nm); turn(ENC_KNOB3, -2); }
             }
             tap(B_HOME); wait_ms(200);
         }

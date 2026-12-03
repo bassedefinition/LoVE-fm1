@@ -1338,6 +1338,8 @@ COLD static void fill_view(ui_view *v)
     v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
+    v->pulse = (uint8_t)(Q.playing ? Q.tick % (4 * SEQ_TPS) * 8u / (4 * SEQ_TPS) : 7u);
+    v->focus_k = (uint8_t)((uint32_t)(now - t_hot) < 2000000u * lsb ? hot_k : 255u);
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
     const seq_track *k = &Q.t[trk];
