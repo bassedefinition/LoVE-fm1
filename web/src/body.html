@@ -4,8 +4,12 @@
   <div id="stat">
     <span class="chip"><span data-t="fw"></span> <b id="s_ver">-</b></span>
     <span class="chip">P<b id="s_proj">-</b></span>
-    <span class="chip"><b id="s_play">■</b> <b id="s_pos">-</b></span>
-    <span class="chip"><b id="s_bpm">-</b> BPM</span>
+    <span id="tbar">
+      <button class="btn sm" id="t_play" title="PLAY / STOP (Space)">▶</button><button class="btn sm" id="t_rec" title="REC (Shift+R)">●</button>
+      <span class="chip"><b id="s_play">■</b> <b id="s_pos">-</b></span>
+      <button class="btn sm" id="t_bm" title="BPM −1">−</button><span class="chip" id="t_bpm" title="BPM: the wheel or drag; double click: 120"><b id="s_bpm">-</b> BPM</span><button class="btn sm" id="t_bp" title="BPM +1">+</button><button class="btn sm" id="t_tap">TAP</button>
+      <button class="btn sm" id="t_trk" title="track (← →)">-</button>
+    </span>
     <span class="chip">CPU <b id="s_cpu">-</b></span>
     <span id="devmsg"></span>
   </div>

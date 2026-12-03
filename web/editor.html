@@ -16,6 +16,7 @@ button,select,input{font:inherit;color:inherit}
 /* the top bar */
 #top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #logo{font-family:var(--head);font-weight:800;letter-spacing:.02em;font-size:24px;display:flex;align-items:center;gap:6px}#logo b{font-weight:800}#logo span{color:var(--acc)}#logo svg{width:16px;height:16px;fill:var(--acc)}
+#tbar{display:flex;gap:4px;align-items:center}#tbar .btn.on{background:var(--ok);color:#000}#t_rec.on{background:var(--bad)}#t_bpm{cursor:ns-resize;user-select:none}
 #stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .chip{background:var(--panel2);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--dim)}.chip b{color:var(--ink)}
 #devmsg{min-width:180px;font-weight:600;color:var(--ok)}#devmsg.badm{color:var(--bad)}
@@ -110,8 +111,12 @@ body.simple .adv{display:none}
   <div id="stat">
     <span class="chip"><span data-t="fw"></span> <b id="s_ver">-</b></span>
     <span class="chip">P<b id="s_proj">-</b></span>
-    <span class="chip"><b id="s_play">■</b> <b id="s_pos">-</b></span>
-    <span class="chip"><b id="s_bpm">-</b> BPM</span>
+    <span id="tbar">
+      <button class="btn sm" id="t_play" title="PLAY / STOP (Space)">▶</button><button class="btn sm" id="t_rec" title="REC (Shift+R)">●</button>
+      <span class="chip"><b id="s_play">■</b> <b id="s_pos">-</b></span>
+      <button class="btn sm" id="t_bm" title="BPM −1">−</button><span class="chip" id="t_bpm" title="BPM: the wheel or drag; double click: 120"><b id="s_bpm">-</b> BPM</span><button class="btn sm" id="t_bp" title="BPM +1">+</button><button class="btn sm" id="t_tap">TAP</button>
+      <button class="btn sm" id="t_trk" title="track (← →)">-</button>
+    </span>
     <span class="chip">CPU <b id="s_cpu">-</b></span>
     <span id="devmsg"></span>
   </div>
@@ -1015,7 +1020,7 @@ words({
   seqHelp: 'Two modes, as in Ableton (B switches). SELECT: click a note to select it (Shift: add or remove); drag it to move the selection (Alt: a copy; Ctrl held: off the grid); its right edge: the length, its left edge: the start; drag on empty ground: a box; a click on empty ground sets the insert marker; double-click: a note, or a note away. DRAW: click: a note; drag: notes painted along the grid; click or drag over notes: away. Right-click a note: away. Keys: arrows move (Shift ←→: length, Shift ↑↓: octave), Ctrl+C X V (at the marker) D (duplicate), Delete, Esc, Ctrl+Z / Ctrl+Y.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
   playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
   note: 'Note', cond: 'probability / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
-  clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
+  clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', scale: 'scale', sAuto: 'auto', sOff: 'off', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
   trkSet: 'Track', trkHelp: 'DIV: how long a step is, for this track. GATE: the notes\' length (100 %: as written). SWING: this track\'s own. QUANT: how much what you play is put on the steps.',
   midiIn: 'MIDI file in', midiOut: 'MIDI file out', midiHelp: 'IN: a .mid file\'s notes into this pattern (the first track with notes; the drums from channel 10 by their GM notes). OUT: the patterns of every track as a .mid file (the drums on channel 10).',
   midiPat: 'patterns ', midiBad: 'Not a MIDI file (or no notes in it).', midiGot: ' notes read into ', tooMany: ' (128 at most: the rest left out)',
@@ -1026,7 +1031,7 @@ words({
   seqHelp: 'Deux modes, comme dans Ableton (B pour passer de l\'un à l\'autre). SÉLECTION : clic sur une note pour la sélectionner (Maj : ajouter ou retirer) ; la glisser déplace la sélection (Alt : une copie ; Ctrl tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; un clic sur le vide pose le marqueur d\'insertion ; double-clic : une note, ou une note enlevée. DESSIN : clic : une note ; glisser : des notes peintes sur la grille ; clic ou glisser sur des notes : enlevées. Clic droit sur une note : enlevée. Touches : flèches pour déplacer (Maj ←→ : longueur, Maj ↑↓ : octave), Ctrl+C X V (au marqueur) D (dupliquer), Suppr, Échap, Ctrl+Z / Ctrl+Y.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
   note: 'Note', cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
-  clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
+  clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', scale: 'gamme', sAuto: 'auto', sOff: 'aucune', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
   trkSet: 'Piste', trkHelp: 'DIV : la durée d\'un pas, pour cette piste. GATE : la longueur des notes (100 % : telle qu\'écrite). SWING : celui de la piste. QUANT : combien ce que tu joues est posé sur les pas.',
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
   midiPat: 'patterns ', midiBad: 'Pas un fichier MIDI (ou pas de notes dedans).', midiGot: ' notes lues dans ', tooMany: ' (128 au plus : le reste laissé)',
@@ -1034,7 +1039,7 @@ words({
   mSel: '↖ SÉLECTION', mDraw: '✎ DESSIN', modeTip: 'B : sélection / dessin',
   songRead: 'LIRE', songSend: 'ENVOYER', songLen: 'LONGUEUR (mesures)', addLine: '+ ligne', bar: 'mesure', songSent: 'Song envoyée : ', lines: ' lignes'
 });
-const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null };
+const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null, scale: 'auto' };
 const RH = () => R.t === DRUM_T ? 22 : 15, VH = 64, KH = 64, X0 = 58;
 const drumT = () => R.t === DRUM_T;
 async function rollLoad() {
@@ -1076,6 +1081,23 @@ function drawSeq() {
   const tc = card(cards, L('trkSet'), '', L('trkHelp')); R.trkEl = el('div', 'knobs'); tc.appendChild(R.trkEl);
   drawSeqTools(); drawRoll(); drawTrackSet();
 }
+/* the pattern's scale: found from its notes (major or minor, the best fit, weighted by length) or chosen */
+const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], MODES = { maj: [0, 2, 4, 5, 7, 9, 11], min: [0, 2, 3, 5, 7, 8, 10] };
+function scaleFind(notes) {
+  const w = new Array(12).fill(0); for (const n of notes) w[n.note % 12] += Math.max(24, n.len || 96); if (!notes.length) return null;
+  let best = null;
+  for (let r = 0; r < 12; r++) for (const m of ['min', 'maj']) {
+    const set = MODES[m].map(i => (r + i) % 12); let sc = 0; for (let k = 0; k < 12; k++) sc += set.includes(k) ? w[k] : -2 * w[k];
+    sc += w[r] * 0.5 + w[(r + 7) % 12] * 0.2; if (!best || sc > best.sc) best = { sc, r, m };
+  }
+  return best;
+}
+function scaleNow() {
+  if (drumT() || !R.P || R.scale === 'off') return null;
+  if (R.scale === 'auto') return scaleFind(R.P.notes);
+  const [r, m] = R.scale.split(' '); return { r: +r, m };
+}
+function scaleName(s) { return s ? NN[s.r] + ' ' + s.m : '—'; }
 function drawSeqTools() {
   const T = R.toolsEl; if (!T) return; T.innerHTML = '';
   const row = el('div', 'tools');
@@ -1090,6 +1112,9 @@ function drawSeqTools() {
   const md = el('span', 'seg'); md.title = L('modeTip');
   md.append(button(L('mSel'), () => setMode('sel'), 'sm' + (R.mode !== 'draw' ? ' on' : ''), L('modeTip')), button(L('mDraw'), () => setMode('draw'), 'sm' + (R.mode === 'draw' ? ' on' : ''), L('modeTip')));
   row.append(md, el('span', 'dim', L('steps')), st, el('span', 'dim', L('grid')), gr, el('span', 'dim', L('len')), ln, el('span', 'dim', L('vel')), vl, el('span', 'dim', L('lockOf')), lk);
+  if (!drumT()) { const items = [['auto', L('sAuto') + ' (' + scaleName(scaleFind(R.P ? R.P.notes : [])) + ')'], ['off', L('sOff')]];
+    for (const m of ['maj', 'min']) for (let r = 0; r < 12; r++) items.push([r + ' ' + m, NN[r] + ' ' + m]);
+    row.append(el('span', 'dim', L('scale')), select(items, R.scale, v => { R.scale = v; drawRoll(); })); }
   if (!drumT()) row.append(button('▲ oct', () => { R.lo = Math.min(127 - R.rows + 1, R.lo + 12); drawRoll(); }, 'sm'), button('▼ oct', () => { R.lo = Math.max(0, R.lo - 12); drawRoll(); }, 'sm'));
   const row2 = el('div', 'tools');
   const ed = (f, lk2) => () => { if (!R.P) return; snapshot(); f(); drawRoll(); rollSend(lk2); };
@@ -1122,13 +1147,18 @@ function drawRoll() {
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#FF4FB0';
   g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, G.W, G.H);
+  const SC = scaleNow();
   for (let r = 0; r < R.rows; r++) {
     const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && [1, 3, 6, 8, 10].includes(k);
     g.fillStyle = black ? '#131317' : '#1B1B20'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
+    if (SC) { const iv = (k - SC.r + 12) % 12, inS = MODES[SC.m].includes(iv);
+      if (!inS) { g.fillStyle = '#00000080'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1); }
+      else { g.fillStyle = col; g.globalAlpha = iv === 0 ? 0.22 : 0.07; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1); g.globalAlpha = iv === 0 ? 1 : 0.6; g.fillRect(X0 - 4, y, 3, G.rh - 1); g.globalAlpha = 1; } }
     g.fillStyle = '#A4A4AE'; g.font = '11px system-ui';
     const lab = drumT() ? PADS[n] : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
     if (lab) g.fillText(lab, 4, y + G.rh * 0.72);
   }
+  if (SC) { g.font = 'bold 12px system-ui'; g.fillStyle = col; g.textAlign = 'right'; g.fillText(scaleName(SC), G.W - 10, 14); g.textAlign = 'left'; }
   const steps = R.P.steps;
   for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#7A7A86' : s % 4 === 0 ? '#34343C' : '#25252B'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
   /* the playhead */
@@ -1280,13 +1310,15 @@ function selPaste(at) {
   R.sel = new Set(got); R.ins = Math.min(T - 1, at + R.nclip.span); R.P.notes.sort((a, b) => a.at - b.at);
 }
 function rollKey(ev) {
-  const k = ev.key, mod = ev.ctrlKey || ev.metaKey, S = [...R.sel], ed = f => { ev.preventDefault(); snapshot(); f(); drawRoll(); rollSend(); };
+  const k = ev.key, mod = ev.ctrlKey || ev.metaKey, S = [...R.sel], ed = (f, lk) => { ev.preventDefault(); snapshot(); f(); drawRoll(); rollSend(lk); };
   if (!mod && !ev.altKey && (k === 'b' || k === 'B')) { ev.preventDefault(); setMode(R.mode === 'draw' ? 'sel' : 'draw'); return; }
   if (k === 'Escape') { R.sel.clear(); drawRoll(); return; }
   if (mod && (k === 'c' || k === 'C')) { if (selCopy()) ev.preventDefault(); return; }
   if (mod && (k === 'x' || k === 'X')) { if (selCopy()) ed(() => { R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); R.sel.clear(); }); return; }
   if (mod && (k === 'v' || k === 'V')) { if (R.nclip) ed(() => selPaste(R.ins)); return; }
-  if (mod && (k === 'd' || k === 'D')) { if (S.length && selCopy()) ed(() => selPaste(Math.min(...S.map(n => n.at)) + R.nclip.span)); else ev.preventDefault(); return; }
+  if (mod && (k === 'd' || k === 'D')) { if (S.length && selCopy()) ed(() => selPaste(Math.min(...S.map(n => n.at)) + R.nclip.span));
+    else { const s0 = R.P.steps; if (s0 * 2 <= 128) ed(() => { R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, 32); drawSeqTools(); }, true); else ev.preventDefault(); } return; }
+  if (mod && (k === 'u' || k === 'U')) { ed(() => { const g = Math.max(24, R.grid); for (const n of (S.length ? S : R.P.notes)) n.at = Math.min(R.P.steps * 96 - g, Math.round(n.at / g) * g); R.P.notes.sort((a, b) => a.at - b.at); }); return; }
   if (!S.length || !/^Arrow/.test(k) || mod) return;
   const T = R.P.steps * 96, g = gridT();
   if (k === 'ArrowLeft' || k === 'ArrowRight') { const d = k === 'ArrowLeft' ? -g : g;
@@ -3097,9 +3129,25 @@ function words2() {
   if (out) $('con').textContent = L('connected');
   drawTabs(); draw(tab);
 }
+/* (LoVE, Loup: "les boutons play stop et les trucs essentiels en haut, comme les DAW") the transport on every page */
+const TB = { bpm: 120, taps: [] };
+function tbBpm(b) { b = Math.max(30, Math.min(300, Math.round(b * 10) / 10)); TB.bpm = b; $('s_bpm').textContent = b.toFixed(1); const v = Math.round(b * 10); soon('tbpm', () => act(13, v & 255, v >> 8, 255)); }
+$('t_play').onclick = () => act(5, 2);
+$('t_rec').onclick = () => press(BTN.REC).catch(fail);
+$('t_bm').onclick = () => tbBpm(TB.bpm - 1); $('t_bp').onclick = () => tbBpm(TB.bpm + 1);
+$('t_bpm').onwheel = e => { e.preventDefault(); tbBpm(TB.bpm + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); };
+$('t_bpm').ondblclick = () => tbBpm(120);
+$('t_bpm').onpointerdown = e => { const y0 = e.clientY, b0 = TB.bpm; const mv = m => tbBpm(b0 + (y0 - m.clientY) / 2); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); };
+$('t_tap').onclick = () => { const now = performance.now(); TB.taps = TB.taps.filter(x => now - x < 2500); TB.taps.push(now);
+  if (TB.taps.length >= 3) { const d = (TB.taps[TB.taps.length - 1] - TB.taps[0]) / (TB.taps.length - 1); tbBpm(60000 / d); } };
+$('t_trk').onclick = () => { if (LV) act(9, (LV.trk + 1) % 4); };
 /* the top bar from the state */
 let lastMsg = -1, msgT = 0;
 liveHooks.push(st => {
+  $('t_play').textContent = st.playing ? '■' : '▶'; $('t_play').classList.toggle('on', st.playing);
+  $('t_rec').classList.toggle('on', !!(st.rec || st.armed || st.countin));
+  if (!document.activeElement || document.activeElement.id !== 't_bpm') TB.bpm = st.bpm;
+  { const N = ['DUST', 'HALO', 'ACID', 'PULSE'], C = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36']; const b = $('t_trk'); b.textContent = N[st.trk] || '-'; b.style.color = C[st.trk] || ''; }
   $('s_play').textContent = st.rec ? '●' : st.playing ? '▶' : '■'; $('s_play').style.color = st.rec ? 'var(--bad)' : st.playing ? 'var(--ok)' : '';
   $('s_pos').textContent = (st.bar + 1) + '.' + (st.beat + 1); $('s_bpm').textContent = st.bpm.toFixed(1); $('s_cpu').textContent = st.cpu + '% · ' + st.voices + 'v';
   $('s_cpu').style.color = st.peak > 95 ? 'var(--bad)' : st.cpu > 80 ? 'var(--warn)' : '';

@@ -31,9 +31,25 @@ function words2() {
   if (out) $('con').textContent = L('connected');
   drawTabs(); draw(tab);
 }
+/* (LoVE, Loup: "les boutons play stop et les trucs essentiels en haut, comme les DAW") the transport on every page */
+const TB = { bpm: 120, taps: [] };
+function tbBpm(b) { b = Math.max(30, Math.min(300, Math.round(b * 10) / 10)); TB.bpm = b; $('s_bpm').textContent = b.toFixed(1); const v = Math.round(b * 10); soon('tbpm', () => act(13, v & 255, v >> 8, 255)); }
+$('t_play').onclick = () => act(5, 2);
+$('t_rec').onclick = () => press(BTN.REC).catch(fail);
+$('t_bm').onclick = () => tbBpm(TB.bpm - 1); $('t_bp').onclick = () => tbBpm(TB.bpm + 1);
+$('t_bpm').onwheel = e => { e.preventDefault(); tbBpm(TB.bpm + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); };
+$('t_bpm').ondblclick = () => tbBpm(120);
+$('t_bpm').onpointerdown = e => { const y0 = e.clientY, b0 = TB.bpm; const mv = m => tbBpm(b0 + (y0 - m.clientY) / 2); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); };
+$('t_tap').onclick = () => { const now = performance.now(); TB.taps = TB.taps.filter(x => now - x < 2500); TB.taps.push(now);
+  if (TB.taps.length >= 3) { const d = (TB.taps[TB.taps.length - 1] - TB.taps[0]) / (TB.taps.length - 1); tbBpm(60000 / d); } };
+$('t_trk').onclick = () => { if (LV) act(9, (LV.trk + 1) % 4); };
 /* the top bar from the state */
 let lastMsg = -1, msgT = 0;
 liveHooks.push(st => {
+  $('t_play').textContent = st.playing ? '■' : '▶'; $('t_play').classList.toggle('on', st.playing);
+  $('t_rec').classList.toggle('on', !!(st.rec || st.armed || st.countin));
+  if (!document.activeElement || document.activeElement.id !== 't_bpm') TB.bpm = st.bpm;
+  { const N = ['DUST', 'HALO', 'ACID', 'PULSE'], C = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36']; const b = $('t_trk'); b.textContent = N[st.trk] || '-'; b.style.color = C[st.trk] || ''; }
   $('s_play').textContent = st.rec ? '●' : st.playing ? '▶' : '■'; $('s_play').style.color = st.rec ? 'var(--bad)' : st.playing ? 'var(--ok)' : '';
   $('s_pos').textContent = (st.bar + 1) + '.' + (st.beat + 1); $('s_bpm').textContent = st.bpm.toFixed(1); $('s_cpu').textContent = st.cpu + '% · ' + st.voices + 'v';
   $('s_cpu').style.color = st.peak > 95 ? 'var(--bad)' : st.cpu > 80 ? 'var(--warn)' : '';

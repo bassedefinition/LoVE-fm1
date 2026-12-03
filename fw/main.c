@@ -2699,6 +2699,26 @@ COLD static int ml_cc(int cc, int val)                  /* a CC: learned now, or
 /* REMOTE: CC 102..115 on its channel are the buttons by their labels (FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC
  * OCT- OCT+), 64 and up held, below let go, as if pressed on the panel */
 static uint32_t rm_held, rm_pr, rm_rel;
+/* (LoVE, Loup: "quand on bouge un paramètre on voit le paramètre bouger sur la page associée") a value set from the
+ * web editor: its track chosen, the sound's page that has it shown, its knob turned (the big value a moment) */
+static uint8_t grp_last[16]; COLD static void select_track(int t);
+COLD __attribute__((noinline)) static void ed_follow(int t, int k)
+{
+    static const uint8_t L[] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2, PG_ENV, PG_ENVDEST, PG_LFO, PG_LFO3, PG_LFODEST,
+                                 PG_TFLT, PG_SLC, PG_INS, PG_INSMIX };
+    if (is_drum(t)) return;                              /* (the drums' pages are a sound's, chosen on the grid) */
+    for (unsigned i = 0; i < sizeof L; i++) {
+        int pg = L[i];
+        if (pg == PG_AFLT && S.trk[t].patch.engine != ENG_ACID) continue;   /* (as pg_shown, for track t) */
+        const int8_t *pp = params_of(pg, t);
+        for (int j = 0; j < 4; j++) if (pp[j] == k && pdesc_of(S.trk[t].patch.engine, k)->name[0]) {
+            select_track(t);
+            int b = group_of(pg); if (b >= 0) { const uint8_t *l; int n = grp_of(b, &l); for (int x = 0; x < n; x++) if (l[x] == pg) grp_last[b] = (uint8_t)x; }
+            sticky = (uint8_t)pg; hot_k = (uint8_t)j; t_hot = time_ticks();
+            return;
+        }
+    }
+}
 /* the web editor's panel (ED_LIVE): its buttons, keys and knobs, as the FM-1's own (3.1.5) */
 static uint32_t eb_held, eb_pr, eb_rel, ek_held, ek_pr, ek_rel; static int8_t ee[7]; static uint8_t ed_thr; static int ed_mst = -1, ed_mst_pot;
 COLD static void remote_cc(int k, int val)
@@ -2956,6 +2976,7 @@ COLD static void ed_request(void)
             float f = gb_nv(v, d->min, d->max);
             base[t][k] = f; S.trk[t].patch.p[k] = f; Q.t[t].lock_step = -1;
             if (preset_of[t] >= 0) preset_of[t] = -preset_of[t] - 2;
+            ed_follow(t, k);
             r[1] = (uint8_t)k; ed_w16(r + 2, v); ed_send(cmd, 4); return;
         }
         r[1] = (uint8_t)e; ed_w16(r + 2, preset_of[t]);
