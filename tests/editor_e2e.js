@@ -47,8 +47,11 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
       await patWrite(0, 6, 16, [{ at: 0, len: 96, note: 60, vel: 100, cond: 0, rat: 1 }, { at: 384, len: 96, note: 64, vel: 90, cond: 0, rat: 1 }]);
       clipSel(0, 6); await clipCopy(); clipSel(0, 5); await clipPaste();
       const a = (await patRead(0, 5)).notes.length; await clipDel(); const b = (await patRead(0, 5)).notes.length;
-      clipSel(0, 6); await clipDel(); return [a, b]; });
-    check(r[0] === 2 && r[1] === 0, 'LIVE: a clip copied, pasted, deleted (' + r + ')'); }
+      clipSel(0, 6); await clipDel();
+      const k = NAMES.presets.find(p => !p.hidden && trkOfEng(p.eng) === 0 && p.i !== LV.t[0].preset);
+      await act(18, 0 << 4 | 6, k.i & 255, k.i >> 8); await clipSounds(); const c6 = CS[0][6].k;
+      await act(17, 0 << 4 | 6, 0 << 4 | 5); await clipSounds(); return [a, b, c6 === k.i ? 1 : 0, CS[0][5].k === k.i ? 1 : 0]; });
+    check(r[0] === 2 && r[1] === 0, 'LIVE: a clip copied, pasted, deleted (' + r + ')'); check(r[2] === 1 && r[3] === 1, 'LIVE: a clip\'s sound set, copied to another (' + r + ')'); }
   const fx = await pg.$$('#tab_live .fxpads .pad'); await fx[4].scrollIntoViewIfNeeded(); const b = await fx[4].boundingBox(); await pg.mouse.move(b.x + 10, b.y + 10); await pg.mouse.down(); await pg.waitForTimeout(400);
   s = await LVs(); check(s.punch !== 255, 'LIVE: a punch-in held (STUT)'); await pg.mouse.up(); await pg.waitForTimeout(400); s = await LVs(); check(s.punch === 255, 'LIVE: the punch-in let go');
   /* a strip's fader dragged */

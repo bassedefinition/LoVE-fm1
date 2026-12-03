@@ -215,6 +215,16 @@ const pend = {};
 function soon(key, fn, ms = 40) { clearTimeout(pend[key]); pend[key] = setTimeout(fn, ms); }
 /* the names the FM-1 knows: its sounds (kind, engine, name), its kits, yours, the kinds */
 const NAMES = { presets: [], kits: [], user: [], kinds: [] };
+/* (LoVE) each clip's own sound (fw/main.c ED_NAMES kind 4): CS[t][p] = { k (-1 none), ed (edited), name } */
+const CS = [];
+async function clipSounds() {
+  let first = 0, total = 1; const N = 8;
+  while (first < total) { const b = await ask(ED.NAMES, [4, first & 255, first >> 8]); total = u16(b, 3); const n = b[5]; if (!n) break;
+    for (let i = 0; i < n; i++) { const o = 6 + 15 * i, k = first + i, t = Math.floor(k / N), p = k % N, v = b[o] | (b[o + 1] & 0x7F) << 8;
+      (CS[t] = CS[t] || [])[p] = { k: v === 0x7FFF ? -1 : v, ed: !!(b[o + 1] & 0x80) && v !== 0x7FFF, name: str(b, o + 2, 13) }; }
+    first += n; }
+  return CS;
+}
 async function readNames() {
   for (const [kind, key] of [[0, 'presets'], [1, 'kits'], [2, 'user'], [3, 'kinds']]) {
     const list = []; let first = 0, total = 1;

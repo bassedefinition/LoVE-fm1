@@ -2776,6 +2776,11 @@ COLD static void midi_control(int ch, int t, int cc, int val)
     }
 }
 static void apply_preset(int t, int np);
+COLD static void ed_apply(int a, int k)               /* a track's sound from the editor: a preset, a bank's, a pad, yours, a kit */
+{
+    if (k >= UK_BASE) apply_ukit(a, k - UK_BASE); else if (k >= LP_BASE) apply_pad(a, k - LP_BASE); else if (k >= FB_BASE) apply_bank(a, k - FB_BASE);
+    else if (k >= US_BASE) { if (!is_drum(a)) apply_user(a, k - US_BASE); } else if (k < gb_npresets && trk_takes(a, gb_presets[k].engine)) apply_preset(a, k);
+}
 /* program n: the n-th sound in PRESETS' order (the factory's, then yours); Bank Select before it reaches further, as
  * on SLOOP: bank 1 the sounds 128..255, bank 8 your sounds straight (program n: your place n). The drum track: kit n */
 /* (3.3.6) the track chosen (ALGORITHM, the editor). Recording, by GLO REC 6/6: REC stops (the default), or the take
@@ -3347,7 +3352,7 @@ COLD static void ed_request(void)
     }
     case ED_NAMES: {                                          /* lists: 0 the factory sounds, 1 the kits, 2 yours, 3 the kinds */
         if (n < 2) { ed_err(ED_ERR_BAD); return; }
-        int kind = r[0], first = r[1] | (n >= 3 ? r[2] << 8 : 0), total = kind == 0 ? gb_npresets : kind == 1 ? GB_NKITS : kind == 2 ? US_N : K_N;
+        int kind = r[0], first = r[1] | (n >= 3 ? r[2] << 8 : 0), total = kind == 0 ? gb_npresets : kind == 1 ? GB_NKITS : kind == 2 ? US_N : kind == 4 ? NTRK * SEQ_NPAT : K_N;
         int cnt = total - first; cnt = cnt < 0 ? 0 : cnt > 36 ? 36 : cnt;
         r[0] = (uint8_t)kind; ed_w16(r + 1, first); ed_w16(r + 3, total); r[5] = (uint8_t)cnt;
         for (int i = 0; i < cnt; i++) {
@@ -3356,6 +3361,8 @@ COLD static void ed_request(void)
             if (kind == 0) { nm = gb_presets[k].name; o[0] = gb_presets[k].kind; o[1] = gb_presets[k].engine; }
             else if (kind == 1) nm = gb_dkit_names[k];
             else if (kind == 2) { nm = us_name(k); o[0] = (uint8_t)us_used(k); }
+            else if (kind == 4) { int t = k / SEQ_NPAT, pt = k % SEQ_NPAT, ps = pt == PS.cur[t] ? preset_of[t] : PS.s[t][pt].preset, f = ps < -1 ? -ps - 2 : ps;   /* (LoVE) each clip's sound */
+                                  o[0] = (uint8_t)(f & 255); o[1] = (uint8_t)((f >> 8) & 255); if (ps < -1) o[1] |= 0x80u; nm = f >= 0 ? snd_name(f) : ""; }
             else nm = gb_kind_name[k];
             int j = 0; for (; j < 13 && nm && nm[j]; j++) o[2 + j] = (uint8_t)nm[j];
             for (; j < 13; j++) o[2 + j] = 0;
@@ -3382,7 +3389,18 @@ COLD static void ed_request(void)
         case 7: if (a < 27) { mfx_key = a; snd_punch(&S, punch_of_key(a)); } else { mfx_key = -1; if (punch_key < 0) snd_punch(&S, -1); } break;
         case 8: ed_mst = a < 127 ? a : -1; break;                                                         /* the master */
         case 9: if (a < NTRK && a != trk) select_track(a); break;
-        case 10: if (a < NTRK) { int k = b | c << 8; if (k >= UK_BASE) apply_ukit(a, k - UK_BASE); else if (k >= LP_BASE) apply_pad(a, k - LP_BASE); else if (k >= FB_BASE) apply_bank(a, k - FB_BASE); else if (k >= US_BASE) { if (!is_drum(a)) apply_user(a, k - US_BASE); } else if (k < gb_npresets && trk_takes(a, gb_presets[k].engine)) apply_preset(a, k); } break;
+        case 10: if (a < NTRK) ed_apply(a, b | c << 8); break;
+        case 17: { int tf = a >> 4, pf = a & 15, tt = b >> 4, pt = b & 15;           /* (LoVE) a clip's sound to another clip */
+                 if (tf < NTRK && tt < NTRK && pf < SEQ_NPAT && pt < SEQ_NPAT && is_drum(tf) == is_drum(tt) && (tf == tt || trk_takes(tt, PS.s[tf][pf].engine))) {
+                     ps_keep(tf); ps_keep(tt); PS.s[tt][pt] = PS.s[tf][pf]; if (is_drum(tt)) PS.d[pt] = PS.d[pf];
+                     if (pt == PS.cur[tt]) ps_give(&PS, tt, pt, &S.trk[tt].patch, base[tt], &preset_of[tt]);
+                 } } break;
+        case 18: { int t = a >> 4, pt = a & 15, k = b | c << 8;                       /* (LoVE) a clip's sound: a preset */
+                 if (t < NTRK && pt < SEQ_NPAT) {
+                     ps_keep(t); int cur = PS.cur[t];
+                     ed_apply(t, k);
+                     if (pt != cur) { ps_take(&PS, t, pt, &S.trk[t].patch, base[t], preset_of[t]); ps_give(&PS, t, cur, &S.trk[t].patch, base[t], &preset_of[t]); }
+                 } } break;
         case 11: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* a drum pad's TUNE, DECAY */
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; int tu = (int8_t)b, de = (int8_t)c; p->dtune[a] = (int8_t)(tu < -8 ? -8 : tu > 7 ? 7 : tu); p->ddec[a] = gb_dpack(de, gb_dlev(p->ddec[a])); } } break;   /* (3.4.2: its level kept) */
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
