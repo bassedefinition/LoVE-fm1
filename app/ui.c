@@ -589,6 +589,43 @@ static void tile_mark_cond(int x, int flags, uint16_t fg, int y)
     if (flags & TF_FILL) { rect(x + 4, y + 7, 2, 7, fg); rect(x + 4, y + 7, 5, 2, fg); rect(x + 4, y + 10, 4, 2, fg); }
     else if (flags & TF_NOFILL) for (int d = 0; d < 6; d++) { rect(x + 4 + d, y + 7 + d, 2, 2, fg); rect(x + 9 - d, y + 7 + d, 2, 2, fg); }
 }
+/* (LoVE, Loup) SOUNDS as a list, as an iPod classic's: seven rows of the page's 16 (the key that picks each on the
+ * left: its number in the category), the sound playing on a band of the track's colour, shaded top to foot; the favourites a rose dot; a thin
+ * bar on the right for where the rows are among the 16 */
+static void list_rows(const ui_view *v)
+{
+    enum { Y0 = 41, RH = 20, NR = 7 };
+    int n = 0, cur = -1;
+    for (int i = 0; i < 16; i++) if (v->tile[i].style != T_NONE) { n = i + 1; if (v->tile[i].style == T_WHITE) cur = i; }
+    int top = cur < 0 ? 0 : cur - NR / 2;
+    if (top > n - NR) top = n - NR;
+    if (top < 0) top = 0;
+    uint16_t col = v->title_col ? v->title_col : tcol(v);
+    int lum = 2 * ((col >> 11) << 3) + 5 * (((col >> 5) & 63) << 2) + ((col & 31) << 3);
+    uint16_t ink = lum > 1100 ? RGB(0, 0, 0) : WHITE;
+    char b[24], k[8];
+    for (int r = 0; r < NR; r++) {
+        int i = top + r, y = Y0 + r * RH;
+        if (i >= n || !gfx_visible(0, y, GFX_W, RH)) continue;
+        const ui_tile *t = &v->tile[i];
+        int on = t->style == T_WHITE;
+        if (on) for (int l = 0; l < RH; l++) rect(0, y + l, 232, 1, gfx_mix(col, l < RH / 2 ? WHITE : RGB(0, 0, 0), l < RH / 2 ? 7 - l : (l - RH / 2) * 3 / 2));
+        else rect(10, y + RH - 1, 214, 1, G1);
+        *put_u(k, (uint32_t)(v->list_base + i + 1)) = 0;
+        ts(6, y + 2, k, on ? ink : G3);
+        char nm[24]; int l = 0, dig = 1;                 /* (DX7 names: " -RHODES- ", "VOICE    1": one space; a place with
+                                                            nothing, its number only: "--") */
+        for (const char *q = t->text; *q && l < 23; q++) if (*q != ' ' || (l && q[1] && q[1] != ' ')) { dig &= *q >= '0' && *q <= '9'; nm[l++] = *q; }
+        nm[l] = 0;
+        ts(32, y + 2, cut(b, l && !dig ? nm : "--", 23, 176), on ? ink : t->style == T_EMPTY ? G3 : WHITE);
+        if (t->flags & TF_DOT) disc(212, y + RH / 2, 3, on ? ink : RGB(255, 79, 176));
+        if (on) ts(222, y + 2, ">", ink);
+    }
+    if (n > NR && gfx_visible(234, Y0, 6, NR * RH)) {
+        rect(235, Y0, 3, NR * RH, G1);
+        rect(235, Y0 + top * RH * NR / n, 3, NR * NR * RH / n, col);
+    }
+}
 static void tiles(const ui_view *v)
 {
     for (int i = 0; i < 16; i++) {
@@ -1019,7 +1056,7 @@ void ui_draw(const ui_view *v)
     gfx_fill(0, 0, GFX_W, GFX_H, BG);
     switch (v->page) {
     case UI_TRACKS: page_tracks(v); break;
-    case UI_LAYER: if (v->cols == 5) { layer_title3(v); tiles3(v); footer3(v); } else { layer_title(v); tiles(v); dials(v, 184, 0, 0); } break;
+    case UI_LAYER: if (v->cols == 5) { layer_title3(v); tiles3(v); footer3(v); } else if (v->cols == 1) { layer_title(v); list_rows(v); dials(v, 184, 0, 0); } else { layer_title(v); tiles(v); dials(v, 184, 0, 0); } break;
     case UI_PUNCH: layer_title(v); punch_tiles(v); dials(v, 184, 0, 0); break;
     case UI_DRUMS: page_drums3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 0, 2, GFX_W, 36); break;
     case UI_NOTES: page_notes3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 0, 2, GFX_W, 36); break;

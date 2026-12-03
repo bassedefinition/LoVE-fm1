@@ -1265,7 +1265,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
 {
     char b[12], *p;
     int cur = preset_origin(preset_of[trk]), np = (sb_n + 15) / 16, drum = is_drum(trk), isfav = 0;
-    v->page = UI_LAYER; v->title_col = TRK_COL[trk]; v->cols = 0;
+    v->page = UI_LAYER; v->title_col = TRK_COL[trk]; v->cols = 1;   /* (LoVE, Loup: a list, as an iPod classic) */ v->list_base = (uint16_t)(sb_pg * 16);
     put_s(v->title, sb_cat_name(sb_cat))[0] = 0;
     p = put_u(b, (uint32_t)sb_pg + 1u); *p++ = '/'; p = put_u(p, (uint32_t)(np ? np : 1)); *p = 0;
     p = put_s(v->sub, b);

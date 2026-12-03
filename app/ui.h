@@ -63,7 +63,8 @@ typedef struct {
     /* a layer: its title, a line beside it, its tiles */
     char title[12], sub[40]; uint16_t title_col;
     ui_tile tile[16];
-    uint8_t cols;                                  /* tiles a row: 0 or 4 (as the keys), 5 (MIX: a track a column) */
+    uint16_t list_base;                            /* cols 1: the number of the first row less one (SOUNDS: its page) */
+    uint8_t cols;                                  /* tiles a row: 0 or 4 (as the keys), 5 (MIX: a track a column); 1: a list (SOUNDS) */
     ui_tile btile[11];                             /* UI_PUNCH: the black keys, low to high */
     /* the sound's pages */
     char page_name[32];                            /* "ENV 1/2", "MIDI 5/5 · USB OK · GOT 12" */
