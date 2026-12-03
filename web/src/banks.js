@@ -6,7 +6,7 @@ words({
   bhear: 'Hear it', bsrc: ['nothing yet', 'SLOOP 2.8\'s', 'yours'], ysrc: ['the defaults', 'SLOOP 2.8\'s', 'yours'], fsaved: 'FM6 bank saved on the FM-1. There: turn PRESETS to the DX7 category (or EDIT 6/6, SOUNDS): the voices by name.',
   bplaced: ' voices put in B1 and on. Now: Save the bank to the FM-1.', bmore: ' (The file has more voices than the 27 slots: the rest is in the list, to put by hand.)', bunsaved: '● not saved on the FM-1 yet',
   ysaved: 'SYN kits saved on the FM-1.', ysave: 'Save the kits to the FM-1', crush: 'crush', kitN: 'SYN', btracks: ' track(s) play it',
-  fhelp: 'Load a .syx: into an empty bank its voices go to B1-B27 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT 6/6), category DX7, by name. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B27); they stay only once saved. SLOOP 2.8\'s bank is never written: saving makes one of SLOOP 3\'s own.',
+  fhelp: 'Load a .syx: into an empty bank its voices go to B1-B27 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT 6/6), category DX7, by name. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B27); they stay only once saved. SLOOP 2.8\'s bank is never written: saving makes one of LoVE\'s own.',
   yhelp: 'Each change is heard at once (the PULSE track on that SYN kit); ▶ plays the sound. They stay only once saved. SLOOP 2.8\'s kits are never written.',
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
   theme: 'Your colour theme', themeHelp: 'Five shades, the background, the accent, a colour for each of the 5 tracks: then HOME > SCREEN > COLOR (YOURS) on the FM-1, or COLOR in Settings.\nThe previews show the main screen and a sound page as the FM-1 draws them.',
@@ -20,7 +20,7 @@ words({
   bhear: 'Écouter', bsrc: ['rien encore', 'celle de SLOOP 2.8', 'la tienne'], ysrc: ['ceux d\'origine', 'ceux de SLOOP 2.8', 'les tiens'], fsaved: 'Banque FM6 enregistrée sur le FM-1. Là-bas : tourne PRESETS jusqu\'à la catégorie DX7 (ou EDIT 6/6, SOUNDS) : les voix par leur nom.',
   bplaced: ' voix mises en B1 et suivantes. Maintenant : Enregistrer la banque sur le FM-1.', bmore: ' (Le fichier a plus de voix que les 27 cases : le reste est dans la liste, à placer à la main.)', bunsaved: '● pas encore enregistrée sur le FM-1',
   ysaved: 'Kits SYN enregistrés sur le FM-1.', ysave: 'Enregistrer les kits sur le FM-1', crush: 'crush', kitN: 'SYN', btracks: ' piste(s) la jouent',
-  fhelp: 'Charge un .syx : dans une banque vide ses voix vont en B1-B27 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou EDIT 6/6), catégorie DX7, par leur nom. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B27) ; ils restent une fois enregistrés. La banque de SLOOP 2.8 n\'est jamais écrite : enregistrer crée celle de SLOOP 3.',
+  fhelp: 'Charge un .syx : dans une banque vide ses voix vont en B1-B27 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou EDIT 6/6), catégorie DX7, par leur nom. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B27) ; ils restent une fois enregistrés. La banque de SLOOP 2.8 n\'est jamais écrite : enregistrer crée celle de LoVE.',
   yhelp: 'Chaque changement s\'entend tout de suite (la piste PULSE sur ce kit SYN) ; ▶ joue le son. Ils restent une fois enregistrés. Les kits de SLOOP 2.8 ne sont jamais écrits.',
   nosyx: 'Pas des voix DX7 : une banque de 32 voix (4104 octets) ou une voix seule (163 octets).', bgot: ' voix dans le fichier', op: 'OP', voices: 'voix du fichier',
   theme: 'Ton thème de couleurs', themeHelp: 'Cinq teintes, le fond, l\'accent, une couleur pour chacune des 5 pistes : puis HOME > SCREEN > COLOR (YOURS) sur le FM-1, ou COULEUR dans Réglages.\nLes aperçus montrent l\'écran principal et une page de son comme le FM-1 les dessine.',
@@ -105,7 +105,7 @@ function drawFm6() {
   const c = card(P, L('fm6'), '', L('fhelp'), 'wide');
   const r = el('div', 'tools'); F.info = el('span', 'dim', ''); fInfo();
   const bs = button(L('fsave'), async () => { try { F.img.set(w32(F.used), 8); await bankWrite(0, F.img); F.src = 2; F.dirty = false; fInfo(); log(L('fsaved'), 'ok'); } catch (e) { fail(e); } }, 'pri');
-  const bx = button(L('fsyx'), () => save(fm6Syx(), 'sloop3-fm6-bank.syx')); bs.disabled = bx.disabled = !F.img;
+  const bx = button(L('fsyx'), () => save(fm6Syx(), 'love-fm6-bank.syx')); bs.disabled = bx.disabled = !F.img;
   r.append(button(L('bread'), async () => { try { await fRead(); drawFm6(); } catch (e) { fail(e); } }),
     button(L('bload'), () => pick(async d => {
       const v = syxVoices(d); if (!v.length) { log(L('nosyx'), 'bad'); return; }

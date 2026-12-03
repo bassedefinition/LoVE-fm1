@@ -10,7 +10,7 @@ const L = k => (T[lang][k] !== undefined ? T[lang][k] : T.en[k] !== undefined ? 
 const $ = id => document.getElementById(id);
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = t; if (c) d.className = c; $('log').appendChild(d); $('log').scrollTop = 1e9; };
 words({
-  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'LoVE', noport: 'No FM-1 MIDI port ("FM-1 SLOOP 3"). Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome, Edge or Opera on a computer (not Safari, not an iPhone or iPad).',
+  editor: 'editor', connect: 'Connect', connected: 'Connected', fw: 'LoVE', noport: 'No FM-1 MIDI port ("FM-1 LoVE"). Ports seen: ', nomidi: 'This browser has no Web MIDI: use Chrome, Edge or Opera on a computer (not Safari, not an iPhone or iPad).',
   found: 'Connected: LoVE ', proto: ', protocol ', oldfw: 'This FM-1 runs an older firmware (protocol 1): install LoVE for LIVE, the sequencer, the song and the settings.',
   err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a LoVE file', 'flash error', 'no room that long in the sample memory'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
@@ -20,7 +20,7 @@ words({
   tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings', tab_theme: 'Theme',
   learnHint: 'MIDI learn: tap a control of the page, then move a knob or press a pad on your controller. Right-click a control: forget it.', learned: 'Learned: ', learnWait: 'now move a knob or press a pad on the controller…'
 }, {
-  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 SLOOP 3 »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome, Edge ou Opera sur un ordinateur (pas Safari, pas d\'iPhone ni d\'iPad).',
+  editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 LoVE »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome, Edge ou Opera sur un ordinateur (pas Safari, pas d\'iPhone ni d\'iPad).',
   found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
   err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',

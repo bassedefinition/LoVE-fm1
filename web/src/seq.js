@@ -361,7 +361,7 @@ async function midiFile(pat) {
     const us = Math.round(60000000 / bpm), tempo = [0, 0xFF, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255, 0, 0xFF, 0x58, 4, 4, 2, 24, 8, 0, 0xFF, 0x2F, 0];
     const head = chunk('MThd', [0, 1, 0, tracks.length + 1, 384 >> 8, 384 & 255]);
     const file = new Uint8Array(head.concat(chunk('MTrk', tempo), ...tracks.map(d => chunk('MTrk', d))));
-    const name = 'sloop3-' + (pat === 255 ? 'now' : 'pattern-' + (pat + 1)) + '.mid'; save(file, name); log(name, 'ok');
+    const name = 'love-' + (pat === 255 ? 'now' : 'pattern-' + (pat + 1)) + '.mid'; save(file, name); log(name, 'ok');
   } catch (e) { fail(e); }
 }
 /* a .mid file read: each track's notes (tick, len, note, vel, channel), its division */

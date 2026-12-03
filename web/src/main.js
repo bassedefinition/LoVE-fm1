@@ -56,7 +56,7 @@ async function connect() {
     const pair = n => [[...midi.outputs.values()].find(p => p.name === n && p.state !== 'disconnected') || null, [...midi.inputs.values()].find(p => p.name === n && p.state !== 'disconnected') || null];
     const find = () => { [out, inp] = want ? pair(want) : [null, null]; };
     const names = [...new Set([...midi.outputs.values()].map(p => p.name))];
-    const cand = names.filter(n => /SLOOP 3/i.test(n)).concat(names.filter(n => !/SLOOP 3/i.test(n) && /SLOOP|Felucca|FM-1|H[üu]gelton/i.test(n) && !/Update|ota-/i.test(n)));
+    const cand = names.filter(n => /LoVE|SLOOP 3/i.test(n)).concat(names.filter(n => !/LoVE|SLOOP 3/i.test(n) && /SLOOP|Felucca|FM-1|H[üu]gelton/i.test(n) && !/Update|ota-/i.test(n)));   /* (LoVE: "FM-1 LoVE"; a computer may keep the old name) */
     for (const n of cand) {
       [out, inp] = pair(n); if (!out || !inp) continue;
       inp.onmidimessage = onMsg;

@@ -155,7 +155,7 @@ static int glyph_of(const char **ps)
     if (c >= 0x80) { while ((*s & 0xC0) == 0x80) s++; *ps = (const char *)s; return '?' - 32; }
     *ps = (const char *)s;
     switch (c) {                                         /* the few small letters the font has (chord names) */
-    case 'm': return 71; case 'b': return 72; case 'd': return 73; case 'i': return 74; case 's': return 75; case 'u': return 76;
+    case 'm': return 71; case 'b': return 72; case 'd': return 73; case 'i': return 74; case 's': return 75; case 'u': return 76; case 'o': return 77;   /* (LoVE: o, the big font's only: the wordmark) */
     default: break;
     }
     if (c >= 'a' && c <= 'z') c -= 32;

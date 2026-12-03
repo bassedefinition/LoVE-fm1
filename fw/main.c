@@ -38,7 +38,7 @@
  *          on the "1" after your last bar (1, 2 or 4 bars, the tempo found)
  * The project saves itself (stopped, after 2.5 s without a touch, at most every 20 s), in flash, safe from a power
  * cut; HOME held: the project (3.3.5: one, guaranteed to fit at its fullest): OPEN, NEW, SAVE.
- * MIDI (app/midi.h): USB (class compliant, "FM-1 SLOOP 3") in and out, the TRS jack in; notes on the track of their
+ * MIDI (app/midi.h): USB (class compliant, "FM-1 LoVE") in and out, the TRS jack in; notes on the track of their
  * channel, the controllers, the clock in and out; USB audio out (the FM-1 as a sound card); the web editor (app/edproto.h).
  * At power-on: OCT- held, RESCUE (PLAY an empty project, REC the chip's download mode); OCT- and OCT+, the calibration;
  * PLAY, m-bootloader's menu (its MIDI MODE: the installer). The firmware never returns. */

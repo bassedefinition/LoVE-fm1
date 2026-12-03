@@ -52,7 +52,7 @@ function drawLibrary() {
   const c = card(left, L('libTitle'), '', L('libHelp'));
   const r = el('div', 'tools');
   r.append(button(L('read'), libRead), button(L('send'), async () => { if (!LIB.f) return; try { await fileWrite(1, 0, usBytes()); log(L('sent'), 'ok'); await retryBusy(() => readNames()); } catch (e) { fail(e); } }, 'pri'),
-    button(L('toFile'), () => { if (LIB.f) save(usBytes(), 'sloop3-your-sounds.s3u'); }),
+    button(L('toFile'), () => { if (LIB.f) save(usBytes(), 'love-your-sounds.s3u'); }),
     button(L('fromFile'), () => pick(d => { if (!usParse(d)) { log(L('notUs'), 'bad'); return; } drawLibrary(); }, '.s3u')));
   c.appendChild(r);
   if (LIB.f) {

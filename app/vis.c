@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * The visualiser (vis.h): six full-screen pictures of what SLOOP 3 plays (3.3.6: Sam's six of the twelve). vis_frame works a picture out once
+ * The visualiser (vis.h): six full-screen pictures of what LoVE plays (3.3.6: Sam's six of the twelve). vis_frame works a picture out once
  * (the wave caught on a rising edge, its spectrum, the meters, what moves); vis_draw draws it into each tile.
  * Written for this project. */
 #include "vis.h"
@@ -7,10 +7,10 @@
 #include "ui.h"
 #include "../engine/engine.h"
 
-const char *const vis_name[VIS_N] = { "OSCILLOSCOPE", "SLOOP", "WIRES", "VU METERS", "SPECTRUM", "LCD" };
-enum { VS_SCOPE, VS_SLOOP, VS_WIRES, VS_VU, VS_SPEC, VS_LCD };
+const char *const vis_name[VIS_N] = { "OSCILLOSCOPE", "LoVE", "WIRES", "VU METERS", "SPECTRUM", "LCD" };
+enum { VS_SCOPE, VS_LOVE, VS_WIRES, VS_VU, VS_SPEC, VS_LCD };
 /* (3.3.6) a style kept by 3.0 to 3.3.5 (twelve): its place now, the oscilloscope for the six taken out */
-const uint8_t vis_from12[12] = { VS_SCOPE, VS_SPEC, VS_SCOPE, VS_SCOPE, VS_VU, VS_SCOPE, VS_SCOPE, VS_LCD, VS_SCOPE, VS_SCOPE, VS_WIRES, VS_SLOOP };
+const uint8_t vis_from12[12] = { VS_SCOPE, VS_SPEC, VS_SCOPE, VS_SCOPE, VS_VU, VS_SCOPE, VS_SCOPE, VS_LCD, VS_SCOPE, VS_SCOPE, VS_WIRES, VS_LOVE };
 #define NB 40                               /* the spectrum's bands: 40 Hz .. 10 kHz, by octave thirds or so */
 #define MAGIC 0x56495333u
 static const uint8_t EDGE[NB + 1] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26,
@@ -57,7 +57,7 @@ static uint16_t ramp(const uint16_t *st, int n, int v)   /* v 0..255 along n sto
     int s = v * (n - 1), i = s >> 8; if (i >= n - 1) return st[n - 1];
     return gfx_mix(st[i], st[i + 1], (unsigned)((s & 255) >> 3));
 }
-static uint16_t hot(int v) { const uint16_t st[5] = { I.col[0], I.col[1], I.col[2], I.col[4], RGB(255, 70, 70) }; return ramp(st, 5, v); }
+static uint16_t hot(int v) { const uint16_t st[5] = { I.col[0], I.col[1], I.col[2], I.col[3], RGB(255, 70, 70) };   /* (LoVE: the 4 tracks' colours, then red) */ return ramp(st, 5, v); }
 static int amp(void) { int lv = 0; for (int i = 0; i < 5; i++) if (M->lv[i] > lv) lv = M->lv[i]; return lv > M->mix ? lv : M->mix; }
 
 /* ---------------------------------------------------------------- once a picture */
@@ -160,9 +160,10 @@ static void spectrum(void)
 }
 static void vu(void)
 {
-    static const char *const N[7] = { "1", "2", "3", "4", "D", "L", "R" };
+    static const char *const N[7] = { "1", "2", "3", "4", "", "L", "R" };   /* (LoVE: the 4 tracks, then the mix; SLOOP's 5th gone) */
     for (int i = 0; i < 7; i++) {
-        int x = 6 + i * 29 + (i >= 5 ? 6 : 0), w = 22; uint16_t tc = i < 5 ? I.col[i] : TXT;
+        if (i == 4) continue;
+        int x = 8 + i * 32 - (i >= 5 ? 22 : 0), w = 24; uint16_t tc = i < 4 ? I.col[i] : TXT;
         if (!gfx_visible(x, 30, w, 210)) continue;
         int lit = M->vu[i] * 36 / 255, pk = M->pk[i] * 36 / 255;
         for (int s = 0; s < 36; s++) {
@@ -185,174 +186,67 @@ static void lcd(void)
     int bar = I.bar + 1; int bd[3] = { bar / 100 % 10, bar / 10 % 10, bar % 10 };
     for (int i = 0; i < 3; i++) seg7(120 + i * 22, 126, 16, 28, (i < 2 && bar < (i ? 10 : 100)) ? -1 : bd[i], on, off);
     seg7(192, 126, 16, 28, (I.beat & 3) + 1, on, off); gfx_rfill(186, 150, 4, 4, 1, on);
-    for (int t = 0; t < 5; t++) { int y = 166 + t * 13, lit = M->lv[t] * 24 / 255;
+    for (int t = 0; t < 4; t++) { int y = 168 + t * 15, lit = M->lv[t] * 24 / 255;   /* (LoVE: 4 tracks) */
         gfx_rfill(16, y, 8, 8, 2, I.col[t]);
         for (int s = 0; s < 24; s++) gfx_fill(30 + s * 8, y, 6, 8, s < lit ? (s >= 21 ? RGB(255, 80, 60) : on) : off); }
 }
 static void wires(void)
 {
     int ph = (int)(M->t * 90);
-    for (int i = 0; i < 5; i++) {
-        int y0 = 52 + i * 40, a = M->wa[i], n = M->wn[i] ? M->wn[i] : 1, sw = a * icos(ph * (n + 1) / 2) >> 15;
+    for (int i = 0; i < 4; i++) {                       /* (LoVE: a wire a track, 4) */
+        int y0 = 60 + i * 44, a = M->wa[i], n = M->wn[i] ? M->wn[i] : 1, sw = a * icos(ph * (n + 1) / 2) >> 15;
         gfx_rfill(4, y0 - 4, 8, 8, 2, DIM); gfx_rfill(228, y0 - 4, 8, 8, 2, DIM);
         int px = 12 * 16, py = y0 * 16;
         for (int s = 1; s <= 32; s++) { int x = 12 * 16 + s * 216 * 16 / 32, y = y0 * 16 + (sw * isin(s * 512 * n / 32) >> 15) * 30 / 1000 * 16;
             gfx_line(px, py, x, y, I.col[i]); gfx_line(px, py + 16, x, y + 16, gfx_mix(BG, I.col[i], 12)); px = x; py = y; }
     }
 }
-/* ---------------------------------------------------------------- the SLOOP logo (Sam's: assets/logo of SLOOP), drawn
- * in its style (flat shapes, white strokes, a dial round them) as a truer sloop (3.1.6, Sam's choice): a mainsail of
- * five curved bands for SLOOP 3's five tracks in their colours, a curved jib, a boom, a hull with a pointed bow; the word "sloop" from the long logo's strokes. Anti-aliased by the
- * distance to each shape's edge (no square root: the distance squared, straightened near the edge). */
+/* ---------------------------------------------------------------- (LoVE) the heart: LoVE's mark (the charte: rose
+ * #FF4FB0 after the wordmark), two discs and a triangle, anti-aliased; the start's animation and the visualiser LoVE.
+ * (SLOOP's sailboat logo and its "sloop" word, 3.1.6, are gone with it) */
 #define LW RGB(242, 242, 242)
-typedef struct { float ox, oy, s; } xf;
-static int clip(float x0, float y0, float x1, float y1, int *bx, int *by, int *ex, int *ey)
+#define ROSE RGB(255, 79, 176)
+static void heart(float cx, float cy, float r, uint16_t col)
 {
-    int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);       /* (only the tile's part: the work a tile asks, not the shape's) */
-    if (!(x0 > -1e4f && x1 < 1e4f && y0 > -1e4f && y1 < 1e4f)) return 0;
-    *bx = (int)x0 - 1; *by = (int)y0 - 1; *ex = (int)x1 + 2; *ey = (int)y1 + 2;
-    if (*bx < tx) *bx = tx;
-    if (*by < ty) *by = ty;
-    if (*ex > tx + tw) *ex = tx + tw;
-    if (*ey > ty + th) *ey = ty + th;
-    return *bx < *ex && *by < *ey;
-}
-static void cov_px(int x, int y, float c, uint16_t col) { if (c > 0.0f) gfx_fill_a(x, y, col, c >= 1.0f ? 32u : (unsigned)(c * 32.0f)); }
-/* a stroke along a segment, w wide, round ends */
-static void capsule(float ax, float ay, float bx, float by, float w, uint16_t col)
-{
-    float R = w * 0.5f; int x0, y0, x1, y1;
-    if (!clip((ax < bx ? ax : bx) - R, (ay < by ? ay : by) - R, (ax > bx ? ax : bx) + R, (ay > by ? ay : by) + R, &x0, &y0, &x1, &y1)) return;
-    float dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, il = l2 > 0.0f ? 1.0f / l2 : 0.0f;
-    for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
-        float px = (float)x + 0.5f - ax, py = (float)y + 0.5f - ay, t = (px * dx + py * dy) * il;
-        t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
-        float ex = px - t * dx, ey = py - t * dy, d2 = ex * ex + ey * ey;
-        if (d2 < (R + 1.0f) * (R + 1.0f)) cov_px(x, y, R + 0.5f - (d2 + R * R) / (2.0f * R), col);
+    if (r < 1.0f) return;
+    int ri = (int)(r + 0.5f);
+    gfx_disc((int)(cx - 0.72f * r + 0.5f), (int)(cy + 0.5f), ri, col); gfx_disc((int)(cx + 0.72f * r + 0.5f), (int)(cy + 0.5f), ri, col);
+    float yt = cy + 0.6f * r, yb = cy + 2.05f * r, hw = 1.54f * r;   /* the point: a triangle under the lobes, its sides tangent to them */
+    int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);
+    int y0 = (int)yt, y1 = (int)yb + 1; if (y0 < ty) y0 = ty; if (y1 > ty + th) y1 = ty + th;
+    for (int y = y0; y < y1; y++) {
+        float w = hw * (yb - ((float)y + 0.5f)) / (yb - yt); if (w <= 0.0f) continue;
+        int x0 = (int)(cx - w) - 1, x1 = (int)(cx + w) + 2; if (x0 < tx) x0 = tx; if (x1 > tx + tw) x1 = tx + tw;
+        for (int x = x0; x < x1; x++) { float d = (float)x + 0.5f - cx; if (d < 0.0f) d = -d; float c = w - d + 0.5f;
+            if (c >= 1.0f) gfx_fill_a(x, y, col, 32u); else if (c > 0.0f) gfx_fill_a(x, y, col, (unsigned)(c * 32.0f)); }
     }
 }
-/* a stroke along a circle from angle a (1024 a turn, clockwise on the screen from 3 o'clock) for len, round ends */
-static void arc(float cx, float cy, float r, float w, int a, int len, uint16_t col)
-{
-    if (len <= 0) return;
-    float R = w * 0.5f, ro = r + R, ri = r - R; int x0, y0, x1, y1;
-    float ax = (float)icos(a) * (1.0f / 32767.0f), ay = (float)isin(a) * (1.0f / 32767.0f), bx = (float)icos(a + len) * (1.0f / 32767.0f), by = (float)isin(a + len) * (1.0f / 32767.0f);
-    if (clip(cx - ro, cy - ro, cx + ro, cy + ro, &x0, &y0, &x1, &y1))
-        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
-            float px = (float)x + 0.5f - cx, py = (float)y + 0.5f - cy, d2 = px * px + py * py;
-            if (d2 > (ro + 1.0f) * (ro + 1.0f) || d2 < (ri - 1.0f) * (ri - 1.0f)) continue;
-            float c1 = ax * py - ay * px, c2 = px * by - py * bx;          /* (inside the sweep: after a, before a + len) */
-            int in = len <= 512 ? (c1 >= 0.0f && c2 >= 0.0f) : !(c1 < 0.0f && c2 < 0.0f);
-            if (len >= 1024) in = 1;
-            if (!in) continue;
-            float co = ro + 0.5f - (d2 + ro * ro) / (2.0f * ro), ci = (d2 + ri * ri) / (2.0f * ri) - ri + 0.5f;
-            cov_px(x, y, co < ci ? co : ci, col);
-        }
-    if (len < 1024) { capsule(cx + r * ax, cy + r * ay, cx + r * ax, cy + r * ay, w, col); capsule(cx + r * bx, cy + r * by, cx + r * bx, cy + r * by, w, col); }
-}
-/* the sloop (3.1.6, Sam's choice of four): in the logo's style (flat shapes, white strokes, the dial round them), a
- * mast; aft of it the mainsail in five bands (the tracks, top to bottom: 1 2 3 4 and the drums), its leech curved, on
- * its boom; forward a curved jib; the hull, its bow pointed, its keel curved. Curves: quadratic, in the icon's units */
-#define MX 106.0f                                       /* the mast */
-static float qat(float a, float b, float c, float t) { return (1.0f - t) * (1.0f - t) * a + 2.0f * (1.0f - t) * t * b + t * t * c; }
-static float qt(float a, float b, float c, float y, int hi)   /* t where the curve's coordinate is y (the root asked) */
-{
-    float A = a - 2.0f * b + c, B = 2.0f * (b - a), C = a - y;
-    if (A > -1e-3f && A < 1e-3f) return B != 0.0f ? -C / B : 0.0f;
-    float D = B * B - 4.0f * A * C; if (D < 0.0f) return -1.0f;
-    float r = gb_sqrtf(D), t0 = (-B - r) / (2.0f * A), t1 = (-B + r) / (2.0f * A);
-    if (t0 > t1) { float x = t0; t0 = t1; t1 = x; }
-    return hi ? t1 : (t0 >= 0.0f ? t0 : t1);
-}
-/* a part's row at y (icon units): its left and right; 0: none. 0..4 the bands, 5 the jib, 6 the hull */
-static int edges(int id, float y, float reach, float *l, float *r)
-{
-    if (id < 5) { float t = qt(34.0f, 84.0f, 156.0f, y, 0); if (t < 0.0f) return 0; *l = MX + 6.0f; *r = *l + (qat(MX + 6.0f, 170.0f, 188.0f, t) - *l) * reach; return 1; }
-    if (id == 5) { float t = qt(42.0f, 104.0f, 160.0f, y, 0); if (t < 0.0f || t > 1.0f) t = 1.0f; *l = qat(MX - 6.0f, 76.0f, 52.0f, t); *r = MX - 6.0f; *l = *r - (*r - *l) * reach; return 1; }
-    float t0 = qt(174.0f, 206.0f, 184.0f, y, 0), t1 = qt(174.0f, 206.0f, 184.0f, y, 1);   /* the keel: (44,174) (112,206) (182,184) */
-    if (t0 < 0.0f || t0 > 1.0f) return 0;
-    float c = 119.0f, w = reach;
-    *l = c + (qat(44.0f, 112.0f, 182.0f, t0) - c) * w;
-    float xr = t1 >= 0.0f && t1 <= 1.0f ? qat(44.0f, 112.0f, 182.0f, t1) : 194.0f, tr = 194.0f - (y - 174.0f);   /* (the transom, raked) */
-    *r = c + ((xr < tr ? tr : xr) - c) * w; if (y < 184.0f && tr < *r) *r = c + (tr - c) * w;
-    return *r > *l;
-}
-static void part(const xf *T, int id, float y0, float y1, float reach, float shear, float dy, uint16_t col)
-{
-    float Y0 = T->oy + T->s * (y0 + dy), Y1 = T->oy + T->s * (y1 + dy);
-    int bx, by, ex, ey;
-    if (Y1 <= Y0 || !clip(0.0f, Y0, (float)GFX_W, Y1, &bx, &by, &ex, &ey)) return;
-    if (by < (int)Y0) by = (int)Y0;
-    for (int y = by; y < ey && y < (int)Y1 + 1; y++) {
-        float cv = (float)y + 1.0f - Y0; if (cv > 1.0f) cv = 1.0f;
-        float cb = Y1 - (float)y; if (cb < cv) cv = cb; if (cv <= 0.0f) continue;
-        float iy = ((float)y + 0.5f - T->oy) / T->s - dy, l, r;
-        iy = iy < y0 ? y0 : iy > y1 ? y1 : iy;
-        if (!edges(id, iy, reach, &l, &r)) continue;
-        float sh = shear * (150.0f - iy) * T->s, xl = T->ox + T->s * l + sh, xr = T->ox + T->s * r + sh;
-        int x0 = xl > (float)bx ? (int)xl : bx, x1 = xr < (float)(ex - 1) ? (int)xr : ex - 1;
-        for (int x = x0; x <= x1; x++) {
-            float c = cv, a = (float)x + 1.0f - xl; if (a < c) c = a; a = xr - (float)x; if (a < c) c = a;
-            cov_px(x, y, c, col);
-        }
-    }
-}
-/* the icon: the dial lit to `lit` (the rest `dim`), drawn to `dial`; the mast to `mast`, each band to its reach, the
- * jib to `jib`, the hull to `hull` (0..1: the start's animation); the boat leans by shear and rises by dy */
-static void logo(const xf *T, float dial, float lit, uint16_t dim, float mast, const float *reach, const uint16_t *bc, float jib, float hull, float shear, float dy)
-{
-    float s = T->s, cx = T->ox + 120.0f * s, cy = T->oy + 120.0f * s;
-    int len = (int)(768.0f * dial), on = (int)(768.0f * dial * lit);
-    arc(cx, cy, 100.0f * s, 12.0f * s, 384, on, LW); arc(cx, cy, 100.0f * s, 12.0f * s, 384 + on, len - on, dim);
-    xf B = { T->ox + s * 120.0f * 0.13f, T->oy + s * 112.0f * 0.13f, s * 0.87f };   /* (the boat a little smaller in the dial: Sam) */
-    T = &B; s = B.s;
-#define SX(x, y) (T->ox + ((x) + shear * (150.0f - (y))) * s)
-#define SY(y) (T->oy + ((y) + dy) * s)
-    if (hull > 0.0f) part(T, 6, 174.0f, 194.0f, 0.4f + 0.6f * hull, shear, dy, LW);
-    if (jib > 0.01f) part(T, 5, 42.0f, 162.0f, jib, shear, dy, RGB(200, 202, 210));
-    for (int k = 0; k < 5; k++) if (reach[k] > 0.01f) { float y0 = 34.0f + 25.2f * (float)k; part(T, k, y0, y0 + 21.2f, reach[k], shear, dy, bc[k]); }
-    if (mast > 0.0f) { float yt = 172.0f - (172.0f - 28.0f) * mast; capsule(SX(MX, yt), SY(yt), SX(MX, 172.0f), SY(172.0f), 7.0f * s, LW); }
-    if (mast > 0.99f) capsule(SX(MX, 162.0f), SY(162.0f), SX(190.0f, 162.0f), SY(162.0f), 5.0f * s, LW);   /* the boom */
-#undef SX
-#undef SY
-}
-/* "sloop" (the long logo's strokes, its units); reveal 0..1 letter by letter */
-static void word(float ox, float oy, float s, float reveal, uint16_t col)
-{
-#define P(v) (ox + (v) * s)
-#define Q(v) (oy + (v) * s)
-    float w = 12.0f * s, r = reveal * 5.0f;
-    if (r > 0.0f) { int k = r >= 1.0f ? 245 * 1024 / 360 : (int)(r * 245.0f * 1024.0f / 360.0f);
-        arc(P(290.88f), Q(115.0f), 15.0f * s, w, 256, k, col); arc(P(290.88f), Q(145.0f), 15.0f * s, w, 768, k, col); }
-    if (r > 1.0f) capsule(P(337.76f), Q(160.0f), P(337.76f), Q(160.0f - 92.0f * (r - 1.0f > 1.0f ? 1.0f : r - 1.0f)), w, col);
-    for (int i = 0; i < 3; i++) { float q = r - 2.0f - (float)i; if (q > 0.0f) arc(P(399.76f + 90.0f * (float)i), Q(130.0f), 30.0f * s, w, 768, (int)(1024.0f * (q > 1.0f ? 1.0f : q)), col); }
-    if (r > 4.0f) capsule(P(549.76f), Q(130.0f), P(549.76f), Q(130.0f + 66.0f * (r - 4.0f > 1.0f ? 1.0f : r - 4.0f)), w, col);
-#undef P
-#undef Q
-}
-static void sloop(void)
-{
-    float t = (float)M->t, a = (float)amp() * (1.0f / 255.0f), sh = (float)isin((int)(t * 9.0f)) * (1.0f / 32767.0f) * (0.03f + 0.05f * a);
-    float dy = (float)isin((int)(t * 13.0f)) * (1.0f / 32767.0f) * 3.0f, reach[5]; uint16_t bc[5];
-    for (int k = 0; k < 5; k++) { reach[k] = 0.35f + 0.65f * (float)M->lv[k] * (1.0f / 255.0f); bc[k] = M->fl[k] > 60 ? gfx_mix(I.col[k], LW, (unsigned)(M->fl[k] >> 4)) : I.col[k]; }
-    xf T = { 0.0f, 0.0f, 1.0f };
-    for (int x = 40; x < 200; x += 4) { int y = 196 + (isin(x * 7 + (int)(t * 30.0f)) * (2 + (int)(a * 4.0f)) >> 15); gfx_fill(x, y, 4, 3, gfx_mix(BG, I.col[0], 14)); }
-    logo(&T, 1.0f, (float)M->mix * (1.0f / 255.0f), gfx_mix(BG, LW, 6), 1.0f, reach, bc, 1.0f, 1.0f, sh, dy);
-}
-/* the start: the logo drawn in, the word "sloop" written, the version (vis_splash_draw for ms since the start) */
-static uint32_t SPL_MS; static const char *SPL_VER; static uint16_t SPL_COL[5];
-void vis_splash(uint32_t ms, const char *ver, const uint16_t *col) { SPL_MS = ms; SPL_VER = ver; for (int k = 0; k < 5; k++) SPL_COL[k] = col[k]; }
 static float ease(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return 1.0f - (1.0f - x) * (1.0f - x) * (1.0f - x); }
 static float back(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; float c = 1.7f; return 1.0f + (c + 1.0f) * (x - 1.0f) * (x - 1.0f) * (x - 1.0f) + c * (x - 1.0f) * (x - 1.0f); }
+/* "LoVE": L, o and E white, the V rose, as the editor's wordmark; centred on cx, its top at y; k 0..32: faded in */
+static void wordmark(int cx, int y, unsigned k)
+{
+    int w = gfx_text_w(&font_l, "LoVE"), x = cx - w / 2;
+    x = gfx_text(&font_l, x, y, "Lo", gfx_mix(0, LW, k)); x = gfx_text(&font_l, x, y, "V", gfx_mix(0, ROSE, k)); gfx_text(&font_l, x, y, "E", gfx_mix(0, LW, k));
+}
+/* the visualiser LoVE: the heart beating with the mix, the four tracks' levels under it in their colours */
+static void love(void)
+{
+    float a = (float)amp() * (1.0f / 255.0f);
+    heart(120.0f, 78.0f, 30.0f + 9.0f * a, gfx_mix(BG, ROSE, 20u + (unsigned)(12.0f * a)));
+    for (int k = 0; k < 4; k++) { int h = 4 + (int)M->lv[k] * 40 / 255; gfx_fill(58 + 34 * k, 210 - h, 22, h, I.col[k]); }
+}
+/* the start (vis_splash_draw for ms since the start): the heart grows in, the wordmark fades in, the tracks' four
+ * colours drawn in under it, then the heart beats once */
+static uint32_t SPL_MS; static const char *SPL_VER; static uint16_t SPL_COL[5];
+void vis_splash(uint32_t ms, const char *ver, const uint16_t *col) { SPL_MS = ms; SPL_VER = ver; for (int k = 0; k < 5; k++) SPL_COL[k] = col[k]; }
 void vis_splash_draw(void)
 {
     gfx_fill(0, 0, GFX_W, GFX_H, 0);
-    float t = (float)SPL_MS * 0.001f, reach[5]; uint16_t bc[5];
-    for (int k = 0; k < 5; k++) { reach[k] = back((t - 0.55f - 0.1f * (float)k) / 0.35f); bc[k] = SPL_COL[k];
-        float g = t - 1.6f - 0.07f * (float)k; if (g > 0.0f && g < 0.25f) bc[k] = gfx_mix(SPL_COL[k], LW, (unsigned)(20.0f * (1.0f - g * 4.0f))); }   /* (a glint across) */
-    xf T = { 120.0f - 120.0f * 0.62f, 12.0f, 0.62f };
-    logo(&T, ease(t / 0.7f), 1.0f, gfx_mix(0, LW, 6), ease((t - 0.25f) / 0.4f), reach, bc, ease((t - 1.05f) / 0.4f), ease((t - 0.15f) / 0.35f), 0.0f, 0.0f);
-    word(120.0f - 443.0f * 0.36f, 132.0f, 0.36f, (t - 1.0f) / 0.7f, LW);
+    float t = (float)SPL_MS * 0.001f, b = 1.0f - (t - 1.45f) / 0.18f * ((t - 1.45f) < 0.0f ? -1.0f : 1.0f);   /* (the beat: up and down in 0.36 s) */
+    heart(120.0f, 64.0f, 28.0f * back((t - 0.05f) / 0.45f) * (1.0f + (b > 0.0f ? 0.16f * b : 0.0f)), ROSE);
+    if (t > 0.45f) wordmark(120, 150, (unsigned)(32.0f * ease((t - 0.45f) / 0.5f)));
+    for (int k = 0; k < 4; k++) { float r = ease((t - 0.8f - 0.1f * (float)k) / 0.3f); if (r > 0.0f) gfx_fill(64 + 29 * k, 198, (int)(25.0f * r), 4, SPL_COL[k]); }
     if (SPL_VER && t > 1.6f) gfx_text_c(&font_s, 120, 222, SPL_VER, gfx_mix(0, RGB(150, 150, 160), (unsigned)(t > 2.0f ? 32.0f : (t - 1.6f) * 80.0f)));
 }
 void vis_draw(void)
@@ -361,7 +255,7 @@ void vis_draw(void)
     if (!M || M->magic != MAGIC) return;
     switch (I.style) {
     case VS_SCOPE: scope(); break; case VS_SPEC: spectrum(); break; case VS_VU: vu(); break;
-    case VS_LCD: lcd(); break; case VS_WIRES: wires(); break; default: sloop(); break;
+    case VS_LCD: lcd(); break; case VS_WIRES: wires(); break; default: love(); break;
     }
     if (I.name && gfx_visible(20, 2, 200, 26)) {
         gfx_rfill(20, 2, 200, 24, 8, ui_pal.panel2);

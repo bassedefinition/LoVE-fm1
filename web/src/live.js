@@ -298,7 +298,7 @@ async function listInputs(sel) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
     fill(sel, ds.length ? ds.map((d, i) => [d.deviceId, d.label || (L('input') + (i + 1))]) : [['', L('input') + '-']]);
-    const fm = ds.find(d => /fm-?1|sloop/i.test(d.label)); if (fm) sel.value = fm.deviceId;
+    const fm = ds.find(d => /fm-?1|love|sloop/i.test(d.label)); if (fm) sel.value = fm.deviceId;
   } catch (e) { /* no devices listed */ }
 }
 async function recToggle(dev, b, info) {
@@ -308,7 +308,7 @@ async function recToggle(dev, b, info) {
     ws(0, 'RIFF'); d.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 2, true);
     d.setUint32(24, REC.rate, true); d.setUint32(28, REC.rate * 4, true); d.setUint16(32, 4, true); d.setUint16(34, 16, true); ws(36, 'data'); d.setUint32(40, n * 4, true);
     let o = 44; for (const [l, r] of REC.bufs) for (let i = 0; i < l.length; i++, o += 4) { d.setInt16(o, clamp(Math.round(l[i] * 32767), -32768, 32767), true); d.setInt16(o + 2, clamp(Math.round(r[i] * 32767), -32768, 32767), true); }
-    const name = 'sloop3-set-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.wav';
+    const name = 'love-set-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.wav';
     save(new Uint8Array(d.buffer), name, 'audio/wav'); log(name + ' (' + (n / REC.rate).toFixed(1) + ' s)', 'ok');
     b.textContent = L('recStart'); b.classList.remove('on'); info.textContent = ''; return;
   }

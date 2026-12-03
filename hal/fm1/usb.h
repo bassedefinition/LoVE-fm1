@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * The FM-1's USB port as a class-compliant USB-MIDI device (usb.c): one port each way, "FM-1 SLOOP 3", and a USB
+ * The FM-1's USB port as a class-compliant USB-MIDI device (usb.c): one port each way, "FM-1 LoVE", and a USB
  * audio input (the output, for a computer to record). Served by usb_tick() from the 2 kHz interrupt (irq.c); before
  * it runs, usb_midi_poll() from the main loop. Nothing in it waits for the host. A packet is a USB-MIDI event
  * packet (4 bytes: cable << 4 | code index, then the message's bytes). */

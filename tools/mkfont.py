@@ -11,10 +11,10 @@ FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 
 FALLBACK = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'   # (only for →)
 FALLBACK_CHARS = '→'
 # ASCII 32..95, then the accented capitals French needs (ui text is UTF-8: gfx.c maps them to these codes)
-CHARS = [chr(c) for c in range(32, 96)] + ['É', 'È', 'À', 'Ç', 'Ê', '→', '·'] + list('mbdisu')   # (chord names: Dm, Bdim, Csus)
+CHARS = [chr(c) for c in range(32, 96)] + ['É', 'È', 'À', 'Ç', 'Ê', '→', '·'] + list('mbdisu') + ['o']   # (chord names: Dm, Bdim, Csus; LoVE: the o of the wordmark, big only)
 SIZES = [('font_s', 18, 2, set(c for c in CHARS if c not in 'ÉÈÀÇÊ')),   # (4.0.1: 2 bits, as the others: the room before the sample bank)
          ('font_m', 24, 2, set([chr(c) for c in range(32, 96) if chr(c) not in '!"$&*;@[\\]^_'] + ['·', '→'])),   # (4.0.1: values, messages: no accents, small letters, rare signs)
-         ('font_l', 34, 2, set('0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ.:-/%+#·'))]   # (4.0.1: no accents: the interface is in English)
+         ('font_l', 34, 2, set('0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ.:-/%+#·o'))]   # (4.0.1: no accents: the interface is in English)
 
 def build(name, px, bpp, subset):
     f0 = ImageFont.truetype(FONT, px)
