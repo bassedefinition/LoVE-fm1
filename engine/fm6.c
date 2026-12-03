@@ -350,8 +350,7 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
                     }
                 } else if (nm == 0) FM6_OP(0u)
                 else if (nm == 1) FM6_OP((uint32_t)m0[i])
-                else if (nm == 2) FM6_OP((uint32_t)m0[i] + (uint32_t)m1[i])
-                else FM6_OP((uint32_t)m0[i] + (uint32_t)m1[i] + (uint32_t)YM[km[a][2]][i] + (nm > 3 ? (uint32_t)YM[km[a][3]][i] + (nm > 4 ? (uint32_t)YM[km[a][4]][i] : 0u) : 0u))
+                else FM6_OP((uint32_t)m0[i] + (uint32_t)m1[i] + (nm > 2 ? (uint32_t)YM[km[a][2]][i] + (nm > 3 ? (uint32_t)YM[km[a][3]][i] + (nm > 4 ? (uint32_t)YM[km[a][4]][i] : 0u) : 0u) : 0u))
 #undef FM6_OP
                 n->ph[k] = pk; gk[k] = g; y[k] = yk; yp[k] = yb;
             }
