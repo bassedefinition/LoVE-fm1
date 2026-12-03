@@ -299,24 +299,23 @@ static void graph_big(const ui_view *v)
         ts(120 - ws(b) / 2, cy + 14, b, WHITE);
         return;
     }
-    /* (LoVE, Loup: "much more stylish") a heartbeat on the tempo: lub on the beat, dub a 16th later; a glow around
-     * it, a ring going out from each beat (brighter on the bar's first), a shine on its left lobe */
+    /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo (lub on the beat, dub after) a
+     * block bigger, its edge darker, a shine top left, four sparks out on each beat; rectangles only (beta 5's drawn
+     * heart lagged the pages) */
+    static const uint16_t HB[12] = { 0x0E38, 0x1F7C, 0x3FFE, 0x3FFE, 0x3FFE, 0x3FFE, 0x1FFC, 0x0FF8, 0x07F0, 0x03E0, 0x01C0, 0x0080 };
     uint16_t c = tcol(v);
-    float b = 0.0f, ph = (float)v->pulse * (1.0f / 16.0f), m = (float)cy + 2.0f;   /* (its middle: the ring at its largest fills the body) */
-    if (v->playing) {
-        float l = 1.0f - ph / 0.16f, d = 1.0f - (ph - 0.19f) / 0.16f;
-        b = l > 0.0f ? l * l : 0.0f; if (ph >= 0.19f && d > 0.0f && 0.65f * d * d > b) b = 0.65f * d * d;
-        if (ph < 0.75f) {                            /* the ring: drawn, then its inside cleared for what comes over it */
-            float rr = 31.0f + 9.0f * ph / 0.75f; unsigned a = (unsigned)((1.0f - ph / 0.75f) * (v->beat == 1 ? 16.0f : 9.0f));
-            vis_heart(120.0f, m - 0.525f * rr, rr, gfx_mix(BG, c, a)); vis_heart(120.0f, m - 0.525f * (rr - 2.0f), rr - 2.0f, BG);
-        }
+    int beat = v->playing && (v->pulse == 0 || v->pulse == 2), p = beat ? 8 : 7, x0 = 120 - 13 * p / 2, y0 = cy + 2 - 6 * p;
+    uint16_t body = gfx_mix(BG, c, v->playing ? (beat ? 32u : 26u) : 22u), edge = gfx_mix(BG, c, 12u), shine = gfx_mix(c, WHITE, 18u);
+    for (int r = 0; r < 12; r++) for (int k = 0; k < 13; k++) {
+        if (!(HB[r] >> (13 - k) & 1u)) continue;
+        int in = r > 0 && r < 11 && (HB[r - 1] >> (13 - k) & 1u) && (HB[r + 1] >> (13 - k) & 1u) && (HB[r] >> (14 - k) & 1u) && (HB[r] >> (12 - k) & 1u);
+        rect(x0 + k * p, y0 + r * p, p, p, (r == 2 || r == 3) && (k == 2 || k == 3) && r + k != 6 ? shine : in ? body : edge);
     }
-    float r = 22.0f + 6.0f * b;
-    vis_heart(120.0f, m - 0.525f * (r + 6.0f), r + 6.0f, gfx_mix(BG, c, (unsigned)(3.0f + 5.0f * b)));
-    vis_heart(120.0f, m - 0.525f * (r + 3.0f), r + 3.0f, gfx_mix(BG, c, (unsigned)(7.0f + 7.0f * b)));
-    float y = m - 0.525f * r;
-    vis_heart(120.0f, y, r, gfx_mix(BG, c, v->playing ? (unsigned)(24.0f + 8.0f * b) : 20u));
-    gfx_disc((int)(120.0f - 0.95f * r), (int)(y - 0.25f * r), (int)(0.2f * r + 0.5f), gfx_mix(c, WHITE, (unsigned)(9.0f + 12.0f * b)));
+    if (v->playing && v->pulse < 4) {                /* the sparks: out from the beat, fading */
+        int d = 52 + 7 * v->pulse, q = 4; uint16_t sc = gfx_mix(BG, c, 32u - 7u * v->pulse);
+        static const int8_t DX[4] = { -1, 1, -1, 1 }, DY[4] = { -1, -1, 1, 1 };
+        for (int k = 0; k < 4; k++) rect(120 + DX[k] * d - q / 2, cy - 4 + DY[k] * d * 3 / 5 - q / 2, q, q, sc);
+    }
 }
 /* the envelope as SLOOP 2.8.5 draws it: attack straight, decay and release falling as the voice does */
 static void graph_adsr(const ui_view *v, uint16_t c)

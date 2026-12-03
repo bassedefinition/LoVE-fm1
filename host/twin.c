@@ -364,6 +364,15 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
     for (int k = 0; k < 2; k++) { tap(B_EDIT); wait_ms(300); char nm[32]; snprintf(nm, sizeof nm, "slice-edit-%d", k + 1); shot(nm); }
     tap(B_HOME); wait_ms(200);
 }
+/* (LoVE, Loup's beta 5: broken while it played until a power-off) core 2 lost once (TWIN_C1FAIL): started again */
+static void sc_core2(void)
+{
+    boot_wait();
+    tap(B_PLAY); wait_ms(3000);
+    EXPECT(c1_lost, "core 2 was not lost (TWIN_C1FAIL unset?)");
+    EXPECT(two, "core 2 not started again after it was lost");
+    tap(B_PLAY);
+}
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
 {
     boot_wait();
@@ -3268,7 +3277,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "record", sc_record },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "core2", sc_core2 }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
 static void (*tw_sc)(void);

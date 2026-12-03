@@ -637,7 +637,7 @@ COLD static int apply_ukit(int t, int kit);
 static int us_place;                                   /* USER SOUNDS: the place KNOB 1 is on */                              /* the calibration under way: its step (-1: none) */
 COLD static void home_apply(void);
 static int two;
-static uint32_t c1_fail;
+static uint32_t c1_fail, c1_lost;   /* c1_lost: core 2 lost, 1 + the restarts tried since */
 /* the clock in (SYNC EXT): while its pulses come, they move the sequencer; without them (0.5 s), our own tempo.
  * blk_t: the block's time, the half's start and its place in it (the blocks of a half are made in a burst) */
 static midi_clock MK;
@@ -699,7 +699,7 @@ __attribute__((noinline)) static void render_block(int32_t *out)
     crumb_at(W_VOICES);
     if (two && hs[HS_CORE2] && cpu1_run(job_voices, 0)) {
         snd_render_voices(&S, &busA, 0, 2);
-        if (cpu1_wait(4000u) != 0) { cpu1_stop(); two = 0; c1_fail++; snd_render_voices(&S, &busB, 1, 2); }
+        if (cpu1_wait(4000u) != 0) { cpu1_stop(); two = 0; c1_fail++; if (!c1_lost) c1_lost = 1; snd_render_voices(&S, &busB, 1, 2); }
         crumb_at(W_MIX); snd_mix(&S, &busA, &busB, out);
     } else {
         snd_render_voices(&S, &busA, 0, 1);
@@ -1346,7 +1346,7 @@ COLD static void fill_view(ui_view *v)
     v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
-    v->pulse = (uint8_t)(Q.playing ? Q.tick % (4 * SEQ_TPS) * 16u / (4 * SEQ_TPS) : 15u);
+    v->pulse = (uint8_t)(Q.playing ? Q.tick % (4 * SEQ_TPS) * 8u / (4 * SEQ_TPS) : 7u);
     v->focus_k = (uint8_t)((uint32_t)(now - t_hot) < 2000000u * lsb ? hot_k : 255u);
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
@@ -1852,7 +1852,7 @@ COLD static void fill_view(ui_view *v)
                 knob(v, 1, "SYNC", midi_sync_name[MC.sync], MC.sync * 100, 0);
                 knob(v, 2, "IN", midi_in_name[MC.in], MC.in * 50, 0);
                 /* (LoVE) the load always (was only with USB on): the mean, then the worst since power-on */
-                *put_s(put_u(put_s(put_u(b, load_avg), "/"), load_max), "%") = 0; knob(v, 3, "CPU", b, (int)load_avg, 0);
+                *put_s(put_s(put_u(put_s(put_u(b, load_avg), "/"), load_max), "%"), two ? "" : " 1C") = 0;   /* (1C: core 2 off) */ knob(v, 3, "CPU", b, (int)load_avg, 0);
             } else if (pg == PG_MIDI) {
                 knob(v, 0, "IN", midi_in_name[MC.in], MC.in * 50, 0);
                 *put_u(b, midi_n % 100000u) = 0; knob(v, 1, "GOT", b, -1, 0);   /* (what came in, USB and TRS: a keyboard that reaches us) */
@@ -4921,6 +4921,9 @@ COLD __attribute__((noinline)) static void ui_round(void)
         static uint32_t windows; if (++windows > 6u && ld_peak > load_max) load_max = ld_peak;   /* (after the first 3 s: the start is not play) */
         ld_sum = 0; ld_halves = 0; ld_peak = 0;
         if (c1_fail) { c1_fail = 0; say_bad("CORE 2: FAILED"); }
+        /* (LoVE, Loup's beta 5: the sound broken while it played until he powered off) core 2 lost once (a job over
+         * 4 ms) left every voice on core 0 for good: started again, a few times, half a second later */
+        else if (!two && c1_lost && c1_lost < 6u) { c1_lost++; if (cpu1_start() == 0 && cpu1_core_id() == 1u) { two = 1; c1_lost = 1; } }
     }
     panel_dark(); audio_yield();
     TWP("ui_step", ui_step());
@@ -5186,11 +5189,6 @@ static void audio_half(void)
         /* (3.4.1) said with the interface, not here: this runs while a save has the window off, and say_bad is
          * the window's (3.4.0: a heavy sound saved while it played froze the FM-1) */
         if (pct > 100u && ++ay_over == 8u && (uint32_t)(t0 - ay_t_over) > 5000000u * lsb) { ay_t_over = t0; overload_say = 1; }
-    } else if (pct > 70u) {                          /* (LoVE, Loup: HALO's busy sequence crackled) near its edge: no voice more, a new
-                                                       note takes the quietest's place, before a half runs late */
-        int n = snd_voices(&S);
-        if (!S.voice_cap || S.voice_cap > n) S.voice_cap = n > 4 ? n : 4;
-        ay_calm = 0;
     } else if (S.voice_cap && pct < 55u && ++ay_calm >= 64u) {
         ay_calm = 0;
         if (++S.voice_cap >= GB_NVOICE) S.voice_cap = 0;

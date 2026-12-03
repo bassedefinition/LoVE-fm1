@@ -377,6 +377,8 @@ int cpu1_run(cpu1_fn fn, uint32_t arg)
 int cpu1_wait(uint32_t t)
 {
     (void)t;
+    static int failed; const char *ef = getenv("TWIN_C1FAIL");   /* (LoVE) core 2 late once, after that many jobs */
+    if (ef && !failed && jobs >= strtoul(ef, 0, 0)) { failed = 1; if (job) { job = 0; jobs++; } return -1; }
     if (!c1_thread) { if (job) { cpu1_fn f = job; job = 0; f(job_arg); jobs++; } return 0; }
     pthread_mutex_lock(&c1_mx); while (c1_busy) pthread_cond_wait(&c1_cv, &c1_mx); pthread_mutex_unlock(&c1_mx);
     return 0;
