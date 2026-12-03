@@ -7,7 +7,7 @@ float gb_sinf2[1024][2] GB_LOWRAM;                    /* (LoVE, 8 KB of the low 
 GB_SMALL void gb_tables_init(void)
 {
     for (int i = 0; i <= 1024; i++) gb_sine[i] = (int16_t)(gb_sin_turn((float)(i & 1023) * (1.0f / 1024.0f)) * 32767.0f + (i < 512 ? 0.5f : -0.5f));
-    for (int i = 0; i < 1024; i++) { gb_sinf2[i][0] = (float)gb_sine[i] * (1.0f / 32767.0f); gb_sinf2[i][1] = (float)(gb_sine[i + 1] - gb_sine[i]) * (1.0f / 32767.0f); }
+    for (int i = 0; i < 1024; i++) { gb_sinf2[i][0] = (float)gb_sine[i] * (1.0f / 32767.0f); gb_sinf2[i][1] = (float)(gb_sine[i + 1] - gb_sine[i]) * (1.0f / 32767.0f) * (1.0f / 65536.0f); }
 }
 /* Simper's trapezoidal SVF: g = tan(pi fc / fs), damping k (2: flat, small: resonant) */
 __attribute__((noinline)) float gb_flush(float x) { return (x < GB_TINY && x > -GB_TINY) ? 0.0f : x; }
