@@ -842,7 +842,7 @@ Ouvrez l'éditeur (`editor.html`, produit par la compilation) dans Chrome, Edge 
 |---|---|
 | **LIVE** | la FM-1 jouée depuis l'écran : transport, patterns, scènes et MORPH, mixage, punch-ins (LATCH), clavier et pads, master, set list, enregistrement du son en WAV, MIDI LEARN |
 | **Sound** | les réglages du son de la piste en potards, entendus tout de suite ; A / B, COPY / PASTE, RANDOM ; garder parmi vos 32 sons |
-| **Sequencer** | le piano roll (PULSE : la grille des 16 sons) ; vélocité, longueur, condition, ratchet, ACCENT, SLIDE ; locks ; fichiers MIDI |
+| **Sequencer** | le piano roll (PULSE : la grille des 16 sons) ; vélocité, longueur, condition, ratchet, ACCENT, SLIDE ; locks ; fichiers MIDI : les boutons d'import et d'export, et le choix du pattern à exporter, sont dans la barre du haut, à côté du pattern et du suivi |
 | **Mixer** | les pistes, le delay, la reverb, le chorus, le master |
 | **Song** | le morceau ligne par ligne |
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
