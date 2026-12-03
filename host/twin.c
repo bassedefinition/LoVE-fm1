@@ -338,6 +338,22 @@ static void sc_pages(void)                    /* every button's pages, each draw
     shot("presets");
     check_project_roundtrip("after the pages");
 }
+static void sc_instpages(void)                /* (LoVE) each track's sound pages, drawn: EDIT ENV LFO SEL ARP */
+{
+    boot_wait();
+    static const struct { int b; const char *n; int taps; } P[] = {
+        { B_EDIT, "edit", 6 }, { B_ENV, "env", 2 }, { B_LFO, "lfo", 3 }, { B_SEL, "sel", 2 }, { B_ARP, "arp", 2 } };
+    for (int t = 0; t < NTRK; t++) {
+        for (unsigned i = 0; i < sizeof P / sizeof P[0]; i++) {
+            for (int k = 0; k < P[i].taps; k++) {
+                tap(P[i].b); wait_ms(300);
+                char nm[64]; snprintf(nm, sizeof nm, "t%d-%s-%d", t + 1, P[i].n, k + 1); shot(nm);
+            }
+            tap(B_HOME); wait_ms(200);
+        }
+        turn(ENC_ALGORITHM, 1); wait_ms(200);
+    }
+}
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
 {
     boot_wait();
@@ -3196,7 +3212,7 @@ static void sc_colour(void)
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
 static void (*tw_sc)(void);

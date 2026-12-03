@@ -211,7 +211,6 @@ footer a{color:var(--ink2)}
 <h2 id="h1" data-t="h1">Before you start</h2>
 <p class="sub" data-t="s1">LoVE is new. Here is what to expect, and what you need.</p>
 <div class="note warn"><b data-t="betaT">LoVE is a beta</b><span data-t="betaB">A modified SLOOP 3: four tracks (SAMPLE, PAD, BASS, DRUMS), 24 sample slots, 128 DX7 pads and keys, LXR drums. It has not been played on a real FM-1 yet, so you may meet bugs. Keep backups, and don't rely on it on stage yet.</span></div>
-<div class="note info"><b data-t="stableT">Prefer the tried and tested version?</b><span data-t="stableB">SLOOP 2.8 stays available on its own page: <a href="https://isod89.github.io/sloop-fm1/">isod89.github.io/sloop-fm1</a>. LoVE never changes SLOOP 2.8's data, so you can go back at any time with your backup.</span></div>
 <h3 data-t="needT">You need</h3>
 <ul>
 <li data-t="need1">An <b>M-VAVE FM-1</b> and a <b>USB data cable</b> (a charge-only cable won't work), plugged straight into the computer.</li>
@@ -326,7 +325,6 @@ footer a{color:var(--ink2)}
 <div class="buttons" style="display:flex;flex-wrap:wrap;gap:10px">
 <a class="btn primary" href="editor.html" data-t="openEd">Open the web editor</a>
 <a class="btn" href="manuel/" data-t="readGuide">Read the guide</a>
-<a class="btn" href="https://github.com/isod89/sloop3-fm1/issues/new/choose" data-t="report">Report a bug</a>
 </div>
 <div class="note info"><b data-t="from28T">Coming from SLOOP 2.8?</b><span data-t="from28B">At its first start, LoVE opens what SLOOP 2.8 left: your sections become patterns, and your presets, favourites, samples, SYN kits, FM6 bank and settings come along. SLOOP 2.8's data is only read, never written.</span></div>
 </section>
@@ -337,7 +335,7 @@ footer a{color:var(--ink2)}
 
 <section class="help" id="help">
 <h2 data-t="helpT">Help</h2>
-<p class="dim" data-t="helpS">The answers to what can go wrong. Still stuck? <a href="https://github.com/isod89/sloop3-fm1/issues/new/choose">Ask in the issues</a>.</p>
+<p class="dim" data-t="helpS">The answers to what can go wrong.</p>
 <div class="faq">
 <details><summary data-t="q1">“No FM-1 found”</summary><div data-t="a1">Check that the FM-1 shows MIDI MODE (step 3), and that the cable carries data: try another cable or USB port, without a hub. Close other apps that use MIDI (M-UPGRADE, editors, music software), then click Connect again.</div></details>
 <details><summary data-t="q2">“The FM-1 is running a firmware”</summary><div data-t="a2">It started SLOOP, or another firmware, instead of the menu. Switch it off, then on while holding <kbd>PLAY</kbd> about a second. If no menu appears, m-bootloader isn't installed yet (step 2).</div></details>
@@ -351,8 +349,7 @@ footer a{color:var(--ink2)}
 </section>
 
 <footer><div class="cols">
-<div><p data-t="foot1"><b>LoVE</b> is a modified version of SLOOP 3, free software (GPL-3.0) by the SLOOP project: <a href="https://github.com/isod89/sloop3-fm1">github.com/isod89/sloop3-fm1</a>. Non-commercial. Beta. Unofficial: not made, endorsed or supported by M-VAVE. Installing third-party firmware is at your own risk.</p>
-<p data-t="foot2">The stable version, SLOOP 2.8: <a href="https://github.com/isod89/sloop-fm1">github.com/isod89/sloop-fm1</a>.</p></div>
+<div><p data-t="foot1"><b>LoVE</b> is a modified version of SLOOP 3, free software (GPL-3.0) by the SLOOP project: <a href="https://github.com/isod89/sloop3-fm1">github.com/isod89/sloop3-fm1</a>. Non-commercial. Beta. Unofficial: not made, endorsed or supported by M-VAVE. Installing third-party firmware is at your own risk.</p></div>
 <div><p data-t="foot3">m-bootloader and M-Flasher are by Julius Vitkauskas (MIT licence): <a href="https://github.com/jvitkauskas/m-bootloader">m-bootloader</a> · <a href="https://github.com/jvitkauskas/m-flasher">M-Flasher</a>. This page contains none of their code: it talks to m-bootloader's MIDI MODE as its specification describes.</p>
 <p data-t="foot4">Private by design: this page sends nothing anywhere but to your FM-1.</p></div>
 </div></footer>
@@ -420,7 +417,6 @@ fr: {
   r4: 'Sauvegarder<small>Ton FM-1, tel qu\'il est</small>', r5: 'Installer<small>Environ une minute</small>', r6: 'Jouer<small>Ta première minute</small>',
   h1: 'Avant de commencer', s1: 'LoVE est tout neuf. Voici à quoi t\'attendre, et ce qu\'il te faut.',
   betaT: 'LoVE est une bêta', betaB: 'Un SLOOP 3 modifié : quatre pistes (SAMPLE, PAD, BASS, DRUMS), 24 cases d\'échantillons, 128 nappes et claviers DX7, une batterie LXR. Il n\'a pas encore été joué sur une vraie FM-1, tu peux donc rencontrer des bugs. Garde des sauvegardes, et ne compte pas encore dessus sur scène.',
-  stableT: 'Tu préfères la version éprouvée ?', stableB: 'SLOOP 2.8 reste disponible sur sa propre page : <a href="https://isod89.github.io/sloop-fm1/">isod89.github.io/sloop-fm1</a>. LoVE ne modifie jamais les données de SLOOP 2.8 : tu peux revenir en arrière à tout moment avec ta sauvegarde.',
   needT: 'Il te faut', need1: 'Un <b>M-VAVE FM-1</b> et un <b>câble USB de données</b> (un câble de charge seule ne marche pas), branché directement sur l\'ordinateur.',
   need2: '<b>Chrome</b> ou <b>Edge</b> sur Windows, macOS, Linux ou ChromeOS (ou Chrome sur Android).', need3: 'Le FM-1 alimenté par l\'USB tout du long.',
   upT: 'Tu viens de SLOOP 3 ?', upB: 'LoVE ouvre le projet de SLOOP 3 : ses pistes SAMPLE, PAD, BASS et DRUMS suivent ; une cinquième piste est laissée de côté. <b>Avant d\'installer :</b> garde-le en fichier avec l\'éditeur web de SLOOP 3 (Projets, <b>TOUT SAUVEGARDER</b>).',
@@ -454,7 +450,7 @@ fr: {
   f3T: 'Jouer en live', f3B: 'Tiens <kbd>FX</kbd> et joue une touche : un effet. Tiens <kbd>HOME</kbd> : ouvrir, nouveau et sauver s\'allument.',
   openEd: 'Ouvrir l\'éditeur web', readGuide: 'Lire le guide', report: 'Signaler un bug',
   from28T: 'Tu viens de SLOOP 2.8 ?', from28B: 'Au premier démarrage, LoVE ouvre ce que SLOOP 2.8 a laissé : tes sections deviennent des patterns, et tes presets, favoris, samples, kits SYN, banque FM6 et réglages suivent. Les données de SLOOP 2.8 sont seulement lues, jamais écrites.',
-  details: 'Détails techniques', helpT: 'Aide', helpS: 'Les réponses à ce qui peut mal se passer. Toujours bloqué ? <a href="https://github.com/isod89/sloop3-fm1/issues/new/choose">Demande dans les issues</a>.',
+  details: 'Détails techniques', helpT: 'Aide', helpS: 'Les réponses à ce qui peut mal se passer.',
   q1: '« Aucun FM-1 trouvé »', a1: 'Vérifie que le FM-1 affiche MIDI MODE (étape 3) et que le câble transporte des données : essaie un autre câble ou port USB, sans hub. Ferme les autres applis MIDI (M-UPGRADE, éditeurs, logiciels de musique), puis clique de nouveau sur Connecter.',
   q2: '« Le FM-1 fait tourner un firmware »', a2: 'Il a démarré SLOOP, ou un autre firmware, au lieu du menu. Éteins-le, puis rallume-le en tenant <kbd>PLAY</kbd> environ une seconde. Si aucun menu n\'apparaît, m-bootloader n\'est pas encore installé (étape 2).',
   q3: 'L\'installation s\'est arrêtée en route', a3: 'Rien n\'est perdu. Rien n\'est effacé avant que tout le paquet soit vérifié. Si ça s\'arrête pendant l\'écriture, m-bootloader voit un firmware incomplet au démarrage suivant et ouvre son menu tout seul : recharge cette page et réinstalle.',
@@ -464,7 +460,6 @@ fr: {
   q7: 'Revenir à SLOOP 2.8 ou au firmware de M-VAVE', a7: 'Remets ta sauvegarde avec M-Flasher (tiens <kbd>REC</kbd> en allumant pour le mode téléchargement). Le FM-1 revient exactement comme au moment de la sauvegarde. Les projets faits avec LoVE depuis n\'y sont pas : enregistre-les d\'abord en fichiers avec l\'éditeur web.',
   q8: 'Mettre LoVE à jour plus tard', a8: 'Rouvre cette page : étapes 3 à 5, environ une minute. Ton projet et tes sons restent.',
   foot1: '<b>LoVE</b> est une version modifiée de SLOOP 3, logiciel libre (GPL-3.0) du projet SLOOP : <a href="https://github.com/isod89/sloop3-fm1">github.com/isod89/sloop3-fm1</a>. Non commercial. Bêta. Non officiel : ni fait, ni approuvé, ni pris en charge par M-VAVE. Installer un firmware tiers se fait à tes risques.',
-  foot2: 'La version stable, SLOOP 2.8 : <a href="https://github.com/isod89/sloop-fm1">github.com/isod89/sloop-fm1</a>.',
   foot3: 'm-bootloader et M-Flasher sont de Julius Vitkauskas (licence MIT) : <a href="https://github.com/jvitkauskas/m-bootloader">m-bootloader</a> · <a href="https://github.com/jvitkauskas/m-flasher">M-Flasher</a>. Cette page ne contient aucun de leurs codes : elle parle au MIDI MODE de m-bootloader comme sa spécification le décrit.',
   foot4: 'Respect de ta vie privée : cette page n\'envoie rien nulle part, sauf à ton FM-1.',
   heroAlt: 'Le M-VAVE FM-1 avec LoVE', playAlt: 'Le bouton PLAY du FM-1'

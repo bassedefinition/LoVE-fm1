@@ -65,11 +65,11 @@ BUTTONS = [
                "a key held: one of the 27 punch-ins on the whole mix; OCT− REV THROW, OCT+ ECHO THROW")),
     dict(key="ENV", count=True, pages=[
         ("ENV", ["ATK", "DEC", "SUS", "REL"], "l'enveloppe du son", "the sound's envelope", None),
-        ("ENV DEST", ["FLT", "PIT", "SHP", "SYNC"], "où elle va : filtre, hauteur, forme", "where it goes: filter, pitch, shape", None)]),
+        ("ENV DEST", ["FLT", "PIT", "FB", "SYNC"], "où elle va : filtre, hauteur, feedback (HALO) ; SYNC : calée au tempo", "where it goes: filter, pitch, feedback (HALO); SYNC: in tempo", None)]),
     dict(key="LFO", count=True, pages=[
         ("LFO", ["RATE", "WAVE", "PHS", "FADE"], "le LFO", "the LFO", None),
         ("LFO 2", ["SYNC", "TRIG", "POL", ""], "calé au tempo, redéclenché, polarité", "tempo sync, retrigger, polarity", None),
-        ("LFO DEST", ["PIT", "FLT", "SHP", "AMP"], "ses profondeurs : hauteur, filtre, forme, volume", "its depths: pitch, filter, shape, volume", None)]),
+        ("LFO DEST", ["PIT", "FLT", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)]),
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCL", "QNT", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
         ("SEL 2", ["TRANS", "STRUM", "VLEAD", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],

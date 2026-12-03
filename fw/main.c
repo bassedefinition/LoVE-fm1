@@ -279,6 +279,10 @@ COLD static const pdesc *pdesc_of(int engine, int k)
         int ty = gb_pv(S.trk[trk].patch.p, SP_ITYPE);
         if (ty) return &INS_UI[ty < 5 ? 0 : ty == 5 ? 1 : 2][k - SP_IA];
     }
+    if (k == SP_ESHP || k == SP_LSHP) {                                 /* (LoVE) SLOOP's SHAPE: only HALO's FM6 has one (its feedback) */
+        static const pdesc fb = { "FB", PF_BI, 0, 0 };
+        return engine == ENG_FM6 ? &fb : &none;
+    }
     if (k == SP_FTYPE && engine == ENG_ACID) return &ACID_FLT;   /* (LoVE, Loup) the 303's filter: PUR, ANALOG, ANALOG+ */
     return k < 8 ? &gb_edesc[engine < ENG_N ? engine : 0].p[k] : &SP_UI[k];
 }
@@ -1929,7 +1933,7 @@ COLD static void fill_view(ui_view *v)
             knob(v, 2, "ERASE", us_used(us_place) ? "GO" : "--", -1, 0);
             knob(v, 3, "SAVE", "GO", -1, 0);
             for (int i = 1; i < 4; i++) v->knob[i].dial = 0;
-        } else if ((pg >= PG_OSC && pg <= PG_KIT) || pg == PG_PLAY || pg == PG_AFLT || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk))) {
+        } else if (((pg >= PG_OSC && pg <= PG_KIT) && !(is_drum(trk) && pg == PG_ENVDEST)) || pg == PG_PLAY || pg == PG_AFLT || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk))) {
             /* the sound's pages: SLOOP's values, its names (the engine's for EDIT 1/4 and 2/4) */
             static const uint8_t UIP[] = { 0, 0, UI_GENERIC, UI_GENERIC, UI_PLAY, UI_ENV, UI_ENVDEST, UI_FX, UI_KIT };
             v->page = FX_TRACK_PG(pg) ? UI_GENERIC : is_drum(trk) ? UI_KIT : pg == PG_PLAY || pg == PG_LFO3 ? UI_GENERIC : pg == PG_LFO || pg == PG_LFODEST ? UI_LFO : pg <= PG_KIT ? UIP[pg] : UI_GENERIC;
@@ -4732,7 +4736,7 @@ COLD static void encoders(void)
             continue;
         }
         if (e == ENC_PRESETS) { choose_preset(d); continue; }
-        if (kn < 0 || !((pg >= PG_OSC && pg <= PG_KIT && pg != PG_FX) || pg == PG_PLAY || pg == PG_AFLT || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk)))) continue;
+        if (kn < 0 || (is_drum(trk) && pg == PG_ENVDEST) || !((pg >= PG_OSC && pg <= PG_KIT && pg != PG_FX) || pg == PG_PLAY || pg == PG_AFLT || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk)))) continue;
         int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? kn : params_of(pg, trk)[kn];
         if (pi < 0 || !pdesc_of(S.trk[trk].patch.engine, pi)->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) continue;
         const gb_pd *r = pi < 8 ? &gb_engines[S.trk[trk].patch.engine]->ed[pi] : &gb_sp[pi];
