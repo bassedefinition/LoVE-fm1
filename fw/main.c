@@ -4897,7 +4897,7 @@ COLD static int save_now(void)
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
     /* the projects: SPI0 taken from the flash window (we run from RAM), the last project back */
-    smp_bank_set((const uint8_t *)(uintptr_t)(FLASH_WIN + 0x5C000u));   /* the sample bank (LoVE: flash 0x60000; 0x49400 since 3.4.2; tools/mkfw.py BANK_AT), checked once */
+    smp_bank_set((const uint8_t *)(uintptr_t)(FLASH_WIN + 0x5E000u));   /* the sample bank (LoVE: flash 0x62000, 0x60000 before 2026-12-03; 0x49400 since 3.4.2; tools/mkfw.py BANK_AT), checked once */
     BOOT_STEP(8);
     flash_ok = flash_open() == 0;
     if (flash_ok) {

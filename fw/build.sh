@@ -56,7 +56,7 @@ import struct; b=open('$O/ram.bin','rb').read(); b+=bytes(-len(b)%4); print(hex(
 "$TC/clang" -mcpu=ac791n ${BOOT_DIAG:+-DBOOT_DIAG} -DPACKED -DPAYLOAD="\"$O/ram.pk\"" -DXCODE="\"$O/xcode.bin\"" -c fw/xip.S -o $O/xip.o
 "$TC/ld.lld" -T fw/xip.ld -o $O/app.elf $O/xip.o $O/unpack.o
 "$TC/llvm-objcopy" -O binary $O/app.elf $O/app.bin
-# the area: the firmware, then the sample bank at flash 0x60000 (LoVE; 0x49400 in 3.4.2) (assets/samples.bin, tools/mksamples.py); the projects
+# the area: the firmware, then the sample bank at flash 0x62000 (LoVE; 0x60000 until 2026-12-03; 0x49400 in 3.4.2) (assets/samples.bin, tools/mksamples.py); the projects
 # begin at 0x7A000 (app/store.h): the area, from 0x4000, must end before
 python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples.bin
 test $(wc -c < $O/fw.area) -le $((0x78000 - 0x4000)) || { echo "the area would run into your FM6 bank and SYN kits (0x78000, app/xbank.h)"; exit 1; }
@@ -65,7 +65,7 @@ test $(wc -c < $O/fw.area) -le $((0x78000 - 0x4000)) || { echo "the area would r
 VER=$(sed -n 's/^#define VERSION "\([^"]*\)".*/\1/p' fw/main.c)   # (3.4.2: the page says the firmware's own number)
 python3 tools/mkpage.py $O/fw.area "$VER" $O/installer-fm1.html
 python3 tools/mkeditor.py web/editor.html > /dev/null
-cp web/editor.html $O/editor-sloop3.html
+cp web/editor.html $O/editor-love.html
 # the page against a simulated m-bootloader: the package it serves, decrypted, is fw.area (tests/install_sim.js)
 node tests/install_sim.js $O/installer-fm1.html $O/fw.area | tail -1
 # (LoVE) the same package as a .fwsc, for M-Flasher in USB download mode (tools/mkfwsc.js; read back as SPEC 5.6 says)
