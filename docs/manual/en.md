@@ -585,7 +585,7 @@ Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **l
 
 ## Launching clips <b class="st ok">AVAILABLE</b>
 
-A **clip** is **one track's pattern**: each track has 8. A **scene** is **the same row on all 4 tracks** (pattern 3 everywhere, for example). A launched clip starts **on the next bar**, never in the middle of a beat.
+A **clip** is **one track's pattern**: each track has 8. A **scene** is **the same row on all 4 tracks** (pattern 3 everywhere, for example). A launched clip starts **on the next bar**, never in the middle of a beat. **Each clip keeps its own sound**: it comes back when the clip starts.
 
 ### On the FM-1: the SAVE layer
 
@@ -673,6 +673,7 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 | **chain clips** | <kbd>SAVE</kbd> held + several keys 1–8 tapped in a row: a **chain** (CHAIN 1→3→2) |
 | **go back to the clip as saved** | <kbd>SAVE</kbd> held + the playing pattern's key |
 | **keep what plays in a clip** | <kbd>SAVE</kbd> held + key 1–8 **held 1.5 s** (the tile fills, then **✓ SAVED**) |
+| **give the track's sound to its 8 clips** | <kbd>SAVE</kbd> held + <kbd>KNOB 1</kbd> turned right (TRACK n SOUND → ITS 8 PATTERNS) |
 | **mute a track** | <kbd>GLO</kbd> held + key **1–4** (the MIX layer) |
 | **play the song** | <kbd>SAVE</kbd> held + **13** (LOOP ↔ SONG); **14** records it live; **16** opens the SONG screen |
 
@@ -754,9 +755,10 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 | **mute a track** · **stop everything** | **■** under the track · **■ STOP** |
 | **copy, paste, duplicate, delete** | click the clip (white outline), then <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (to the empty slot below) · <kbd class="ml">Delete</kbd>; <kbd class="ml">Enter</kbd> launches it |
 | **all that with the mouse** | **right-click** a clip: launch, copy, paste, duplicate, delete, edit in the sequencer |
+| **pick a clip's sound** | **right-click** > **Clip sound…**: a preset for that clip (its name shows in the slot) |
 | **pick the track on the FM-1** | click the track's name |
 
-A PULSE clip only pastes onto PULSE. On the MiniLab 3, launching from the pads is described in the MiniLab chapter (<b class="st plan">PLANNED</b>).
+Copy, paste and duplicate carry the sound along with the notes. A PULSE clip only pastes onto PULSE. On the MiniLab 3, launching from the pads is described in the MiniLab chapter (<b class="st plan">PLANNED</b>).
 
 ### The song
 

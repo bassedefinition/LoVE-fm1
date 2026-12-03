@@ -585,7 +585,7 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 
 ## Lancer des clips <b class="st ok">DISPONIBLE</b>
 
-Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps.
+Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps. **Chaque clip garde son propre son** : il revient quand le clip démarre.
 
 ### Sur la FM-1 : la couche SAVE
 
@@ -673,6 +673,7 @@ Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scèn
 | **enchaîner des clips** | <kbd>SAVE</kbd> tenu + plusieurs touches 1–8 tapées à la suite : une **chaîne** (CHAIN 1→3→2) |
 | **revenir au clip tel que sauvé** | <kbd>SAVE</kbd> tenu + la touche du pattern qui joue |
 | **garder ce qui joue dans un clip** | <kbd>SAVE</kbd> tenu + touche 1–8 **tenue 1,5 s** (la case se remplit, puis **✓ SAVED**) |
+| **donner le son de la piste à ses 8 clips** | <kbd>SAVE</kbd> tenu + <kbd>KNOB 1</kbd> tourné à droite (TRACK n SOUND → ITS 8 PATTERNS) |
 | **couper une piste** | <kbd>GLO</kbd> tenu + touche **1–4** (la couche MIX) |
 | **jouer le morceau** | <kbd>SAVE</kbd> tenu + **13** (LOOP ↔ SONG) ; **14** l'enregistre en direct ; **16** ouvre l'écran SONG |
 
@@ -754,9 +755,10 @@ Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scèn
 | **couper une piste** · **tout arrêter** | **■** sous la piste · **■ STOP** |
 | **copier, coller, dupliquer, effacer** | clic sur le clip (contour blanc), puis <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (vers la case vide en dessous) · <kbd class="ml">Suppr</kbd> ; <kbd class="ml">Entrée</kbd> le lance |
 | **tout ça à la souris** | **clic droit** sur un clip : lancer, copier, coller, dupliquer, effacer, éditer dans le séquenceur |
+| **choisir le son d'un clip** | **clic droit** > **Son du clip…** : un preset pour ce clip (son nom s'affiche dans la case) |
 | **choisir la piste sur la FM-1** | clic sur le nom de la piste |
 
-Un clip de PULSE ne se colle que sur PULSE. Au MiniLab 3, le lancement depuis les pads est décrit au chapitre MiniLab (<b class="st plan">PRÉVU</b>).
+Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne se colle que sur PULSE. Au MiniLab 3, le lancement depuis les pads est décrit au chapitre MiniLab (<b class="st plan">PRÉVU</b>).
 
 ### Le morceau
 
