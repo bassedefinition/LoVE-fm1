@@ -43,6 +43,12 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await (await pg.$('#tab_live .pgrid .pad[data-tp="0.2"]')).click(); await pg.waitForTimeout(300);   /* track 1, pattern 3 queued */
   s = await LVs(); check(s.cur[0] === 2 || (await pg.evaluate(() => LV.t[0].next)) === 2, 'LIVE: a pattern queued');
   await pg.evaluate(() => act(6, 0, 0)); await pg.waitForTimeout(200);
+  { const r = await pg.evaluate(async () => {        /* (LoVE) the clips: copy, paste, duplicate, delete */
+      await patWrite(0, 6, 16, [{ at: 0, len: 96, note: 60, vel: 100, cond: 0, rat: 1 }, { at: 384, len: 96, note: 64, vel: 90, cond: 0, rat: 1 }]);
+      clipSel(0, 6); await clipCopy(); clipSel(0, 5); await clipPaste();
+      const a = (await patRead(0, 5)).notes.length; await clipDel(); const b = (await patRead(0, 5)).notes.length;
+      clipSel(0, 6); await clipDel(); return [a, b]; });
+    check(r[0] === 2 && r[1] === 0, 'LIVE: a clip copied, pasted, deleted (' + r + ')'); }
   const fx = await pg.$$('#tab_live .fxpads .pad'); await fx[4].scrollIntoViewIfNeeded(); const b = await fx[4].boundingBox(); await pg.mouse.move(b.x + 10, b.y + 10); await pg.mouse.down(); await pg.waitForTimeout(400);
   s = await LVs(); check(s.punch !== 255, 'LIVE: a punch-in held (STUT)'); await pg.mouse.up(); await pg.waitForTimeout(400); s = await LVs(); check(s.punch === 255, 'LIVE: the punch-in let go');
   /* a strip's fader dragged */

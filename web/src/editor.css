@@ -108,3 +108,6 @@ body.simple .adv{display:none}
 .clip.next{border-style:solid;border-color:var(--c)}.clip.next .tri{color:var(--c)}
 .clip:hover{filter:brightness(1.2)}
 .session .scn{height:30px}.session .mut.on{background:var(--c);color:#111}
+.clip.sel{outline:2px solid #fff;outline-offset:1px}
+.menu{background:var(--panel2);border:1px solid #3a3450;border-radius:8px;padding:4px;min-width:200px;box-shadow:0 8px 24px #000a}
+.menu .mi{display:flex;justify-content:space-between;gap:16px;padding:6px 10px;border-radius:5px;cursor:pointer;font-size:13px}.menu .mi:hover{background:var(--panel3)}
