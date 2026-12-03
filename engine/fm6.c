@@ -294,25 +294,83 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
         float lv = n->env[k].level - 3584.0f + (((A->car >> k) & 1u) ? 0.0f : mlvl) - AMS[o->ams & 3] * amu * 256.0f;
         float g = lv < -3600.0f ? 0.0f : gb_exp2f(lv * (1.0f / 256.0f));   /* (at full: 2, a modulator two turns) */
         g0[k] = n->g[k]; dg[k] = (g - n->g[k]) * (1.0f / GB_BLOCK); n->g[k] = g;
-        if (((A->car >> k) & 1u) && (n->env[k].ix < 4 || g > 0.0002f || g0[k] > 0.0002f)) alive = 1;
+        const env_t *ek = &n->env[k];
+        if (((A->car >> k) & 1u) && (ek->ix < 4 || g > 0.0002f || g0[k] > 0.0002f)) alive = 1;
     }
     /* the samples: OP6 down to OP1 (a modulator's number is above its carrier's) */
     float y[6], f0 = n->fb0, f1 = n->fb1, dc = n->dc;
     for (int k = 0; k < 6; k++) y[k] = n->out[k];
     int fo = A->fbo - 1, fs = A->fbs - 1;
+    /* (LoVE) only the operators heard this block (a silent one, its envelope down at 0 as a pad's modulators soon
+     * are, plays 0: its phase just turns), each with its list of modulators: the same samples, a third of the cost
+     * on most patches (tests/sound_test.c fm6_cost) */
+    uint8_t ka[6], km[6][5], kn[6], kc[6]; int na = 0;
+    uint32_t on = 0;
+    for (int k = 5; k >= 0; k--) {
+        if (g0[k] < 1e-6f && n->g[k] < 1e-6f) { y[k] = 0.0f; n->ph[k] += inc[k] * (uint32_t)GB_BLOCK; continue; }
+        on |= 1u << k;
+        uint8_t mm = A->mod[k], c = 0;
+        for (int j = k + 1; j < 6; j++) if (((mm & on) >> j) & 1u) km[na][c++] = (uint8_t)j;
+        ka[na] = (uint8_t)k; kn[na] = c; kc[na] = (uint8_t)((A->car >> k) & 1u); na++;
+    }
+    if (!((on >> fs) & 1u)) { f0 = f1 = 0.0f; }
+    int fbon = fbk > 0.0f && ((on >> fo) & 1u);
+    /* (LoVE) each operator's output also as a phase, 2^29 a unit (a turn at 1/8 of its full 2: up to 2^30, no overflow),
+     * the modulators' sum wrapping as the phase does: one conversion an operator, no turns cut off */
+    int32_t ym[6] = { 0 };
+    for (int k = 0; k < 6; k++) ym[k] = (on >> k) & 1u ? (int32_t)(y[k] * 536870912.0f) : 0;
+    float fbh = 0.5f * fbk * 536870912.0f, gk[6];
+    for (int k = 0; k < 6; k++) gk[k] = g0[k];
+    if (!fbon || fs == fo) {
+        /* (LoVE) no feedback through other operators (all but 2 of the 32 algorithms): an operator 16 samples at a
+         * time, OP6 down to OP1, each reading its modulators' 16: the same samples, in tight loops, a third less work
+         * (tools/cost: the voices render on both cores at once: this on the stack, small) */
+        enum { CH = 16 };
+        int32_t YM[6][CH];
+        float yp[6];
+        for (int k = 0; k < 6; k++) yp[k] = y[k];
+        for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f;
+        for (int c0 = 0; c0 < GB_BLOCK; c0 += CH) {
+            float *sc = out + c0;
+            for (int a = 0; a < na; a++) {
+                int k = ka[a], nm = kn[a];
+                uint32_t pk = n->ph[k], ik = inc[k];
+                float g = gk[k], d = dg[k], yk = y[k], yb = yp[k], c = kc[a] ? 1.0f : 0.0f;
+                int32_t *o = YM[k];
+                const int32_t *m0 = YM[km[a][0]], *m1 = YM[km[a][nm > 1 ? 1 : 0]];
+#define FM6_OP(IN) for (int i = 0; i < CH; i++) { uint32_t in = (IN); g += d; yb = yk; yk = gb_sin_u32(pk + (in << 3)) * g; \
+                                                o[i] = (int32_t)(yk * 536870912.0f); pk += ik; sc[i] += yk * c; }
+                if (fbon && k == fo) {                                /* (its own feedback: f0 f1 are its last two) */
+                    for (int i = 0; i < CH; i++) {
+                        uint32_t in = (uint32_t)(int32_t)((f0 + f1) * fbh);
+                        for (int j = 0; j < nm; j++) in += (uint32_t)YM[km[a][j]][i];
+                        g += d; yb = yk; yk = gb_sin_u32(pk + (in << 3)) * g;
+                        o[i] = (int32_t)(yk * 536870912.0f); pk += ik; sc[i] += yk * c;
+                        f1 = f0; f0 = yk;
+                    }
+                } else if (nm == 0) FM6_OP(0u)
+                else if (nm == 1) FM6_OP((uint32_t)m0[i])
+                else FM6_OP((uint32_t)m0[i] + (uint32_t)m1[i] + (nm > 2 ? (uint32_t)YM[km[a][2]][i] + (nm > 3 ? (uint32_t)YM[km[a][3]][i] + (nm > 4 ? (uint32_t)YM[km[a][4]][i] : 0u) : 0u) : 0u))
+#undef FM6_OP
+                n->ph[k] = pk; gk[k] = g; y[k] = yk; yp[k] = yb;
+            }
+        }
+        if (!fbon) { f0 = y[fs]; f1 = yp[fs]; }                       /* (the feedback's last two, for the next block) */
+        for (int i = 0; i < GB_BLOCK; i++) { float x = out[i] - dc; dc += x * (1.0f / 1024.0f); out[i] = x * 0.125f; }
+    } else
     for (int i = 0; i < GB_BLOCK; i++) {
         float s = 0.0f;
-        for (int k = 5; k >= 0; k--) {
-            float in = 0.0f;
-            uint8_t mm = A->mod[k];
-            for (int j = k + 1; mm >> j; j++) if ((mm >> j) & 1u) in += y[j];
-            if (k == fo && fbk > 0.0f) in += 0.5f * (f0 + f1) * fbk;
-            in -= (float)(int)in;                                         /* (turns: a modulator at 1.0 moves a turn) */
-            uint32_t ph = n->ph[k] + ((uint32_t)(int32_t)(in * 1073741824.0f) << 2);
-            float g = g0[k] + dg[k] * (float)(i + 1);
-            y[k] = gb_sin_u32(ph) * g;
+        for (int a = 0; a < na; a++) {
+            int k = ka[a];
+            uint32_t in = 0;
+            for (int j = 0; j < kn[a]; j++) in += (uint32_t)ym[km[a][j]];
+            if (fbon && k == fo) in += (uint32_t)(int32_t)((f0 + f1) * fbh);
+            uint32_t ph = n->ph[k] + (in << 3);                          /* (a modulator at 1.0 moves a turn) */
+            float g = gk[k] += dg[k];                                     /* (the gain's ramp, a step a sample) */
+            float yk = gb_sin_u32(ph) * g;
+            y[k] = yk; ym[k] = (int32_t)(yk * 536870912.0f);
             n->ph[k] += inc[k];
-            if ((A->car >> k) & 1u) s += y[k];
+            if (kc[a]) s += yk;
         }
         f1 = f0; f0 = y[fs];
         float x = s - dc; dc += x * (1.0f / 1024.0f);                 /* (~7 Hz: FM puts sidebands at 0 Hz) */
