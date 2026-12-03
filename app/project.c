@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * A project as bytes (project.h). Written for this project. */
 #include "project.h"
+#include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 23u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 24u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -23,7 +24,10 @@
                                                    * 21 (LoVE): COLOUR, the master's TILT LOW DRIVE;
                                                    * 22 (LoVE): each drum sound's fine DECAY (ddk), the tracks' and the
                                                    * drum patterns', as 18's shapes (older: 0, their decay steps as before);
-                                                   * 23 (LoVE): each drum sound's MOTION and MIX (dy), as 18 (older: 0) */
+                                                   * 23 (LoVE): each drum sound's MOTION and MIX (dy), as 18 (older: 0);
+                                                   * 24 (LoVE): PULSE, one kit: each drum sound's MODEL and values (dv),
+                                                   * absolute; 18's and 22's sections empty, 23's dy PAN CHOKE VELO only
+                                                   * (older: their offsets on the init kit's values, drum_dv_from_old) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -154,37 +158,61 @@ static int ev_unpack(rd *r, seq_pat *p, uint32_t n)      /* 0: n notes read, eac
     return 0;
 }
 
-/* (18) a drum track's 16 sounds' shapes: which have one (16 bits), then theirs, GB_DX_N bytes each */
-#define PRJ_DX_MAX (2u + (uint32_t)SEQ_NTRK * (2u + 16u * GB_DX_N) + (uint32_t)SEQ_NPAT * (2u + 16u * GB_DX_N) \
-                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u) + 16u \
-                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u * GB_DY_N))   /* (and 22's fine decays, 19..21's bytes, 23's dy) */
-static void xs_put(wr *w, const int8_t *dx, int n)      /* (16 sounds, n bytes each; 23's dy as 18's dx) */
+static uint32_t ones16(uint32_t m) { uint32_t n = 0; for (int l = 0; l < 16; l++) n += (m >> l) & 1u; return n; }
+/* (18, 22, 23, 24) a drum track's 16 sounds: which have bytes (16 bits), then theirs, n each */
+#define PRJ_DX_MAX (2u + 2u + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u * GB_DY_N) \
+                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u * GB_DV_N) + 16u)   /* (18 and 22 empty, 19..21's bytes, 23's dy, 24's dv) */
+static void xs_put(wr *w, const int8_t *dx, int n)      /* (23's dy) */
 {
     uint32_t m = 0;
     for (int l = 0; l < 16; l++) for (int k = 0; k < n; k++) if (dx[l * n + k]) m |= 1u << l;
     w16(w, m);
     for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < n; k++) w8(w, (uint8_t)dx[l * n + k]);
 }
-static void dx_put(wr *w, const int8_t dx[16][GB_DX_N]) { xs_put(w, &dx[0][0], GB_DX_N); }
-static uint32_t ones16(uint32_t m) { uint32_t n = 0; for (int l = 0; l < 16; l++) n += (m >> l) & 1u; return n; }
-static void xs_get(rd *r, int8_t *dx, int n)            /* (dy's CHOKE in its range: the engine reads it as is) */
+static void xs_get(rd *r, int8_t *dy)                   /* (dy's CHOKE in its range: the engine reads it as is) */
 {
     uint32_t m = r16(r);
-    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < n; k++) {
-        int v = (int8_t)r8(r); v = v < GB_DX_MIN ? GB_DX_MIN : v > GB_DX_MAX ? GB_DX_MAX : v;
-        if (n == GB_DY_N && k == GB_DY_CHOKE) v = v < 0 ? 0 : v >= GB_DY_NCHOKE ? GB_DY_NCHOKE - 1 : v;
-        if (dx) dx[l * n + k] = (int8_t)v;
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DY_N; k++) {
+        int v = (int8_t)r8(r); v = v < GB_DY_MIN ? GB_DY_MIN : v > GB_DY_MAX ? GB_DY_MAX : v;
+        if (k == GB_DY_CHOKE) v = v < 0 ? 0 : v >= GB_DY_NCHOKE ? GB_DY_NCHOKE - 1 : v;
+        if (dy) dy[l * GB_DY_N + k] = (int8_t)v;
     }
 }
-static void dx_get(rd *r, int8_t (*dx)[GB_DX_N]) { xs_get(r, dx ? &dx[0][0] : 0, GB_DX_N); }
-/* (22) a drum track's 16 sounds' fine DECAY: which have one (16 bits), then theirs, a byte each */
-static void dk_put(wr *w, const int8_t *dk)
+/* (24) each sound's MODEL and values: the sounds not as the init kit's, GB_DV_N bytes each */
+static void dv_put(wr *w, const uint8_t (*dv)[GB_DV_N])
 {
-    uint32_t m = 0;
-    for (int l = 0; l < 16; l++) if (dk[l]) m |= 1u << l;
+    uint32_t m = 0; uint8_t d[GB_DV_N];
+    for (int l = 0; l < 16; l++) { drum_dv_default(d, l); if (memcmp(d, dv[l], GB_DV_N)) m |= 1u << l; }
     w16(w, m);
-    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) w8(w, (uint8_t)dk[l]);
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DV_N; k++) w8(w, dv[l][k]);
 }
+static void dv_get(rd *r, uint8_t (*dv)[GB_DV_N])
+{
+    uint32_t m = r16(r);
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DV_N; k++) {
+        int v = r8(r), hi = k ? llxr_row_max(k - 1) : LLXR_NMODEL - 1;
+        if (dv) dv[l][k] = (uint8_t)(v > hi ? hi : v);
+    }
+}
+/* (older than 24) a drum sound's offsets from its kit's values: 18's TONE RESO DRIVE PUNCH (n 4), 23's SWP T SNAP
+ * ATTACK CURVE PAN CHOKE VELO GRIT (n 8: PAN CHOKE VELO to dy), on PULSE's (the init kit's) values */
+static void old_get(rd *r, uint8_t (*dv)[GB_DV_N], int8_t (*dy)[GB_DY_N], int n)
+{
+    uint32_t m = r16(r);
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) {
+        int8_t o[8];
+        for (int k = 0; k < n; k++) { int v = (int8_t)r8(r); o[k] = (int8_t)(v < -64 ? -64 : v > 63 ? 63 : v); }
+        if (!dv) continue;
+        static const uint8_t R4[4] = { 1 + LLXR_TONE, 1 + LLXR_RESO, 1 + LLXR_DRIVE, 1 + LLXR_PUNCH },
+                             R8[8] = { 1 + LLXR_SWEEP, 1 + LLXR_SNAP, 1 + LLXR_ATK, 1 + LLXR_CURVE, 0, 0, 0, 1 + LLXR_GRIT };
+        for (int k = 0; k < n; k++) {
+            int row = n == 4 ? R4[k] : R8[k];
+            if (row) { int v = dv[l][row] + o[k]; dv[l][row] = (uint8_t)(v < 0 ? 0 : v > 127 ? 127 : v); }
+        }
+        if (n == 8 && dy) { dy[l][GB_DY_PAN] = o[4]; dy[l][GB_DY_CHOKE] = (int8_t)(o[5] < 0 ? 0 : o[5] >= GB_DY_NCHOKE ? GB_DY_NCHOKE - 1 : o[5]); dy[l][GB_DY_VELO] = o[6]; }
+    }
+}
+/* (22) a drum track's 16 sounds' fine DECAY, a byte each */
 static void dk_get(rd *r, int8_t *dk)
 {
     uint32_t m = r16(r);
@@ -292,11 +320,8 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
             for (int l = 0; l < k->nlock; l++) { w8(&w, k->lk[l].step); w8(&w, k->lk[l].param); w8(&w, k->lk[l].value); }
         }
     }
-    /* 18 (LoVE): each drum sound's shape (dx), only the sounds that have one: the tracks', then the drum patterns' */
-    w8(&w, SEQ_NTRK);
-    for (int t = 0; t < SEQ_NTRK; t++) dx_put(&w, s->trk[t].patch.dx);
-    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
-    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dx_put(&w, x->ps->d[i].dx);
+    /* 18 (LoVE): the drum sounds' shapes: since 24 in dv (empty) */
+    w8(&w, 0u); w8(&w, 0u);
     /* 19 (LoVE): DUCK: how long, then each track's depth */
     w8(&w, s->duck_len); for (int t = 0; t < PRJ_NTRK; t++) w8(&w, t < GB_NTRACK ? s->duck_trk[t] : 100u);
     /* 20 (LoVE): GLUE: its amount 0..100, the tracks it leaves (a bit each) */
@@ -304,16 +329,18 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     /* 21 (LoVE): the master's COLOUR: TILT and LOW -100..100 (+100), DRIVE 0..100 */
     { const float c[3] = { s->tilt, s->lowsh, s->odrive };
       for (int i = 0; i < 3; i++) { int x = (int)(c[i] * 100.0f + (c[i] >= 0.0f ? 0.5f : -0.5f)) + (i < 2 ? 100 : 0); w8(&w, (uint32_t)(x < 0 ? 0 : x > 200 ? 200 : x)); } }
-    /* 22 (LoVE): each drum sound's fine DECAY, the tracks' then the drum patterns' (as 18) */
-    w8(&w, SEQ_NTRK);
-    for (int t = 0; t < SEQ_NTRK; t++) dk_put(&w, s->trk[t].patch.ddk);
-    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
-    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dk_put(&w, x->ps->d[i].ddk);
-    /* 23 (LoVE): each drum sound's MOTION and MIX (dy), the tracks' then the drum patterns' (as 18) */
+    /* 22 (LoVE): the drum sounds' fine decays: since 24 in dv (empty) */
+    w8(&w, 0u); w8(&w, 0u);
+    /* 23 (LoVE): each drum sound's PAN CHOKE VELO (dy), the tracks' then the drum patterns' (24: those 3) */
     w8(&w, SEQ_NTRK);
     for (int t = 0; t < SEQ_NTRK; t++) xs_put(&w, &s->trk[t].patch.dy[0][0], GB_DY_N);
     w8(&w, x && x->ps ? SEQ_NPAT : 0u);
     if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) xs_put(&w, &x->ps->d[i].dy[0][0], GB_DY_N);
+    /* 24 (LoVE): PULSE: each drum sound's MODEL and values, the tracks' then the drum patterns' */
+    w8(&w, SEQ_NTRK);
+    for (int t = 0; t < SEQ_NTRK; t++) dv_put(&w, s->trk[t].patch.dv);
+    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dv_put(&w, x->ps->d[i].dv);
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -389,10 +416,10 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     }
     if (ver >= 18 && !chk.bad) {
         uint32_t nt = r8(&chk);
-        for (uint32_t t = 0; t < nt && !chk.bad; t++) chk.n += GB_DX_N * ones16(r16(&chk));
+        for (uint32_t t = 0; t < nt && !chk.bad; t++) chk.n += 4u * ones16(r16(&chk));
         uint32_t np2 = r8(&chk);
         if (nt > PRJ_NTRK || np2 > PRJ_NPAT) return -1;
-        for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += GB_DX_N * ones16(r16(&chk));
+        for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += 4u * ones16(r16(&chk));
     }
     if (ver >= 19) chk.n += 1u + PRJ_NTRK;
     if (ver >= 20) chk.n += 2u;
@@ -405,11 +432,18 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += ones16(r16(&chk));
     }
     if (ver >= 23 && !chk.bad) {
-        uint32_t nt = r8(&chk);
-        for (uint32_t t = 0; t < nt && !chk.bad; t++) chk.n += GB_DY_N * ones16(r16(&chk));
+        uint32_t nb = ver >= 24 ? GB_DY_N : 8u, nt = r8(&chk);     /* (23: 8 bytes a sound before 24) */
+        for (uint32_t t = 0; t < nt && !chk.bad; t++) chk.n += nb * ones16(r16(&chk));
         uint32_t np2 = r8(&chk);
         if (nt > PRJ_NTRK || np2 > PRJ_NPAT) return -1;
-        for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += GB_DY_N * ones16(r16(&chk));
+        for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += nb * ones16(r16(&chk));
+    }
+    if (ver >= 24 && !chk.bad) {
+        uint32_t nt = r8(&chk);
+        for (uint32_t t = 0; t < nt && !chk.bad; t++) chk.n += GB_DV_N * ones16(r16(&chk));
+        uint32_t np2 = r8(&chk);
+        if (nt > PRJ_NTRK || np2 > PRJ_NPAT) return -1;
+        for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += GB_DV_N * ones16(r16(&chk));
     }
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
@@ -582,13 +616,17 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
             if (x && x->keep) x->keep_got[t] = 1;
         }
     }
-    for (int t = 0; t < PRJ_NTRK; t++) memset(s->trk[t].patch.dx, 0, sizeof s->trk[t].patch.dx);   /* 18: the drums' shapes */
-    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) memset(x->ps->d[i].dx, 0, sizeof x->ps->d[i].dx);
+    /* the drum sounds (24: PULSE's): as the init kit's, then an older file's offsets on them (18, 23), its decays (22) */
+    for (int t = 0; t < SEQ_NTRK; t++) for (int l = 0; l < 16; l++) drum_dv_default(s->trk[t].patch.dv[l], l);
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) for (int l = 0; l < 16; l++) drum_dv_default(x->ps->d[i].dv[l], l);
+    for (int t = 0; t < PRJ_NTRK; t++) memset(s->trk[t].patch.dy, 0, sizeof s->trk[t].patch.dy);
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) memset(x->ps->d[i].dy, 0, sizeof x->ps->d[i].dy);
+    int8_t fine[SEQ_NTRK + SEQ_NPAT][16]; memset(fine, 0, sizeof fine);   /* (22: the fine decays, folded at the end) */
     if (ver >= 18) {
         uint32_t nt = r8(&r);
-        for (uint32_t t = 0; t < nt; t++) dx_get(&r, t < SEQ_NTRK ? s->trk[t].patch.dx : 0);
+        for (uint32_t t = 0; t < nt; t++) old_get(&r, t < SEQ_NTRK ? s->trk[t].patch.dv : 0, 0, 4);
         uint32_t np2 = r8(&r);
-        for (uint32_t i = 0; i < np2; i++) dx_get(&r, x && x->ps && i < SEQ_NPAT ? x->ps->d[i].dx : 0);
+        for (uint32_t i = 0; i < np2; i++) old_get(&r, x && x->ps && i < SEQ_NPAT ? x->ps->d[i].dv : 0, 0, 4);
     }
     s->duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) s->duck_trk[t] = 100;   /* 19: DUCK's length, each track's depth */
     if (ver >= 19) {
@@ -600,21 +638,39 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     s->tilt = s->lowsh = s->odrive = 0.0f;            /* 21: COLOUR (older: flat) */
     if (ver >= 21) { for (int i = 0; i < 3; i++) { int x = (int)r8(&r) - (i < 2 ? 100 : 0); float f = (float)(x < -100 ? -100 : x > 100 ? 100 : x) * 0.01f;
         if (i == 0) s->tilt = f; else if (i == 1) s->lowsh = f; else s->odrive = f < 0.0f ? 0.0f : f; } }
-    for (int t = 0; t < PRJ_NTRK; t++) memset(s->trk[t].patch.ddk, 0, sizeof s->trk[t].patch.ddk);   /* 22: the fine decays (older: 0) */
-    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) memset(x->ps->d[i].ddk, 0, sizeof x->ps->d[i].ddk);
     if (ver >= 22) {
         uint32_t nt = r8(&r);
-        for (uint32_t t = 0; t < nt; t++) dk_get(&r, t < SEQ_NTRK ? s->trk[t].patch.ddk : 0);
+        for (uint32_t t = 0; t < nt; t++) dk_get(&r, t < SEQ_NTRK ? fine[t] : 0);
         uint32_t np2 = r8(&r);
-        for (uint32_t i = 0; i < np2; i++) dk_get(&r, x && x->ps && i < SEQ_NPAT ? x->ps->d[i].ddk : 0);
+        for (uint32_t i = 0; i < np2; i++) dk_get(&r, i < SEQ_NPAT ? fine[SEQ_NTRK + i] : 0);
     }
-    for (int t = 0; t < PRJ_NTRK; t++) memset(s->trk[t].patch.dy, 0, sizeof s->trk[t].patch.dy);   /* 23: MOTION, MIX (older: 0) */
-    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) memset(x->ps->d[i].dy, 0, sizeof x->ps->d[i].dy);
-    if (ver >= 23) {
+    if (ver >= 23) {                                  /* 23: MOTION and MIX (24: PAN CHOKE VELO) */
         uint32_t nt = r8(&r);
-        for (uint32_t t = 0; t < nt; t++) xs_get(&r, t < SEQ_NTRK ? &s->trk[t].patch.dy[0][0] : 0, GB_DY_N);
+        for (uint32_t t = 0; t < nt; t++) {
+            if (ver >= 24) xs_get(&r, t < SEQ_NTRK ? &s->trk[t].patch.dy[0][0] : 0);
+            else old_get(&r, t < SEQ_NTRK ? s->trk[t].patch.dv : 0, t < SEQ_NTRK ? s->trk[t].patch.dy : 0, 8);
+        }
         uint32_t np2 = r8(&r);
-        for (uint32_t i = 0; i < np2; i++) xs_get(&r, x && x->ps && i < SEQ_NPAT ? &x->ps->d[i].dy[0][0] : 0, GB_DY_N);
+        for (uint32_t i = 0; i < np2; i++) {
+            int ok = x && x->ps && i < SEQ_NPAT;
+            if (ver >= 24) xs_get(&r, ok ? &x->ps->d[i].dy[0][0] : 0);
+            else old_get(&r, ok ? x->ps->d[i].dv : 0, ok ? x->ps->d[i].dy : 0, 8);
+        }
+    }
+    if (ver >= 24) {                                  /* 24: PULSE's sounds */
+        uint32_t nt = r8(&r);
+        for (uint32_t t = 0; t < nt; t++) dv_get(&r, t < SEQ_NTRK ? s->trk[t].patch.dv : 0);
+        uint32_t np2 = r8(&r);
+        for (uint32_t i = 0; i < np2; i++) dv_get(&r, x && x->ps && i < SEQ_NPAT ? x->ps->d[i].dv : 0);
+    } else {                                          /* older: each sound's decay steps and fine decay into its DECAY */
+        for (int t = 0; t < SEQ_NTRK; t++) for (int l = 0; l < 16; l++) {
+            uint8_t *d = &s->trk[t].patch.dv[l][1 + LLXR_DEC];
+            *d = (uint8_t)llxr_decay(*d, GB_DDEC(s->trk[t].patch.ddec[l]), fine[t][l]);
+        }
+        if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) for (int l = 0; l < 16; l++) {
+            uint8_t *d = &x->ps->d[i].dv[l][1 + LLXR_DEC];
+            *d = (uint8_t)llxr_decay(*d, GB_DDEC(x->ps->d[i].ddec[l]), fine[SEQ_NTRK + i][l]);
+        }
     }
     if (ver < 3 && x) {                               /* older: the effects as they were, no preset known */
         x->dly_div = 0xFF;

@@ -8,29 +8,32 @@
 #define LLXR_ENGINES 6                   /* drum 1..3, snare, cymbal, hi-hat */
 #define LLXR_TRIGS 7                     /* their triggers: the hat closed (5) and open (6) */
 
-#define LLXR_NKITS 5                     /* INIT (the engine's), BUD, BLOOM, BUD2, BLOOM2 (kits.c) */
-extern const uint8_t *const llxr_kits[LLXR_NKITS - 1];
-extern const uint16_t llxr_kit_len[LLXR_NKITS - 1];
-
-void llxr_init(void);                     /* the engine, the init kit */
-void llxr_select_kit(int k);              /* the engine started if it wasn't, kit k loaded if it isn't the one playing */
-int llxr_kit_size(void);                 /* bytes a kit holds (its parameters) */
-void llxr_load_kit(const uint8_t *kit);  /* a whole kit (as the device loads one) */
-void llxr_init_kit(uint8_t *kit);        /* the factory init kit's values */
+void llxr_init(void);                     /* the engine, its one kit (the init kit: LoVE's PULSE) */
+void llxr_ready(void);                    /* the engine started if it wasn't (its first call builds its tables) */
 void llxr_set_param(int param, int value);
-/* (LoVE) a sound's own shape on the engine its trigger plays, just before llxr_trigger: its decay in steps from the
- * kit's (-4 .. +3), and the LLXR_NSHAPE offsets (TONE, RESO, DRIVE, PUNCH; -64 .. 63) added to the kit's */
-#define LLXR_NSHAPE 9                    /* (LoVE) and SWP T, SNAP, ATTACK, CURVE, GRIT (FM, NOISE, METAL): the MOTION page */
-#define LLXR_DEC_MAX 112                 /* the longest a sound's own decay takes one (higher: some never end) */
-/* (LoVE) fine: the sound's own decay time, in eighths of an octave from the one dsteps gives (-32 .. +31: x1/16 ..
- * x15), on the LXR's own curve (its envelope's time is (1 + 1998 x) / (1 - x), x the value / 127): even steps of
- * time wherever the kit's value is (the value's own steps are 17 x apart at its bottom, 2 % in its middle) */
-void llxr_shape(int trig, int dsteps, const int8_t *off, int fine);
-int llxr_has_shape(int trig, int k);      /* does that engine have it (PUNCH: the 3 drums and the snare) */
+/* (LoVE, project 24) one kit, each of its 16 sounds its own: a MODEL (the sound engine it plays) and its rows, absolute
+ * values set on that engine just before its hit (llxr_play). The 3 DRUM engines are shared by every DRUM sound (the
+ * oldest or a silent one takes a hit); SNARE and CLAP play the snare engine, HAT and OPEN HAT the hat's, CYMBAL the
+ * cymbal's: two sounds on one of those end each other, as before. What no row sets is the init kit's. */
+enum { LLXR_M_DRUM, LLXR_M_SNARE, LLXR_M_CLAP, LLXR_M_HAT, LLXR_M_OHAT, LLXR_M_CYM, LLXR_NMODEL };
+enum { LLXR_PITCH, LLXR_WAVE, LLXR_RATIO, LLXR_TONE, LLXR_RESO, LLXR_TYPE, LLXR_DRIVE, LLXR_PUNCH, LLXR_SWEEP,
+       LLXR_SNAP, LLXR_CLICK, LLXR_ATK, LLXR_CURVE, LLXR_GRIT, LLXR_LOFI, LLXR_BEND, LLXR_DEC, LLXR_NROW };
+#define LLXR_DEC_MAX 112                 /* the longest decay a sound takes (higher: some never end) */
+int llxr_row_has(int model, int row);    /* does that model have the row (PUNCH SWEEP BEND: DRUM SNARE CLAP) */
+int llxr_row_min(int row);
+int llxr_row_max(int row);
+/* the init kit's value of a row on the engine a trigger plays (0..6: the 3 drums, snare, cymbal, hat closed, open) */
+int llxr_row_init(int trig, int row);
+int llxr_model_of(int trig);             /* the model a trigger's engine is (DRUM, SNARE, CYM, HAT, OHAT) */
+/* (LoVE) a decay value dsteps steps from b (-4 .. +3: a fifth shorter a step down, a quarter of the room to
+ * LLXR_DEC_MAX up), then fine eighths of an octave of its time (-32 .. +31) on the LXR's own curve (time
+ * (1 + 1998 x) / (1 - x), x the value / 127) */
+int llxr_decay(int b, int dsteps, int fine);
+/* a sound's hit: its rows on the engine it takes (dsteps: the kit's DECAY, steps), its note and velocity (1..127);
+ * key: the sound (a DRUM sound hit again takes its own engine back). Returns the engine (0..5). */
+int llxr_play(int model, const uint8_t *rows, int dsteps, int note, int vel, int key);
 int llxr_get_param(int param);
 void llxr_block(void);                    /* once a block, before llxr_render: the LFOs, the modulations, the envelopes */
-void llxr_trigger(int trig, int note, int vel);   /* note 60: the voice's own pitch; vel 1..127 */
-int llxr_engine_of(int trig);             /* the sound engine a trigger plays (the hats share one) */
 /* one block (64 frames) of a sound engine into out (-1..1); returns 0 once it has ended (its envelope stopped and
  * its tail rung out): a silent engine is not computed at all */
 int llxr_render(int eng, float *out);

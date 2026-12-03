@@ -11,7 +11,7 @@ non-commercial use, under the licences in this folder.
   code), `tack/` (lxr_core, kit_mutate, lfo_speed) and `shim/` (Tack's FM-1 build shim).
 - **Added by LoVE (modified version, 2026):** `love_lxr.[ch]` (the bridge to LoVE's drum track: one voice rendered at
   a time, silent voices skipped), `stubs.c`, `fxstub.c`, `fxbus.c` (the parts of the device firmware the engine expects,
-  as no-ops), `kits/` and `kits.c` (four kits: two of Tack's, two walked from them with Tack's kit_mutate),
-  `tools/mklxrkits.py`; the engine's sources are built with Tack's shim, its wavetables read from the FM-1's flash.
-- **Names.** LoVE's kits are named X-INIT, X-BUD, X-BLOOM, X-BUD2 and X-BLOOM2; the names "LXR", "LXR-02" and
+  as no-ops); the engine's sources are built with Tack's shim, its wavetables read from the FM-1's flash. LoVE plays
+  one kit, the engine's init kit, each of its 16 sounds with its own model and values (love_lxr.c llxr_play).
+- **Names.** LoVE's kit is named PULSE; the names "LXR", "LXR-02" and
   "Erica Synths" are used only to say where this code comes from.

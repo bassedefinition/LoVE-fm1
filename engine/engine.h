@@ -83,14 +83,15 @@ GB_INLINE int gb_prio(const float *p) { return gb_pv(p, SP_PRIO); }
 GB_INLINE float gb_time_ms(float v) { return gb_exp2f(v * (13.287712f / 127.0f)); }        /* 10000^(v/127) */
 GB_INLINE float gb_lfo_hz(float v) { return 0.05f * gb_exp2f(v * (9.6438562f / 127.0f)); } /* 0.05 x 800^(v/127) */
 GB_INLINE float gb_cut_hz(float v) { return 30.0f * gb_exp2f(v * (9.0588936f / 127.0f)); } /* 30 x 533^(v/127) */
-enum { GB_DX_TONE, GB_DX_RESO, GB_DX_DRIVE, GB_DX_PUNCH, GB_DX_N };
-/* (LoVE, project 23) a drum sound's MOTION and MIX (dy), as the classic drum machines' own knobs (909 ATTACK, 808
- * SNAPPY, Rytm SWEEP/CONTOUR): SWP T, SNAP, ATTACK, CURVE added to the kit's (LXR kits), then PAN, CHOKE, VELO (any
- * kit) and the voice's own grit (FM on the 3 drums, NOISE on the snare, METAL on the cymbal and the hat) */
-enum { GB_DY_SWPT, GB_DY_SNAP, GB_DY_ATK, GB_DY_CURVE, GB_DY_PAN, GB_DY_CHOKE, GB_DY_VELO, GB_DY_GRIT, GB_DY_N };
-#define GB_DY_NCHOKE 4                  /* CHOKE: 0 the kit's (the closed hats end the open one), 1..3 groups A B C */
-#define GB_DX_MIN (-64)
-#define GB_DX_MAX 63
+/* (LoVE, project 24) a drum sound's PAN, CHOKE group and VELO, on any kit (dy: -64 .. 63, CHOKE 0..3) */
+enum { GB_DY_PAN, GB_DY_CHOKE, GB_DY_VELO, GB_DY_N };
+#define GB_DY_NCHOKE 4                  /* CHOKE: 0 the kit's (a closed hat ends the open one), 1..3 groups A B C */
+#define GB_DY_MIN (-64)
+#define GB_DY_MAX 63
+/* (LoVE, project 24) PULSE, the one LXR kit: each sound's own MODEL (dv[0], LLXR_M_*) and its values (dv[1 + row],
+ * the rows of engine/lxr/love_lxr.h: PITCH WAVE RATIO TONE RESO TYPE DRIVE PUNCH SWEEP SNAP CLICK ATTACK CURVE GRIT
+ * LOFI BEND DECAY), absolute (drum_dv_default: the init kit's sound that key played) */
+#define GB_DV_N 18
 typedef struct {
     uint8_t engine;                 /* index in gb_engines[] */
     uint8_t poly;                   /* the most voices this track takes (POLY) */
@@ -100,13 +101,9 @@ typedef struct {
     int8_t dtune[16], ddec[16];     /* DRUM: each sound's tune (semitones, -8 .. +7) and decay (-4 .. +3 steps): GB_DDEC,
                                      * and (3.4.2, issue #25) its level in the bits above (gb_dlev, dB) */
     uint16_t dmute;                 /* DRUM: the sounds the sequencer does not play (bit = sound) */
-    int8_t dx[16][GB_DX_N];         /* (LoVE) DRUM, an LXR kit: each sound's TONE, RESO, DRIVE, PUNCH, added to the kit's
-                                     * values (-64 .. 63, 0: the kit's own), as an Elektron track's own sound */
     float p[GB_NPARAM];             /* the sound's parameters, 0..1 (SP_*) */
-    int8_t ddk[16];                 /* (LoVE) DRUM, an LXR kit: each sound's own DECAY, in eighths of an octave of its time
-                                     * from the kit's (GB_DDK_MIN .. GB_DDK_MAX: x1/16 .. x15, 0: the kit's own; project 22) */
-    int8_t dy[16][GB_DY_N];         /* (LoVE) DRUM: each sound's MOTION and MIX (GB_DY_*; -64 .. 63, CHOKE 0..3; 0: as
-                                     * the kit; project 23) */
+    int8_t dy[16][GB_DY_N];         /* (LoVE) DRUM: each sound's PAN CHOKE VELO (GB_DY_*; project 23, 24) */
+    uint8_t dv[16][GB_DV_N];        /* (LoVE) DRUM, PULSE: each sound's MODEL and values (project 24) */
 } gb_patch;
 #define GB_DDK_MIN (-32)
 #define GB_DDK_MAX 31
@@ -120,17 +117,6 @@ static inline int8_t gb_dpack(int dec, int lev)
 {
     dec = dec < -4 ? -4 : dec > 3 ? 3 : dec; lev = lev < GB_DLEV_MIN ? GB_DLEV_MIN : lev > GB_DLEV_MAX ? GB_DLEV_MAX : lev;
     return (int8_t)(uint8_t)((dec & 7) | (((lev ^ (dec < 0 ? -1 : 0)) & 31) << 3));
-}
-/* (LoVE) an old sound's decay steps (GB_DDEC, -4 .. +3) taken into its fine DECAY, near the same time (a step down
- * about 5 eighths shorter, a step up about 4.5 longer, measured on the LXR's curve at a kit's middle value), the steps
- * then 0: the DEC knob edits the fine one only */
-static inline void gb_ddk_fold(int8_t *ddec, int8_t *ddk)
-{
-    int st = GB_DDEC(*ddec);
-    if (!st) return;
-    int f = *ddk + (st < 0 ? st * 5 : (st * 9 + 1) / 2);
-    *ddk = (int8_t)(f < GB_DDK_MIN ? GB_DDK_MIN : f > GB_DDK_MAX ? GB_DDK_MAX : f);
-    *ddec = gb_dpack(0, gb_dlev(*ddec));
 }
 GB_INLINE int gb_ev(const gb_patch *p, int k);     /* an engine value E0..E7 in its units (after gb_engines) */
 void gb_patch_default(gb_patch *p, int engine);    /* every value its default (the engine's for E0..E7) */
@@ -395,15 +381,26 @@ void chorus_block(gb_sound *s, const float *in, float *ml, float *mr);
 void gb_svf_dj(float *l, float *r, float x, float *st, float q);   /* a one-knob filter, in place: -1 LP .. 0 off .. 1 HP */
 int drum_is_kick(int note);
 int drum_cuts(const gb_patch *p, int note, int other);   /* (LoVE) does a hit of note end the other (CHOKE) */
-int drum_has_shape(const gb_patch *p, int lane, int k);   /* (LoVE) an LXR kit's sound: has it TONE RESO DRIVE PUNCH (k) */
-/* (LoVE) a drum sound's 12 own knobs, the pages SHAPE MOTION MIX in order: 0..3 dx, 4..11 dy. Its name for that
- * sound (0: it has none: a dead knob shown as --), its range, its step a detent */
-#define GB_DK_N (GB_DX_N + GB_DY_N)
+/* (LoVE, project 24) a drum sound's own knobs, in the order of its pages: SOURCE (MODEL PITCH WAVE RATIO), SHAPE
+ * (TONE RESO TYPE DRIVE), MOTION (PUNCH SWEEP SNAP CLICK), AMP (ATTACK CURVE GRIT LOFI), MIX (PAN CHOKE VELO BEND),
+ * and DECAY (the SOUND page's, on PULSE). Its name for that sound (0: none, a dead knob shown as --; PAN CHOKE VELO
+ * on any kit, the others on PULSE), its range, its value; a detent turns it a step (MODEL: the sound back to that
+ * model's own values); drum_knob_text: its value as a word where it is one (MODEL TYPE WAVE CLICK CHOKE PAN), else 0 */
+enum { GB_DK_MODEL, GB_DK_PITCH, GB_DK_WAVE, GB_DK_RATIO, GB_DK_TONE, GB_DK_RESO, GB_DK_TYPE, GB_DK_DRIVE,
+       GB_DK_PUNCH, GB_DK_SWEEP, GB_DK_SNAP, GB_DK_CLICK, GB_DK_ATTACK, GB_DK_CURVE, GB_DK_GRIT, GB_DK_LOFI,
+       GB_DK_PAN, GB_DK_CHOKE, GB_DK_VELO, GB_DK_BEND, GB_DK_DECAY, GB_DK_N };
 const char *drum_knob_name(const gb_patch *p, int lane, int f);
 int drum_knob_get(const gb_patch *p, int lane, int f);
 void drum_knob_turn(gb_patch *p, int lane, int f, int d);
 int drum_knob_min(int f);
 int drum_knob_max(int f);
+const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8]);
+int drum_is_pulse(const gb_patch *p);                    /* the kit is PULSE (not one of your sample kits) */
+void drum_dv_default(uint8_t dv[GB_DV_N], int lane);     /* a key's sound as the init kit plays it */
+void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model);   /* a sound to another model, its values that model's */
+/* (project 24) an older project's sound into PULSE's: its kit's shape offsets (TONE RESO DRIVE PUNCH; SWP T SNAP
+ * ATTACK CURVE GRIT, 0 none) on the init kit's values, its decay steps and fine decay into its DECAY */
+void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine);
 /* the float master of the last block, before the conversion (tests read it) */
 #ifndef __PI32V2__
 extern float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];

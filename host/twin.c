@@ -2939,8 +2939,8 @@ static void sc_savepat(void)
         tap(B_PLAY); wait_ms(6000);                                   /* (stopped: the other bank prepared meanwhile) */
     }
 }
-/* (LoVE) each drum sound's own shape, as an Elektron track: EDIT on the drums walks GRID KIT SOUND SHAPE; on SHAPE
- * the 4 knobs are the chosen sound's TONE RESO DRIVE PUNCH, that sound alone; kept by the project */
+/* (LoVE) each drum sound's own sound, as an Elektron track: EDIT on the drums walks GRID KIT SOUND then the PULSE
+ * knob pages (project 24: GB_DK_* 4 a page), that sound alone; kept by the project */
 static void sc_shape(void)
 {
     boot_wait();
@@ -2950,32 +2950,33 @@ static void sc_shape(void)
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);                                       /* (the grid: a black key picks SNARE) */
     for (int i = 0; i < 3; i++) { tap(B_EDIT); wait_ms(200); }
-    EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not SHAPE (page %d, view %d %d)", sticky, V.page, V.dpage);
+    EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not the 1st sound page (page %d, view %d %d)", sticky, V.page, V.dpage);
     gb_patch *p = &S.trk[dt].patch;
-    turn(ENC_KNOB1, -5); wait_ms(100); turn(ENC_KNOB4, 3); wait_ms(100);
-    EXPECT(p->dx[2][GB_DX_TONE] == -10 && p->dx[2][GB_DX_PUNCH] == 6 && p->dx[0][GB_DX_TONE] == 0, "SHAPE: the snare's TONE %d (-10), PUNCH %d (6), the kick's TONE %d (0)",
-           p->dx[2][GB_DX_TONE], p->dx[2][GB_DX_PUNCH], p->dx[0][GB_DX_TONE]);
-    EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "TONE") && V.knob[3].label && !strcmp(V.knob[3].label, "PUNCH"), "SHAPE: the knobs' names");
+    int n = V.drum_sel, pi0 = drum_knob_get(p, n, GB_DK_PITCH), k0 = drum_knob_get(p, 0, GB_DK_PITCH);
+    turn(ENC_KNOB2, 3); wait_ms(100);
+    EXPECT(drum_knob_get(p, n, GB_DK_PITCH) == pi0 + 3 && drum_knob_get(p, 0, GB_DK_PITCH) == k0, "PITCH: %d (%d), the kick's %d (%d)",
+           drum_knob_get(p, n, GB_DK_PITCH), pi0 + 3, drum_knob_get(p, 0, GB_DK_PITCH), k0);
+    EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "MODEL") && V.knob[1].label && !strcmp(V.knob[1].label, "PITCH"), "the 1st page's knobs' names");
     shot("shape");
-    /* (LoVE, 23) then MOTION and MIX: the snare's SNAP, its PAN and CHOKE */
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_DMOTION && V.dpage == 4 && V.knob[1].label && !strcmp(V.knob[1].label, "SNAP"), "EDIT on SHAPE: not MOTION (page %d, view %d)", sticky, V.dpage);
-    turn(ENC_KNOB2, 4); wait_ms(100);
+    EXPECT(sticky == PG_DMOTION && V.dpage == 4 && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "EDIT: not the 2nd page (page %d, view %d)", sticky, V.dpage);
+    int t0 = drum_knob_get(p, n, GB_DK_TONE);
+    turn(ENC_KNOB1, -4); wait_ms(100);
     shot("motion");
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_DMIX && V.dpage == 5 && V.knob[3].label && !strcmp(V.knob[3].label, "NOISE"), "EDIT on MOTION: not MIX, or the snare's 4th not NOISE (page %d)", sticky);
-    turn(ENC_KNOB1, -3); wait_ms(100); turn(ENC_KNOB2, 1); wait_ms(100);
-    EXPECT(p->dy[2][GB_DY_SNAP] == 8 && p->dy[2][GB_DY_PAN] == -6 && p->dy[2][GB_DY_CHOKE] == 1 && p->dy[0][GB_DY_PAN] == 0,
-           "MOTION, MIX: SNAP %d (8), PAN %d (-6), CHOKE %d (1)", p->dy[2][GB_DY_SNAP], p->dy[2][GB_DY_PAN], p->dy[2][GB_DY_CHOKE]);
+    EXPECT(sticky == PG_DMIX && V.dpage == 5 && V.knob[0].label && !strcmp(V.knob[0].label, "PUNCH"), "EDIT: not the 3rd page (page %d)", sticky);
+    int u0 = drum_knob_get(p, n, GB_DK_PUNCH);
+    turn(ENC_KNOB1, 3); wait_ms(100);
+    EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 4 && drum_knob_get(p, n, GB_DK_PUNCH) == u0 + 3, "TONE %d (%d), PUNCH %d (%d)",
+           drum_knob_get(p, n, GB_DK_TONE), t0 - 4, drum_knob_get(p, n, GB_DK_PUNCH), u0 + 3);
     shot("mix");
+    gb_patch keep = *p;
     save_project(0); wait_saved(5000);
-    p->dx[2][GB_DX_TONE] = 0; p->dx[2][GB_DX_PUNCH] = 0; memset(p->dy, 0, sizeof p->dy);
+    drum_dv_default(p->dv[n], n);
     load_project(0); wait_ms(300);
-    EXPECT(S.trk[dt].patch.dx[2][GB_DX_TONE] == -10 && S.trk[dt].patch.dx[2][GB_DX_PUNCH] == 6, "the project opened again: the snare's shape %d %d (-10 6)",
-           S.trk[dt].patch.dx[2][GB_DX_TONE], S.trk[dt].patch.dx[2][GB_DX_PUNCH]);
-    EXPECT(S.trk[dt].patch.dy[2][GB_DY_SNAP] == 8 && S.trk[dt].patch.dy[2][GB_DY_CHOKE] == 1, "the project opened again: the snare's MOTION, MIX");
+    EXPECT(!memcmp(S.trk[dt].patch.dv, keep.dv, sizeof keep.dv), "the project opened again: the sound's values not kept");
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_STEPS, "EDIT on MIX: not back to the grid (page %d)", sticky);
+    EXPECT(sticky == PG_STEPS, "EDIT on the last page: not back to the grid (page %d)", sticky);
 }
 static void sc_pulseplay(void)          /* (Loup, beta 5.5) steps set on the PULSE grid, then PLAY: they stay */
 {

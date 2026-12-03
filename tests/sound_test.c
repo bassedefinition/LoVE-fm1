@@ -2,6 +2,7 @@
  * The guarantees of docs/ARCHITECTURE.md section 1, checked on the PC: each test fails if the guarantee breaks. */
 #include "../engine/bass303.h"
 #include "../engine/engine.h"
+#include "../engine/lxr/love_lxr.h"
 #include <stdio.h>
 #include "../engine/sample.h"
 #include "../engine/slice.h"
@@ -846,65 +847,24 @@ static void drum_level_test(void)
     k = sqrt(k / (60.0 * GB_BLOCK));
     CHECK(c > 1e-4 && fabs(k / c - 1.0) < 0.01, "the kick changed with the snare's level (%.3f)", c > 0 ? k / c : 0.0);
 }
-/* (LoVE) each sound's own shape on an LXR kit (dx): TONE darkens or brightens it, DECAY shortens or lengthens it, and
- * a sound's shape does not stay on the engine for the next sound that plays it (a tom, then the clap: the clap as it is) */
-static double drum_shape(int lane, int dec, int k, int off, double *bright)
-{
-    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[0].level, 1.0f);
-    gb_patch *p = &S.trk[0].patch; gb_patch_default(p, ENG_DRUM); p->poly = 8; gb_patch_set(p, SP_E0, GB_KIT_LXR + 1);   /* (X-BUD) */
-    memset(p->dx, 0, sizeof p->dx); for (int i = 0; i < 16; i++) p->ddec[i] = 0;
-    p->ddec[lane] = gb_dpack(dec, 0); if (k >= 0) p->dx[lane][k] = (int8_t)off;
-    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 0, lane, 0.2f);
-    double a = 0, d = 0, prev = 0;
-    for (int b = 0; b < 300; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) { double x = snd_last_l[n]; a += x * x; d += (x - prev) * (x - prev); prev = x; } }
-    if (bright) *bright = a > 0 ? sqrt(d / a) : 0;
-    return sqrt(a / (300.0 * GB_BLOCK));
-}
-/* (LoVE, project 22) a drum sound's fine DECAY: its length (to -40 dB under its peak, in blocks) at ddk */
-static int dk_len(int lane, int dk)
-{
-    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
-    sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
-    gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR); p->ddk[lane] = (int8_t)dk;
-    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, lane, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, lane);
-    static float bp[4000]; float pk = 0.0f; int nb = 0;
-    for (int b = 0; b < 4000; b++, nb++) {
-        snd_render(&S, out);
-        float m = 0.0f; for (int n = 0; n < GB_BLOCK; n++) m = gb_maxf(m, fabsf(snd_last_l[n]));
-        bp[b] = m; pk = gb_maxf(pk, m);
-        if (b > 50 && !snd_voices(&S)) { nb++; break; }
-    }
-    int last = 0; for (int b = 0; b < nb; b++) if (bp[b] > pk * 0.01f) last = b;
-    return last;
-}
-static void drum_decay_test(void)
-{
-    printf("(LoVE) a drum sound's fine DECAY (eighths of an octave of time)\n");
-    static const int lanes[3] = { 0, 2, 4 };
-    for (int j = 0; j < 3; j++) {
-        dk_len(lanes[j], 0);
-        int s0 = dk_len(lanes[j], -16), m = dk_len(lanes[j], 0), l = dk_len(lanes[j], 16);
-        printf("  sound %d: -16 %d blocks, 0 %d, +16 %d\n", lanes[j], s0, m, l);
-        CHECK(s0 < m && m < l, "DECAY: sound %d not shorter / longer (%d %d %d)", lanes[j], s0, m, l);
-        CHECK(m > 2.0f * (float)s0 && (float)l > 1.5f * (float)m, "DECAY: sound %d too little change (%d %d %d)", lanes[j], s0, m, l);
-    }
-    int8_t dd = gb_dpack(-2, 3), dk = 0; gb_ddk_fold(&dd, &dk);
-    CHECK(GB_DDEC(dd) == 0 && gb_dlev(dd) == 3 && dk == -10, "DECAY: an old step folded (%d %d %d)", GB_DDEC(dd), gb_dlev(dd), dk);
-}
-/* (LoVE, project 23) a drum sound's MOTION and MIX (dy): each knob a sound has changes what it plays, one it has not
- * is named 0 (shown --), PAN pans it, CHOKE's groups cut each other, VELO flattens or steepens its velocity */
+/* (LoVE, project 24) PULSE: each drum sound's own MODEL and values (dv), PAN CHOKE VELO (dy) */
 static float dm_buf[2][200 * GB_BLOCK];
-static double dm_run(int lane, int f, int val, float vel, int kit)
+typedef struct { int f, v; } dm_set;
+static double dm_run2(int lane, const dm_set *set, int n, float vel)   /* the sound, its knobs set, hit once */
 {
     reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
     sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
-    gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, kit);
-    if (f >= GB_DX_N) p->dy[lane][f - GB_DX_N] = (int8_t)val; else if (f >= 0) p->dx[lane][f] = (int8_t)val;
+    gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
+    for (int i = 0; i < n; i++) {
+        if (set[i].f == GB_DK_MODEL) drum_dv_model(p->dv[lane], lane, set[i].v);
+        else { int g = drum_knob_get(p, lane, set[i].f); drum_knob_turn(p, lane, set[i].f, set[i].v - g); }
+    }
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, lane, vel); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, lane);
     double a = 0;
-    for (int b = 0; b < 200; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) { dm_buf[0][b * GB_BLOCK + n] = snd_last_l[n]; dm_buf[1][b * GB_BLOCK + n] = snd_last_r[n]; a += (double)snd_last_l[n] * snd_last_l[n]; } }
+    for (int b = 0; b < 200; b++) { snd_render(&S, out); for (int k = 0; k < GB_BLOCK; k++) { dm_buf[0][b * GB_BLOCK + k] = snd_last_l[k]; dm_buf[1][b * GB_BLOCK + k] = snd_last_r[k]; a += (double)snd_last_l[k] * snd_last_l[k]; } }
     return sqrt(a / (200.0 * GB_BLOCK));
 }
+static double dm_run(int lane, int f, int val, float vel) { dm_set x = { f, val }; return dm_run2(lane, &x, f < 0 ? 0 : 1, vel); }
 static void dm_feat(const float *a, double *f)    /* its envelope (6 spans' RMS, log) and its brightness */
 {
     static const int E[7] = { 0, 1, 3, 8, 20, 60, 200 };
@@ -924,68 +884,132 @@ static double dm_diff(const float *a, const float *b)   /* how unlike, as heard:
     for (int k = 0; k < 8; k++) m = fmax(m, fabs(fa[k] - fb[k]));
     return m;
 }
-static void drum_motion_test(void)
+static void pulse_test(void)
 {
-    printf("(LoVE) each drum sound's MOTION and MIX\n");
+    printf("(LoVE) PULSE: each drum sound's own model and values\n");
     static float ref[200 * GB_BLOCK];
-    static const int lanes[3] = { 0, 2, 11 };               /* the kick, the snare, the crash (X-BUD's hat: its kit's LFO
-                                                             * moves its decay, a hit to the next) */
-    gb_patch q; gb_patch_default(&q, ENG_DRUM); gb_patch_set(&q, SP_E0, GB_KIT_LXR + 1);
-    double most[GB_DK_N] = { 0 };
-    int named = 0, dead = 0;
-    for (int j = 0; j < 3; j++) {
+    /* the defaults are the init kit's sounds (no engine needed for them) */
+    static const int8_t TL[LLXR_TRIGS] = { 0, 1, 3, 2, 11, 4, 5 };   /* a key on each trigger */
+    int bad = 0;
+    for (int t = 0; t < LLXR_TRIGS; t++) { uint8_t d[GB_DV_N]; drum_dv_default(d, TL[t]);
+        if (d[0] != llxr_model_of(t)) bad++;
+        for (int r = 0; r < LLXR_NROW; r++) if (d[1 + r] != llxr_row_init(t, r)) { bad++; printf("  trigger %d row %d: %d, the kit %d\n", t, r, d[1 + r], llxr_row_init(t, r)); } }
+    CHECK(!bad, "PULSE's defaults are not the init kit's (%d)", bad);
+    /* each knob a sound has changes what it plays (some only with another up: CLICK with SNAP, the ratio with GRIT,
+     * RESO with TONE down, BEND with PUNCH) */
+    static const int lanes[4] = { 0, 2, 11, 4 };            /* DRUM, SNARE, CYMBAL, HAT */
+    gb_patch q; gb_patch_default(&q, ENG_DRUM); gb_patch_set(&q, SP_E0, GB_KIT_LXR);
+    for (int l = 0; l < 16; l++) drum_dv_default(q.dv[l], l);
+    int named = 0, weak = 0;
+    for (int j = 0; j < 4; j++) {
         int l = lanes[j];
-        dm_run(l, -1, 0, 1.0f, GB_KIT_LXR + 1); dm_run(l, -1, 0, 1.0f, GB_KIT_LXR + 1); memcpy(ref, dm_buf[0], sizeof ref);
-        for (int f = GB_DX_N; f < GB_DK_N; f++) {
+        for (int f = GB_DK_PITCH; f < GB_DK_N; f++) {
+            if (f == GB_DK_PAN || f == GB_DK_CHOKE || f == GB_DK_VELO) continue;
             const char *nm = drum_knob_name(&q, l, f);
-            if (!nm) { dead++; continue; }
-            if (f == GB_DX_N + GB_DY_PAN || f == GB_DX_N + GB_DY_CHOKE || f == GB_DX_N + GB_DY_VELO) continue;   /* (below) */
+            if (!nm) continue;
             named++;
-            dm_run(l, f, 50, 1.0f, GB_KIT_LXR + 1); double up = dm_diff(ref, dm_buf[0]);
-            dm_run(l, f, -50, 1.0f, GB_KIT_LXR + 1); double dn = dm_diff(ref, dm_buf[0]);
-            printf("  sound %2d %-6s +50: %.3f  -50: %.3f\n", l, nm, up, dn);
-            most[f] = fmax(most[f], fmax(up, dn));
+            dm_set st[2]; int n = 0;
+            if (f == GB_DK_CLICK) st[n++] = (dm_set){ GB_DK_SNAP, 120 };
+            if (f == GB_DK_RATIO) st[n++] = (dm_set){ GB_DK_GRIT, 110 };
+            if (f == GB_DK_RESO || f == GB_DK_TYPE) st[n++] = (dm_set){ GB_DK_TONE, 50 };
+            if (f == GB_DK_BEND) st[n++] = (dm_set){ GB_DK_PUNCH, 110 };
+            dm_run2(l, st, n, 1.0f); dm_run2(l, st, n, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
+            int g = drum_knob_get(&q, l, f), lo = drum_knob_min(f), hi = drum_knob_max(f);
+            st[n] = (dm_set){ f, g - lo > hi - g ? lo : hi };
+            dm_run2(l, st, n + 1, 1.0f); double dd = dm_diff(ref, dm_buf[0]);
+            printf("  sound %2d %-7s %3d -> %3d: %.3f\n", l, nm, g, st[n].v, dd);
+            if (dd < 0.05) weak++;
         }
-        if (l == 0) { dm_run(l, -1, 0, 1.0f, GB_KIT_LXR + 1);
-            CHECK(dm_diff(ref, dm_buf[0]) < 0.02, "the kick: not as it was once its MOTION is back at 0 (%.3f)", dm_diff(ref, dm_buf[0])); }
     }
-    for (int f = GB_DX_N; f < GB_DK_N; f++) if (f < GB_DX_N + GB_DY_PAN || f == GB_DX_N + GB_DY_GRIT)
-        CHECK(most[f] > 0.2, "knob %d changes too little (%.3f)", f, most[f]);
-    CHECK(named == 14 && dead == 1, "the knobs: %d named, %d dead", named, dead);
-    CHECK(!drum_knob_name(&q, 4, GB_DX_N + GB_DY_SWPT) && !strcmp(drum_knob_name(&q, 2, GB_DX_N + GB_DY_GRIT), "NOISE")
-          && !strcmp(drum_knob_name(&q, 0, GB_DX_N + GB_DY_GRIT), "FM") && !strcmp(drum_knob_name(&q, 4, GB_DX_N + GB_DY_GRIT), "METAL"), "GRIT's names");
-    /* PAN, on an LXR kit and on yours (no slot here: the name only) */
-    dm_run(2, GB_DX_N + GB_DY_PAN, -64, 1.0f, GB_KIT_LXR + 1);
+    CHECK(named > 50 && weak == 0, "PULSE: %d knobs, %d change too little", named, weak);
+    CHECK(!drum_knob_name(&q, 4, GB_DK_PUNCH) && drum_knob_name(&q, 0, GB_DK_PUNCH) && !strcmp(drum_knob_name(&q, 2, GB_DK_GRIT), "NOISE")
+          && !strcmp(drum_knob_name(&q, 0, GB_DK_GRIT), "FM") && !strcmp(drum_knob_name(&q, 4, GB_DK_GRIT), "RING"), "PULSE's knob names");
+    /* MODEL: the kick turned into a SNARE plays the snare's sound */
+    dm_run(2, -1, 0, 1.0f); dm_run(2, -1, 0, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
+    { gb_patch *p = &q; drum_knob_turn(p, 0, GB_DK_MODEL, 1); CHECK(p->dv[0][0] == LLXR_M_SNARE && p->dv[0][1 + LLXR_PITCH] == 45, "MODEL: a detent, the snare's values"); }
+    dm_run(0, GB_DK_MODEL, LLXR_M_SNARE, 1.0f); double ms = dm_diff(ref, dm_buf[0]);
+    CHECK(ms < 0.1, "the kick as a SNARE: not the snare (%.3f)", ms);
+    dm_run(0, GB_DK_MODEL, LLXR_M_CLAP, 1.0f); double mc = dm_diff(ref, dm_buf[0]);
+    CHECK(mc > 0.2, "the CLAP is the snare (%.3f)", mc);
+    /* a shaped sound leaves nothing on its engine for the next: the toms shaped, then the clap key (DECAY 40: its
+     * oscillator's phase at the hit, free running, matters little) as it is alone */
+    double c0 = dm_run(3, GB_DK_DECAY, 40, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
+    {
+        reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+        sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
+        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
+        drum_knob_turn(p, 3, GB_DK_DECAY, 40 - drum_knob_get(p, 3, GB_DK_DECAY));
+        for (int e = 0; e < 3; e++) { int l = e == 1 ? 10 : e ? 14 : 9;
+            drum_knob_turn(p, l, GB_DK_TONE, -90); drum_knob_turn(p, l, GB_DK_DRIVE, 60); drum_knob_turn(p, l, GB_DK_WAVE, 3); drum_knob_turn(p, l, GB_DK_GRIT, 90);
+            snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, l, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, l); snd_render(&S, out); }
+        for (int b = 0; b < 4000 && snd_voices(&S); b++) snd_render(&S, out);
+        for (int b = 0; b < 3000; b++) snd_render(&S, out);       /* (the master's limiter back at rest) */
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 3, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 3);
+        double a = 0; for (int b = 0; b < 200; b++) { snd_render(&S, out); for (int k = 0; k < GB_BLOCK; k++) { dm_buf[0][b * GB_BLOCK + k] = snd_last_l[k]; a += (double)snd_last_l[k] * snd_last_l[k]; } }
+        double c1 = sqrt(a / (200.0 * GB_BLOCK)), dd = dm_diff(ref, dm_buf[0]);
+        printf("  the clap after shaped toms: %.3f of its level, %.3f unlike\n", c1 / c0, dd);
+        CHECK(fabs(c1 / c0 - 1.0) < 0.02 && dd < 0.05, "the clap after shaped toms: %.3f of its level, %.3f unlike", c1 / c0, dd);
+    }
+    /* the 3 DRUM engines shared: the two toms (one engine before) ring together, a 4th drum takes the oldest */
+    {
+        reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR); p->poly = 8;
+        for (int l = 0; l < 16; l++) drum_knob_turn(p, l, GB_DK_DECAY, 60);
+        static const int hit[3] = { 9, 10, 14 };
+        for (int i = 0; i < 3; i++) { snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, hit[i], 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, hit[i]); snd_render(&S, out); }
+        for (int b = 0; b < 4; b++) snd_render(&S, out);
+        int n3 = snd_voices(&S);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 7, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 7);
+        for (int b = 0; b < 4; b++) snd_render(&S, out);
+        int tom = 0; for (int i = 0; i < GB_NVOICE; i++) if (S.v[i].state != V_FREE && S.v[i].note == 9) tom = 1;
+        CHECK(n3 == 3 && snd_voices(&S) == 3 && !tom, "the DRUM engines: 3 ring (%d), a 4th takes the oldest (%d, the low tom %s)", n3, snd_voices(&S), tom ? "on" : "ended");
+    }
+    /* DECAY: shorter and longer */
+    {
+        double r0 = dm_run(2, -1, 0, 1.0f), rs = dm_run(2, GB_DK_DECAY, 2, 1.0f), rl = dm_run(2, GB_DK_DECAY, 60, 1.0f);
+        CHECK(rs < r0 * 0.8 && rl > r0 * 1.2, "the snare's DECAY: shorter %.4f, as it is %.4f, longer %.4f", rs, r0, rl);
+    }
+    /* an older project's sound: its offsets on the init kit's values, its decay steps */
+    {
+        uint8_t d[GB_DV_N], e[GB_DV_N]; const int8_t dx4[4] = { -20, 10, 0, 5 }, dy5[5] = { 3, 0, 0, -4, 7 };
+        drum_dv_default(e, 0); drum_dv_from_old(d, 0, dx4, dy5, 0, 0);
+        CHECK(d[1 + LLXR_TONE] == 107 && d[1 + LLXR_RESO] == 10 && d[1 + LLXR_PUNCH] == e[1 + LLXR_PUNCH] + 5 && d[1 + LLXR_SWEEP] == e[1 + LLXR_SWEEP] + 3
+              && d[1 + LLXR_CURVE] == e[1 + LLXR_CURVE] - 4 && d[1 + LLXR_GRIT] == 7 && d[1 + LLXR_DEC] == e[1 + LLXR_DEC], "an older sound's offsets");
+        drum_dv_from_old(d, 0, 0, 0, -2, 0); CHECK(d[1 + LLXR_DEC] < e[1 + LLXR_DEC], "an older sound's shorter decay (%d, %d)", d[1 + LLXR_DEC], e[1 + LLXR_DEC]);
+    }
+    /* PAN */
+    dm_run(2, GB_DK_PAN, -64, 1.0f);
     double L = 0, R = 0; for (int i = 0; i < 200 * GB_BLOCK; i++) { L += (double)dm_buf[0][i] * dm_buf[0][i]; R += (double)dm_buf[1][i] * dm_buf[1][i]; }
-    dm_run(2, -1, 0, 1.0f, GB_KIT_LXR + 1);
+    dm_run(2, -1, 0, 1.0f);
     double L0 = 0, R0 = 0; for (int i = 0; i < 200 * GB_BLOCK; i++) { L0 += (double)dm_buf[0][i] * dm_buf[0][i]; R0 += (double)dm_buf[1][i] * dm_buf[1][i]; }
-    printf("  PAN -64: L/R %.2f (0: %.2f)\n", R > 0 ? sqrt(L / R) : 99.0, R0 > 0 ? sqrt(L0 / R0) : 99.0);
     CHECK(R < 0.25 * L && R0 > 0.5 * L0, "PAN left: L %.4f R %.4f", L, R);
     gb_patch_set(&q, SP_E0, GB_KIT_USR);
-    CHECK(drum_knob_name(&q, 2, GB_DX_N + GB_DY_PAN) && !drum_knob_name(&q, 2, GB_DX_N + GB_DY_SNAP), "your kit: PAN yes, SNAP no");
-    gb_patch_set(&q, SP_E0, GB_KIT_LXR + 1);
-    /* VELO: -64 flat (a soft hit as loud as a hard one), +63 steeper */
-    double h0 = dm_run(2, -1, 0, 1.0f, GB_KIT_LXR + 1), s0 = dm_run(2, -1, 0, 0.4f, GB_KIT_LXR + 1);
-    double hf = dm_run(2, GB_DX_N + GB_DY_VELO, -64, 1.0f, GB_KIT_LXR + 1), sf = dm_run(2, GB_DX_N + GB_DY_VELO, -64, 0.4f, GB_KIT_LXR + 1);
-    double hs = dm_run(2, GB_DX_N + GB_DY_VELO, 63, 1.0f, GB_KIT_LXR + 1), ss = dm_run(2, GB_DX_N + GB_DY_VELO, 63, 0.4f, GB_KIT_LXR + 1);
+    CHECK(drum_knob_name(&q, 2, GB_DK_PAN) && !drum_knob_name(&q, 2, GB_DK_SNAP) && !drum_knob_name(&q, 2, GB_DK_MODEL), "your kit: PAN yes, SNAP MODEL no");
+    gb_patch_set(&q, SP_E0, GB_KIT_LXR);
+    /* VELO: -64 flat, +63 steeper */
+    double h0 = dm_run(2, -1, 0, 1.0f), s0 = dm_run(2, -1, 0, 0.4f);
+    double hf = dm_run(2, GB_DK_VELO, -64, 1.0f), sf = dm_run(2, GB_DK_VELO, -64, 0.4f);
+    double hs = dm_run(2, GB_DK_VELO, 62, 1.0f), ss = dm_run(2, GB_DK_VELO, 62, 0.4f);
     printf("  VELO: soft / hard %.3f, flat %.3f, steep %.3f\n", s0 / h0, sf / hf, ss / hs);
     CHECK(fabs(sf / hf - 1.0) < 0.05 && ss / hs < 0.6 * (s0 / h0) && s0 / h0 < 0.9, "VELO: %.3f %.3f %.3f", s0 / h0, sf / hf, ss / hs);
     /* CHOKE: the kick and the snare in A: the snare ends the kick; in none, both ring */
     for (int g = 0; g < 2; g++) {
         reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
-        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR + 1);
+        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
         p->dy[0][GB_DY_CHOKE] = p->dy[2][GB_DY_CHOKE] = (int8_t)g;
         snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 0, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 0);
         for (int b = 0; b < 4; b++) snd_render(&S, out);
         snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 2, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 2);
-        for (int b = 0; b < 40; b++) snd_render(&S, out);
+        for (int b = 0; b < 10; b++) snd_render(&S, out);
         int kick = 0; for (int i = 0; i < GB_NVOICE; i++) if (S.v[i].state != V_FREE && S.v[i].note == 0) kick = 1;
         CHECK(kick == !g, "CHOKE %d: the kick %s", g, kick ? "rings on" : "ended");
     }
-    /* the hats as before: the closed one ends the open one */
+    /* the hats: a HAT sound ends an OPEN HAT one (the keys' own, or any key turned to those models) */
     {
-        gb_patch *p = &S.trk[3].patch; reset(); gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR + 1);
+        gb_patch *p = &S.trk[3].patch; reset(); gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
         CHECK(drum_cuts(p, 4, 5) && !drum_cuts(p, 5, 4) && !drum_cuts(p, 0, 2), "the hats' choke");
+        drum_dv_model(p->dv[15], 15, LLXR_M_OHAT);
+        CHECK(drum_cuts(p, 4, 15), "a key turned OPEN HAT: the closed hat ends it");
     }
 }
 /* (LoVE, Loup: "ça bug quand on touche aux paramètres de HALO") another sound while a pad holds: the note fades out in
@@ -1010,23 +1034,6 @@ static void fm6_switch_test(void)
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f);
     float pk2 = 0.0f; for (int b = 0; b < 100; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) pk2 = gb_maxf(pk2, fabsf(snd_last_l[n])); }
     CHECK(pk2 > 0.01f, "HALO: the next note on the new sound is silent (%.4f)", pk2);
-}
-static void drum_shape_test(void)
-{
-    printf("(LoVE) each drum sound's own shape\n");
-    double b0, bd, bb, r0, rs, rl;
-    drum_shape(2, 0, -1, 0, 0); r0 = drum_shape(2, 0, -1, 0, &b0);
-    drum_shape(2, 0, GB_DX_TONE, -50, &bd); drum_shape(2, 0, GB_DX_TONE, 50, &bb);
-    CHECK(bd <= b0 * 1.01 && bb >= b0 * 0.99 && (bd < b0 * 0.9 || bb > b0 * 1.1), "the snare's TONE: darker %.3f, as it is %.3f, brighter %.3f", bd, b0, bb);
-    rs = drum_shape(2, -3, -1, 0, 0); rl = drum_shape(2, 3, -1, 0, 0);
-    CHECK(rs < r0 * 0.8 && rl > r0 * 1.1, "the snare's DECAY: shorter %.4f, as it is %.4f, longer %.4f", rs, r0, rl);
-    double c0, c1, cb0, cb1;
-    drum_shape(3, 0, -1, 0, 0); c0 = drum_shape(3, 0, -1, 0, &cb0);
-    drum_shape(9, 3, GB_DX_TONE, -60, 0);                       /* the low tom, shaped, on the clap's engine */
-    c1 = drum_shape(3, 0, -1, 0, &cb1);
-    CHECK(fabs(c1 / c0 - 1.0) < 0.02 && fabs(cb1 / cb0 - 1.0) < 0.02, "the clap after a shaped tom: %.3f of its level, %.3f of its brightness", c1 / c0, cb1 / cb0);
-    double kb0, kbp; drum_shape(0, 0, -1, 0, &kb0); drum_shape(0, 0, GB_DX_PUNCH, 60, &kbp);
-    CHECK(fabs(kbp / kb0 - 1.0) > 0.03, "the kick's PUNCH changes nothing (%.3f)", kbp / kb0);
 }
 /* 3.3.6: a note's pitch, from the output's autocorrelation (the strongest lag past the first dip) */
 static double pitch_of(int eng, int e0, int note)
@@ -1269,7 +1276,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test(); drum_decay_test(); drum_motion_test(); fm6_switch_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

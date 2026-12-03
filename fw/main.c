@@ -1794,11 +1794,9 @@ COLD static void fill_view(ui_view *v)
             v->drum_sel = (uint8_t)n;                            /* (LoVE: the frame on the sound edited; was always on KICK) */
             knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
             *put_i(b, dp->dtune[n]) = 0; knob(v, 1, "TUNE", b, (dp->dtune[n] + 8) * 100 / 15, 0);
-            { int st = GB_DDEC(dp->ddec[n]), f = dp->ddk[n] + (st < 0 ? st * 5 : (st * 9 + 1) / 2);   /* (LoVE) the fine DECAY (an old step: as folded) */
-              f = f < GB_DDK_MIN ? GB_DDK_MIN : f > GB_DDK_MAX ? GB_DDK_MAX : f;
-              { int x = (int)(gb_exp2f((float)f * 0.125f) * 100.0f + 0.5f);   /* (LoVE) as a time factor: x0.06 .. x1.0 .. x15 */
-                p = put_s(b, "X"); p = put_u(p, (uint32_t)(x / 100)); if (x < 1000) { *p++ = '.'; *p++ = (char)('0' + x / 10 % 10); if (x < 100) *p++ = (char)('0' + x % 10); } *p = 0; }
-              knob(v, 2, "DEC", b, (f - GB_DDK_MIN) * 100 / (GB_DDK_MAX - GB_DDK_MIN), 0); }
+            if (drum_is_pulse(dp)) { int x = drum_knob_get(dp, n, GB_DK_DECAY);   /* (LoVE, PULSE) the sound's own DECAY */
+                *put_i(b, x) = 0; knob(v, 2, "DEC", b, x * 100 / drum_knob_max(GB_DK_DECAY), 0); }
+            else { int st = GB_DDEC(dp->ddec[n]); *put_i(b, st) = 0; knob(v, 2, "DEC", b, (st + 4) * 100 / 7, 0); }   /* (your kit: its steps) */
             { int dl = gb_dlev(dp->ddec[n]); char *e = put_i(b, dl); *e++ = 'D'; *e++ = 'B'; *e = 0;   /* (3.4.2, #25) the sound's own level */
               knob(v, 3, "LEVEL", b, (dl - GB_DLEV_MIN) * 100 / (GB_DLEV_MAX - GB_DLEV_MIN), 0); }
             v->dpage = 2;
@@ -1807,16 +1805,14 @@ COLD static void fill_view(ui_view *v)
                                                                  * as an Elektron track; a knob the sound has not: -- */
             v->page = UI_KIT;
             int n = last_note & 15, j = dpg(pg) - 3; const gb_patch *dp = &S.trk[trk].patch;
-            static const char *const DKN[GB_DK_N] = { "TONE", "RESO", "DRIVE", "PUNCH", "SWP T", "SNAP", "ATTACK", "CURVE", "PAN", "CHOKE", "VELO", "GRIT" };
             v->drum_sel = (uint8_t)n;
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; k < 4; k++) {                    /* (project 24: SOURCE SHAPE MOTION, then AMP MIX: GB_DK_*) */
                 int f = j * 4 + k, x = drum_knob_get(dp, n, f), lo = drum_knob_min(f), hi = drum_knob_max(f);
-                const char *nm = drum_knob_name(dp, n, f);
-                if (!nm) { knob(v, k, DKN[f], "--", 0, 0); continue; }
-                if (f == GB_DX_N + GB_DY_CHOKE) { static const char *const CH[GB_DY_NCHOKE] = { "KIT", "A", "B", "C" }; p = put_s(b, CH[x]); }
-                else if (f == GB_DX_N + GB_DY_PAN && x) { p = put_s(b, x < 0 ? "L" : "R"); p = put_u(p, (uint32_t)(x < 0 ? -x : x)); }
-                else p = put_i(b, x);
-                *p = 0; knob(v, k, nm, b, (x - lo) * 100 / (hi - lo), 0);
+                const char *nm = drum_knob_name(dp, n, f), *tx;
+                if (!nm) { knob(v, k, "--", "--", 0, 0); continue; }
+                char tb[8];
+                if ((tx = drum_knob_text(dp, n, f, tb))) p = put_s(b, tx); else p = put_i(b, x);
+                *p = 0; knob(v, k, nm, b, hi > lo ? (x - lo) * 100 / (hi - lo) : 0, 0);
             }
             v->dpage = (uint8_t)(3 + j);
         } else if (pg == PG_SEL && !is_drum(trk)) {             /* (4.0, as SLOOP 2.8.5) SEL: ROOT SCL QNT CHORD of this track */
@@ -4722,9 +4718,9 @@ COLD static void encoders(void)
             gb_patch *dp = &S.trk[trk].patch; int n = last_note & 15;
             if (kn == 0) shown_note(((last_note & 15) + d + 16) % 16);
             if (kn == 1) { int t2 = dp->dtune[n] + d; dp->dtune[n] = (int8_t)(t2 < -8 ? -8 : t2 > 7 ? 7 : t2); }
-            if (kn == 2) {                                   /* (LoVE) the fine DECAY: an eighth of an octave of time a detent */
-                gb_ddk_fold(&dp->ddec[n], &dp->ddk[n]);
-                int f = dp->ddk[n] + d; dp->ddk[n] = (int8_t)(f < GB_DDK_MIN ? GB_DDK_MIN : f > GB_DDK_MAX ? GB_DDK_MAX : f);
+            if (kn == 2) {                                   /* (LoVE) PULSE: the sound's own DECAY; your kit: its steps */
+                if (drum_is_pulse(dp)) drum_knob_turn(dp, n, GB_DK_DECAY, d);
+                else dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]) + d > 0 ? 0 : GB_DDEC(dp->ddec[n]) + d, gb_dlev(dp->ddec[n]));
             }
             if (kn == 3) dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]), gb_dlev(dp->ddec[n]) + d);   /* (3.4.2, issue #25: this sound alone; the kit's level: MIX) */
             if (hs[HS_DPREV]) { int m = last_note & 15; play_on(GB_OWNER(OWN_PREVIEW, 0), trk, m, 0.8f); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, m); }   /* (DRUM PREVIEW: heard) */

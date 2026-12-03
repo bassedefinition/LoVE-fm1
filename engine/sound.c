@@ -149,6 +149,7 @@ GB_SMALL void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem)
         sm_init(&k->filt, 0.0f, 40.0f);
         k->mono_cur = -1; k->lfo_fade = 1.0f; k->last_pitch = -1.0f;
         gb_patch_default(&k->patch, ENG_FM6);
+        for (int l = 0; l < 16; l++) drum_dv_default(k->patch.dv[l], l);   /* (LoVE) PULSE's sounds as the init kit's */
     }
     sm_init(&s->master, 0.8f, 30.0f);
     s->lim_gain = 1.0f; s->mix_gain = 1.0f; s->glue = 0.0f; s->glue_excl = 0; s->glue_gain = 1.0f; s->glue_env = 0.0f; s->mono_lp = 0.0f; s->lim_env = 0.0f;

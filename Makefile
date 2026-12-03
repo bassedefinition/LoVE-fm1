@@ -6,7 +6,7 @@ ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.
 # (LoVE) the LXR engine (engine/lxr: the LXR firmware by Erica Synths via Tack), with its own flags: Tack's FM-1 shim
 # (fm1_prefix.h: double is float; shim/math.h: fastmath), so the PC computes the device's samples
 LXRSRC = $(sort $(wildcard engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c)) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
-         engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c engine/lxr/kits.c
+         engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c
 LXRFLAGS = -O2 -std=gnu11 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Iengine/lxr -Iengine/lxr/shim -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine \
            -DNUM_PATTERN=16 -DREAL_FS=44100.f -fsingle-precision-constant -fcommon -ffp-contract=off -w
 build/liblxr.a: $(LXRSRC) engine/lxr/love_lxr.h
@@ -46,7 +46,7 @@ build/ui_shots: tests/ui_shots.c app/ui.c app/ui.h app/gfx.c app/gfx.h app/fonts
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/ui_shots.c app/ui.c app/gfx.c app/vis.c app/fonts.c engine/common.c -lm
 fonts:                  # the screen's fonts again (app/fonts.c, from Barlow Condensed Bold: tools/mkfont.py)
 	python3 tools/mkfont.py app/fonts.c
-build/store_test: tests/store_test.c app/store.c app/store.h app/project.c app/project.h app/psound.c app/psound.h app/xbank.c app/xbank.h seq/seq.c $(ENGINE)
+build/store_test: tests/store_test.c tests/v23_drums.h app/store.c app/store.h app/project.c app/project.h app/psound.c app/psound.h app/xbank.c app/xbank.h seq/seq.c $(ENGINE)
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/store_test.c app/store.c app/project.c app/psound.c app/xbank.c seq/seq.c $(ENGINE) -lm
 seq/grids_map.h: tools/gen_grids.py assets/grids/resources.cc
 	python3 tools/gen_grids.py $@
