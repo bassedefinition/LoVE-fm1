@@ -46,6 +46,7 @@ TWIN_BYTE_NS=500 TWIN_HALF_US=3000 TWIN_DRAW_US=1500 run patswitch patswitch -  
 run duck duck -                          # LoVE (the audit): GLO > DUCK, each synth track's depth and LEN, kept, heard
 run acidflt acidflt -                    # LoVE: the 303's FILTER, PUR ANALOG ANALOG+, on EDIT, kept, heard
 run glue glue -                          # LoVE: GLO > GLUE, a track out, kept; the TRACKS meter at work
+run colour colour -                      # LoVE: GLO > COLOUR, flat in a new project, TILT LOW DRIVE set and kept
 run freetake freetake -                  # 3.3.8: the free take: REC pressed late on the "1", every hit on its step
 run record-reboot reboot $O/record/flash.bin
 same record record-reboot

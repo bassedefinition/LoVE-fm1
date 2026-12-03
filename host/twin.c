@@ -429,9 +429,9 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         { float bpm0 = Q.bpm; EXPECT(sticky == PG_GLOBAL, "GLO: not GLOBAL (%d)", sticky);
           turn(ENC_SELECT, 1); wait_ms(150);
           EXPECT(sticky == PG_MASTER && Q.bpm == bpm0, "GLOBAL: SELECT changed the tempo or not the page (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);   /* (4.0: GLOBAL MASTER SYSTEM DRUMS TEXTURE 1-2 MIDI 1-2 REC) */
-          turn(ENC_SELECT, 9); wait_ms(150);   /* (LoVE: DUCK and GLUE after MASTER) */
-          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 11/11 (%d)", sticky);
-          turn(ENC_SELECT, -10); wait_ms(150);
+          turn(ENC_SELECT, 10); wait_ms(150);   /* (LoVE: DUCK, GLUE and COLOUR after MASTER) */
+          EXPECT(sticky == PG_GREC && Q.bpm == bpm0, "SELECT: not on to REC 12/12 (%d)", sticky);
+          turn(ENC_SELECT, -11); wait_ms(150);
           EXPECT(sticky == PG_GLOBAL, "SELECT: not back to GLOBAL (%d)", sticky);
           turn(ENC_KNOB1, 2); wait_ms(150);
           EXPECT(Q.bpm != bpm0, "GLOBAL: KNOB 1 not the tempo"); turn(ENC_KNOB1, -2); wait_ms(150); }
@@ -1826,7 +1826,7 @@ static void sc_tour(void)
     set_sound(0, "UP BASS"); trk = 0; wait_ms(300); tap(B_PLAY); wait_ms(1500); shot("home"); tap(B_PLAY); wait_ms(300);
     gb_patch_set(&S.trk[0].patch, SP_SLCR, 1); gb_patch_set(&S.trk[0].patch, SP_SLPAT, 3); base_of_track(0);
     static const struct { int b, n; const char *nm; } G[] = { { B_EDIT, 7, "EDIT" }, { B_FX, 8, "FX" }, { B_LFO, 4, "LFO" }, { B_ENV, 3, "ENV" },
-        { B_SEL, 3, "SEL" }, { B_ARP, 3, "ARP" }, { B_GLO, 11, "GLO" }, { B_SAVE, 5, "SAVE" }, { B_SEQ, 4, "SEQ" } };
+        { B_SEL, 3, "SEL" }, { B_ARP, 3, "ARP" }, { B_GLO, 12, "GLO" }, { B_SAVE, 5, "SAVE" }, { B_SEQ, 4, "SEQ" } };
     for (int pass = 0; pass < 2; pass++) {
         if (pass) { for (int t = 0; t < NTRK; t++) if (is_drum(t)) trk = t; printf("@@ ---- the drum track (%d)\n", trk); }
         dumpv("TRACKS");
@@ -3175,8 +3175,26 @@ static void sc_glue(void)
     S.glue = 0.0f; wait_ms(1500);
     EXPECT(V.gr10 == 0 || S.lim_gain < 0.99f, "GLUE off: the meter left on (%d)", V.gr10);
 }
+/* (LoVE) GLO > COLOUR: flat in a new project; TILT LOW DRIVE set, shown, kept in the project */
+static void sc_colour(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    trk = 2; tap(B_HOME); wait_ms(200);
+    for (int i = 0; i < 12 && sticky != PG_COLOR; i++) { tap(B_GLO); wait_ms(200); }
+    EXPECT(sticky == PG_COLOR && !strncmp(V.page_name, "COLOUR", 6), "GLO: no COLOUR page (%d '%s')", sticky, V.page_name);
+    EXPECT(S.tilt == 0.0f && S.lowsh == 0.0f && S.odrive == 0.0f, "a new project: colour %.2f %.2f %.2f", S.tilt, S.lowsh, S.odrive);
+    turn(ENC_KNOB1, -30); turn(ENC_KNOB1 + 1, 25); turn(ENC_KNOB1 + 2, 60); turn(ENC_KNOB1 + 2, -200); turn(ENC_KNOB1 + 2, 60); wait_ms(200);
+    shot("colour");
+    EXPECT(S.tilt < -0.2f && S.lowsh > 0.2f && S.odrive > 0.5f && S.odrive <= 1.0f, "COLOUR: TILT %.2f LOW %.2f DRIVE %.2f", S.tilt, S.lowsh, S.odrive);
+    EXPECT(!strcmp(V.knob[0].value, "-30") || V.knob[0].value[0] == '-', "TILT shown '%s'", V.knob[0].value);
+    float t0 = S.tilt, l0 = S.lowsh, d0 = S.odrive;
+    check_project_roundtrip("COLOUR");
+    EXPECT(fabsf(S.tilt - t0) < 0.006f && fabsf(S.lowsh - l0) < 0.006f && fabsf(S.odrive - d0) < 0.006f, "COLOUR not kept: %.2f %.2f %.2f (%.2f %.2f %.2f)", S.tilt, S.lowsh, S.odrive, t0, l0, d0);
+    S.tilt = S.lowsh = S.odrive = 0.0f;   /* (a new project's flat: checked at the start; new_project here, past 3 s, would be a half late) */
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "acidflt", sc_acidflt },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };

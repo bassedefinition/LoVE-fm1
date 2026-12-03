@@ -3,7 +3,7 @@
 #include "project.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 20u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 21u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -19,7 +19,8 @@
                                                    * 18 (LoVE): each drum sound's TONE RESO DRIVE PUNCH (dx), the
                                                    * tracks' and the drum patterns' own, in a section at the end;
                                                    * 19 (LoVE): DUCK's length and each track's depth;
-                                                   * 20 (LoVE): GLUE, the master's compressor: its amount, the tracks it leaves */
+                                                   * 20 (LoVE): GLUE, the master's compressor: its amount, the tracks it leaves;
+                                                   * 21 (LoVE): COLOUR, the master's TILT LOW DRIVE */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -279,6 +280,9 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     w8(&w, s->duck_len); for (int t = 0; t < PRJ_NTRK; t++) w8(&w, t < GB_NTRACK ? s->duck_trk[t] : 100u);
     /* 20 (LoVE): GLUE: its amount 0..100, the tracks it leaves (a bit each) */
     { int g = (int)(s->glue * 100.0f + 0.5f); w8(&w, (uint32_t)(g < 0 ? 0 : g > 100 ? 100 : g)); w8(&w, s->glue_excl & 0xFFu); }
+    /* 21 (LoVE): the master's COLOUR: TILT and LOW -100..100 (+100), DRIVE 0..100 */
+    { const float c[3] = { s->tilt, s->lowsh, s->odrive };
+      for (int i = 0; i < 3; i++) { int x = (int)(c[i] * 100.0f + (c[i] >= 0.0f ? 0.5f : -0.5f)) + (i < 2 ? 100 : 0); w8(&w, (uint32_t)(x < 0 ? 0 : x > 200 ? 200 : x)); } }
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -361,6 +365,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     }
     if (ver >= 19) chk.n += 1u + PRJ_NTRK;
     if (ver >= 20) chk.n += 2u;
+    if (ver >= 21) chk.n += 3u;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -547,6 +552,9 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     }
     s->glue = 0.0f; s->glue_excl = 0;                 /* 20: GLUE (older: off) */
     if (ver >= 20) { uint32_t g = r8(&r); s->glue = (float)(g > 100 ? 100 : g) * 0.01f; s->glue_excl = r8(&r) & ((1u << GB_NTRACK) - 1u); }
+    s->tilt = s->lowsh = s->odrive = 0.0f;            /* 21: COLOUR (older: flat) */
+    if (ver >= 21) { for (int i = 0; i < 3; i++) { int x = (int)r8(&r) - (i < 2 ? 100 : 0); float f = (float)(x < -100 ? -100 : x > 100 ? 100 : x) * 0.01f;
+        if (i == 0) s->tilt = f; else if (i == 1) s->lowsh = f; else s->odrive = f < 0.0f ? 0.0f : f; } }
     if (ver < 3 && x) {                               /* older: the effects as they were, no preset known */
         x->dly_div = 0xFF;
         for (int t = 0; t < SEQ_NTRK; t++) x->preset[t] = 0xFF;

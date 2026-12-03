@@ -83,6 +83,7 @@ BUTTONS = [
         ("MASTER", ["VINYL", "DUCK", "FILT", "ROLL"], "le bus master", "the master bus", None),
         ("DUCK", ["DUST", "HALO", "ACID", "LEN"], "la pompe sous le kick, par piste", "the pump under the kick, per track", None),
         ("GLUE", ["GLUE", "TRACK", "GLUED", "GR DB"], "le compresseur de bus", "the bus compressor", None),
+        ("COLOUR", ["TILT", "LOW", "DRIVE", "GR DB"], "la couleur du master : aigus/graves, bas, saturation", "the master's colour: tilt, lows, drive", None),
         ("SYSTEM", ["OUT", "SYNC", "IN", "CPU"], "le MIDI en bref, la charge", "MIDI at a glance, the load", None),
         ("DRUMS", ["CH", "LVL", "REV", "DLY"], "la batterie au mix", "the drums in the mix", None),
         ("TEXTURE", ["SRC", "LEVEL", "TONE", "MOVE"], "le fond sonore", "the sound bed", None),

@@ -209,6 +209,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
        PG_DSHAPE,                                         /* (LoVE) the drums: a sound's TONE RESO DRIVE PUNCH */
        PG_DUCK,                                           /* (LoVE) DUCK: each synth track's depth, how long */
        PG_GLUE,                                           /* (LoVE) GLUE: the master's compressor, the tracks it leaves */
+       PG_COLOR,                                          /* (LoVE) COLOUR: the master's TILT, LOW, DRIVE (engine/sound.c color_block) */
        PG_NPG };
 /* (4.0) each button's pages, in SLOOP 2.8.5's order: tapped again, the next; SELECT, the previous / next (it stops at
  * the ends). PG_PLAY (3.x's PLUS) is gone: its values went where SLOOP 2.8.5 has them (GLMOD to VOICE, TYPE to
@@ -217,14 +218,14 @@ static const uint8_t GRP_EDIT[6] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_FX[7] = { PG_FX, PG_TFLT, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },
                      GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[2] = { PG_ENV, PG_ENVDEST },
                      GRP_SEL[2] = { PG_SEL, PG_SEL2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
-                     GRP_GLO[11] = { PG_GLOBAL, PG_MASTER, PG_DUCK, PG_GLUE, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
+                     GRP_GLO[12] = { PG_GLOBAL, PG_MASTER, PG_DUCK, PG_GLUE, PG_COLOR, PG_SYS, PG_GDRUM, PG_TEX1, PG_TEX2, PG_MIDI, PG_MIDI2, PG_GREC },
                      GRP_SAVE[4] = { PG_PRESETS, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (as SLOOP 2.8.5; 4.0.7: PROJECT only after SONG) */
                      GRP_SEQ[3] = { PG_NOTES, PG_PAT, PG_SONG2 },                    /* a synth track (SONG: a screen of its own) */
                      GRP_DSEQ[6] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_PAT, PG_SONG2 };   /* the drums: GRID, KIT, SOUND, SHAPE, then PATTERN, SONG */
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "GLOBAL", "SONG",
     "LFO", "SEL", "ARP", "LFO DEST", "MASTER", "PLUS", "ARP 2", "DLY", "SOUND", "SEL 2", "MIDI", "MIDI 2", "NOTES",
     "LFO 2", "INSERT", "INSERT 2", "SLICER", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
-    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE", "DUCK", "GLUE" };
+    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYSTEM", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SHAPE", "DUCK", "GLUE", "COLOUR" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
@@ -747,6 +748,7 @@ COLD static void new_project(int with_loop)
     S.dust = 0.0f; S.duck = 0.0f; sm_set(&S.mfilt, 0.0f); S.pk_fade = 0; S.cho_depth = 0.5f;
     S.duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) S.duck_trk[t] = 100;   /* (LoVE: DUCK a 1/8, every synth track) */
     S.glue = 0.0f; S.glue_excl = 0;                  /* (LoVE: GLUE off, every track in) */
+    S.tilt = S.lowsh = S.odrive = 0.0f;              /* (LoVE: the master's colour flat) */
     { static const uint8_t TX0[7] = { 0, 64, 0, 40, 2, 0, 0 }; for (int i = 0; i < 7; i++) S.tx[i] = TX0[i]; }   /* (TEXTURE off) */
     for (int t = 0; t < NTRK; t++) { arpc[t] = (arp_cfg){ 0, 3, 1, 50, 0, 100, 0, 0 }; strum[t] = 0; vlead[t] = 0; }
     for (int t = 0; t < GB_NTRACK; t++) sm_set(&S.trk[t].filt, 0.0f);
@@ -915,7 +917,7 @@ static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages */
     case BTN_ENV: *l = GRP_ENV; return 2;
     case BTN_SEL: *l = GRP_SEL; return 2;
     case BTN_ARP: *l = GRP_ARP; return 2;
-    case BTN_GLO: *l = GRP_GLO; return 11;
+    case BTN_GLO: *l = GRP_GLO; return (int)(sizeof GRP_GLO / sizeof GRP_GLO[0]);
     case BTN_SAVE: *l = GRP_SAVE; return 4;
     case BTN_SEQ: if (is_drum(trk)) { *l = GRP_DSEQ; return 6; } *l = GRP_SEQ; return 3;
     default: *l = 0; return 0;
@@ -1851,6 +1853,14 @@ COLD static void fill_view(ui_view *v)
             { int in = !((S.glue_excl >> glue_sel) & 1u); knob(v, 2, "GLUED", in ? "IN" : "OUT", in * 100, 0); }
             { int gr = gr_db10(); char *q = b; if (gr) { *q++ = '-'; q = put_u(q, (uint32_t)gr / 10u); *q++ = '.'; q = put_u(q, (uint32_t)gr % 10u); } else *q++ = '0'; *q = 0;
               knob(v, 3, "GR DB", b, gr > 120 ? 100 : gr * 100 / 120, 0); }
+        } else if (pg == PG_COLOR) {                             /* (LoVE) GLO > COLOUR: the master's TILT, LOW, DRIVE */
+            v->page = UI_GENERIC;
+            const float cv[3] = { S.tilt, S.lowsh, S.odrive }; static const char *const CL[3] = { "TILT", "LOW", "DRIVE" };
+            for (int i = 0; i < 3; i++) { int x = (int)(cv[i] * 100.0f + (cv[i] >= 0.0f ? 0.5f : -0.5f)); char *q = b;
+                if (x > 0 && i < 2) *q++ = '+'; else if (x < 0) *q++ = '-';
+                *put_u(q, (uint32_t)(x < 0 ? -x : x)) = 0; knob(v, i, CL[i], b, i < 2 ? (x + 100) / 2 : x, 0); }
+            { int gr = gr_db10(); char *q = b; if (gr) { *q++ = '-'; q = put_u(q, (uint32_t)gr / 10u); *q++ = '.'; q = put_u(q, (uint32_t)gr % 10u); } else *q++ = '0'; *q = 0;
+              knob(v, 3, "GR DB", b, gr > 120 ? 100 : gr * 100 / 120, 0); }   /* (what DRIVE pushes the limiter to) */
         } else if (pg == PG_DUCK) {                              /* (LoVE) GLO > DUCK: SAMPLE PAD BASS's depth, LEN */
             v->page = UI_GENERIC;
             static const char *const DK_LBL[3] = { "DUST", "HALO", "ACID" }, *const DK_LEN[3] = { "1/16", "1/8", "1/4" };
@@ -4647,6 +4657,12 @@ COLD static void encoders(void)
             if (kn == 0) S.glue = clamp01(S.glue + 0.01f * (float)da);
             if (kn == 1) { int x = glue_sel + d; glue_sel = (uint8_t)(x < 0 ? 0 : x > NTRK - 1 ? NTRK - 1 : x); }
             if (kn == 2 && d) { if (d > 0) S.glue_excl &= ~(1u << glue_sel); else S.glue_excl |= 1u << glue_sel; }
+            if (e == ENC_PRESETS) choose_preset(d);
+            continue;
+        }
+        if (pg == PG_COLOR) {                                 /* (LoVE) GLO > COLOUR: TILT LOW -100..+100, DRIVE 0..100 */
+            float *cp = kn == 0 ? &S.tilt : kn == 1 ? &S.lowsh : kn == 2 ? &S.odrive : 0;
+            if (cp) { float x = *cp + 0.01f * (float)da, lo = kn == 2 ? 0.0f : -1.0f; *cp = x < lo ? lo : x > 1.0f ? 1.0f : x; }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
