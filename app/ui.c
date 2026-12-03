@@ -434,11 +434,58 @@ static void long_info(const char *s)
     if (lb) fit3(&font_s, 4, 22, 232, font_s.cap, b, WHITE, 0);
     rect(4, 41, 232, 2, LV_ROSE);
 }
-/* (LoVE, Loup) ARP on PULSE, FILTERS: a bar a sound (TONE), its RESO a cap; ENVELOPES: 2 rows of 8 shapes (ATTACK up,
- * DECAY down); the sound chosen lit, a sound without them a dash */
+/* (LoVE, Loup) ARP on PULSE, FILTERS: the sound chosen's response in 4 px blocks (TONE, RESO, TYPE); ENVELOPES: the sound chosen's wave in 4 px
+ * blocks (ATTACK up, DECAY down, CURVE bends it); the sound chosen lit, a sound without them a dash */
+/* (Loup: as the heart) n columns of 4 px blocks, h[k] high, from yb up (sym: mirrored below too): the body, its edge
+ * darker, a shine on the highest's top, as the heart's pixels */
+static void blocks4(int n, const uint8_t *h, int x0, int yb, int sym, uint16_t c)
+{
+    uint16_t body = gfx_mix(BG, c, 26u), edge = gfx_mix(BG, c, 12u), shine = gfx_mix(c, WHITE, 18u);
+    int top = 0; for (int k = 1; k < n; k++) if (h[k] > h[top]) top = k;
+    for (int k = 0; k < n; k++) for (int j = 0; j < h[k]; j++) {
+        int out = j == h[k] - 1 || k == 0 || k == n - 1 || h[k - 1] <= j || h[k + 1] <= j;
+        uint16_t col = k == top && j == h[k] - 1 && h[k] > 1 ? shine : out ? edge : body;
+        rect(x0 + k * 4, yb - (j + 1) * 4, 4, 4, col);
+        if (sym) rect(x0 + k * 4, yb + j * 4, 4, 4, col == shine ? edge : col);   /* (the shine: on top only) */
+    }
+}
 static void graph_drums(const ui_view *v, uint16_t c)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
+    if (v->dpage == 10) {                                /* (Loup) ENVELOPES: the sound chosen alone, its wave as 4 px blocks */
+        int n = v->drum_sel & 15, a = v->pad_lvl[n], d = v->pad_pan[n] < 0 ? 0 : v->pad_pan[n], cu = v->knob[3].bar < 0 ? 0 : v->knob[3].bar, cy = Y_GRAPH + 58;
+        rect(8, cy, 224, 1, C_LINE);
+        if (a > 100) return;
+        uint8_t hb[56] = { 0 };
+        int sq = 0; while ((sq + 1) * (sq + 1) <= d * 100) sq++;   /* (DECAY by its square root: the short ones seen) */
+        int at = 1 + a * 12 / 100, dc = 3 + sq * (52 - at) / 100;
+        for (int k = 0; k < at + dc && k < 56; k++) {
+            int l = k < at ? 64 * (k + 1) / at : 64 - 64 * (k - at + 1) / dc;
+            for (int q = cu / 34; q > 0; q--) if (k >= at) l = l * l / 64;   /* (CURVE: the fall bent, 1 to 3 times) */
+            hb[k] = (uint8_t)((12 * l + 32) / 64);
+        }
+        blocks4(56, hb, 8, cy, 1, c);
+        return;
+    }
+    if (v->dpage == 9) {                                 /* (Loup) FILTERS: the sound chosen's filter, its response in 4 px blocks */
+        int n = v->drum_sel & 15, fc = v->pad_lvl[n], re = v->pad_pan[n] < 0 ? 0 : v->pad_pan[n], ty = (v->knob[3].bar * 6 + 50) / 100, y0 = Y_GRAPH + 104;
+        rect(8, y0, 224, 1, C_LINE);
+        if (fc > 100) return;
+        uint8_t hb[56];
+        for (int k = 0; k < 56; k++) {
+            int dx = k * 100 / 55 - fc, ad = dx < 0 ? -dx : dx, pk = ad < 8 ? re * (8 - ad) / 50 : 0, h;   /* (blocks: 16 passed, 0 cut) */
+            if (ty == 1) dx = -dx;                                               /* HP: LP's mirror */
+            switch (ty) {
+            case 2: case 3: h = 16 - ad * (ty == 3 ? 6 : 4) / 8; break;          /* BP, BP2 (narrower) */
+            case 4: h = ad < 10 ? 2 + ad * 14 / 10 : 16; break;                  /* NOTCH */
+            case 5: h = 10 + (ad < 12 ? (12 - ad) * 2 / 3 : 0); break;           /* PEAK */
+            default: h = dx <= 0 ? 16 : 16 - dx * (ty == 6 ? 6 : 4) / 8; break;  /* LP, LP2 (steeper) */
+            }
+            h += pk; hb[k] = (uint8_t)(h < 0 ? 0 : h > 24 ? 24 : h);
+        }
+        blocks4(56, hb, 8, y0, 0, c);
+        return;
+    }
     for (int i = 0; i < 16; i++) {
         int sel = i == v->drum_sel, a = v->pad_lvl[i], b = v->pad_pan[i];
         uint16_t col = sel ? c : dimc(c);
@@ -449,15 +496,6 @@ static void graph_drums(const ui_view *v, uint16_t c)
             rect(x, y0, 11, h - o, C_LINE); rect(x, y0 + h - o, 11, o, col);
             if (b > 0) rect(x, y0 + h - o, 11, 1 + b / 20, sel ? WHITE : c);
             if (sel) rect(x, y0 + h + 10, 11, 3, WHITE);
-        } else {
-            int x = 4 + (i & 7) * 29, y0 = Y_GRAPH + 6 + (i >> 3) * 52, h = 40;
-            rect(x, y0 + h, 27, 1, sel ? WHITE : C_LINE);
-            if (a > 100) continue;
-            int at = 1 + a * 8 / 100, dc = 2 + (b < 0 ? 0 : b) * (24 - at) / 100;
-            for (int k = 0; k < at + dc && k < 27; k++) {
-                int hh = k < at ? h * (k + 1) / at : h - h * (k - at + 1) / (dc + 1);
-                if (hh > 0) rect(x + k, y0 + h - hh, 1, hh, col);
-            }
         }
     }
 }

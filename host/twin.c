@@ -2964,7 +2964,7 @@ static void sc_dmixer(void)                                        /* (LoVE, Lou
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
     turn(ENC_KNOB2, -6); wait_ms(100);
     EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 6, "FILTERS: TONE %d (%d)", drum_knob_get(p, n, GB_DK_TONE), t0 - 6);
-    wait_ms(2500); shot("dfilters");
+    turn(ENC_KNOB2, -50); turn(ENC_KNOB3, 80); wait_ms(2500); shot("dfilters");   /* (a cutoff lower, a resonance: its shape) */
     tap(B_ARP); wait_ms(300);
     EXPECT(sticky == PG_DENVS && V.dpage == 10 && V.knob[2].label && !strcmp(V.knob[2].label, "DECAY"), "ARP x 3: not ENVELOPES (page %d)", sticky);
     int a0 = drum_knob_get(p, n, GB_DK_ATTACK);
