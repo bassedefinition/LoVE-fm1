@@ -65,29 +65,56 @@ def resample(x, rate, loop=False):
     y = np.fft.irfft(Y, m) * (m / n)
     return y if loop else y[:int(round(len(x) * rate / SR))]
 
+def reverb(x, rt=1.2, size=1.0, damp=0.35, mix=0.25, pre=0.012, tail=None, hp=180.0):
+    """A feedback delay network (8 lines, Householder matrix, damped), worked in blocks shorter than its shortest line."""
+    d = [int(v * size) for v in (1031, 1153, 1277, 1361, 1499, 1613, 1741, 1867)]; B = min(d) - 2; N = 8
+    tail = rt if tail is None else tail; n = len(x) + int(tail * SR); p = int(pre * SR)
+    inp = np.zeros(n); inp[p:p + len(x)] = biquad(x, 'hp', hp)[:max(0, n - p)]
+    g = [10 ** (-3 * di / (rt * SR)) for di in d]; y = np.zeros((N, n)); sgn = np.array([1, -1, 1, -1, 1, -1, 1, -1], float)
+    for t0 in range(0, n, B):
+        t1 = min(n, t0 + B); w = np.zeros((N, t1 - t0))
+        for j in range(N):
+            a, b = t0 - d[j], t1 - d[j]
+            if b <= 0: continue
+            src = np.zeros(t1 - t0); lo = max(a, 0); src[lo - a:] = y[j, lo:b]
+            prev = np.zeros(t1 - t0); lo2 = max(a - 1, 0); prev[lo2 - (a - 1):] = y[j, lo2:b - 1]
+            w[j] = g[j] * ((1 - damp) * src + damp * prev)
+        w = w - (2.0 / N) * w.sum(0)                      # Householder: lossless mixing
+        y[:, t0:t1] = w + inp[t0:t1] * 0.35
+    wet = (sgn[:, None] * y).sum(0) / math.sqrt(N); dry = np.zeros(n); dry[:len(x)] = x
+    return dry + mix * wet * (np.max(np.abs(x)) / max(1e-9, np.max(np.abs(wet))))
+
+def limit(x, drive_db=3.0, knee=0.7):
+    """Louder without a harsh edge: a soft knee above `knee`, peaks at 1."""
+    x = nrm(x, 1.0) * 10 ** (drive_db / 20); a = np.abs(x)
+    y = np.where(a <= knee, a, knee + (1 - knee) * np.tanh((a - knee) / (1 - knee)))
+    return nrm(np.sign(x) * y, 1.0)
+
 def midi(f): return 69 + 12 * math.log2(f / 440.0)
 def hz(n): return 440.0 * 2 ** ((n - 69) / 12)
 
 # ------------------------------------------------------------------------------------------------ loops (spectral)
 def loop_spec(rate, note, dur, voices, partial, maxh=400):
-    """A loop of `dur` s at `rate`: voices [(cycles offset, gain, pan-free)], partial(h, f) -> (amp, phase) of harmonic
-    h at f Hz. Every voice has a whole number of cycles in the loop: seamless. Returns (loop, its true MIDI note)."""
+    """A loop of `dur` s at `rate`: voices [(detune in cents, gain, seed)], partial(h, f) -> (amp, phase) of harmonic h at
+    f Hz. Each voice's harmonic sits on the loop's nearest whole number of cycles: the loop is seamless, the low
+    harmonics stay in tune (the voices meet there), the upper ones spread and shimmer as an ensemble does.
+    Returns (loop, its true MIDI note)."""
     f = hz(note); L = int(round(dur * rate)); c0 = max(1, round(f * L / rate)); L = int(round(c0 * rate / f)); L += L & 1
-    spec = np.zeros(L // 2 + 1, complex)
-    for dv, g, ph0 in voices:
-        c = c0 + dv
+    mag = np.zeros(L // 2 + 1); ph = rnd(note * 7 + 3).uniform(0, 2 * math.pi, L // 2 + 1); fixed = {}
+    for cents, g, seed in voices:
         for h in range(1, maxh + 1):
-            b = h * c
+            b = int(round(h * c0 * 2 ** (cents / 1200)))
             if b >= L // 2 * 0.94: break
-            a, ph = partial(h, b * rate / L)
-            if a: spec[b] += g * a * L / 2 * np.exp(1j * (ph + ph0 * h - math.pi / 2))   # sine phase: a saw is a saw
-    y = np.fft.irfft(spec, L)
-    return y, midi(c0 * rate / L)
+            a, p0 = partial(h, b * rate / L)
+            if a: mag[b] += g * a; fixed.setdefault(b, p0)
+    spec = mag * L / 2 * np.exp(1j * (ph - math.pi / 2))
+    if len(voices) == 1:                                  # one voice: the partials' own phases (a saw is a saw)
+        spec = mag * L / 2 * np.exp(1j * (np.array([fixed.get(b, 0.0) for b in range(len(mag))]) - math.pi / 2))
+    return np.fft.irfft(spec, L), midi(c0 * rate / L)
 
-def det(n, spread, seed=7):
-    """n voices, whole-cycle offsets spread around 0 (spread: cycles at the edge), random phases."""
-    r = rnd(seed); offs = np.round(np.linspace(-spread, spread, n)).astype(int) if n > 1 else [0]
-    return [(int(o), 1.0 / math.sqrt(n), r.uniform(0, 2 * math.pi)) for o in offs]
+def det(n, cents, seed=7):
+    """n voices spread over +-cents."""
+    return [(float(c), 1.0 / math.sqrt(n), seed + i) for i, c in enumerate(np.linspace(-cents, cents, n) if n > 1 else [0.0])]
 
 def lp_resp(f, fc, res=0.0, order=2):
     return 1.0 / math.sqrt(1 + (f / fc) ** (2 * order)) * (1 + res * math.exp(-((math.log2(f / fc)) ** 2) / 0.05))
@@ -121,18 +148,21 @@ def adsr(a, dec, s=0.0, rel_at=None, rel=0.05):
 
 # ------------------------------------------------------------------------------------------------ drums
 def kick(d, f0, f1, pdec, adec, click=0.3, drive=1.5, seed=1, tail=0.0):
-    t = T(d); f = f1 + (f0 - f1) * ex(t, pdec); ph = 2 * math.pi * np.cumsum(f) / SR
-    x = np.sin(ph) * ex(t, adec) * (1 - ex(t, 0.0008))
-    if tail: x += tail * np.sin(ph * 0.5) * ex(t, adec * 2)
-    c = biquad(noise(len(t), seed), 'hp', 2500) * ex(t, 0.0025) * click
-    return nrm(sat(x + c, drive))
+    t = T(d); f = f1 + (f0 - f1) * (0.65 * ex(t, pdec) + 0.35 * ex(t, pdec * 5))
+    ph = 2 * math.pi * np.cumsum(f) / SR
+    env = (1 - ex(t, 0.0005)) * (0.75 * ex(t, adec) + 0.25 * ex(t, adec * 2.2))
+    body = sat(np.sin(ph) * env * drive, 1.0)
+    if tail: body += tail * np.sin(ph * 0.5) * ex(t, adec * 2)
+    tick = np.sin(2 * math.pi * 2600 * t) * ex(t, 0.0018) * 0.5 + biquad(noise(len(t), seed), 'bp', 4200, 0.8) * ex(t, 0.0012)
+    x = body + tick * click
+    return nrm(biquad(x, 'hp', 24, 0.6))
 
 def metal(t, base, seed=1, k=None):
     fr = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0] if k is None else k
     r = rnd(seed); return sum(np.sign(np.sin(2 * math.pi * base * f / 205.3 * t + r.uniform(0, 6.3))) for f in fr) / 6
 
 def hat(d, dec, base=410.0, hp=7000.0, seed=1, bright=1.0):
-    t = T(d); x = metal(t, base, seed) + 0.25 * noise(len(t), seed)
+    t = T(d); x = metal(t, base, seed) + 0.6 * metal(t, base * 1.37, seed + 9) * metal(t, base * 0.71, seed + 5) + 0.3 * noise(len(t), seed)
     x = biquad(biquad(x, 'bp', 9500 * bright, 0.9), 'hp', hp) * ex(t, dec) * (1 - ex(t, 0.0004))
     return nrm(x)
 
@@ -142,22 +172,28 @@ def cym(d, dec, base=330.0, seed=1, ride=False):
     if ride: x = x + 0.5 * biquad(metal(t, base * 2.1, seed + 2), 'bp', 5200, 3) * ex(t, 0.12)
     return nrm(x * ex(t, dec) * (1 - ex(t, 0.001)))
 
-def snare(d, ft=185.0, tdec=0.05, ndec=0.12, nbp=4200.0, mix=0.65, seed=1, drive=1.6):
-    t = T(d); tone = (np.sin(2 * math.pi * ft * t * (1 + 0.5 * ex(t, 0.01))) + 0.5 * np.sin(2 * math.pi * ft * 1.78 * t)) * ex(t, tdec)
-    n = biquad(biquad(noise(len(t), seed), 'bp', nbp, 0.7), 'hp', 900) * ex(t, ndec)
-    return nrm(sat((1 - mix) * tone * 2 + mix * n * 3, drive))
+def snare(d, ft=185.0, tdec=0.05, ndec=0.12, nbp=4200.0, mix=0.65, seed=1, drive=1.6, room=0.16):
+    t = T(d); fb = ft * (1 + 0.35 * ex(t, 0.006))
+    body = sum(a * np.sin(2 * math.pi * np.cumsum(fb * r) / SR) * ex(t, tdec * k) for r, a, k in ((1, 1, 1), (1.59, 0.55, 0.7), (2.14, 0.3, 0.5)))
+    wn = noise(len(t), seed); wire = biquad(biquad(wn, 'bp', nbp, 0.6), 'hp', 1200) * (ex(t, ndec) * (1 - ex(t, 0.0015)))
+    snap = biquad(wn, 'hp', 5000) * ex(t, 0.0025)
+    x = sat((1 - mix) * body * 1.6 + mix * wire * 3.2 + snap * 0.8, drive)
+    if room: x = reverb(x, 0.35, 0.45, 0.45, room, 0.004, 0)[:len(t)]
+    return nrm(x)
 
-def clap(d, tail=0.18, bp=1300.0, n=4, gap=0.011, seed=1, spread=0.0):
+def clap(d, tail=0.18, bp=1300.0, n=4, gap=0.011, seed=1, spread=0.0, room=0.22):
     t = T(d); e = np.zeros(len(t))
-    for k in range(n): tk = k * gap * (1 + spread * (k % 2)); e += np.where(t >= tk, ex(np.maximum(t - tk, 0), 0.006), 0) * (t >= tk)
-    e += np.where(t >= n * gap, ex(np.maximum(t - n * gap, 0), tail), 0) * 0.8
-    x = biquad(biquad(noise(len(t), seed), 'bp', bp, 1.6), 'hp', 600) * e
+    for k in range(n):
+        tk = k * gap * (1 + spread * (k % 2)); u = np.maximum(t - tk, 0); e += (t >= tk) * (u / 0.0004).clip(0, 1) * ex(u, 0.0055) * (0.8 + 0.2 * k / n)
+    u = np.maximum(t - n * gap, 0); e += (t >= n * gap) * ex(u, tail) * 0.85
+    wn = noise(len(t), seed); x = biquad(biquad(wn, 'bp', bp, 1.3), 'hp', 700) * e + 0.25 * biquad(wn, 'bp', bp * 2.3, 2) * e
+    if room: x = reverb(x, 0.45, 0.55, 0.5, room, 0.006, 0)[:len(t)]
     return nrm(x)
 
 def tom(d, f0, f1, dec, seed=1, noise_amt=0.15):
     t = T(d); f = f1 + (f0 - f1) * ex(t, 0.04); ph = 2 * math.pi * np.cumsum(f) / SR
     x = np.sin(ph) * ex(t, dec) + noise_amt * biquad(noise(len(t), seed), 'bp', f0 * 3, 1.2) * ex(t, 0.02)
-    return nrm(sat(x, 1.3))
+    return nrm(reverb(sat(x, 1.3), 0.4, 0.5, 0.45, 0.12, 0.005, 0)[:len(t)])
 
 def rim(d, f=1700.0, seed=1):
     t = T(d); x = (np.sin(2 * math.pi * f * t) + 0.6 * np.sin(2 * math.pi * f * 2.6 * t)) * ex(t, 0.012)
@@ -209,7 +245,7 @@ def fade(x, a=0.0, b=0.0):
 
 def kit(hits, gains):
     """16 hits [(x, rate)], each faded at its end, levels set: [(x 44.1 kHz, rate)]."""
-    return [(fade(nrm(x) * g, 0, min(0.02, len(x) / SR * 0.3)), r) for (x, r), g in zip(hits, gains)]
+    return [(fade(limit(x, 2.0) * g, 0, min(0.02, len(x) / SR * 0.3)), r) for (x, r), g in zip(hits, gains)]
 
 def sound_list():
     S = []
@@ -275,7 +311,7 @@ def sound_list():
         g = 0.0
         for fo, bw, a in ((800, 80, 1.0), (1150, 90, 0.6), (2900, 120, 0.25), (3900, 130, 0.1)): g += a / (1 + ((f - fo) / bw) ** 2)
         return (g * 1.2 + 0.02 / h, 0.0)
-    S.append(('VEL VOX', 'wave', (22050, [53, 65], 0.32, det(3, 1, 63), vowel), 2))
+    S.append(('VEL VOX', 'wave', (22050, [53, 65], 0.32, det(3, 12, 63), vowel), 2))
     S.append(('VEL BASS', 'one', (fade(nrm(sat(additive([29], 0.55, adsr(0.003, 0.3, 0.3),
               lambda h: 1.0 / h, lambda t: 180 + 1500 * ex(t, 0.05), 0.5, (-6, 6), 64) +
               0.8 * np.sin(2 * math.pi * hz(29) * T(0.55)) * adsr(0.003, 0.4, 0.4)(T(0.55)), 1.6)), 0, 0.06), 16000, 29), 1))
@@ -292,8 +328,8 @@ def sound_list():
         (fm(0.26, 82, 2.41, 9, adsr(0.001, 0.12), adsr(0.001, 0.06)), 16000), (biquad(metal(T(0.22), 260, 84, [205.3, 331, 517, 690]), 'bp', 1900, 2.5) * ex(T(0.22), 0.06), 22050)],
         [1, 0.95, 0.8, 0.75, 0.55, 0.5, 0.6, 0.55, 0.7, 0.85, 0.7, 0.45, 0.45, 0.45, 0.7, 0.6]), 9))
     # DRONE: G1 with its fifth and octave, seven slow-beating voices, dark (11 kHz is enough)
-    S.append(('ABY DRON', 'wave', (11025, [31], 0.75, det(7, 2, 85),
-              lambda h, f: (0.9 / h ** 1.1 * lp_resp(f, 700, 0.8) * (1.6 if h in (3, 6) else 1.0), 0.0)), 1))
+    S.append(('ABY DRON', 'wave', (11025, [31], 0.75, det(7, 16, 85),
+              lambda h, f: (0.9 / h ** 1.1 * lp_resp(f, 700, 0.8) * (1.6 if h in (3, 6) else 1.0), 0.0)), 2))
     # DUB: the dub-techno chord (G minor 7 with a ninth), filtered short, echoing
     def dub():
         x = additive([55, 58, 62, 65, 69], 0.32, adsr(0.002, 0.08, 0.0), lambda h: 1.0 / h, lambda t: 420 + 2400 * ex(t, 0.03), 0.7, (-5, 5), 86)
@@ -323,11 +359,11 @@ def sound_list():
         (tom(0.3, 260, 150, 0.14, 111), 16000), (cym(0.65, 0.25, 360, 112), 22050), (cym(0.45, 0.35, 330, 113, True), 22050),
         (shaker(0.1, 0.018, 0.04, 114), 22050), (conga(0.24, 380, 0.15, 115), 16000), (cowbell(0.2, 0.1), 22050)],
         [1, 0.9, 0.85, 0.85, 0.55, 0.5, 0.55, 0.55, 0.7, 0.8, 0.75, 0.45, 0.45, 0.5, 0.7, 0.55]), 9))
-    # SUPERSAW: seven saws, whole-cycle detune (the edges about 18 cents at the root), a loop per octave band
-    S.append(('NEO SAW', 'wave', (22050, [40, 52, 64, 76], 0.2, det(7, 3, 116),
+    # SUPERSAW: seven saws over +-22 cents, a loop per band
+    S.append(('NEO SAW', 'wave', (22050, [38, 53, 68], 0.4, det(7, 22, 116),
               lambda h, f: ((1.0 / h) * (1 if f < 10500 else 0), 0.0)), 2))
     # STRINGS: a string machine: saws and a softer pulse, ensemble-detuned, gently filtered
-    S.append(('NEO STRG', 'wave', (22050, [52, 64, 76], 0.2, det(5, 2, 117),
+    S.append(('NEO STRG', 'wave', (22050, [50, 65], 0.4, det(5, 14, 117),
               lambda h, f: ((1.0 / h) * (1.0 if h % 2 else 0.55) * lp_resp(f, 3800), 0.0)), 2))
     S.append(('NEO BRAS', 'one', (fade(nrm(additive([64, 67, 71], 0.6, adsr(0.012, 0.35, 0.25),
               lambda h: 1.0 / h, lambda t: 500 + 4500 * (1 - ex(t, 0.02)) * ex(t, 0.14) + 300 * (t < 0.02), 0.35, (-9, 0, 9), 118)), 0, 0.1), 22050, 64), 2))
@@ -352,22 +388,38 @@ def _step(pred, idx, code):
     pred = pred - vd if code & 8 else pred + vd
     return (-32768 if pred < -32768 else 32767 if pred > 32767 else pred), max(0, min(88, idx + IDX[code & 7]))
 
-def ima(x, ls):
-    """IMA ADPCM, the standard decoder's; the encoder looks one sample ahead (each code weighed with the best next one:
-    the step adapts better on attacks and bright sounds, a few dB cleaner than the plain encoder)."""
-    s = np.clip(np.round(x * 32767.0), -32768, 32767).astype(int).tolist(); s.append(s[-1])
-    pred, idx, nib, st = 0, 0, [], (0, 0)
-    for n in range(len(s) - 1):
-        if n == ls: st = (pred, idx)
-        v, w = s[n], s[n + 1]; best, bc = None, 0
-        for c in range(16):
-            p1, i1 = _step(pred, idx, c); e1 = (v - p1) ** 2
-            if best is not None and e1 >= best: continue
-            e2 = min((w - _step(p1, i1, c2)[0]) ** 2 for c2 in range(16))
-            if best is None or e1 + e2 < best: best, bc = e1 + e2, c
-        pred, idx = _step(pred, idx, bc); nib.append(bc)
+_VD = np.zeros((89, 16), np.int64); _NI = np.zeros((89, 16), np.int64)
+for _i in range(89):
+    for _c in range(16):
+        _st = STEP[_i]; _v = _st >> 3
+        if _c & 4: _v += _st
+        if _c & 2: _v += _st >> 1
+        if _c & 1: _v += _st >> 2
+        _VD[_i, _c] = -_v if _c & 8 else _v; _NI[_i, _c] = max(0, min(88, _i + IDX[_c & 7]))
+
+def ima(x, ls, K=8):
+    """IMA ADPCM for the standard decoder, the codes chosen by a beam search (K paths kept, the whole run's squared error
+    the measure): the step size is steered ahead of attacks and bright passages, several dB cleaner than the plain
+    encoder. Returns the bytes and the decoder's state before sample ls."""
+    s = np.clip(np.round(x * 32767.0), -32768, 32767).astype(np.int64); n = len(s)
+    pred = np.zeros(1, np.int64); idx = np.zeros(1, np.int64); cost = np.zeros(1)
+    par = np.zeros((n, K), np.int32); cod = np.zeros((n, K), np.int8); PR = np.zeros((n, K), np.int64); IX = np.zeros((n, K), np.int64)
+    for i in range(n):
+        P = np.clip(pred[:, None] + _VD[idx], -32768, 32767); I = _NI[idx]; C = cost[:, None] + (s[i] - P) ** 2
+        P, I, C = P.ravel(), I.ravel(), C.ravel()
+        o = np.argsort(C, kind='stable'); key = P[o] * 128 + I[o]; _, first = np.unique(key, return_index=True)
+        keep = o[np.sort(first)[:K]] if len(first) > K else o[np.sort(first)]
+        keep = keep[np.argsort(C[keep], kind='stable')][:K]; m = len(keep)
+        par[i, :m] = keep // 16; cod[i, :m] = keep % 16; PR[i, :m] = P[keep]; IX[i, :m] = I[keep]
+        pred, idx, cost = P[keep], I[keep], C[keep]
+    codes = np.zeros(n, np.int64); k = 0; st = (0, 0)
+    for i in range(n - 1, -1, -1):                        # back along the best path
+        codes[i] = cod[i, k]
+        if i == ls - 1: st = (int(PR[i, k]), int(IX[i, k]))
+        k = par[i, k]
+    nib = codes.tolist()
     if len(nib) & 1: nib.append(0)
-    return bytes(nib[i] | nib[i + 1] << 4 for i in range(0, len(nib), 2)), st
+    return bytes(nib[j] | nib[j + 1] << 4 for j in range(0, len(nib), 2)), st
 
 def ima_dec(b, n, pred=0, idx=0):
     out = np.empty(n)
@@ -420,6 +472,9 @@ def fit(x, rate, room, fade_s=0.05):
     if n < len(x): f = max(8, min(int(fade_s * rate), n // 4)); y[-f:] *= np.cos(np.linspace(0, math.pi / 2, f)) ** 2
     return y
 
+SPACE = {'ECL BELL': (2.4, 0.32, 1.3), 'ECL GRAN': (2.0, 0.35, 1.2), 'VEL CHRD': (1.3, 0.22, 1.0), 'ABY METL': (1.8, 0.3, 1.2),
+         'NEO BRAS': (1.2, 0.2, 1.0), 'NEO PLUK': (1.5, 0.26, 1.1), 'ABY DUB': (2.2, 0.2, 1.3)}   # a one-shot's space: RT60, wet, size
+
 def build(out):
     os.makedirs(out + '/wav', exist_ok=True); S = sound_list(); slots, report, previews = [], [], {}
     for k, (name, kind, spec, sectors) in enumerate(S):
@@ -436,17 +491,21 @@ def build(out):
             rate, notes, dur, voices, partial = spec; per = room // len(notes) - PRE // 2 - 4
             for i, n in enumerate(notes):
                 lo = 0 if i == 0 else n - 6; hi = 127 if i == len(notes) - 1 else notes[i + 1] - 7
-                d = dur
+                d = dur; zr = min(44100, rate * 2) if n >= 60 else rate   # the upper bands oversampled: ADPCM follows them far better
                 while True:
-                    x, r = loop_spec(rate, n, d, voices, partial)
+                    x, r = loop_spec(zr, n, d, voices, partial)
                     if (len(x) + 2) // 2 <= per: break
                     d *= 0.92
-                x = x / max(1e-9, np.max(np.abs(x))) * 0.92; zones.append((x, rate, r, lo, hi, True))
+                x = x / max(1e-9, np.max(np.abs(x))) * 0.92; zones.append((x, zr, r, lo, hi, True))
                 if i == len(notes) // 2:
                     xm, _ = loop_spec(SR, n, d, voices, partial); xm = xm / np.max(np.abs(xm)) * 0.92
                     masters.append(('C' + str(n), np.tile(xm, int(math.ceil(2.0 * SR / len(xm))))[:2 * SR]))
         else:
-            x, rate, root = spec; y = fit(resample(x, rate), rate, room); zones.append((y, rate, root, 0, 127, False)); masters.append(('', x))
+            x, rate, root = spec
+            if name in SPACE: rt, mix, sz = SPACE[name]; x = reverb(x, rt, sz, 0.4, mix, 0.015)
+            x = limit(x, 1.5) * 0.97
+            a = np.nonzero(np.abs(x) > 0.003)[0]; x = fade(x[:a[-1] + 1], 0, min(0.25, len(x) / SR * 0.2))
+            y = fit(resample(x, rate), rate, room, 0.15); zones.append((y, rate, root, 0, 127, False)); masters.append(('', x))
         s, enc = slot(name, zones); nz = head_ok(s); slots.append(s)
         base = '%s/wav/U%02d-%s' % (out, k + 1, name.replace(' ', '-'))
         for sub, x in masters: wav_out(base + ('-' + sub.replace(' ', '') if sub else '') + '.wav', nrm(x, 0.95) if kind != 'wave' else x)
