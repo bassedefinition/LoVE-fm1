@@ -243,7 +243,7 @@ Les taps se comptent depuis la première page du bouton. Un bouton déjà utilis
 | Faire pomper sous le kick | <kbd>GLO</kbd> tapé trois fois | **DUCK 3/12** |
 | Souder le mix | <kbd>GLO</kbd> tapé quatre fois : KNOB 1 GLUE | **GLUE 4/12** |
 | Colorer le master | <kbd>GLO</kbd> tapé cinq fois : TILT, LOW, DRIVE | **COLOUR 5/12** |
-| Choisir la gamme et la tonalité | <kbd>SEL</kbd> : KNOB 1 ROOT, 2 SCL | **SEL 1/2** |
+| Choisir la gamme et la tonalité | <kbd>SEL</kbd> : KNOB 1 ROOT, 2 SCALE | **SEL 1/2** |
 | Jouer des accords d'une touche | <kbd>SEL</kbd> tenu : un accord par touche blanche | **KEY** |
 | Lancer un arpège | <kbd>ARP</kbd> : KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Écrire des notes | <kbd>SEQ</kbd> : le piano roll | **NOTES 1/2** |
@@ -299,7 +299,7 @@ La piste DUST joue **vos sons**. Elle a deux moteurs, que l'on choisit avec le s
 | BITS | la résolution, en bits : de 16 (propre) à 4 (le plus écrasé) ; moins de bits, plus de grain lo-fi |
 | LOOP | OFF : le sample une fois ; ON : en boucle tant que la note tient |
 | CUT | un filtre passe-bas |
-| DRV | la saturation |
+| DRIVE | la saturation |
 
 ## Le moteur SLICE <b class="st ok">DISPONIBLE</b>
 
@@ -392,9 +392,9 @@ Les réglages de HALO portent le nom de ce qu'ils font. <kbd>EDIT</kbd> tapé, p
 
 L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils ne sont plus sur les pages (un projet qui les avait changés les garde).
 
-<kbd>EDIT</kbd> tapé encore, comme sur DUST : **VOICE** 3/5 (VCE : POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DTUNE, PAN, MUTE), **SOUNDS** 5/5. Le LFO est sous <kbd>LFO</kbd>.
+<kbd>EDIT</kbd> tapé encore, comme sur DUST : **VOICE** 3/5 (VOICES : POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DETUNE, PAN, MUTE), **SOUNDS** 5/5. Le LFO est sous <kbd>LFO</kbd>.
 
-**Pas de potard mort** : HALO joue les enveloppes de ses opérateurs, donc sur HALO la page **ENV** cache ATK, DEC, SUS et REL et affiche **ITS ENV: EDIT > MOTION** ; **ENV DEST** ne garde que PIT, et le LFO vers le volume (AMP) est masqué.
+**Pas de potard mort** : HALO joue les enveloppes de ses opérateurs, donc sur HALO <kbd>ENV</kbd> tapé ouvre directement la page **PAD** d'<kbd>EDIT</kbd>, le potard **MOTION** en avant ; **ENV DEST** ne garde que PITCH, et le LFO vers le volume (AMP) est masqué.
 
 ## Vos propres voix DX7
 
@@ -404,9 +404,9 @@ Dans l'éditeur web, onglet **FM6 bank** : **Load DX7 voices (.syx)**. Si la ban
 
 @@PATH SEL|SEL@@
 
-- <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCL : MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3, **QNT** à l'écran) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **TRANS** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **VLEAD** (conduite des voix).
+- <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCALE : MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **TRANSP** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **VLEAD** (conduite des voix).
 - <kbd>SEL</kbd> tenu : les accords sur les touches blanches, les **CHORD+** (7e, sus4, 9e, renversement…) sur les noires.
-- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWG, PROB, HOLD, ORD.
+- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> affiche **NO ARP ON PULSE**.
 
 ## Le mode OMNI <b class="st plan">PRÉVU</b>
 
@@ -449,7 +449,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | SLIDE | le temps du glissé entre deux notes liées |
 | **FILTER** | page 3/6, KNOB 1 : le caractère du filtre. **PUR** (par défaut) : le filtre 303 propre ; **ANALOG** : la couleur d'un circuit analogique ; **ANALOG+** : plus marquée encore. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
 
-**Pas de potard mort** : la 303 a sa propre enveloppe (DEC, page 303), donc sur ACID les pages **ENV** et **ENV DEST** de <kbd>ENV</kbd> affichent **ITS ENV: EDIT > 303**. Les réglages de voix qui n'agissent pas sur la 303 sont masqués : le LFO vers la hauteur et le volume, GLIDE (le glissé, c'est SLIDE) et DTUNE.
+**Pas de potard mort** : la 303 a sa propre enveloppe (DEC, page 303), donc sur ACID <kbd>ENV</kbd> tapé ouvre directement la page **303** d'<kbd>EDIT</kbd>, le potard **ENV** en avant. Les réglages de voix qui n'agissent pas sur la 303 sont masqués : le LFO vers la hauteur et le volume, GLIDE (le glissé, c'est SLIDE) et DETUNE.
 
 Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
@@ -536,7 +536,7 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 - **Pas à pas** : <kbd>SEQ</kbd> tenu, une touche par pas. Un pas tenu : KNOB note, vélocité, ratchet, nudge ; <kbd>PRESETS</kbd> un lock ; <kbd>OCT+</kbd> sa condition, <kbd>OCT-</kbd> l'efface.
 - **NOTES**, le piano roll plein écran : <kbd>SEQ</kbd> tapé, page **NOTES** 1/2. Les touches écrivent le pas ; KNOB STEP, NOTE, LEN, FORCE ; <kbd>PRESETS</kbd> le zoom (8, 16, 32, 64 pas) ; <kbd>OCT+</kbd> tenu, la fiche de la note : SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
-- **PATTERN** : <kbd>SEQ</kbd> tapé encore, page 2/2 (sur PULSE, après MIX) : LEN (longueur), DIV (vitesse), SWG (swing), GATE.
+- **PATTERN** : <kbd>SEQ</kbd> tapé encore, page 2/2 (sur PULSE, après MIX) : LEN (longueur), DIV (vitesse), SWING, GATE.
 
 ## Le piano roll de l'éditeur web <b class="st ok">DISPONIBLE</b>
 

@@ -243,7 +243,7 @@ Taps are counted from the button's first page. A button already used starts from
 | Pump under the kick | <kbd>GLO</kbd> tapped three times | **DUCK 3/12** |
 | Glue the mix | <kbd>GLO</kbd> tapped four times: KNOB 1 GLUE | **GLUE 4/12** |
 | Colour the master | <kbd>GLO</kbd> tapped five times: TILT, LOW, DRIVE | **COLOUR 5/12** |
-| Pick the scale and key | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCL | **SEL 1/2** |
+| Pick the scale and key | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCALE | **SEL 1/2** |
 | Play chords from one key | <kbd>SEL</kbd> held: a chord per white key | **KEY** |
 | Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
@@ -299,7 +299,7 @@ The DUST track plays **your sounds**. It has two engines, chosen with the sound 
 | BITS | the resolution, in bits: from 16 (clean) down to 4 (most crushed); fewer bits, more lo-fi grit |
 | LOOP | OFF: the sample once; ON: looped while the note is held |
 | CUT | a low-pass filter |
-| DRV | drive |
+| DRIVE | drive |
 
 ## The SLICE engine <b class="st ok">AVAILABLE</b>
 
@@ -392,9 +392,9 @@ HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD*
 
 The algorithm and the operators' ratios come from the chosen voice; they are no longer on the pages (a project that changed them keeps them).
 
-<kbd>EDIT</kbd> tapped again, as on DUST: **VOICE** 3/5 (VCE: POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DTUNE, PAN, MUTE), **SOUNDS** 5/5. The LFO is under <kbd>LFO</kbd>.
+<kbd>EDIT</kbd> tapped again, as on DUST: **VOICE** 3/5 (VOICES: POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DETUNE, PAN, MUTE), **SOUNDS** 5/5. The LFO is under <kbd>LFO</kbd>.
 
-**No dead knobs**: HALO plays its operators' envelopes, so on HALO the **ENV** page hides ATK, DEC, SUS and REL and shows **ITS ENV: EDIT > MOTION**; **ENV DEST** keeps PIT only, and the LFO to volume (AMP) is hidden.
+**No dead knobs**: HALO plays its operators' envelopes, so on HALO <kbd>ENV</kbd> tapped opens <kbd>EDIT</kbd>'s **PAD** page straight away, the **MOTION** knob in front; **ENV DEST** keeps PITCH only, and the LFO to volume (AMP) is hidden.
 
 ## Your own DX7 voices
 
@@ -404,9 +404,9 @@ In the web editor, **FM6 bank** tab: **Load DX7 voices (.syx)**. If the bank is 
 
 @@PATH SEL|SEL@@
 
-- <kbd>SEL</kbd> tapped, page **SEL** 1/2: the key (ROOT), the scale (SCL: MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3, **QNT** on screen) (OFF, SNAP: wrong notes pulled into the scale, WHITE: the white keys play the scale) and **CHORD** (one key plays a chord). Page **SEL 2** 2/2: **TRANS** (transpose), **STRUM** (the chord's notes one after the other, up to 120 ms; below 0, from the top down) and **VLEAD** (voice leading).
+- <kbd>SEL</kbd> tapped, page **SEL** 1/2: the key (ROOT), the scale (SCALE: MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP: wrong notes pulled into the scale, WHITE: the white keys play the scale) and **CHORD** (one key plays a chord). Page **SEL 2** 2/2: **TRANSP** (transpose), **STRUM** (the chord's notes one after the other, up to 120 ms; below 0, from the top down) and **VLEAD** (voice leading).
 - <kbd>SEL</kbd> held: chords on the white keys, the **CHORD+** (7th, sus4, 9th, inversion…) on the black ones.
-- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWG, PROB, HOLD, ORD.
+- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> shows **NO ARP ON PULSE**.
 
 ## OMNI mode <b class="st plan">PLANNED</b>
 
@@ -449,7 +449,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | SLIDE | the glide time between two tied notes |
 | **FILTER** | page 3/6, KNOB 1: the filter's character. **PUR** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
 
-**No dead knobs**: the 303 has its own envelope (DEC, page 303), so on ACID the **ENV** and **ENV DEST** pages of <kbd>ENV</kbd> show **ITS ENV: EDIT > 303**. Voice settings that do nothing on the 303 are hidden: the LFO to pitch and volume, GLIDE (the glide is SLIDE) and DTUNE.
+**No dead knobs**: the 303 has its own envelope (DEC, page 303), so on ACID <kbd>ENV</kbd> tapped opens <kbd>EDIT</kbd>'s **303** page straight away, the **ENV** knob in front. Voice settings that do nothing on the 303 are hidden: the LFO to pitch and volume, GLIDE (the glide is SLIDE) and DETUNE.
 
 The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
@@ -536,7 +536,7 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 
 - **Step by step**: <kbd>SEQ</kbd> held, a key per step. A step held: KNOB note, velocity, ratchet, nudge; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
 - **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
-- **PATTERN**: <kbd>SEQ</kbd> tapped again, page 2/2 (on PULSE, after MIX): LEN (length), DIV (speed), SWG (swing), GATE.
+- **PATTERN**: <kbd>SEQ</kbd> tapped again, page 2/2 (on PULSE, after MIX): LEN (length), DIV (speed), SWING, GATE.
 
 ## The web editor's piano roll <b class="st ok">AVAILABLE</b>
 
