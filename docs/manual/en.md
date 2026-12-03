@@ -249,6 +249,7 @@ Taps are counted from the button's first page. A button already used starts from
 | Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
 | Change the pattern's length | <kbd>SEQ</kbd> tapped twice: KNOB 1 LEN | **PATTERN 2/2** |
 | Program the drums | PULSE track, <kbd>SEQ</kbd>: black keys = the sound, white = the steps | **GRID** |
+| Mix the drums sound by sound | PULSE track, <kbd>ARP</kbd>: KNOB 1 SOUND, 2 LEVEL, 3 PAN, 4 MUTE | **MIXER** |
 | Shape a drum sound | PULSE track, <kbd>SEQ</kbd> tapped four times (then FILTER, HIT, AMP, MIX) | **SOURCE** |
 | Launch a clip or a scene | <kbd>SAVE</kbd> held + key 1–8 tapped (15: one track or all) | **SONG (layer)** |
 | Save what plays into a pattern | <kbd>SAVE</kbd> held + key held 1.5 s | **SAVED** |
@@ -406,7 +407,7 @@ In the web editor, **FM6 bank** tab: **Load DX7 voices (.syx)**. If the bank is 
 
 - <kbd>SEL</kbd> tapped, page **SEL** 1/2: the key (ROOT), the scale (SCALE: MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP: wrong notes pulled into the scale, WHITE: the white keys play the scale) and **CHORD** (one key plays a chord). Page **SEL 2** 2/2: **TRANSP** (transpose), **STRUM** (the chord's notes one after the other, up to 120 ms; below 0, from the top down) and **VLEAD** (voice leading).
 - <kbd>SEL</kbd> held: chords on the white keys, the **CHORD+** (7th, sus4, 9th, inversion…) on the black ones.
-- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> shows **NO ARP ON PULSE**.
+- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> opens the drums' mixer (see below).
 
 ## OMNI mode <b class="st plan">PLANNED</b>
 
@@ -513,6 +514,8 @@ Each tap moves to the next page:
 | **MIX** | **PAN**, **VELO** (velocity sensitivity), **CHOKE** (KIT: the hats as before; A, B, C: sounds of one group cut each other), **GRIT**, shown as **FM** (DRUM), **NOISE** (SNARE, CLAP) or **RING** (hats, cymbal) |
 
 The sound's length (**DEC**) stays on the SOUND page. A knob the model has no use for shows **--**; on a **USR** kit, only PAN, VELO and CHOKE act.
+
+**MIXER** <b class="st ok">AVAILABLE</b>: on PULSE, <kbd>ARP</kbd> tapped opens a mixer of **16 faders**, one per drum sound. KNOB 1 **SOUND** the sound, 2 **LEVEL** its level in dB, 3 **PAN**, 4 **MUTE**.
 
 **Muting a sound**: <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
 
