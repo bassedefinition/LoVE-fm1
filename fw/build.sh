@@ -25,7 +25,7 @@ LX="-mcpu=ac791n -O2 -ffreestanding -fno-builtin -ffunction-sections -fdata-sect
     -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine -DNUM_PATTERN=16 -DREAL_FS=44100.f -Xclang -cl-single-precision-constant -Wno-everything
     -Werror=implicit-function-declaration -Werror=implicit-int"
 for f in $(ls engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c 2>/dev/null) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
-         engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c engine/lxr/kits.c; do
+         engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c; do
   "$TC/clang" $LX -c $f -o $O/o/lxr_$(echo $f | tr / _ | sed 's/^engine_lxr_//; s/\.c$//').o
 done
 "$TC/clang" -mcpu=ac791n -c hal/fm1/ramapp_start.S -o $O/o/start.o

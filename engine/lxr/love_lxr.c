@@ -19,76 +19,110 @@ void mixer_decimateBlock(const uint8_t voiceNr, int16_t* buffer);
 #define TAIL_BLOCKS 8                     /* after the envelope stops: the filter's and the drive's ring (~12 ms) */
 static uint8_t tail[LLXR_ENGINES];
 
-static int ready, kit_now = -1;
-static uint8_t base[END_OF_SOUND_PARAMETERS];   /* the kit's own values, as loaded (what a sound's shape is relative to) */
-void llxr_init(void) { lxr_host_init(); lxr_host_initKit(base); for (int e = 0; e < LLXR_ENGINES; e++) tail[e] = 0; ready = 1; kit_now = 0; }
-void llxr_select_kit(int k)
-{
-    if (!ready) llxr_init();
-    if (k < 0 || k >= LLXR_NKITS || k == kit_now) return;
-    static uint8_t v[END_OF_SOUND_PARAMETERS];
-    if (k == 0) lxr_host_initKit(v);
-    else {
-        int n = llxr_kit_len[k - 1] < END_OF_SOUND_PARAMETERS ? llxr_kit_len[k - 1] : END_OF_SOUND_PARAMETERS;
-        for (int i = 0; i < END_OF_SOUND_PARAMETERS; i++) v[i] = i < n ? llxr_kits[k - 1][i] : 0;
-    }
-    lxr_host_loadKit(v);
-    for (int i = 0; i < END_OF_SOUND_PARAMETERS; i++) base[i] = v[i];
-    kit_now = k;
-}
-int llxr_kit_size(void) { return LXR_HOST_NUM_PARAMS; }
-void llxr_load_kit(const uint8_t *kit) { lxr_host_loadKit(kit); }
-void llxr_init_kit(uint8_t *kit) { lxr_host_initKit(kit); }
-/* (LoVE) one sound's shape, set on its engine just before its hit (the engine plays one hit at a time, so each of the
- * 16 sounds is its own, as an Elektron track): the decay in steps from the kit's, and TONE RESO DRIVE PUNCH added to
- * the kit's values (PUNCH: the pitch envelope's depth, the 3 drums and the snare only) */
+static int ready;
+static uint8_t base[END_OF_SOUND_PARAMETERS];   /* the init kit as loaded (what no row of a sound sets) */
+void llxr_init(void) { lxr_host_init(); lxr_host_initKit(base); lxr_host_kitAsLoaded(base, base); for (int e = 0; e < LLXR_ENGINES; e++) tail[e] = 0; ready = 1; }
+__attribute__((noinline)) void llxr_ready(void) { if (!ready) llxr_init(); }   /* (noinline: tools/xipcheck.py allows it, its first call builds the tables) */
+/* (LoVE, project 24) each row's parameter on each engine (drum 1..3, snare, cymbal, hat), NOPAR where it has none */
 #define NOPAR 0xFFFFu
-static const uint16_t P_DEC[LLXR_TRIGS] = { PAR_VELOD1, PAR_VELOD2, PAR_VELOD3, PAR_VELOD4, PAR_VELOD5, PAR_VELOD6_CLOSED, PAR_VELOD6_OPEN };
-static const uint16_t P_SHAPE[LLXR_NSHAPE][LLXR_ENGINES] = {
-    { PAR_FILTER_FREQ_1, PAR_FILTER_FREQ_2, PAR_FILTER_FREQ_3, PAR_FILTER_FREQ_4, PAR_FILTER_FREQ_5, PAR_FILTER_FREQ_6 },
+static const uint16_t ROW[LLXR_NROW][LLXR_ENGINES] = {
+    { PAR_COARSE1, PAR_COARSE2, PAR_COARSE3, PAR_COARSE4, PAR_COARSE5, PAR_COARSE6 },                       /* PITCH */
+    { PAR_OSC_WAVE_DRUM1, PAR_OSC_WAVE_DRUM2, PAR_OSC_WAVE_DRUM3, PAR_OSC_WAVE_SNARE, PAR_WAVE1_CYM, PAR_WAVE1_HH },   /* WAVE */
+    { PAR_FM_FREQ1, PAR_FM_FREQ2, PAR_FM_FREQ3, PAR_NOISE_FREQ1, PAR_MOD_OSC_F1_CYM, PAR_MOD_OSC_F1 },       /* RATIO: FM's, the noise's colour, the metal's */
+    { PAR_FILTER_FREQ_1, PAR_FILTER_FREQ_2, PAR_FILTER_FREQ_3, PAR_FILTER_FREQ_4, PAR_FILTER_FREQ_5, PAR_FILTER_FREQ_6 },   /* TONE */
     { PAR_RESO_1, PAR_RESO_2, PAR_RESO_3, PAR_RESO_4, PAR_RESO_5, PAR_RESO_6 },
+    { PAR_FILTER_TYPE_1, PAR_FILTER_TYPE_2, PAR_FILTER_TYPE_3, PAR_FILTER_TYPE_4, PAR_FILTER_TYPE_5, PAR_FILTER_TYPE_6 },   /* TYPE */
     { PAR_DRIVE1, PAR_DRIVE2, PAR_DRIVE3, PAR_SNARE_DISTORTION, PAR_CYMBAL_DISTORTION, PAR_HAT_DISTORTION },
-    { PAR_MODAMNT1, PAR_MODAMNT2, PAR_MODAMNT3, PAR_MODAMNT4, NOPAR, NOPAR },
-    /* (LoVE) SWP T: the pitch envelope's decay (the sweep's time, Rytm's), the 3 drums and the snare */
-    { PAR_MOD_EG1, PAR_MOD_EG2, PAR_MOD_EG3, PAR_MOD_EG4, NOPAR, NOPAR },
-    /* SNAP: the transient's level (a 909's click, an 808's snappy) */
-    { PAR_TRANS1_VOL, PAR_TRANS2_VOL, PAR_TRANS3_VOL, PAR_TRANS4_VOL, PAR_TRANS5_VOL, PAR_TRANS6_VOL },
-    /* ATTACK: the amp envelope's */
-    { PAR_VELOA1, PAR_VELOA2, PAR_VELOA3, PAR_VELOA4, PAR_VELOA5, PAR_VELOA6 },
-    /* CURVE: the amp decay's slope, linear .. exponential (Rytm's contour) */
-    { PAR_VOL_SLOPE1, PAR_VOL_SLOPE2, PAR_VOL_SLOPE3, PAR_VOL_SLOPE4, PAR_VOL_SLOPE5, PAR_VOL_SLOPE6 },
-    /* GRIT: the drums' FM, the snare's noise, the cymbal's and the hat's metal (their FM) */
-    { PAR_FMAMNT1, PAR_FMAMNT2, PAR_FMAMNT3, PAR_MIX1, PAR_MOD_OSC_GAIN1_CYM, PAR_MOD_OSC_GAIN1 } };
+    { PAR_MODAMNT1, PAR_MODAMNT2, PAR_MODAMNT3, PAR_MODAMNT4, NOPAR, NOPAR },                                /* PUNCH: the pitch envelope's depth */
+    { PAR_MOD_EG1, PAR_MOD_EG2, PAR_MOD_EG3, PAR_MOD_EG4, NOPAR, NOPAR },                                    /* SWEEP: its time */
+    { PAR_TRANS1_VOL, PAR_TRANS2_VOL, PAR_TRANS3_VOL, PAR_TRANS4_VOL, PAR_TRANS5_VOL, PAR_TRANS6_VOL },       /* SNAP */
+    { PAR_TRANS1_WAVE, PAR_TRANS2_WAVE, PAR_TRANS3_WAVE, PAR_TRANS4_WAVE, PAR_TRANS5_WAVE, PAR_TRANS6_WAVE },  /* CLICK: the transient's kind */
+    { PAR_VELOA1, PAR_VELOA2, PAR_VELOA3, PAR_VELOA4, PAR_VELOA5, PAR_VELOA6 },                               /* ATTACK */
+    { PAR_VOL_SLOPE1, PAR_VOL_SLOPE2, PAR_VOL_SLOPE3, PAR_VOL_SLOPE4, PAR_VOL_SLOPE5, PAR_VOL_SLOPE6 },       /* CURVE */
+    { PAR_FMAMNT1, PAR_FMAMNT2, PAR_FMAMNT3, PAR_MIX1, PAR_MOD_OSC_GAIN1_CYM, PAR_MOD_OSC_GAIN1 },           /* GRIT: FM, noise, metal */
+    { PAR_VOICE_DECIMATION1, PAR_VOICE_DECIMATION2, PAR_VOICE_DECIMATION3, PAR_VOICE_DECIMATION4, PAR_VOICE_DECIMATION5, PAR_VOICE_DECIMATION6 },   /* LOFI (127 - the rate) */
+    { PAR_PITCH_SLOPE1, PAR_PITCH_SLOPE2, PAR_PITCH_SLOPE3, PAR_PITCH_SLOPE4, NOPAR, NOPAR },                /* BEND: the pitch envelope's slope */
+    { PAR_VELOD1, PAR_VELOD2, PAR_VELOD3, PAR_VELOD4, PAR_VELOD5, PAR_VELOD6_CLOSED } };                     /* DECAY (the open hat: PAR_VELOD6_OPEN) */
+static const uint8_t M_ENG[LLXR_NMODEL] = { 0, 3, 3, 5, 5, 4 };   /* each model's engine (DRUM: one of 0..2) */
+static int row_par(int row, int eng, int trig) { return row == LLXR_DEC && trig == 6 ? PAR_VELOD6_OPEN : ROW[row][eng]; }
+int llxr_row_has(int model, int row) { return model >= 0 && model < LLXR_NMODEL && row >= 0 && row < LLXR_NROW && ROW[row][M_ENG[model]] != NOPAR; }
+int llxr_row_min(int row) { (void)row; return 0; }
+int llxr_row_max(int row) { return row == LLXR_WAVE ? 5 : row == LLXR_TYPE ? 6 : row == LLXR_CLICK ? 13 : row == LLXR_DEC ? LLXR_DEC_MAX : 127; }
+int llxr_model_of(int trig) { static const uint8_t M[LLXR_TRIGS] = { 0, 0, 0, LLXR_M_SNARE, LLXR_M_CYM, LLXR_M_HAT, LLXR_M_OHAT }; return trig >= 0 && trig < LLXR_TRIGS ? M[trig] : 0; }
+int llxr_row_init(int trig, int row)
+{
+    llxr_ready();
+    if (trig < 0 || trig >= LLXR_TRIGS || row < 0 || row >= LLXR_NROW) return 0;
+    int e = trig > 5 ? 5 : trig, p = row_par(row, e, trig);
+    if (p == NOPAR) return 0;
+    int v = base[p];
+    return row == LLXR_LOFI ? 127 - v : v;
+}
+int llxr_decay(int b, int dsteps, int fine)
+{
+    int d = dsteps < -4 ? -4 : dsteps > 3 ? 3 : dsteps, top = b > LLXR_DEC_MAX ? b : LLXR_DEC_MAX;
+    int v = d < 0 ? b + b * d / 5 : b > LLXR_DEC_MAX ? b : b + (LLXR_DEC_MAX - b) * d / 4;
+    if (fine) {                                   /* the time x 2^(fine / 8), back to the value on the curve */
+        static const float OCT8[8] = { 1.0f, 1.0905077f, 1.1892071f, 1.2968396f, 1.4142136f, 1.5422108f, 1.6817928f, 1.8340081f };
+        fine = fine < -32 ? -32 : fine > 31 ? 31 : fine;
+        int sh = (fine + 64) >> 3;                /* (+8: a whole number of octaves, the rest an eighth's) */
+        float m = OCT8[(fine + 64) & 7] * (float)(1u << sh) * (1.0f / 256.0f);
+        float x = (float)(v < 126 ? v : 126) * (1.0f / 127.0f), t = (1.0f + 1998.0f * x) / (1.0f - x) * m;
+        int w = (int)(127.0f * (t - 1.0f) / (1998.0f + t) + 0.5f);
+        v = w < 0 ? 0 : w > top ? top : w;
+    }
+    return v;
+}
 static void put(uint16_t p, int v)
 {
     if (p == NOPAR) return;
     v = v < 0 ? 0 : v > 127 ? 127 : v;
     if (lxr_host_getParam(p) != (uint8_t)v) lxr_host_setParam(p, (uint8_t)v);
 }
-void llxr_shape(int trig, int dsteps, const int8_t *off, int fine)
+/* (LoVE) an engine's smoothed values (its volume, its fader, its drive) at their targets at once: a sound's hit starts
+ * as itself, not gliding from the last sound the engine played (nor from 0 on its very first hit) */
+static void settle(int e)
 {
-    if (!ready || trig < 0 || trig >= LLXR_TRIGS) return;
-    int e = llxr_engine_of(trig);
-    {   /* the decay: shorter, a fifth of the kit's value a step down; longer, a quarter of the room up to LLXR_DEC_MAX */
-        int b = base[P_DEC[trig]], d = dsteps < -4 ? -4 : dsteps > 3 ? 3 : dsteps, top = b > LLXR_DEC_MAX ? b : LLXR_DEC_MAX;
-        int v = d < 0 ? b + b * d / 5 : b > LLXR_DEC_MAX ? b : b + (LLXR_DEC_MAX - b) * d / 4;
-        if (fine) {                                   /* (LoVE) the time x 2^(fine / 8), back to the value on the curve */
-            static const float OCT8[8] = { 1.0f, 1.0905077f, 1.1892071f, 1.2968396f, 1.4142136f, 1.5422108f, 1.6817928f, 1.8340081f };
-            fine = fine < -32 ? -32 : fine > 31 ? 31 : fine;
-            int sh = (fine + 64) >> 3;                /* (+8: a whole number of octaves, the rest an eighth's) */
-            float m = OCT8[(fine + 64) & 7] * (float)(1u << sh) * (1.0f / 256.0f);
-            float x = (float)(v < 126 ? v : 126) * (1.0f / 127.0f), t = (1.0f + 1998.0f * x) / (1.0f - x) * m;
-            int w = (int)(127.0f * (t - 1.0f) / (1998.0f + t) + 0.5f);
-            v = w < 0 ? 0 : w > top ? top : w;
-        }
-        put(P_DEC[trig], v);
+    switch (e) {
+    case 3: snareVoice.FaderVolumeFilter.b = 1.0; snareVoice.distortion.DriveParamFilter.b = snareVoice.distortion.shape; break;
+    case 4: cymbalVoice.FaderVolumeFilter.b = 1.0; cymbalVoice.distortion.DriveParamFilter.b = cymbalVoice.distortion.shape; break;
+    case 5: hatVoice.FaderVolumeFilter.b = 1.0; hatVoice.distortion.DriveParamFilter.b = hatVoice.distortion.shape; break;
+    default:
+        voiceArray[e].FaderVolumeFilter.b = 1.0; voiceArray[e].MixerPageFilter[0].b = voiceArray[e].vol;
+        voiceArray[e].distortion.DriveParamFilter.b = voiceArray[e].distortion.shape; break;
     }
-    for (int k = 0; k < LLXR_NSHAPE; k++) if (P_SHAPE[k][e] != NOPAR) put(P_SHAPE[k][e], base[P_SHAPE[k][e]] + (off ? off[k] : 0));
 }
-int llxr_has_shape(int trig, int k) { return trig >= 0 && trig < LLXR_TRIGS && k >= 0 && k < LLXR_NSHAPE && P_SHAPE[k][llxr_engine_of(trig)] != NOPAR; }
+static int8_t drum_key[3] = { -1, -1, -1 };
+static uint32_t drum_at[3], hits;
+int llxr_play(int model, const uint8_t *rows, int dsteps, int note, int vel, int key)
+{
+    llxr_ready();
+    model = model < 0 || model >= LLXR_NMODEL ? 0 : model;
+    int e = M_ENG[model], trig;
+    if (model == LLXR_M_DRUM) {                   /* its own engine again, else a silent one, else the oldest hit */
+        int pick = -1;
+        for (int i = 0; i < 3 && pick < 0; i++) if (drum_key[i] == key) pick = i;
+        for (int i = 0; i < 3; i++) if (pick < 0 && !llxr_sounding(i)) pick = i;
+        if (pick < 0) { pick = 0; for (int i = 1; i < 3; i++) if (drum_at[i] < drum_at[pick]) pick = i; }
+        e = pick; drum_key[e] = (int8_t)key; drum_at[e] = ++hits;
+    }
+    trig = model == LLXR_M_OHAT ? 6 : e;
+    for (int r = 0; r < LLXR_NROW; r++) {
+        int p = row_par(r, e, trig), v = rows[r];
+        if (p == NOPAR) continue;
+        if (r == LLXR_DEC) v = llxr_decay(v, dsteps, 0);
+        else if (r == LLXR_LOFI) v = 127 - v;
+        else if (r == LLXR_PITCH) v = v < 0 ? 0 : v > 127 ? 127 : v;
+        put((uint16_t)p, v);
+    }
+    if (e == 3) put(PAR_REPEAT4, model == LLXR_M_CLAP ? 3 : 0);   /* CLAP: the snare's envelope again, 3 times */
+    settle(e);
+    lxr_host_noteOn((uint8_t)trig, (uint8_t)(note < 0 ? 0 : note > 127 ? 127 : note), (uint8_t)(vel < 1 ? 1 : vel > 127 ? 127 : vel));
+    tail[e] = TAIL_BLOCKS;
+    return e;
+}
 void llxr_set_param(int param, int value) { if (param >= 0) lxr_host_setParam((uint16_t)param, (uint8_t)value); }
 int llxr_get_param(int param) { return param >= 0 ? lxr_host_getParam((uint16_t)param) : 0; }
-int llxr_engine_of(int trig) { return trig < 0 ? 0 : trig >= LLXR_ENGINES ? LLXR_ENGINES - 1 : trig; }
 
 static SlopeEg2 *amp(int eng)
 {
@@ -117,12 +151,6 @@ void llxr_block(void)
     SVF_recalcFreq(&hatVoice.filter);
     /* (each sound engine's envelopes and modulations: in llxr_render, just before its samples, so a hit triggered
      * between blocks starts in the block that follows, and a silent engine costs nothing) */
-}
-void llxr_trigger(int trig, int note, int vel)
-{
-    if (trig < 0 || trig >= LLXR_TRIGS) return;
-    lxr_host_noteOn((uint8_t)trig, (uint8_t)(note < 0 ? 0 : note > 127 ? 127 : note), (uint8_t)(vel < 1 ? 1 : vel > 127 ? 127 : vel));
-    tail[llxr_engine_of(trig)] = TAIL_BLOCKS;
 }
 int llxr_sounding(int eng) { return eng >= 0 && eng < LLXR_ENGINES && tail[eng] > 0; }
 int llxr_render(int eng, float *out)
