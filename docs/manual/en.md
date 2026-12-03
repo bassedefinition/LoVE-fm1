@@ -231,7 +231,7 @@ Taps are counted from the button's first page. A button already used starts from
 | Open up the 303's filter | ACID track, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/6** |
 | Change the ACID filter's character | ACID track, <kbd>EDIT</kbd> tapped three times, KNOB 1 | **FILTER 3/6** |
 | Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd> tapped twice, KNOB 4 PTCH | **PATCH 2/5** |
-| Cut a break into slices | DUST track on SLICE, <kbd>EDIT</kbd>, KNOB 2 DIV | **CUT 1/5** |
+| Cut a break into slices | DUST track on SLICE, <kbd>EDIT</kbd>, KNOB 2 SLICES | **SLICES 1/5** |
 | Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL | **ENV 1/2** |
 | Modulate with the LFO | <kbd>LFO</kbd>: its speed; tapped twice more: its depths | **LFO 1/3 · LFO DEST 3/3** |
 | Send the track to reverb | <kbd>FX</kbd>: KNOB 4 REV | **FX 1/7** |
@@ -288,13 +288,13 @@ The DUST track plays **your sounds**. It has two engines, chosen with the sound 
 
 ## The SAMPLE engine <b class="st ok">AVAILABLE</b>
 
-@@PATH EDIT|SET@@
+@@PATH EDIT|SAMPLE@@
 
-<kbd>EDIT</kbd> tapped, page **SET** (1/5) then **TONE** (2/5):
+<kbd>EDIT</kbd> tapped, page **SAMPLE** (1/5) then **TONE** (2/5):
 
 | Setting | What it does |
 |---|---|
-| SET | the sample set: BASS, VIBES, STRGS, FLUTE, SCRCH (factory), or one of your slots |
+| SAMPLE | the sample set: BASS, VIBES, STRGS, FLUTE, SCRCH (factory), or one of your slots |
 | TUNE | the pitch, in semitones |
 | BITS | the resolution, in bits: from 16 (clean) down to 4 (most crushed); fewer bits, more lo-fi grit |
 | LOOP | OFF: the sample once; ON: looped while the note is held |
@@ -312,23 +312,23 @@ SLICE plays **like an MPC**:
 
 In MIDI on channel 1, note 60 is slice 1. The sequencer plays the slices in the order you write.
 
-@@PATH EDIT|CUT@@
+@@PATH EDIT|SLICES@@
 
-<kbd>EDIT</kbd> tapped, page **CUT** (1/5: SRC, DIV, STRT, PTCH) then **PLAY** (2/5: MODE, REV, DCAY, TONE):
+<kbd>EDIT</kbd> tapped, page **SLICES** (1/5: SOURCE, SLICES, START, PITCH) then **PLAY** (2/5: MODE, REVERSE, DECAY, TONE). On **SLICES**, the screen draws the sample and its slices: the 16 played by the pads are lit, pad 1's brighter, with **PAD 1 = SLICE n**; turn START and you see them move.
 
 | Setting | What it does |
 |---|---|
-| SRC | **BREAK** (a bar of drums at 120 BPM, built in) or one of your slots |
-| DIV | **4, 8, 16, 32** equal slices, **AUTO** (one per hit, found for you) or **EDIT** (your cuts, made in the editor) |
-| STRT | shifts the slices along the keys |
-| PTCH | faster = higher |
+| SOURCE | **BREAK** (a bar of drums at 120 BPM, built in) or one of your slots |
+| SLICES | **4, 8, 16, 32** equal slices, **AUTO** (one per hit, found for you) or **EDIT** (your cuts, made in the editor) |
+| START | shifts the slices along the keys |
+| PITCH | faster = higher |
 | MODE | **ONE** the slice to its end; **GATE** while the key is held; **LOOP** looped while it is held |
-| REV | backwards |
-| DCAY | a fade over the slice (127: none) |
+| REVERSE | backwards |
+| DECAY | a fade over the slice (127: none) |
 | TONE | a gentle filter |
 
 <div class="tip" markdown="1">
-At 120 BPM and DIV 16, the BREAK's slices fall on the steps: playing the 16 in order gives the bar back.
+At 120 BPM and SLICES 16, the BREAK's slices fall on the steps: playing the 16 in order gives the bar back.
 </div>
 
 ## Your samples: 24 slots <b class="st ok">AVAILABLE</b>
@@ -441,11 +441,13 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | **RES** | resonance: up high, the filter sings, then screams |
 | **ENV** | ENV MOD: how far the envelope opens the filter on each note |
 | DEC | that envelope's length |
-| ACC | accent strength (accented steps open further and hit harder) |
+| ACCENT | accent strength (accented steps open further and hit harder) |
 | WAVE | **SAW** or **SQR** (square) |
-| DRIV | drive after the filter |
-| SLID | the glide time between two tied notes |
+| DRIVE | drive after the filter |
+| SLIDE | the glide time between two tied notes |
 | **FILTER** | page 3/6, KNOB 1: the filter's character. **PUR** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
+
+**No dead knobs**: the 303 has its own envelope (DEC, page 303), so on ACID the **ENV** and **ENV DEST** pages of <kbd>ENV</kbd> show **ITS ENV: EDIT > 303**. Voice settings that do nothing on the 303 are hidden: the LFO to pitch and volume, GLIDE (the glide is SLIDE) and DTUNE.
 
 The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
@@ -456,7 +458,7 @@ The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 3
 - Stay in the project's scale (<kbd>SEL</kbd>): KEYS SNAP pulls wrong notes in.
 
 <div class="tip" markdown="1">
-For the classic acid move: RES around 100, ENV around 90, CUT low, then bring CUT up while it plays. ACC high + a few accents on the off-beats.
+For the classic acid move: RES around 100, ENV around 90, CUT low, then bring CUT up while it plays. ACCENT high + a few accents on the off-beats.
 </div>
 
 ## The ACID generator <b class="st plan">PLANNED</b>
@@ -866,6 +868,8 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 @@PATH GLO|MIDI@@
 
 Three <kbd>GLO</kbd> pages: **SYSTEM** 6/12 (OUT, SYNC, IN, CPU), **MIDI** 10/12 (IN, GOT, OUT, BEND), **MIDI 2** 11/12 (FX CH, DR MAP, REMOTE, CLOCK).
+
+SYSTEM's **CPU** knob always shows, USB plugged in or not: the **mean/worst** load since power-on (for example 41/63%). Above **70 %**, LoVE stops adding voices so the sound doesn't crackle.
 
 | Setting | Where | Choices |
 |---|---|---|

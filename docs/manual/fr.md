@@ -231,7 +231,7 @@ Les taps se comptent depuis la première page du bouton. Un bouton déjà utilis
 | Ouvrir le filtre de la 303 | piste ACID, <kbd>EDIT</kbd> : KNOB 1 CUT, 2 RES, 3 ENV | **303 1/6** |
 | Changer le caractère du filtre ACID | piste ACID, <kbd>EDIT</kbd> tapé trois fois, KNOB 1 | **FILTER 3/6** |
 | Choisir une nappe HALO par son numéro | piste HALO, <kbd>EDIT</kbd> tapé deux fois, KNOB 4 PTCH | **PATCH 2/5** |
-| Couper un break en tranches | piste DUST en SLICE, <kbd>EDIT</kbd>, KNOB 2 DIV | **CUT 1/5** |
+| Couper un break en tranches | piste DUST en SLICE, <kbd>EDIT</kbd>, KNOB 2 SLICES | **SLICES 1/5** |
 | Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL | **ENV 1/2** |
 | Moduler avec le LFO | <kbd>LFO</kbd> : sa vitesse ; tapé deux fois encore : ses profondeurs | **LFO 1/3 · LFO DEST 3/3** |
 | Envoyer la piste en reverb | <kbd>FX</kbd> : KNOB 4 REV | **FX 1/7** |
@@ -288,13 +288,13 @@ La piste DUST joue **vos sons**. Elle a deux moteurs, que l'on choisit avec le s
 
 ## Le moteur SAMPLE <b class="st ok">DISPONIBLE</b>
 
-@@PATH EDIT|SET@@
+@@PATH EDIT|SAMPLE@@
 
-<kbd>EDIT</kbd> tapé, page **SET** (1/5) puis **TONE** (2/5) :
+<kbd>EDIT</kbd> tapé, page **SAMPLE** (1/5) puis **TONE** (2/5) :
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| SET | le jeu de samples : BASS, VIBES, STRGS, FLUTE, SCRCH (les sons d'usine), ou une de vos cases |
+| SAMPLE | le jeu de samples : BASS, VIBES, STRGS, FLUTE, SCRCH (les sons d'usine), ou une de vos cases |
 | TUNE | la hauteur, en demi-tons |
 | BITS | la résolution, en bits : de 16 (propre) à 4 (le plus écrasé) ; moins de bits, plus de grain lo-fi |
 | LOOP | OFF : le sample une fois ; ON : en boucle tant que la note tient |
@@ -312,23 +312,23 @@ Le SLICE se joue **comme une MPC** :
 
 En MIDI sur le canal 1, la note 60 est la tranche 1. Le séquenceur joue les tranches dans l'ordre que vous écrivez.
 
-@@PATH EDIT|CUT@@
+@@PATH EDIT|SLICES@@
 
-<kbd>EDIT</kbd> tapé, page **CUT** (1/5 : SRC, DIV, STRT, PTCH) puis **PLAY** (2/5 : MODE, REV, DCAY, TONE) :
+<kbd>EDIT</kbd> tapé, page **SLICES** (1/5 : SOURCE, SLICES, START, PITCH) puis **PLAY** (2/5 : MODE, REVERSE, DECAY, TONE). Sur **SLICES**, l'écran dessine le sample et ses tranches : les 16 jouées par les pads sont allumées, celle du pad 1 plus vive, avec **PAD 1 = SLICE n** ; tournez START et vous les voyez glisser.
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| SRC | **BREAK** (une mesure de batterie à 120 BPM, intégrée) ou une de vos cases |
-| DIV | **4, 8, 16, 32** tranches égales, **AUTO** (une par frappe, trouvée pour vous) ou **EDIT** (vos coupes faites dans l'éditeur) |
-| STRT | décale les tranches sur le clavier |
-| PTCH | plus vite = plus aigu |
+| SOURCE | **BREAK** (une mesure de batterie à 120 BPM, intégrée) ou une de vos cases |
+| SLICES | **4, 8, 16, 32** tranches égales, **AUTO** (une par frappe, trouvée pour vous) ou **EDIT** (vos coupes faites dans l'éditeur) |
+| START | décale les tranches sur le clavier |
+| PITCH | plus vite = plus aigu |
 | MODE | **ONE** la tranche jusqu'au bout ; **GATE** tant que la touche est tenue ; **LOOP** en boucle tant qu'elle est tenue |
-| REV | à l'envers |
-| DCAY | un fondu sur la tranche (127 : aucun) |
+| REVERSE | à l'envers |
+| DECAY | un fondu sur la tranche (127 : aucun) |
 | TONE | un filtre doux |
 
 <div class="tip" markdown="1">
-À 120 BPM et DIV 16, les tranches du BREAK tombent sur les pas : jouer les 16 dans l'ordre rend la mesure.
+À 120 BPM et SLICES 16, les tranches du BREAK tombent sur les pas : jouer les 16 dans l'ordre rend la mesure.
 </div>
 
 ## Vos samples : 24 cases <b class="st ok">DISPONIBLE</b>
@@ -441,11 +441,13 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | **RES** | la résonance : vers le haut, le filtre chante puis crie |
 | **ENV** | ENV MOD : combien l'enveloppe ouvre le filtre à chaque note |
 | DEC | la durée de cette enveloppe |
-| ACC | la force de l'accent (les pas accentués ouvrent plus et frappent plus fort) |
+| ACCENT | la force de l'accent (les pas accentués ouvrent plus et frappent plus fort) |
 | WAVE | **SAW** (dents de scie) ou **SQR** (carré) |
-| DRIV | la saturation après le filtre |
-| SLID | le temps du glissé entre deux notes liées |
+| DRIVE | la saturation après le filtre |
+| SLIDE | le temps du glissé entre deux notes liées |
 | **FILTER** | page 3/6, KNOB 1 : le caractère du filtre. **PUR** (par défaut) : le filtre 303 propre ; **ANALOG** : la couleur d'un circuit analogique ; **ANALOG+** : plus marquée encore. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
+
+**Pas de potard mort** : la 303 a sa propre enveloppe (DEC, page 303), donc sur ACID les pages **ENV** et **ENV DEST** de <kbd>ENV</kbd> affichent **ITS ENV: EDIT > 303**. Les réglages de voix qui n'agissent pas sur la 303 sont masqués : le LFO vers la hauteur et le volume, GLIDE (le glissé, c'est SLIDE) et DTUNE.
 
 Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
@@ -456,7 +458,7 @@ Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREA
 - Gardez la gamme du projet (<kbd>SEL</kbd>) : KEYS SNAP ramène les fausses notes.
 
 <div class="tip" markdown="1">
-Pour le geste acid classique : RES vers 100, ENV vers 90, CUT bas, puis montez CUT pendant que ça tourne. ACC haut + quelques accents sur les contretemps.
+Pour le geste acid classique : RES vers 100, ENV vers 90, CUT bas, puis montez CUT pendant que ça tourne. ACCENT haut + quelques accents sur les contretemps.
 </div>
 
 ## Le générateur ACID <b class="st plan">PRÉVU</b>
@@ -866,6 +868,8 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 @@PATH GLO|MIDI@@
 
 Trois pages de <kbd>GLO</kbd> : **SYSTEM** 6/12 (OUT, SYNC, IN, CPU), **MIDI** 10/12 (IN, GOT, OUT, BEND), **MIDI 2** 11/12 (FX CH, DR MAP, REMOTE, CLOCK).
+
+Le potard **CPU** de SYSTEM est toujours affiché, USB branché ou non : la charge **moyenne/pire** depuis l'allumage (par exemple 41/63%). Au-dessus de **70 %**, LoVE n'ajoute plus de voix, pour que le son ne craque pas.
 
 | Réglage | Où | Choix |
 |---|---|---|
