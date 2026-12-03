@@ -197,7 +197,7 @@ function drawHomePreview(cv, z) {
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
   /* the four tracks */
-  const NM = [['LOFI FLUTE', 'SAMPLE'], ['SOFT PAD', 'FM6'], ['ACID 303', 'ACID'], ['X-INIT', 'DRUMS']];   /* (LoVE: fw/main.c new_project) */
+  const NM = [['LOFI FLUTE', 'SAMPLE'], ['SOFT PAD', 'FM6'], ['ACID 303', 'ACID'], ['PULSE', 'DRUMS']];   /* (LoVE: fw/main.c new_project) */
   const PAT = [0x0101, 0x2222, 0x8888, 0x5555], LV = [45, 60, 80, 85];
   for (let i = 0; i < 4; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;

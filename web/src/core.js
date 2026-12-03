@@ -220,6 +220,7 @@ async function readNames() {
     const list = []; let first = 0, total = 1;
     while (first < total) { const b = await ask(ED.NAMES, [kind, first & 255, first >> 8]); total = u16(b, 3); const n = b[5]; if (!n) break;
       for (let i = 0; i < n; i++) { const o = 6 + 15 * i; list.push({ i: first + i, kind: b[o], eng: b[o + 1], used: b[o], name: str(b, o + 2, 13) }); } first += n; }
+    if (key === 'presets') for (const p of list) p.hidden = /^X-(BUD|BLOOM)/.test(p.name);   /* (project 24: one PULSE kit; the LXR's others hidden) */
     NAMES[key] = list;
   }
 }

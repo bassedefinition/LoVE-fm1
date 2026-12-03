@@ -5,7 +5,7 @@ import sys, os, wave, re
 import numpy as np
 
 D, SRC = sys.argv[1], sys.argv[2]
-NAMES = ["BOOMBAP", "808", "X-INIT", "UP BASS", "VIBES", "STRING STB", "LOFI FLUTE", "SCRATCH"]   # (LoVE: host/twin.c sc_inst; no GM kit, piano, horns)
+NAMES = ["BOOMBAP", "808", "PULSE", "UP BASS", "VIBES", "STRING STB", "LOFI FLUTE", "SCRATCH"]   # (LoVE: host/twin.c sc_inst; no GM kit, piano, horns)
 SETS = {"UP BASS": "BASS", "VIBES": "VIBES", "STRING STB": "STRGS", "LOFI FLUTE": "FLUTE", "SCRATCH": "SCRCH"}
 PADS = ["KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN HAT", "PEDAL", "RIM", "SNARE2", "LOW TOM", "HI TOM", "CRASH", "RIDE", "SHAKER", "CONGA", "COWBELL"]
 WHITE = [k for k in range(27) if (53 + k) % 12 in (0, 2, 4, 5, 7, 9, 11)]

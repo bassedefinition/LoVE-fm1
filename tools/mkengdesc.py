@@ -20,7 +20,7 @@ def lst(names):
     return lists[key]
 for ours, si in ENG:
     if si is None:
-        kits = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2'] + USR   # (LoVE) the LXR kits (engine/lxr), then your slots (engine/drum.h)
+        kits = ['PULSE'] * 5 + USR   # (LoVE) the LXR kits (engine/lxr), then your slots (engine/drum.h)
         rows.append('    [%s] = { "DRUMS", { "KIT", "SOUNDS" }, { { "KIT", PF_LIST, %d, %s }, { "TUNE", PF_SEMI, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, '
                     '{ "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },' % (ours, len(kits), lst(kits)))
         continue

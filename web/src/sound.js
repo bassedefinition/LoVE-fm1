@@ -101,7 +101,7 @@ function drawBrowser() {
   const cur = LV ? LV.t[SND.t].preset & 0x7FFF : -1;
   const kindName = k => (NAMES.kinds[k] || {}).name || '';
   let last = -1;
-  const ps = NAMES.presets.filter(p => (kindName(p.kind) === 'KIT') === drum && (SND.kind < 0 || p.kind === SND.kind) && (!f || p.name.includes(f) || kindName(p.kind).includes(f) || (ENGINES[p.eng] || '').includes(f)))
+  const ps = NAMES.presets.filter(p => !p.hidden && (kindName(p.kind) === 'KIT') === drum && (SND.kind < 0 || p.kind === SND.kind) && (!f || p.name.includes(f) || kindName(p.kind).includes(f) || (ENGINES[p.eng] || '').includes(f)))
     .sort((a, b) => a.kind - b.kind || a.i - b.i);
   for (const p of ps) {
     if (p.kind !== last) { last = p.kind; L1.appendChild(el('div', 'hd', kindName(p.kind))); }

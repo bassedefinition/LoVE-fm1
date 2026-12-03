@@ -383,6 +383,7 @@ async function readNames() {
     const list = []; let first = 0, total = 1;
     while (first < total) { const b = await ask(ED.NAMES, [kind, first & 255, first >> 8]); total = u16(b, 3); const n = b[5]; if (!n) break;
       for (let i = 0; i < n; i++) { const o = 6 + 15 * i; list.push({ i: first + i, kind: b[o], eng: b[o + 1], used: b[o], name: str(b, o + 2, 13) }); } first += n; }
+    if (key === 'presets') for (const p of list) p.hidden = /^X-(BUD|BLOOM)/.test(p.name);   /* (project 24: one PULSE kit; the LXR's others hidden) */
     NAMES[key] = list;
   }
 }
@@ -1056,7 +1057,7 @@ function drawBrowser() {
   const cur = LV ? LV.t[SND.t].preset & 0x7FFF : -1;
   const kindName = k => (NAMES.kinds[k] || {}).name || '';
   let last = -1;
-  const ps = NAMES.presets.filter(p => (kindName(p.kind) === 'KIT') === drum && (SND.kind < 0 || p.kind === SND.kind) && (!f || p.name.includes(f) || kindName(p.kind).includes(f) || (ENGINES[p.eng] || '').includes(f)))
+  const ps = NAMES.presets.filter(p => !p.hidden && (kindName(p.kind) === 'KIT') === drum && (SND.kind < 0 || p.kind === SND.kind) && (!f || p.name.includes(f) || kindName(p.kind).includes(f) || (ENGINES[p.eng] || '').includes(f)))
     .sort((a, b) => a.kind - b.kind || a.i - b.i);
   for (const p of ps) {
     if (p.kind !== last) { last = p.kind; L1.appendChild(el('div', 'hd', kindName(p.kind))); }
@@ -2046,7 +2047,7 @@ function drawLibrary() {
   const q = el('input', 'txt'); q.placeholder = L('search'); q.style.width = '100%'; const ll = el('div', 'list'); ll.style.marginTop = '6px'; lc.append(q, ll);
   const draw = () => {
     ll.innerHTML = ''; const f = q.value.trim().toUpperCase(); let last = -1;
-    for (const p of NAMES.presets.slice().sort((a, b) => a.kind - b.kind || a.i - b.i)) {
+    for (const p of NAMES.presets.filter(p => !p.hidden).sort((a, b) => a.kind - b.kind || a.i - b.i)) {
       const kn = (NAMES.kinds[p.kind] || {}).name || ''; if (f && !p.name.includes(f) && !kn.includes(f)) continue;
       if (p.kind !== last) { last = p.kind; ll.appendChild(el('div', 'hd', kn)); }
       const d = el('div'); const n = el('span', '', p.name); n.style.flex = '1';
@@ -2063,7 +2064,7 @@ function drawKits() {
   const cards = el('div', 'cards'); P.appendChild(cards);
   const c = card(cards, L('kitsTitle'), '', L('kitsHelp'), 'wide');
   const kl = el('div', 'row'); c.appendChild(kl); KIT.btns = [];
-  for (const p of NAMES.presets.filter(p => (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
+  for (const p of NAMES.presets.filter(p => !p.hidden && (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
   /* (3.3.6) your kits: the pool's slots holding one (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
   const ul = el('div', 'row'); ul.style.marginTop = '8px'; ul.append(el('span', 'dim', L('yourKits'))); c.appendChild(ul);
   const ukBtn = (kit, name, ok) => { const v = UK_BASE + kit, b = button(name, () => act(10, DRUM_T, v & 255, v >> 8), 'sm'); b.dataset.i = v; b.disabled = !ok; ul.appendChild(b); KIT.btns.push(b); };
@@ -3124,7 +3125,7 @@ function drawHomePreview(cv, z) {
   g.strokeStyle = TH.c[2]; g.lineWidth = 1; g.strokeRect(219.5, 26.5, 16, 8); R(236, 28, 2, 5, TH.c[2]); for (let k = 0; k < 3; k++) R(221 + k * 5, 28, 3, 5, TH.c[4]);
   R(0, 39, 240, 1, G(1));
   /* the four tracks */
-  const NM = [['LOFI FLUTE', 'SAMPLE'], ['SOFT PAD', 'FM6'], ['ACID 303', 'ACID'], ['X-INIT', 'DRUMS']];   /* (LoVE: fw/main.c new_project) */
+  const NM = [['LOFI FLUTE', 'SAMPLE'], ['SOFT PAD', 'FM6'], ['ACID 303', 'ACID'], ['PULSE', 'DRUMS']];   /* (LoVE: fw/main.c new_project) */
   const PAT = [0x0101, 0x2222, 0x8888, 0x5555], LV = [45, 60, 80, 85];
   for (let i = 0; i < 4; i++) {
     const y = 40 + i * 28, col = TH.trk[i], dm = dimC(col), s = i === sel;

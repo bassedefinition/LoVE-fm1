@@ -1905,7 +1905,7 @@ static void sc_lowend(void)
     for (int t = 0; t < NTRK; t++) for (int p = 0; p < 8; p++) Q.t[t].pat[p].n = 0;
     press(BTN_GLO); wait_ms(700); shot("mix-glo"); release(BTN_GLO); wait_ms(300);   /* (4.0.2: SLOOP 3's MIX, GLO held) */
     shot("home"); press(BTN_FX); wait_ms(700); shot("punch"); locked = 1u << BTN_FX; wait_ms(300); shot("punch-lock"); locked = 0; release(BTN_FX); wait_ms(300);
-    set_sound(0, "DEEP BASS"); set_sound(3, "X-INIT");
+    set_sound(0, "DEEP BASS"); set_sound(3, "PULSE");
     static const int N[4] = { 21, 33, 45, 57 };
     for (int i = 0; i < 4; i++) note(0, i * 4, N[i], 110, 3);
     wav_on("low-bass"); tap(BTN_PLAY); wait_ms(4000); tap(BTN_PLAY); wait_ms(600); tw_wav_close();
@@ -1923,7 +1923,7 @@ static void sc_lowend(void)
 static void sc_inst(void)
 {
     boot_wait(); wait_ms(3000);
-    static const char *L[] = { "X-INIT", "X-BUD", "X-BLOOM", "UP BASS", "VIBES", "STRING STB", "LOFI FLUTE", "SCRATCH" };
+    static const char *L[] = { "PULSE", "X-BUD", "X-BLOOM", "UP BASS", "VIBES", "STRING STB", "LOFI FLUTE", "SCRATCH" };
     for (unsigned n = 0; n < sizeof L / sizeof *L; n++) {
         int np = preset_named(L[n]); if (np < 0) { printf("no %s\n", L[n]); continue; }
         int t = gb_presets[np].engine == ENG_DRUM ? 3 : 0;
@@ -2959,16 +2959,22 @@ static void sc_shape(void)
     EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "MODEL") && V.knob[1].label && !strcmp(V.knob[1].label, "PITCH"), "the 1st page's knobs' names");
     shot("shape");
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_DMOTION && V.dpage == 4 && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "EDIT: not the 2nd page (page %d, view %d)", sticky, V.dpage);
+    EXPECT(sticky == PG_DFILT && V.dpage == 4 && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "EDIT: not the 2nd page (page %d, view %d)", sticky, V.dpage);
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
     turn(ENC_KNOB1, -4); wait_ms(100);
-    shot("motion");
+    shot("filter");
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_DMIX && V.dpage == 5 && V.knob[0].label && !strcmp(V.knob[0].label, "PUNCH"), "EDIT: not the 3rd page (page %d)", sticky);
+    EXPECT(sticky == PG_DMOTION && V.dpage == 5 && V.knob[0].label && !strcmp(V.knob[0].label, "PUNCH"), "EDIT: not the 3rd page (page %d)", sticky);
     int u0 = drum_knob_get(p, n, GB_DK_PUNCH);
     turn(ENC_KNOB1, 3); wait_ms(100);
     EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 4 && drum_knob_get(p, n, GB_DK_PUNCH) == u0 + 3, "TONE %d (%d), PUNCH %d (%d)",
            drum_knob_get(p, n, GB_DK_TONE), t0 - 4, drum_knob_get(p, n, GB_DK_PUNCH), u0 + 3);
+    shot("hit");
+    tap(B_EDIT); wait_ms(200);
+    EXPECT(sticky == PG_DAMP && V.dpage == 6, "EDIT: not AMP (page %d)", sticky);
+    shot("amp");
+    tap(B_EDIT); wait_ms(200);
+    EXPECT(sticky == PG_DMIX && V.dpage == 7 && V.knob[0].label && !strcmp(V.knob[0].label, "PAN"), "EDIT: not MIX (page %d)", sticky);
     shot("mix");
     gb_patch keep = *p;
     save_project(0); wait_saved(5000);

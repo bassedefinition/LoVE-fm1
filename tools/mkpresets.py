@@ -48,7 +48,7 @@ for e in facts['engines']:
         smap[e['index']].append(len(rows))
         rows.append((p['name'], ENG[e['index']], KIND[kind_of.get((e['index'], p['name']), 'FX')], p))
 # the drum kits: the LXR engine's (engine/lxr; E0: the kit). (LoVE: SLOOP's 32 synthesised kits are gone)
-KITS = ['X-INIT', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2']
+KITS = ['PULSE', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2']   # (project 24: one kit, PULSE; 1..4 kept for old projects, hidden from the lists)
 
 def c(v): return str(int(v))
 out = ['/* SPDX-License-Identifier: GPL-3.0-only',

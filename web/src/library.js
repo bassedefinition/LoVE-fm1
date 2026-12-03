@@ -85,7 +85,7 @@ function drawLibrary() {
   const q = el('input', 'txt'); q.placeholder = L('search'); q.style.width = '100%'; const ll = el('div', 'list'); ll.style.marginTop = '6px'; lc.append(q, ll);
   const draw = () => {
     ll.innerHTML = ''; const f = q.value.trim().toUpperCase(); let last = -1;
-    for (const p of NAMES.presets.slice().sort((a, b) => a.kind - b.kind || a.i - b.i)) {
+    for (const p of NAMES.presets.filter(p => !p.hidden).sort((a, b) => a.kind - b.kind || a.i - b.i)) {
       const kn = (NAMES.kinds[p.kind] || {}).name || ''; if (f && !p.name.includes(f) && !kn.includes(f)) continue;
       if (p.kind !== last) { last = p.kind; ll.appendChild(el('div', 'hd', kn)); }
       const d = el('div'); const n = el('span', '', p.name); n.style.flex = '1';
@@ -102,7 +102,7 @@ function drawKits() {
   const cards = el('div', 'cards'); P.appendChild(cards);
   const c = card(cards, L('kitsTitle'), '', L('kitsHelp'), 'wide');
   const kl = el('div', 'row'); c.appendChild(kl); KIT.btns = [];
-  for (const p of NAMES.presets.filter(p => (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
+  for (const p of NAMES.presets.filter(p => !p.hidden && (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
   /* (3.3.6) your kits: the pool's slots holding one (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
   const ul = el('div', 'row'); ul.style.marginTop = '8px'; ul.append(el('span', 'dim', L('yourKits'))); c.appendChild(ul);
   const ukBtn = (kit, name, ok) => { const v = UK_BASE + kit, b = button(name, () => act(10, DRUM_T, v & 255, v >> 8), 'sm'); b.dataset.i = v; b.disabled = !ok; ul.appendChild(b); KIT.btns.push(b); };

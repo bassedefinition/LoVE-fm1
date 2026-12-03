@@ -513,7 +513,7 @@ static void page_drums(const ui_view *v)
         { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "PULSE"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
         ts(194, 41, "GRID", page == 0 ? WHITE : G3);
         ts(194, 55, "KIT", page == 1 ? WHITE : G3);
-        if (page >= 3) { static const char *const SP[3] = { "SHAPE", "MOTION", "MIX" }; pend = 86; ts(193, 69, SP[(page - 3) % 3], WHITE); }   /* (LoVE) SOUND, then its SHAPE, MOTION, MIX */
+        if (page >= 3) { static const char *const SP[5] = { "SOURCE", "FILTER", "HIT", "AMP", "MIX" }; pend = 86; ts(193, 69, SP[(page - 3) % 5], WHITE); }   /* (LoVE) SOUND, then its SOURCE FILTER HIT AMP MIX */
         else ts(194, 69, "SOUND", page == 2 ? WHITE : G3);
         rect(188, 45 + (page > 2 ? 2 : page) * 14, 3, 9, dc);
     }
