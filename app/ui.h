@@ -84,6 +84,7 @@ typedef struct {
                                                    the sheet open (page_name its title) */
     const char *const *pad_names;
     uint16_t pad_mute;                             /* the drum sounds muted (bit = pad) */
+    uint8_t shape_c;                               /* (LoVE) the drawn sound's 3rd value: the filter's TYPE 0..6, the envelope's CURVE 0..100 */
     uint8_t pad_lvl[16]; int8_t pad_pan[16];       /* (LoVE) ARP on the drums: MIXER level, PAN; FILTERS TONE, RESO; ENVELOPES ATTACK, DECAY (0..100; 255 / -1: none) */
     ui_note nr[UI_NOTES_MAX]; uint8_t nr_n, nr_lo, nr_hi, nr_cur, nr_play, nr_cols, nr_bar;   /* UI_NOTES: the notes (x, len
                                                    in 64ths of the steps shown), the pitches shown, the step edited (0 .. nr_cols

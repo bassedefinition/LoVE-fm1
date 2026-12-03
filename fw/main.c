@@ -77,7 +77,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9.0"                       /* (LoVE's own number, on SLOOP 3.4.4: 0.9 until the FM-1 test, then 1.0) */
+#define VERSION "0.9 B5.14"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -236,6 +236,13 @@ static int dk_pct(const gb_patch *p, int i, int f)
 {
     int lo = drum_knob_min(f), hi = drum_knob_max(f);
     return !drum_knob_name(p, i, f) ? 255 : hi > lo ? (drum_knob_get(p, i, f) - lo) * 100 / (hi - lo) : 0;
+}
+static void dk_shape(ui_view *v, const gb_patch *p, int n, int env)   /* the picture of sound n's filter or envelope */
+{
+    const uint8_t *f = DOV[env];
+    v->pad_lvl[n] = (uint8_t)dk_pct(p, n, f[0]); v->pad_pan[n] = (int8_t)dk_pct(p, n, f[1]);
+    v->shape_c = (uint8_t)(env ? dk_pct(p, n, f[2]) : drum_knob_get(p, n, f[2]));
+    if (v->shape_c == 255) v->shape_c = 0;
 }
 static int dpg(int pg) { for (int i = 0; i < DPG_N; i++) if (GRP_DSEQ[i] == pg) return i; return -1; }
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "GLOBAL", "SONG",
@@ -934,6 +941,7 @@ static int shown_after(void)
 }
 static int pg_shown(int pg)                 /* (4.0) a page this track has (ANALOG's FILTER only on ANALOG) */
 {
+    if (is_drum(trk) && (pg == PG_ENVDEST || pg == PG_LFO || pg == PG_LFO3 || pg == PG_LFODEST || pg == PG_SEL || pg == PG_SEL2)) return 0;   /* (PULSE: none) */
     return pg != PG_AFLT || S.trk[trk].patch.engine == ENG_ACID;   /* (LoVE: ANALOG cut; the page is the 303's FILTER now) */
 }
 static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages */
@@ -1830,7 +1838,7 @@ COLD static void fill_view(ui_view *v)
             const uint8_t *f = DOV[pg == PG_DENVS];
             int n = last_note & 15; const gb_patch *dp = &S.trk[trk].patch;
             v->page = UI_KIT; v->dpage = (uint8_t)(pg == PG_DFLTS ? 9 : 10); v->drum_sel = (uint8_t)n;
-            for (int i = 0; i < 16; i++) { v->pad_lvl[i] = (uint8_t)dk_pct(dp, i, f[0]); v->pad_pan[i] = (int8_t)dk_pct(dp, i, f[1]); }
+            dk_shape(v, dp, n, pg == PG_DENVS);
             knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
             for (int k = 1; k < 4; k++) {
                 const char *nm = drum_knob_name(dp, n, f[k - 1]), *tx; char tb[8];
@@ -1853,6 +1861,7 @@ COLD static void fill_view(ui_view *v)
                 *p = 0; knob(v, k, nm, b, hi > lo ? (x - lo) * 100 / (hi - lo) : 0, 0);
             }
             v->dpage = (uint8_t)(3 + j);
+            if (j == 1 || j == 3) dk_shape(v, dp, n, j == 3);   /* (design-lead) FILTER, AMP: the sound's picture */
         } else if (pg == PG_SEL && !is_drum(trk)) {             /* (4.0, as SLOOP 2.8.5) SEL: ROOT SCL QNT CHORD of this track */
             const harm_cfg *h = &harm[trk];
             v->page = UI_GENERIC;
@@ -3974,6 +3983,8 @@ COLD static void open_page(int b)
                                                         envelope, on EDIT's first page (MOTION; ENV, DEC): there, not an empty page */
         sticky = PG_OSC; hot_k = 2; t_hot = time_ticks(); say(S.trk[trk].patch.engine == ENG_FM6 ? "ITS ENVELOPE: MOTION" : "ITS ENVELOPE: ENV, DEC"); return;
     }
+    if (is_drum(trk) && (b == BTN_LFO || b == BTN_SEL)) { say_bad(b == BTN_LFO ? "NO LFO ON PULSE" : "NO SEL ON PULSE"); return; }   /* (design-lead: no empty pages) */
+    if (is_drum(trk) && b == BTN_ENV) { sticky = PG_ENV; return; }   /* (its ENV DEST: none on the drums) */
     if (b == BTN_ARP && is_drum(trk)) { sticky = same && sticky >= PG_DMIXER && sticky < PG_DENVS ? sticky + 1 : PG_DMIXER; return; }   /* (LoVE) PULSE: no ARP; MIXER, FILTERS, ENVELOPES */
     if (b == BTN_EDIT && sticky == PG_SND && sb_back >= 0) { sb_back = -1; grp_last[BTN_EDIT] = 5; return; }   /* (PRESETS' SOUNDS: it stays, the keys choose) */
     if (b == BTN_EDIT && sticky == PG_NOTES && !is_drum(trk)) {   /* (NOTES: the note edited deleted) */

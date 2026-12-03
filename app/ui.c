@@ -154,8 +154,8 @@ static void dials(const ui_view *v, int y0, const char *msg, int bad)
         int cx = 30 + 60 * k;
         char b[24];
         if (!kn->label || !kn->label[0]) continue;
-        if (kn->dial && kn->bar >= 0) dial3(cx, y0 + 12, 11, 4, kn->bar, ui_knob_col[k], hot(v, k) ? LV_ROSE : WHITE);   /* (4.0.1: SLOOP 3's dials) */
-        else gfx_rframe(cx - 11, y0 + 1, 22, 22, 11, 2, gfx_mix(BG, ui_knob_col[k], 12));
+        if (kn->dial && kn->bar >= 0) dial3(cx, y0 + 12, 11, 4, kn->bar, tcol(v), hot(v, k) ? LV_ROSE : WHITE);   /* (4.0.1: SLOOP 3's dials) */
+        else gfx_rframe(cx - 11, y0 + 1, 22, 22, 11, 2, gfx_mix(BG, tcol(v), 12));
         tsc(cx, y0 + 24, cut(b, kn->label, 12, 58), G3);
         tsc(cx, y0 + 40, cut(b, kn->value, 12, 58), hot(v, k) ? WHITE : G4);
     }
@@ -253,7 +253,7 @@ static void column(const ui_view *v, int c)
     int x0 = c * 60 + 4;
     char b[24];
     if (!k->label || !k->label[0] || !gfx_visible(x0, Y_LABEL, 56, Y_SEP_END - Y_LABEL)) return;
-    uint16_t vc = hot(v, c) ? WHITE : ui_knob_col[c];
+    uint16_t vc = hot(v, c) ? WHITE : C_HI;
     if (k->value[0] == '-' && k->value[1] == '-') vc = C_DIM;
     ts(x0, Y_LABEL, cut(b, k->label, 6, 54), C_GRAY);
     if (wm(k->value) <= 55) tm(x0, Y_VALUE - 1, k->value, vc);   /* (4.0.1: the value larger where it fits) */
@@ -261,7 +261,7 @@ static void column(const ui_view *v, int c)
     if (k->bar >= 0) {
         int gy = Y_GAUGE, fx = k->bar * 52 / 100;
         rect(x0, gy + 1, 52, 1, C_LINE);
-        rect(x0, gy, fx, 3, vc == C_DIM ? C_DIM : dimc(ui_knob_col[c]));
+        rect(x0, gy, fx, 3, vc == C_DIM ? C_DIM : dimc(tcol(v)));
         rect(x0 + fx, gy - 1, 1, 5, vc == C_DIM ? C_HI : vc);
     }
 }
@@ -282,7 +282,7 @@ static void graph_big(const ui_view *v)
     if (f >= 0) {
         const ui_knob *k = &v->knob[f];
         char b[24];
-        uint16_t kc = ui_knob_col[f];
+        uint16_t kc = tcol(v);
         if (k->bar >= 0) {                           /* (LoVE) its place as 16 blocks, 8 bits as the heart: rectangles only (the
                                                        round dial's lines cost the sound while HALO played) */
             int on = (k->bar * 16 + 50) / 100;
@@ -409,7 +409,10 @@ static void draw_foot(const ui_view *v)
     int x = ts(4, Y_FOOT + 20, cut(b, en, 8, 72), C_HI);
     char ti[24]; cut(ti, v->page_name, 16, 120);
     int room = 236 - ws(ti) - 10 - (x + 10);
-    ts(x + 10, Y_FOOT + 20, cut(b, v->sound[v->trk], 12, room), C_AMB);
+    const char *sn = v->sound[v->trk] ? v->sound[v->trk] : "";
+    { int same = 1; for (int k = 0; same && (sn[k] || en[k]); k++) same = sn[k] == en[k];   /* (PULSE PULSE: the sound chosen instead) */
+      if (same && v->pad_names) sn = v->pad_names[v->drum_sel & 15]; }
+    ts(x + 10, Y_FOOT + 20, cut(b, sn, 12, room), C_AMB);
     tsr(236, Y_FOOT + 20, ti, C_GRAY);
 }
 static void fit3(const gfx_font *big, int x, int y, int w, int h, const char *s, uint16_t c, int align);
@@ -434,70 +437,50 @@ static void long_info(const char *s)
     if (lb) fit3(&font_s, 4, 22, 232, font_s.cap, b, WHITE, 0);
     rect(4, 41, 232, 2, LV_ROSE);
 }
-/* (LoVE, Loup) ARP on PULSE, FILTERS: the sound chosen's response in 4 px blocks (TONE, RESO, TYPE); ENVELOPES: the sound chosen's wave in 4 px
- * blocks (ATTACK up, DECAY down, CURVE bends it); the sound chosen lit, a sound without them a dash */
-/* (Loup: as the heart) n columns of 4 px blocks, h[k] high, from yb up (sym: mirrored below too): the body, its edge
- * darker, a shine on the highest's top, as the heart's pixels */
-static void blocks4(int n, const uint8_t *h, int x0, int yb, int sym, uint16_t c)
+/* (LoVE, Loup: "joli, fonctionnel, minimal") the sound chosen's filter (FILTERS, FILTER) or envelope (ENVELOPES, AMP):
+ * one clean 2 px stroke in the track's colour over a faint fill, 2 px columns; a column = a fill and a stroke
+ * (cheap: no per-pixel work) */
+static void stroke2(const uint8_t *h, int n, int x0, int yb, uint16_t c)
 {
-    uint16_t body = gfx_mix(BG, c, 26u), edge = gfx_mix(BG, c, 12u), shine = gfx_mix(c, WHITE, 18u);
-    int top = 0; for (int k = 1; k < n; k++) if (h[k] > h[top]) top = k;
-    for (int k = 0; k < n; k++) for (int j = 0; j < h[k]; j++) {
-        int out = j == h[k] - 1 || k == 0 || k == n - 1 || h[k - 1] <= j || h[k + 1] <= j;
-        uint16_t col = k == top && j == h[k] - 1 && h[k] > 1 ? shine : out ? edge : body;
-        rect(x0 + k * 4, yb - (j + 1) * 4, 4, 4, col);
-        if (sym) rect(x0 + k * 4, yb + j * 4, 4, 4, col == shine ? edge : col);   /* (the shine: on top only) */
+    uint16_t fill = gfx_mix(BG, c, 7u);
+    for (int k = 0; k < n; k++) {
+        if (!h[k] && (!k || !h[k - 1])) continue;          /* (after its end: nothing, the base line only) */
+        int y = yb - h[k], yn = k + 1 < n ? yb - h[k + 1] : y, t = y < yn ? y : yn, b = y > yn ? y : yn;
+        if (h[k] > 2) rect(x0 + 2 * k, y + 2, 2, h[k] - 2, fill);
+        rect(x0 + 2 * k, t, 2, b - t + 2, c);              /* (the stroke, joined to the next column) */
     }
 }
 static void graph_drums(const ui_view *v, uint16_t c)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
-    if (v->dpage == 10) {                                /* (Loup) ENVELOPES: the sound chosen alone, its wave as 4 px blocks */
-        int n = v->drum_sel & 15, a = v->pad_lvl[n], d = v->pad_pan[n] < 0 ? 0 : v->pad_pan[n], cu = v->knob[3].bar < 0 ? 0 : v->knob[3].bar, cy = Y_GRAPH + 58;
-        rect(8, cy, 224, 1, C_LINE);
-        if (a > 100) return;
-        uint8_t hb[56] = { 0 };
-        int sq = 0; while ((sq + 1) * (sq + 1) <= d * 100) sq++;   /* (DECAY by its square root: the short ones seen) */
-        int at = 1 + a * 12 / 100, dc = 3 + sq * (52 - at) / 100;
-        for (int k = 0; k < at + dc && k < 56; k++) {
-            int l = k < at ? 64 * (k + 1) / at : 64 - 64 * (k - at + 1) / dc;
-            for (int q = cu / 34; q > 0; q--) if (k >= at) l = l * l / 64;   /* (CURVE: the fall bent, 1 to 3 times) */
-            hb[k] = (uint8_t)((12 * l + 32) / 64);
+    int n = v->drum_sel & 15, a = v->pad_lvl[n], b = v->pad_pan[n] < 0 ? 0 : v->pad_pan[n], yb = Y_GRAPH + 108;
+    uint8_t h[112];
+    rect(8, yb + 2, 224, 1, C_LINE);
+    if (a > 100) return;                                   /* (a sound without: the line alone) */
+    if (v->dpage == 10 || v->dpage == 6) {                 /* ENVELOPE: up in ATTACK, down in DECAY (by its root: short ones seen), CURVE bends */
+        int sq = 0; while ((sq + 1) * (sq + 1) <= b * 100) sq++;
+        int at = 1 + a * 24 / 100, dc = 4 + sq * (104 - at) / 100, cu = v->shape_c / 34;
+        for (int k = 0; k < 112; k++) {
+            int l = k < at ? 256 * (k + 1) / at : k < at + dc ? 256 - 256 * (k - at + 1) / dc : 0;
+            for (int q = cu; q > 0 && k >= at; q--) l = l * l / 256;
+            h[k] = (uint8_t)(l * 92 / 256);
         }
-        blocks4(56, hb, 8, cy, 1, c);
-        return;
-    }
-    if (v->dpage == 9) {                                 /* (Loup) FILTERS: the sound chosen's filter, its response in 4 px blocks */
-        int n = v->drum_sel & 15, fc = v->pad_lvl[n], re = v->pad_pan[n] < 0 ? 0 : v->pad_pan[n], ty = (v->knob[3].bar * 6 + 50) / 100, y0 = Y_GRAPH + 104;
-        rect(8, y0, 224, 1, C_LINE);
-        if (fc > 100) return;
-        uint8_t hb[56];
-        for (int k = 0; k < 56; k++) {
-            int dx = k * 100 / 55 - fc, ad = dx < 0 ? -dx : dx, pk = ad < 8 ? re * (8 - ad) / 50 : 0, h;   /* (blocks: 16 passed, 0 cut) */
-            if (ty == 1) dx = -dx;                                               /* HP: LP's mirror */
+    } else {                                               /* FILTER: TYPE's shape, TONE the cutoff, RESO the peak at it */
+        int ty = v->shape_c;
+        for (int k = 0; k < 112; k++) {
+            int dx = k * 100 / 111 - a, ad = dx < 0 ? -dx : dx, g;   /* (g: 0 cut .. 60 passed, px) */
+            if (ty == 1) dx = -dx;                         /* HP: LP's mirror */
             switch (ty) {
-            case 2: case 3: h = 16 - ad * (ty == 3 ? 6 : 4) / 8; break;          /* BP, BP2 (narrower) */
-            case 4: h = ad < 10 ? 2 + ad * 14 / 10 : 16; break;                  /* NOTCH */
-            case 5: h = 10 + (ad < 12 ? (12 - ad) * 2 / 3 : 0); break;           /* PEAK */
-            default: h = dx <= 0 ? 16 : 16 - dx * (ty == 6 ? 6 : 4) / 8; break;  /* LP, LP2 (steeper) */
+            case 2: case 3: g = 60 - ad * (ty == 3 ? 5 : 3); break;          /* BP, BP2 (narrower) */
+            case 4: g = ad < 8 ? 8 + ad * 52 / 8 : 60; break;                 /* NOTCH */
+            case 5: g = 40 + (ad < 10 ? (10 - ad) * 4 : 0); break;            /* PEAK */
+            default: g = dx <= 0 ? 60 : 60 - dx * (ty == 6 ? 5 : 3); break;   /* LP, LP2 (steeper) */
             }
-            h += pk; hb[k] = (uint8_t)(h < 0 ? 0 : h > 24 ? 24 : h);
-        }
-        blocks4(56, hb, 8, y0, 0, c);
-        return;
-    }
-    for (int i = 0; i < 16; i++) {
-        int sel = i == v->drum_sel, a = v->pad_lvl[i], b = v->pad_pan[i];
-        uint16_t col = sel ? c : dimc(c);
-        if (v->dpage == 9) {
-            int x = 6 + i * 14 + i / 4 * 2, y0 = Y_GRAPH + 10, h = 88;
-            if (a > 100) { rect(x, y0 + h - 1, 11, 1, C_DIM); continue; }
-            int o = 4 + (h - 4) * a / 100;
-            rect(x, y0, 11, h - o, C_LINE); rect(x, y0 + h - o, 11, o, col);
-            if (b > 0) rect(x, y0 + h - o, 11, 1 + b / 20, sel ? WHITE : c);
-            if (sel) rect(x, y0 + h + 10, 11, 3, WHITE);
+            if (ad < 6 && ty != 4 && ty != 5) g += b * (6 - ad) * 32 / 600;  /* RESO: up to 32 px at the cutoff */
+            h[k] = (uint8_t)(g < 0 ? 0 : g > 92 ? 92 : g);
         }
     }
+    stroke2(h, 112, 8, yb, c);
 }
 static void page_frame(const ui_view *v)
 {
@@ -523,7 +506,7 @@ static void page_frame(const ui_view *v)
             }
         break;
     case UI_KIT:                                         /* (LoVE, Loup) PULSE's MIXER: a fader a sound, its PAN below, the one chosen lit */
-        if (v->dpage == 9 || v->dpage == 10) { graph_drums(v, c); break; }
+        if (v->dpage == 9 || v->dpage == 10 || v->dpage == 4 || v->dpage == 6) { graph_drums(v, c); break; }
         if (v->dpage != 8) { graph_big(v); break; }
         if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH))
             for (int i = 0; i < 16; i++) {
@@ -808,7 +791,7 @@ static void punch_tiles(const ui_view *v)
             const ui_tile *t = &v->tile[r * 4 + c];
             int x = 2 + c * 60, on = t->style == T_WHITE;
             rect(x, y0 + 19, 56, 17, on ? WHITE : G1);
-            if (!on) rect(x, y0 + 19, 56, 2, dimc(ui_knob_col[r]));
+            if (!on) rect(x, y0 + 19, 56, 2, dimc(tcol(v)));
             tsc(x + 28, y0 + 20, cut(b, t->text, 7, 56), on ? RGB(0, 0, 0) : G4);
         }
         for (int i = 0; i < 11; i++) {
@@ -873,9 +856,9 @@ static void page_menu(const ui_view *v)
         int y = H_HEAD + 26 + r * 50;
         if (!k->label || !k->label[0] || !gfx_visible(0, y, GFX_W, 50)) continue;
         int cur = hot(v, r);
-        rect(4, y + 2, 4, 42, cur ? WHITE : ui_knob_col[r]);
+        rect(4, y + 2, 4, 42, cur ? WHITE : tcol(v));
         char kk[3] = { 'K', (char)('1' + r), 0 };
-        int xv = ts(14, y, kk, ui_knob_col[r]);
+        int xv = ts(14, y, kk, tcol(v));
         ts(xv + 6, y, cut(b, k->label, 22, 236 - xv - 6), cur ? WHITE : C_GRAY);
         if (k->value[0] && wl(k->value) <= 222) tl(14, y + 16, k->value, cur ? WHITE : C_HI);
         else if (k->value[0]) ts(14, y + 24, k->value, cur ? WHITE : C_HI);
@@ -964,7 +947,7 @@ static void footer3(const ui_view *v)
         const ui_knob *k = &v->knob[i];
         int x = i * 60, top = FOOT_Y;
         if (!k->label || !k->label[0]) continue;
-        uint16_t kc = ui_knob_col[i];
+        uint16_t kc = tcol(v);
         if (k->dial && k->bar >= 0) dial3(x + 30, top + 12, 12, 4, k->bar, kc, k->hot ? YEL : TXT);
         else if (k->dial) gfx_rframe(x + 18, top, 24, 24, 12, 2, gfx_mix(BG, kc, 12));
         else gfx_rfill(x + 8, top + 9, 44, 5, 2, kc);

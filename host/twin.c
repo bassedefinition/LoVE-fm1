@@ -1847,7 +1847,7 @@ static void sc_selwalk(void)
         for (unsigned g = 0; g < sizeof BT; g++) {
             const uint8_t *l; int n = grp_of(BT[g], &l), want[12], m = 0;
             for (int i = 0; i < n; i++) if (pg_shown(l[i]) && l[i] != PG_SONG2 && !(is_drum(trk) && (l[i] == PG_STEPS || l[i] == PG_KIT || l[i] == PG_DSOUND || l[i] == PG_DSHAPE))) want[m++] = l[i];
-            if (is_drum(trk) && (BT[g] == BTN_EDIT || BT[g] == BTN_SEQ || BT[g] == BTN_ARP)) continue;   /* (the drums: their own screen, drums285; LoVE: no ARP on PULSE) */
+            if (is_drum(trk) && (BT[g] == BTN_EDIT || BT[g] == BTN_SEQ || BT[g] == BTN_ARP || !m)) continue;   /* (PULSE: no LFO, no SEL) */   /* (the drums: their own screen, drums285; LoVE: no ARP on PULSE) */
             tap(B_HOME); wait_ms(150); tap(BT[g]); wait_ms(150);
             for (int k = 0; k < m + 1; k++) { turn(ENC_SELECT, -1); wait_ms(80); }
             EXPECT(sticky == want[0], "button %d track %d: SELECT left to the end: page %d, not %d", BT[g], trk, sticky, want[0]);
