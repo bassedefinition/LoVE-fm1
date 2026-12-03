@@ -292,7 +292,7 @@ The DUST track plays **your sounds**. It has two engines, chosen with the sound 
 |---|---|
 | SET | the sample set: BASS, VIBES, STRGS, FLUTE, SCRCH (factory), or one of your slots |
 | TUNE | the pitch, in semitones |
-| BITS | lowers the resolution (lo-fi grit) |
+| BITS | the resolution, in bits: from 16 (clean) down to 4 (most crushed); fewer bits, more lo-fi grit |
 | LOOP | OFF: the sample once; ON: looped while the note is held |
 | CUT | a low-pass filter |
 | DRV | drive |

@@ -292,7 +292,7 @@ La piste DUST joue **vos sons**. Elle a deux moteurs, que l'on choisit avec le s
 |---|---|
 | SET | le jeu de samples : BASS, VIBES, STRGS, FLUTE, SCRCH (les sons d'usine), ou une de vos cases |
 | TUNE | la hauteur, en demi-tons |
-| BITS | réduit la résolution (grain lo-fi) |
+| BITS | la résolution, en bits : de 16 (propre) à 4 (le plus écrasé) ; moins de bits, plus de grain lo-fi |
 | LOOP | OFF : le sample une fois ; ON : en boucle tant que la note tient |
 | CUT | un filtre passe-bas |
 | DRV | la saturation |
