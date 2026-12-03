@@ -199,3 +199,61 @@ uint64_t mclk_advance(midi_clock *c, uint32_t now, uint64_t cap)
     c->done += adv;
     return adv;
 }
+
+/* ---- (LoVE) the MiniLab 3: from the flash window on the FM-1 (called only from main.c's MIDI reading, the window on) */
+#if defined(HOST) || !defined(__clang__)
+#define ML3_COLD
+#else
+#define ML3_COLD __attribute__((section(".xtext.midi"), minsize))
+#endif
+static const uint8_t ML3_HDR[6] = { 0xF0, 0x00, 0x20, 0x6B, 0x7F, 0x42 };
+const uint8_t ml3_enc_cc[8] = { 86, 87, 89, 90, 110, 111, 116, 117 };
+ML3_COLD static int ml3_head(uint8_t *o, uint8_t a, uint8_t b, uint8_t c)
+{
+    for (int i = 0; i < 6; i++) o[i] = ML3_HDR[i];
+    o[6] = a; o[7] = b; o[8] = c; return 9;
+}
+ML3_COLD int ml3_identity_request(uint8_t *out)
+{
+    static const uint8_t R[6] = { 0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7 };
+    for (int i = 0; i < 6; i++) out[i] = R[i];
+    return 6;
+}
+ML3_COLD int ml3_is_identity(const uint8_t *sx, uint32_t n)
+{
+    return n >= 9 && sx[0] == 0xF0 && sx[1] == 0x7E && sx[3] == 0x06 && sx[4] == 0x02 && sx[5] == 0x00 && sx[6] == 0x20 && sx[7] == 0x6B;
+}
+ML3_COLD int ml3_connect(uint8_t *out, int on)
+{
+    int n = ml3_head(out, 2, 0, 0x40);
+    out[n++] = 0x6A; out[n++] = on ? 0x21 : 0x20; out[n++] = 0xF7; return n;
+}
+ML3_COLD static int ml3_line(uint8_t *o, int n, int which, const char *s, int w)
+{
+    o[n++] = (uint8_t)which;
+    for (int i = 0; s && s[i] && i < w; i++) { uint8_t c = (uint8_t)s[i]; o[n++] = c >= 0x20 && c < 0x7F ? c : (uint8_t)' '; }
+    while (n > 0 && o[n - 1] == ' ') n--;
+    o[n++] = 0; return n;
+}
+ML3_COLD int ml3_screen(uint8_t *out, const char *l1, const char *l2, int cc)
+{
+    int n = ml3_head(out, 4, 2, 0x60);
+    out[n++] = 31;
+    if (cc < 0) { out[n++] = 7; out[n++] = 1; out[n++] = 0; out[n++] = 0; out[n++] = 0; }   /* full screen, kept, no pictograms */
+    else { out[n++] = 8; out[n++] = 2; out[n++] = (uint8_t)(cc & 127); }                  /* a knob's: a moment */
+    out[n++] = 0;
+    n = ml3_line(out, n, 1, l1, 10); n = ml3_line(out, n, 2, l2, 18);
+    out[n++] = 0xF7; return n;
+}
+ML3_COLD int ml3_led(uint8_t *out, int id, int r, int g, int b)
+{
+    static const uint8_t ID[21] = { 52, 53, 54, 55, 56, 57, 58, 59, 68, 69, 70, 71, 72, 73, 74, 75, 87, 88, 89, 90, 91 };
+    int n = ml3_head(out, 2, 2, 22);
+    out[n++] = ID[id < 0 ? 0 : id > 20 ? 20 : id];
+    out[n++] = (uint8_t)(r & 127); out[n++] = (uint8_t)(g & 127); out[n++] = (uint8_t)(b & 127); out[n++] = 0xF7; return n;
+}
+ML3_COLD int ml3_enc_value(uint8_t *out, int e, int v)
+{
+    int n = ml3_head(out, 33, 16, 0);
+    out[n++] = (uint8_t)(7 + (e & 7)); out[n++] = 0; out[n++] = (uint8_t)(v < 0 ? 0 : v > 127 ? 127 : v); out[n++] = 0xF7; return n;
+}

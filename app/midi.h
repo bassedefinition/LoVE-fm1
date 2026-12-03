@@ -83,3 +83,18 @@ void mclk_pulse(midi_clock *c, uint32_t now, int src);
 int mclk_alive(const midi_clock *c, uint32_t now);   /* a pulse in the last half second */
 /* how far the sequencer goes now, in pulses << 16 (at most cap): 0 until the downbeat */
 uint64_t mclk_advance(midi_clock *c, uint32_t now, uint64_t cap);
+
+/* ---- (LoVE) the Arturia MiniLab 3 in its DAW mode, over USB (a USB MIDI host between the two: the MiniLab has no MIDI
+ * in on DIN). The messages as Ableton Live's own MiniLab_3 script sends them (its midi.py, display_util.py): the
+ * header F0 00 20 6B 7F 42, then the connection, the screen (two lines, 10 and 18 characters), a pad's colour (7-bit
+ * R G B), an encoder's value. Each builder writes the whole SysEx into out (ML3_MAX bytes at most): its length */
+#define ML3_MAX 52
+extern const uint8_t ml3_enc_cc[8];             /* the 8 encoders' CC numbers (channel 1) in DAW mode */
+#define ML3_CC_MAIN 28                          /* the big encoder (64 +/- the clicks); 118 its press */
+#define ML3_CC_LOOP 105                         /* then STOP PLAY REC TAP: 106 107 108 109 (also their LEDs) */
+int ml3_identity_request(uint8_t *out);         /* F0 7E 7F 06 01 F7 (the universal one) */
+int ml3_is_identity(const uint8_t *sx, uint32_t n);   /* a reply from Arturia (00 20 6B) */
+int ml3_connect(uint8_t *out, int on);
+int ml3_screen(uint8_t *out, const char *l1, const char *l2, int cc);   /* cc < 0: the full screen; else a knob's, a moment */
+int ml3_led(uint8_t *out, int id, int r, int g, int b);   /* id: pads 0..15 (bank A then B), 16..20 LOOP STOP PLAY REC TAP */
+int ml3_enc_value(uint8_t *out, int e, int v);  /* e 0..7, v 0..127: where the encoder stands */

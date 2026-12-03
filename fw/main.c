@@ -2785,6 +2785,75 @@ COLD static void midi_program(int t, int pc, int bank)
     if (np >= 0) { apply_preset(t, np); return; }
     for (int k = 0, j = n - nf; k < US_N && j >= 0; k++) if (us_used(k) && !j--) { apply_user(t, k); return; }
 }
+/* (LoVE) the MiniLab 3 in its DAW mode, over USB through a USB MIDI host (app/midi.h): found by the identity request
+ * (every 3 s for 2 minutes from the plugging), then its screen shows the track and the page (a knob turned: its name and value),
+ * its pads the colour of the track they play (lit while struck), PLAY and REC their state. Its encoders 1-4 are the
+ * FM-1's four knobs, 5-8 the tracks' levels, the big one SELECT; STOP PLAY REC the transport */
+static uint8_t ml3_on, ml3_tries; static uint8_t ml3_enc[4]; static uint16_t ml3_held; static uint32_t ml3_t, ml3_scr, ml3_led_at[21];
+COLD static void ml3_send(const uint8_t *sx, int n)
+{
+    uint8_t pk[4];
+    for (uint32_t at = 0; at < (uint32_t)n; ) { int k = ed_usb_packet(sx, (uint32_t)n, at, pk); usb_midi_put(pk); at += (uint32_t)k; }
+}
+COLD static void ml3_found(void)
+{
+    uint8_t o[ML3_MAX];
+    ml3_send(o, ml3_connect(o, 1));
+    ml3_on = 1; ml3_scr = 0;
+    for (int i = 0; i < 21; i++) ml3_led_at[i] = 0xFFFFFFFFu;
+    for (int e = 0; e < 4; e++) { ml3_enc[e] = 64; ml3_send(o, ml3_enc_value(o, e, 64)); }
+}
+COLD static int ml3_cc(int cc, int val)              /* a CC on channel 1 from it: 1 taken */
+{
+    if (cc == ML3_CC_MAIN) { ee[ENC_SELECT] = (int8_t)(ee[ENC_SELECT] + val - 64); return 1; }
+    if (cc >= ML3_CC_LOOP && cc <= ML3_CC_LOOP + 4) {
+        static const uint8_t B[5] = { 0, 0, BTN_PLAY, BTN_REC, 0 };
+        int i = cc - ML3_CC_LOOP;
+        if (i == 1) { if (val >= 64 && Q.playing) transport(0); }
+        else if (B[i]) { uint32_t b = 1u << B[i]; if (val >= 64) { if (!(rm_held & b)) rm_pr |= b; rm_held |= b; } else if (rm_held & b) { rm_held &= ~b; rm_rel |= b; } }
+        return 1;
+    }
+    for (int e = 0; e < 8; e++) if (ml3_enc_cc[e] == cc) {
+        if (e >= 4) { midi_control(midi_ch_of_track(e - 4), e - 4, 7, val); return 1; }
+        ee[ENC_KNOB1 + e] = (int8_t)(ee[ENC_KNOB1 + e] + val - ml3_enc[e]); ml3_enc[e] = (uint8_t)val;
+        if (val < 16 || val > 111) { uint8_t o[ML3_MAX]; ml3_enc[e] = 64; ml3_send(o, ml3_enc_value(o, e, 64)); }   /* (never at an end) */
+        return 1;
+    }
+    return 0;
+}
+COLD static uint32_t ml3_hash(const char *a, const char *b, uint32_t h)
+{
+    for (const char *s = a; s && *s; s++) h = h * 31u + (uint8_t)*s;
+    h = h * 31u + 1u;
+    for (const char *s = b; s && *s; s++) h = h * 31u + (uint8_t)*s;
+    return h ? h : 1u;
+}
+COLD static void ml3_tick(uint32_t now)
+{
+    if ((uint32_t)(now - ml3_t) < 30000u * lsb) return;
+    if (!usb_host_live()) { ml3_on = 0; ml3_tries = 0; return; }
+    uint8_t o[ML3_MAX];
+    if (!ml3_on) {
+        if ((uint32_t)(now - ml3_t) < 3000000u * lsb || ed_tx_n) return;
+        if (ml3_tries >= 40) return;                    /* (2 minutes unanswered: a computer, not a MiniLab) */
+        ml3_t = now; ml3_tries++; ml3_send(o, ml3_identity_request(o)); return;
+    }
+    ml3_t = now;
+    int hk = hot_k < 4 && (uint32_t)(now - t_hot) < 1500000u * lsb && V.knob[hot_k].label ? hot_k : -1;
+    const char *l1 = hk >= 0 ? V.knob[hk].label : TRK_NAME[trk], *l2 = hk >= 0 ? V.knob[hk].value : V.page_name;
+    uint32_t h = ml3_hash(l1, l2, (uint32_t)hk + 2u);
+    if (h != ml3_scr) { ml3_scr = h; ml3_send(o, ml3_screen(o, l1, l2, hk >= 0 ? ml3_enc_cc[hk] : -1)); }
+    uint16_t c = TRK_COL[trk == 0 && is_slice(0) ? 0 : MIDI_DRUM_TRACK];
+    int r = (c >> 11) * 127 / 31, g = ((c >> 5) & 63) * 127 / 63, b = (c & 31) * 127 / 31;
+    for (int i = 0, sent = 0; i < 21 && sent < 4; i++) {
+        uint32_t want;
+        if (i < 16) want = ml3_held & (1u << i) ? (uint32_t)(r << 16 | g << 8 | b) : (uint32_t)((r / 6) << 16 | (g / 6) << 8 | b / 6);
+        else want = i == 18 ? (Q.playing ? 127u << 8 : 20u << 8) : i == 19 ? (Q.recording ? 127u << 16 : 20u << 16) : i == 17 ? 0x141414u : 0u;
+        if (want == ml3_led_at[i]) continue;
+        ml3_led_at[i] = want; sent++;
+        ml3_send(o, ml3_led(o, i, (int)(want >> 16), (int)(want >> 8 & 127), (int)(want & 127)));
+    }
+}
 COLD static void midi_in(const midi_msg *m, uint32_t now)
 {
     midi_n++;
@@ -2803,6 +2872,10 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     }
     if (m->st >= 0xF0) return;
     int ch = m->st & 15, ty = m->st & 0xF0;
+    if (ml3_on && m->src == MIDI_FROM_USB) {
+        if (ch == 0 && ty == 0xB0 && ml3_cc(m->d1, m->d2)) return;
+        if (ch == 9 && (ty == 0x90 || ty == 0x80) && m->d1 >= 36 && m->d1 < 52) { uint16_t b = (uint16_t)(1u << (m->d1 - 36)); if (ty == 0x90 && m->d2) ml3_held |= b; else ml3_held &= (uint16_t)~b; }
+    }
     if (m_rmch && ch == m_rmch - 1 && ty == 0xB0 && m->d1 >= 102 && m->d1 < 116) { remote_cc(m->d1 - 102, m->d2); return; }
     if (m_fxch && ch == m_fxch - 1 && (ty == 0x90 || ty == 0x80)) { midi_fx(m->d1, ty == 0x90 && m->d2); return; }
     if (ty == 0xB0 && m->d1 == 0) { ch_bank[ch] = m->d2; return; }
@@ -2840,9 +2913,11 @@ static void midi_poll(void)
             int r = midi_byte(&mp_usb, pk[1 + i], &m);
             if (r == MIDI_MSG) { m.src = MIDI_FROM_USB; midi_in(&m, now); }
             else if (r == MIDI_SYSEX && midi_is_soft_key(&mp_usb)) sys_download_mode();   /* (M-Flasher's way in) */
+            else if (r == MIDI_SYSEX && ml3_is_identity(mp_usb.sxb, mp_usb.sx_len)) { if (!ml3_on) ml3_found(); }   /* (LoVE) a MiniLab 3 */
             else if (r == MIDI_SYSEX && !ed_tx_n && mp_usb.sx_len <= sizeof ed_rx) ed_pending = mp_usb.sx_len;   /* the web editor (answered between the halves) */
         }
     }
+    ml3_tick(now);
     for (int k = 0; k < 96; k++) {
         int b = trs_midi_byte(); if (b < 0) break;
         if (midi_byte(&mp_trs, (uint8_t)b, &m) == MIDI_MSG) { m.src = MIDI_FROM_TRS; midi_in(&m, now); }

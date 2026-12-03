@@ -3232,7 +3232,41 @@ static void sc_colour(void)
     EXPECT(fabsf(S.tilt - t0) < 0.006f && fabsf(S.lowsh - l0) < 0.006f && fabsf(S.odrive - d0) < 0.006f, "COLOUR not kept: %.2f %.2f %.2f (%.2f %.2f %.2f)", S.tilt, S.lowsh, S.odrive, t0, l0, d0);
     S.tilt = S.lowsh = S.odrive = 0.0f;   /* (a new project's flat: checked at the start; new_project here, past 3 s, would be a half late) */
 }
+/* (LoVE) the MiniLab 3 over USB: asked who it is, answers, then its screen, a knob turned from its encoder 1, a pad lit */
+static uint32_t ml3_out(uint8_t *sx, uint32_t cap)       /* the bytes sent since: the packets' bytes in a row */
+{
+    static uint8_t pk[2048][4]; uint32_t n = tw_usb_take_out(pk, 2048), k = 0;
+    for (uint32_t i = 0; i < n; i++) for (int j = 0; j < midi_usb_bytes(pk[i]) && k < cap; j++) sx[k++] = pk[i][1 + j];
+    return k;
+}
+static int ml3_has(const uint8_t *b, uint32_t n, const uint8_t *m, uint32_t mn)
+{
+    for (uint32_t i = 0; i + mn <= n; i++) if (!memcmp(b + i, m, mn)) return 1;
+    return 0;
+}
+static void sc_minilab(void)
+{
+    static uint8_t b[8192]; uint8_t m[ML3_MAX]; uint32_t n; int mn;
+    boot_wait(); ml3_out(b, sizeof b);
+    wait_ms(3500); n = ml3_out(b, sizeof b); mn = ml3_identity_request(m);
+    EXPECT(ml3_has(b, n, m, (uint32_t)mn), "no identity request in 3.5 s");
+    static const uint8_t ID[] = { 0xF0, 0x7E, 0x7F, 0x06, 0x02, 0x00, 0x20, 0x6B, 0x02, 0x00, 0x04, 0x04, 1, 0, 0, 0, 0xF7 };
+    for (uint32_t at = 0; at < sizeof ID; ) { uint8_t pk[4]; int k = ed_usb_packet(ID, sizeof ID, at, pk); tw_usb_put_in(pk); at += (uint32_t)k; }
+    wait_ms(300); n = ml3_out(b, sizeof b);
+    mn = ml3_connect(m, 1); EXPECT(ml3_on && ml3_has(b, n, m, (uint32_t)mn), "not connected (%d)", ml3_on);
+    mn = ml3_screen(m, TRK_NAME[trk], V.page_name, -1); EXPECT(ml3_has(b, n, m, (uint32_t)mn), "no screen: %s / %s", TRK_NAME[trk], V.page_name);
+    printf("[%8.3f]    MiniLab: %s / %s, %u bytes sent\n", tw_s(), TRK_NAME[trk], V.page_name, n);
+    midi_send(0xB0, 86, 70); wait_ms(300); n = ml3_out(b, sizeof b);
+    EXPECT(hot_k == 0, "encoder 1 turned no knob (%d)", hot_k);
+    mn = ml3_screen(m, V.knob[0].label, V.knob[0].value, 86); EXPECT(ml3_has(b, n, m, (uint32_t)mn), "no knob screen: %s %s", V.knob[0].label, V.knob[0].value);
+    printf("[%8.3f]    encoder 1: %s %s\n", tw_s(), V.knob[0].label, V.knob[0].value);
+    midi_send(0x99, 36, 100); wait_ms(100); n = ml3_out(b, sizeof b); midi_send(0x89, 36, 0);
+    { uint16_t c = TRK_COL[MIDI_DRUM_TRACK]; mn = ml3_led(m, 0, (c >> 11) * 127 / 31, ((c >> 5) & 63) * 127 / 63, (c & 31) * 127 / 31); }
+    EXPECT(ml3_has(b, n, m, (uint32_t)mn), "pad 1 not lit in PULSE's colour");
+    { extern int tw_usb_on; tw_usb_on = 0; wait_ms(100); EXPECT(!ml3_on, "still connected, the cable out"); tw_usb_on = 1; }
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
+    { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },

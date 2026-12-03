@@ -133,6 +133,22 @@ int main(void)
         uint8_t other[6] = { 0xF0, 0x22, 0x24, 0x35, 0x7D, 0xF7 };
         CHECK(ed_parse(other, 6, back, sizeof back, &n) < 0, "not ours");
     }
+    {   /* (LoVE) the MiniLab 3's messages, byte for byte as Live's MiniLab_3 script makes them */
+        uint8_t o[ML3_MAX]; int n;
+        static const uint8_t CON[] = { 0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 2, 0, 0x40, 0x6A, 0x21, 0xF7 };
+        n = ml3_connect(o, 1); CHECK(n == 12 && !memcmp(o, CON, 12), "ML3 connect");
+        static const uint8_t SCR[] = { 0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 4, 2, 0x60, 31, 7, 1, 0, 0, 0, 0, 1, 'D', 'U', 'S', 'T', 0, 2, 'E', 'N', 'V', ' ', '1', '/', '2', 0, 0xF7 };
+        n = ml3_screen(o, "DUST", "ENV 1/2", -1); CHECK(n == (int)sizeof SCR && !memcmp(o, SCR, sizeof SCR), "ML3 full screen (%d)", n);
+        static const uint8_t PAR[] = { 0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 4, 2, 0x60, 31, 8, 2, 86, 0, 1, 'C', 'U', 'T', 0, 2, '4', '2', 0, 0xF7 };
+        n = ml3_screen(o, "CUT", "42", 86); CHECK(n == (int)sizeof PAR && !memcmp(o, PAR, sizeof PAR), "ML3 knob screen (%d)", n);
+        n = ml3_screen(o, "ABCDEFGHIJKLMNOP", "0123456789ABCDEFGHIJKLMNOP", -1); CHECK(n <= ML3_MAX && o[n - 1] == 0xF7, "ML3 lines cut (%d)", n);
+        static const uint8_t LED[] = { 0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 2, 2, 22, 68, 10, 20, 127, 0xF7 };
+        n = ml3_led(o, 8, 10, 20, 127); CHECK(n == 14 && !memcmp(o, LED, 14), "ML3 pad 9's colour");
+        static const uint8_t ENC[] = { 0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 33, 16, 0, 9, 0, 64, 0xF7 };
+        n = ml3_enc_value(o, 2, 64); CHECK(n == 13 && !memcmp(o, ENC, 13), "ML3 encoder 3 realigned");
+        static const uint8_t IDR[] = { 0xF0, 0x7E, 0x7F, 0x06, 0x02, 0x00, 0x20, 0x6B, 0x02, 0x00, 0x04, 0x04, 1, 0, 0, 0, 0xF7 };
+        CHECK(ml3_is_identity(IDR, sizeof IDR), "ML3 identity"); CHECK(!ml3_is_identity(CON, sizeof CON), "not an identity");
+    }
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
