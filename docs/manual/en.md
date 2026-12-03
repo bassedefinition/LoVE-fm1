@@ -501,7 +501,7 @@ Each tap moves to the next page:
 |---|---|
 | **GRID** (the grid) | the **black keys** pick the sound, the **white keys** are the page's 16 steps for that sound. KNOB 1 SOUND, 2 STEP, 3 HIT, 4 LEVEL; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> the page; <kbd>OCT+</kbd> held: the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
 | **KIT** | KNOB 1 **KIT** the kit, 2 **LEVEL** the drums' level, 3 **REVERB** their send, 4 **PAN** |
-| **SOUND** | KNOB 1 the sound, then its TUNE, its DEC and its LEVEL (−12 to +6 dB) |
+| **SOUND** | KNOB 1 the sound, 2 its TUNE, 3 its **DEC**: its length against the kit's, from X0.06 to X15 (X1.0: the kit's own; 8 steps up double it, 8 down halve it), 4 its LEVEL (−12 to +6 dB) |
 | **SHAPE** | for each sound of an LXR kit: **TONE**, **RESO**, **DRIVE**, **PUNCH** (added to the kit's own). PUNCH, the pitch envelope, on the kicks, snares, clap, rim, toms and conga |
 
 **Muting a sound**: <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).

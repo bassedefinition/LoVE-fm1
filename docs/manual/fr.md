@@ -501,7 +501,7 @@ Chaque tap passe à la page suivante :
 |---|---|
 | **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 HIT, 4 LEVEL ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
 | **KIT** | KNOB 1 **KIT** le kit, 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
-| **SOUND** | KNOB 1 le son, puis son TUNE, son DEC et son LEVEL (de −12 à +6 dB) |
+| **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DEC** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
 | **SHAPE** | pour chaque son d'un kit LXR : **TONE**, **RESO**, **DRIVE**, **PUNCH** (ajoutés à ceux du kit). PUNCH, l'enveloppe de hauteur, sur les kicks, caisses claires, clap, rim, toms et conga |
 
 **Muter un son** : <kbd>EDIT</kbd> tenu + une touche noire : mode **MUTE**, les touches blanches mutent leur son (non sauvegardé).
