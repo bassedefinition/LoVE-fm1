@@ -39,14 +39,17 @@ for ours, si in ENG:
         ps.append('{ "%s", %s, %d, %s }' % (lab, fmt, n, ch))
         if lab in CUT and cut < 0: cut = k
         if lab in RES and res < 0: res = k
-    rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], e['pages'][0], e['pages'][1], ', '.join(ps), cut, res))
+    pages = e['pages']
+    if ours == 'ENG_SAMPLE':                         # (LoVE, Loup: the sampler less obscure) whole words
+        pages = ['SAMPLE', pages[1]]; ps[0] = ps[0].replace('"SET"', '"SAMPLE"')
+    rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], pages[0], pages[1], ', '.join(ps), cut, res))
 # SLICE: not in SLOOP 2.8.5's release (no facts there): ours, as engine/slice.c describes it
-rows.append('    [ENG_SLICE] = { "SLICE", { "CUT", "PLAY" }, { { "SRC", PF_LIST, 25, %s }, { "DIV", PF_LIST, 5, %s }, { "STRT", PF_NUM, 0, 0 }, '
-            '{ "PTCH", PF_SEMI, 0, 0 }, { "MODE", PF_LIST, 3, %s }, { "REV", PF_LIST, 2, %s }, { "DCAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
+rows.append('    [ENG_SLICE] = { "SLICE", { "SLICES", "PLAY" }, { { "SOURCE", PF_LIST, 25, %s }, { "SLICES", PF_LIST, 5, %s }, { "START", PF_NUM, 0, 0 }, '
+            '{ "PITCH", PF_SEMI, 0, 0 }, { "MODE", PF_LIST, 3, %s }, { "REVERSE", PF_LIST, 2, %s }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
             % (lst(['BREAK'] + USR), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
 # ACID (LoVE): the 303 (engine/acid.c)
 rows.append('    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, '
-            '{ "DEC", PF_NUM, 0, 0 }, { "ACC", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 2, %s }, { "DRIV", PF_NUM, 0, 0 }, { "SLID", PF_NUM, 0, 0 } }, 0, 1 },'
+            '{ "DEC", PF_NUM, 0, 0 }, { "ACCENT", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 2, %s }, { "DRIVE", PF_NUM, 0, 0 }, { "SLIDE", PF_NUM, 0, 0 } }, 0, 1 },'
             % lst(['SAW', 'SQR']))
 out = ['/* SPDX-License-Identifier: GPL-3.0-only', ' * The engines as the player sees them (engdesc.h), written by tools/mkengdesc.py from SLOOP 2.8.5\'s facts', ' * (docs/sloop/facts.json): its labels and choices. */', '#include "engdesc.h"', '']
 for names, nm in lists.items():
