@@ -84,6 +84,7 @@ typedef struct {
                                                    the sheet open (page_name its title) */
     const char *const *pad_names;
     uint16_t pad_mute;                             /* the drum sounds muted (bit = pad) */
+    uint8_t pad_lvl[16]; int8_t pad_pan[16];       /* (LoVE) the drums' MIXER: each sound's level 0..100, its PAN */
     ui_note nr[UI_NOTES_MAX]; uint8_t nr_n, nr_lo, nr_hi, nr_cur, nr_play, nr_cols, nr_bar;   /* UI_NOTES: the notes (x, len
                                                    in 64ths of the steps shown), the pitches shown, the step edited (0 .. nr_cols
                                                    - 1), the playhead (64ths; 255 none), the steps shown (0: 16), the steps in a

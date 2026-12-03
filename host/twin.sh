@@ -26,6 +26,7 @@ run pages pages -
 run record record -
 run drums285 drums285 -                  # 3.3.8: SLOOP 2.8.5's drum gestures, the hits lit, HOME held: the menu
 run shape shape -                        # (LoVE) each drum sound's TONE RESO DRIVE PUNCH: the SHAPE page, kept by the project
+run dmixer dmixer -                      # (LoVE, Loup) ARP on PULSE: the MIXER (LEVEL PAN MUTE)
 run savestutter savestutter -            # 3.3.8: a save while it plays: no half with the flash off
 run punchsnd punchsnd -                  # 4.0.9, issue #6: FX + 1/4 on the sound browsers, at 40 BPM too
 run midiimp midiimp -                    # 3.4.0, Sam: notes from the editor (a MIDI file) heard, each track alone

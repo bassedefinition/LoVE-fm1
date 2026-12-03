@@ -60,6 +60,11 @@ static uint16_t scale565(uint16_t c, int num, int den)
     return (uint16_t)(((r * num / den) << 11) | ((g * num / den) << 5) | (b * num / den));
 }
 static uint16_t dimc(uint16_t c) { return scale565(c, 1, 3); }   /* TE_DIM */
+static uint16_t litc(uint16_t c)                 /* (LoVE, Loup) a colour lit: a quarter of the way to white */
+{
+    int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+    return (uint16_t)(((r + (31 - r) / 4) << 11) | ((g + (63 - g) / 4) << 5) | (b + (31 - b) / 4));
+}
 
 /* ---------------------------------------------------------------- text: Barlow Condensed Bold (tools/mkfont.py), by the top of its cell */
 #define CX_S 100                                 /* (LoVE: Barlow Condensed is narrow already: the letters at their own width) */
@@ -452,6 +457,18 @@ static void page_frame(const ui_view *v)
                 if (v->slc_mode && i == v->slc_at) rect(x, y0 + h + 4, 11, 3, WHITE);
             }
         break;
+    case UI_KIT:                                         /* (LoVE, Loup) PULSE's MIXER: a fader a sound, its PAN below, the one chosen lit */
+        if (v->dpage != 8) { graph_big(v); break; }
+        if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH))
+            for (int i = 0; i < 16; i++) {
+                int x = 6 + i * 14 + i / 4 * 2, y0 = Y_GRAPH + 10, h = 88, o = h * v->pad_lvl[i] / 100, sel = i == v->drum_sel, m = (v->pad_mute >> i) & 1u;
+                uint16_t col = m ? C_DIM : sel ? c : dimc(c);
+                rect(x, y0, 11, h - o, C_LINE); if (o) rect(x, y0 + h - o, 11, o, col);
+                if (m) rect(x + 3, y0 + 2, 5, 5, TE_RED);
+                rect(x, y0 + h + 4, 11, 1, C_LINE); rect(x + 5 + v->pad_pan[i] * 5 / 64, y0 + h + 2, 1, 5, sel ? WHITE : C_DIM);
+                if (sel) rect(x, y0 + h + 10, 11, 3, WHITE);
+            }
+        break;
     case UI_SOON:
         if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) {
             char b[40];
@@ -473,15 +490,15 @@ static void page_tracks(const ui_view *v)
     for (int i = 0; i < n; i++) {
         int y = 40 + i * rh, sel = i == v->trk, silent = v->mute[i] || !v->level[i];
         if (!gfx_visible(0, y, GFX_W, rh)) continue;
-        uint16_t col = v->col[i], dm = dimc(col);
+        uint16_t col = v->col[i], dm = dimc(col), on = litc(col), off = scale565(col, 1, 5), offt = scale565(col, 3, 5);   /* (Loup: lit brighter, off darker) */
         char b[24], e[24], nm[2] = { (char)('1' + i), 0 };
         int big = rh >= 34, th = big ? 30 : rh - 4, sy = big ? 21 : rh - 11, sh = big ? 9 : 6;
-        rect(2, y + 2, 26, th, sel ? col : dm);
-        ts(11, y + 2 + (th - 16) / 2, nm, sel ? RGB(0, 0, 0) : col);
+        rect(2, y + 2, 26, th, sel ? on : off);
+        ts(11, y + 2 + (th - 16) / 2, nm, sel ? RGB(0, 0, 0) : offt);
         /* (LoVE, Loup) the track's name by its number, as its square: lit (its colour, black) when chosen, else dim */
         { int i2 = 0; const char *kd = v->kind[i] ? v->kind[i] : ""; for (; kd[i2] && i2 < 23; i2++) e[i2] = kd[i2]; e[i2] = 0; }
         int ty = y + (big ? 1 : 0), nx = 34;
-        if (e[0]) { int we = ws(e); rect(30, y + 2, we + 8, 15, sel ? col : dm); ts(34, ty, e, sel ? RGB(0, 0, 0) : col); nx = 30 + we + 8 + 6; }
+        if (e[0]) { int we = ws(e); rect(30, y + 2, we + 8, 15, sel ? on : off); ts(34, ty, e, sel ? RGB(0, 0, 0) : offt); nx = 30 + we + 8 + 6; }
         { const char *sn = v->sound[i] ? v->sound[i] : ""; int same = 1; for (int k = 0; same && (sn[k] || e[k]); k++) same = sn[k] == e[k];   /* (PULSE's kit: its name again, not shown) */
           if (nx < 190 && !same) { cut(b, sn, 13, 196 - nx); ts(nx, ty, b, sel ? WHITE : G4); } }
         if (v->rec[i]) { rect(200, y + 2, 36, 15, TE_RED); ts(206, y + 1, "REC", WHITE); }

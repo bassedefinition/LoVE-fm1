@@ -2941,6 +2941,27 @@ static void sc_savepat(void)
 }
 /* (LoVE) each drum sound's own sound, as an Elektron track: EDIT on the drums walks GRID KIT SOUND then the PULSE
  * knob pages (project 24: GB_DK_* 4 a page), that sound alone; kept by the project */
+static void sc_dmixer(void)                                        /* (LoVE, Loup) ARP on PULSE: its MIXER */
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;
+    while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
+    tap(B_ARP); wait_ms(300);
+    EXPECT(sticky == PG_DMIXER && V.page == UI_KIT && V.dpage == 8, "ARP on PULSE: not its MIXER (page %d, view %d %d)", sticky, V.page, V.dpage);
+    gb_patch *p = &S.trk[dt].patch;
+    turn(ENC_KNOB1, 2); wait_ms(100);
+    int n = V.drum_sel, l0 = gb_dlev(p->ddec[n]);
+    EXPECT(n == 2, "SOUND: sound %d, not 2", n);
+    turn(ENC_KNOB2, -5); wait_ms(100);
+    EXPECT(gb_dlev(p->ddec[n]) == l0 - 5 && gb_dlev(p->ddec[0]) == 0, "LEVEL: %d (%d)", gb_dlev(p->ddec[n]), l0 - 5);
+    turn(ENC_KNOB4, 1); wait_ms(100);
+    EXPECT((p->dmute >> n) & 1u, "MUTE: not muted");
+    EXPECT(V.knob[3].label && !strcmp(V.knob[3].label, "MUTE") && V.pad_lvl[n] < V.pad_lvl[0], "the MIXER's view");
+    wait_ms(2500); shot("dmixer");
+    turn(ENC_ALGORITHM, -1); wait_ms(300);
+    EXPECT(V.page != UI_KIT, "a synth track on the drums' MIXER: its own page (view %d)", V.page);
+}
 static void sc_shape(void)
 {
     boot_wait();
@@ -3330,7 +3351,7 @@ static void sc_minilab(void)
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
