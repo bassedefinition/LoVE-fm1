@@ -250,7 +250,7 @@ Les taps se comptent depuis la première page du bouton. Un bouton déjà utilis
 | Changer la longueur du pattern | <kbd>SEQ</kbd> tapé deux fois : KNOB 1 LEN | **PATTERN 2/2** |
 | Programmer la batterie | piste PULSE, <kbd>SEQ</kbd> : noires = le son, blanches = les pas | **GRID** |
 | Sculpter un son de batterie | piste PULSE, <kbd>SEQ</kbd> tapé quatre fois (puis FILTER, HIT, AMP, MIX) | **SOURCE** |
-| Passer au pattern suivant | <kbd>SAVE</kbd> tenu + touche 1–8 tapée | **SONG (couche)** |
+| Lancer un clip ou une scène | <kbd>SAVE</kbd> tenu + touche 1–8 tapée (15 : une piste ou toutes) | **SONG (couche)** |
 | Sauver ce qui joue dans un pattern | <kbd>SAVE</kbd> tenu + touche tenue 1,5 s | **SAVED** |
 | Sauver le projet | <kbd>HOME</kbd>, puis <kbd>SAVE</kbd> deux fois, KNOB 1 | **PROJECT** |
 | Régler l'entrée MIDI | <kbd>GLO</kbd> tapé dix fois : KNOB 1 IN | **MIDI 10/12** |
@@ -583,11 +583,184 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 | **Nudge** | le pas décalé finement |
 | **Accent / Slide** | pour la 303 surtout : plus fort, glissé |
 
-## Patterns, chaînes et morceau
+## Lancer des clips <b class="st ok">DISPONIBLE</b>
 
-- <kbd>SAVE</kbd> tenu + touche 1–8 **tapée** : ce pattern, tel que sauvegardé, à la mesure suivante (à l'arrêt : tout de suite). Plusieurs touches tapées sans lâcher <kbd>SAVE</kbd> : une **chaîne**.
-- <kbd>SAVE</kbd> tenu + touche **tenue 1,5 s** : ce qui joue est sauvegardé dans ce pattern (un grand **✓ SAVED** le confirme).
-- **SONG** : <kbd>SAVE</kbd> tapé sur l'écran **TRACKS** (ou <kbd>SEQ</kbd> tapé après PATTERN). Le morceau s'enregistre en direct (<kbd>SAVE</kbd> tenu + 14 SONG REC) ou s'écrit ligne par ligne (SONG 2/3 : LINE, PAT, BARS).
+Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps.
+
+### Sur la FM-1 : la couche SAVE
+
+<p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd> <b>tenu</b> <i>tant qu'il est tenu ; titre SONG à l'écran</i></p>
+
+<div class="diagram">
+<svg viewBox="0 0 640 268" role="img" aria-label="La couche SAVE de la FM-1 : SAVE tenu, touches 1 à 8 les patterns, 13 à 16 le morceau et la portée">
+<rect x="0" y="0" width="640" height="268" rx="10" fill="#1B1B20"/>
+<rect x="20" y="16" width="84" height="40" rx="8" fill="#FF4FB0"/>
+<text x="62" y="42" text-anchor="middle" class="d-t" style="fill:#0A0A0C">SAVE</text>
+<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① TENEZ SAVE</text>
+<text x="116" y="50" class="d-s">l'écran montre la couche des patterns (titre SONG)</text>
+<path d="M20 84 v-8 h302 v8" fill="none" stroke="#FF4FB0" stroke-width="2"/>
+<text x="172" y="70" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">② PATTERNS 1–8 : LES CLIPS</text>
+<rect x="20" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="20" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="38.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P1</text>
+<text x="38.0" y="162" text-anchor="middle" class="d-k">1</text>
+<rect x="58" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="58" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="76.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P2</text>
+<text x="76.0" y="162" text-anchor="middle" class="d-k">2</text>
+<rect x="96" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="96" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="114.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P3</text>
+<text x="114.0" y="162" text-anchor="middle" class="d-k">3</text>
+<rect x="134" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="134" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="152.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P4</text>
+<text x="152.0" y="162" text-anchor="middle" class="d-k">4</text>
+<rect x="172" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="172" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="190.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P5</text>
+<text x="190.0" y="162" text-anchor="middle" class="d-k">5</text>
+<rect x="210" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="210" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="228.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P6</text>
+<text x="228.0" y="162" text-anchor="middle" class="d-k">6</text>
+<rect x="248" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="248" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="266.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P7</text>
+<text x="266.0" y="162" text-anchor="middle" class="d-k">7</text>
+<rect x="286" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="286" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
+<text x="304.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P8</text>
+<text x="304.0" y="162" text-anchor="middle" class="d-k">8</text>
+<rect x="324" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<text x="342.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">9</text>
+<rect x="362" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<text x="380.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">10</text>
+<rect x="400" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<text x="418.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">11</text>
+<rect x="438" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<text x="456.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">12</text>
+<rect x="476" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="476" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
+<text x="494.0" y="162" text-anchor="middle" class="d-k">13</text>
+<rect x="514" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="514" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
+<text x="532.0" y="162" text-anchor="middle" class="d-k">14</text>
+<rect x="552" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="552" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
+<text x="570.0" y="162" text-anchor="middle" class="d-k">15</text>
+<rect x="590" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
+<rect x="590" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
+<text x="608.0" y="162" text-anchor="middle" class="d-k">16</text>
+<line x1="494.0" y1="172" x2="494.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
+<line x1="532.0" y1="172" x2="532.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
+<line x1="570.0" y1="172" x2="570.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
+<line x1="608.0" y1="172" x2="608.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
+<text x="552" y="202" text-anchor="middle" class="d-s">13 LOOP/SONG · 14 SONG REC</text>
+<text x="552" y="218" text-anchor="middle" class="d-s">15 <tspan style="fill:#FF4FB0;font-weight:700">ALL/TRACK</tspan> · 16 SONG</text>
+<text x="620" y="256" text-anchor="end" class="d-s2">ALL : les 4 pistes (une scène) · TRACK : la piste choisie</text>
+<text x="20" y="202" class="d-s"><tspan style="fill:#fff;font-weight:700">tapée :</tspan> ce pattern part à la mesure suivante (à l'arrêt : tout de suite)</text>
+<text x="20" y="218" class="d-s"><tspan style="fill:#fff;font-weight:700">plusieurs tapées :</tspan> une chaîne, jouée dans l'ordre</text>
+<text x="20" y="234" class="d-s"><tspan style="fill:#fff;font-weight:700">tenue 1,5 s :</tspan> ce qui joue est sauvé dans ce pattern</text>
+</svg>
+<p class="cap">Les touches blanches de la FM-1, SAVE tenu. Seules les touches en couleur agissent.</p>
+</div>
+
+| Je veux… | Geste |
+|---|---|
+| **lancer une scène** (les 4 pistes) | <kbd>SAVE</kbd> tenu + touche **1–8** tapée (portée **ALL**, le réglage de départ) |
+| **lancer un clip d'une seule piste** | choisir la piste (<kbd>ALGORITHM</kbd>), <kbd>SAVE</kbd> tenu + **15** (→ **TRACK**), puis + touche **1–8** |
+| **enchaîner des clips** | <kbd>SAVE</kbd> tenu + plusieurs touches 1–8 tapées à la suite : une **chaîne** (CHAIN 1→3→2) |
+| **revenir au clip tel que sauvé** | <kbd>SAVE</kbd> tenu + la touche du pattern qui joue |
+| **garder ce qui joue dans un clip** | <kbd>SAVE</kbd> tenu + touche 1–8 **tenue 1,5 s** (la case se remplit, puis **✓ SAVED**) |
+| **couper une piste** | <kbd>GLO</kbd> tenu + touche **1–4** (la couche MIX) |
+| **jouer le morceau** | <kbd>SAVE</kbd> tenu + **13** (LOOP ↔ SONG) ; **14** l'enregistre en direct ; **16** ouvre l'écran SONG |
+
+**À l'écran**, SAVE tenu : le pattern qui joue est plein, dans la couleur de la piste ; celui qui attend **clignote en rose** ; un pattern écrit est grisé, un vide est sombre. Un point marque un pattern qui a un autre son que celui qui joue.
+
+### Dans l'éditeur web : la grille Clips
+
+<p class="path"><span class="pl">Y ALLER</span>éditeur web, onglet <b>LIVE</b>, carte <b>Clips</b></p>
+
+<div class="diagram">
+<svg viewBox="0 0 640 276" role="img" aria-label="La grille Clips de l'éditeur web : une colonne par piste, une ligne par pattern, les scènes à droite, les mutes et STOP en bas">
+<rect x="0" y="0" width="640" height="276" rx="10" fill="#1B1B20"/>
+<text x="99.0" y="28" text-anchor="middle" class="d-t" style="fill:#3D7BFF;font-size:15px">DUST</text>
+<text x="213.0" y="28" text-anchor="middle" class="d-t" style="fill:#22D39B;font-size:15px">HALO</text>
+<text x="327.0" y="28" text-anchor="middle" class="d-t" style="fill:#FFD21F;font-size:15px">ACID</text>
+<text x="441.0" y="28" text-anchor="middle" class="d-t" style="fill:#FF5A36;font-size:15px">PULSE</text>
+<text x="552" y="28" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">SCÈNE</text>
+<text x="22" y="63" text-anchor="middle" class="d-s2">1</text>
+<rect x="46" y="40" width="106" height="36" rx="5" fill="#3D7BFF"/>
+<rect x="52" y="68" width="56" height="4" rx="2" fill="#fff"/>
+<text x="58" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
+<rect x="160" y="40" width="106" height="36" rx="5" fill="#22D39B" opacity=".35"/>
+<text x="172" y="63" class="d-l" style="fill:#fff">▶ P1</text>
+<rect x="274" y="40" width="106" height="36" rx="5" fill="#FFD21F"/>
+<rect x="280" y="68" width="56" height="4" rx="2" fill="#fff"/>
+<text x="286" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
+<rect x="388" y="40" width="106" height="36" rx="5" fill="#FF5A36"/>
+<rect x="394" y="68" width="56" height="4" rx="2" fill="#fff"/>
+<text x="400" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
+<rect x="502" y="40" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
+<text x="552" y="63" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 1</text>
+<text x="22" y="105" text-anchor="middle" class="d-s2">2</text>
+<rect x="46" y="82" width="106" height="36" rx="5" fill="#3D7BFF" opacity=".35"/>
+<text x="58" y="105" class="d-l" style="fill:#fff">▶ P2</text>
+<rect x="160" y="82" width="106" height="36" rx="5" fill="#34343C" stroke="#FF4FB0" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text x="172" y="105" class="d-l" style="fill:#fff">▶ P2</text>
+<rect x="274" y="82" width="106" height="36" rx="5" fill="#26262C"/>
+<rect x="388" y="82" width="106" height="36" rx="5" fill="#FF5A36" opacity=".35"/>
+<text x="400" y="105" class="d-l" style="fill:#fff">▶ P2</text>
+<rect x="502" y="82" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
+<text x="552" y="105" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 2</text>
+<text x="22" y="147" text-anchor="middle" class="d-s2">3</text>
+<rect x="46" y="124" width="106" height="36" rx="5" fill="#26262C"/>
+<rect x="160" y="124" width="106" height="36" rx="5" fill="#26262C"/>
+<rect x="274" y="124" width="106" height="36" rx="5" fill="#FFD21F" opacity=".35"/>
+<text x="286" y="147" class="d-l" style="fill:#fff">▶ P3</text>
+<rect x="388" y="124" width="106" height="36" rx="5" fill="#FF5A36" opacity=".35"/>
+<text x="400" y="147" class="d-l" style="fill:#fff">▶ P3</text>
+<rect x="502" y="124" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
+<text x="552" y="147" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 3</text>
+<text x="22" y="189" text-anchor="middle" class="d-s2">4</text>
+<rect x="46" y="166" width="106" height="36" rx="5" fill="#26262C"/>
+<rect x="160" y="166" width="106" height="36" rx="5" fill="#26262C"/>
+<rect x="274" y="166" width="106" height="36" rx="5" fill="#26262C"/>
+<rect x="388" y="166" width="106" height="36" rx="5" fill="#26262C"/>
+<rect x="502" y="166" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
+<text x="552" y="189" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 4</text>
+<rect x="46" y="212" width="106" height="28" rx="5" fill="#34343C"/>
+<text x="99.0" y="231" text-anchor="middle" class="d-l" style="fill:#CFCFD8">■ MUTE</text>
+<rect x="160" y="212" width="106" height="28" rx="5" fill="#34343C"/>
+<text x="213.0" y="231" text-anchor="middle" class="d-l" style="fill:#CFCFD8">■ MUTE</text>
+<rect x="274" y="212" width="106" height="28" rx="5" fill="#34343C"/>
+<text x="327.0" y="231" text-anchor="middle" class="d-l" style="fill:#CFCFD8">■ MUTE</text>
+<rect x="388" y="212" width="106" height="28" rx="5" fill="#34343C"/>
+<text x="441.0" y="231" text-anchor="middle" class="d-l" style="fill:#CFCFD8">■ MUTE</text>
+<rect x="502" y="212" width="100" height="28" rx="5" fill="#CFCFD8"/>
+<text x="552" y="231" text-anchor="middle" class="d-l" style="fill:#0A0A0C">■ STOP</text>
+<rect x="46" y="253" width="14" height="14" rx="3" fill="#3D7BFF"/><text x="66" y="264" class="d-s">joue (la barre : sa boucle)</text>
+<rect x="261" y="253" width="14" height="14" rx="3" fill="#34343C" stroke="#FF4FB0" stroke-width="2" stroke-dasharray="3 2"/><text x="281" y="264" class="d-s">attend la mesure, clignote</text>
+<rect x="486" y="253" width="14" height="14" rx="3" fill="#26262C" stroke="#55555E"/><text x="506" y="264" class="d-s">vide</text>
+</svg>
+<p class="cap">La grille Clips (4 lignes sur 8 montrées). Chaque piste a sa couleur.</p>
+</div>
+
+| Je veux… | Geste |
+|---|---|
+| **lancer un clip** | **clic** sur la case (elle clignote jusqu'à la mesure, puis se remplit) |
+| **lancer une scène** | **▶ n** au bout de la ligne, ou <kbd class="ml">Maj</kbd> + clic sur un clip de la ligne |
+| **couper une piste** · **tout arrêter** | **■** sous la piste · **■ STOP** |
+| **copier, coller, dupliquer, effacer** | clic sur le clip (contour blanc), puis <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (vers la case vide en dessous) · <kbd class="ml">Suppr</kbd> ; <kbd class="ml">Entrée</kbd> le lance |
+| **tout ça à la souris** | **clic droit** sur un clip : lancer, copier, coller, dupliquer, effacer, éditer dans le séquenceur |
+| **choisir la piste sur la FM-1** | clic sur le nom de la piste |
+
+Un clip de PULSE ne se colle que sur PULSE. Au MiniLab 3, le lancement depuis les pads est décrit au chapitre MiniLab (<b class="st plan">PRÉVU</b>).
+
+### Le morceau
+
+**SONG** : <kbd>SAVE</kbd> tapé sur l'écran **TRACKS** (ou <kbd>SEQ</kbd> tapé après PATTERN). Le morceau s'enregistre en direct (<kbd>SAVE</kbd> tenu + 14 SONG REC) ou s'écrit ligne par ligne (SONG 2/3 : LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
 **Ce qui joue est libre, les 8 patterns sont sûrs.** Ce que vous changez en jouant est gardé par la sauvegarde automatique ; un pattern ne change que quand vous le sauvegardez. Un pattern que vous quittez puis rejouez revient tel qu'il a été sauvegardé. Tant que le pattern qui joue a des changements non sauvegardés, l'écran affiche une étoile après son numéro (**P1\***). Le premier appui qui le quitterait (ou le remettrait comme sauvegardé) affiche seulement **P1 CHANGED: AGAIN TO LEAVE** ; un nouvel appui dans les 3 s part, et les changements sont perdus. Pour les garder, tenez la touche (sauvegarde). <b class="st ok">DISPONIBLE</b>
@@ -864,7 +1037,7 @@ Les onglets, à gauche :
 | **Projects** | le projet, la bibliothèque, la sauvegarde complète |
 | **Settings** | les réglages du menu et du MIDI |
 
-**Les clips de LIVE** : un clic sur un clip le sélectionne (contour blanc) et le lance. <kbd class="ml">Ctrl+C</kbd> le copie, <kbd class="ml">Ctrl+V</kbd> le colle, <kbd class="ml">Ctrl+D</kbd> le duplique dans la première case vide en dessous, <kbd class="ml">Suppr</kbd> l'efface, <kbd class="ml">Entrée</kbd> le lance. Le clic droit propose lancer, copier, coller, dupliquer, effacer et éditer dans le séquenceur. Un clip de PULSE ne se colle que sur PULSE.
+**Les clips de LIVE** : leur schéma et tous leurs gestes sont dans *Lancer des clips* (chapitre du séquenceur).
 
 Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un transfert interrompu est abandonné après 10 s : renvoyez-le.
 
