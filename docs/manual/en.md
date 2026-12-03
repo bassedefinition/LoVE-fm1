@@ -180,7 +180,7 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: a ring dial with its value inside, its name in its colour and its place in its range. When no knob moves, the track's heart, in its colour, beats with the tempo while playing. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER) keep it.
+On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: a ring dial with its value inside, its name in its colour and its place in its range. When no knob moves, the track's heart shows in its colour. While playing it beats like a real heart: a strong beat on the tempo and a lighter one right after, with a glow, a shine and a ring that goes out on each beat (brighter on the bar's first beat). When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
 
 ## Messages
 

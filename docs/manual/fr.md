@@ -180,7 +180,7 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : un cadran rond avec sa valeur au centre, son nom dans sa couleur et sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste, dans sa couleur, bat au tempo pendant la lecture. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER) le gardent.
+Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : un cadran rond avec sa valeur au centre, son nom dans sa couleur et sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. Pendant la lecture, il bat comme un vrai cœur : un battement fort sur le temps, un plus léger juste après, avec un halo, un reflet et un anneau qui part à chaque temps (plus vif sur le premier temps de la mesure). À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
 
 ## Les messages
 
