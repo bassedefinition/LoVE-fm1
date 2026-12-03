@@ -217,7 +217,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 6. **Rien n'est grave.** <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> annule les trois dernières écritures.
 
 <div class="tip" markdown="1">
-**Sur PULSE**, <kbd>EDIT</kbd> et <kbd>SEQ</kbd> mènent tous deux aux pages de la batterie : GRID → KIT → SOUND → SHAPE → MOTION → MIX. <kbd>SEQ</kbd> continue ensuite vers PATTERN et SONG. Un potard qu'une voix n'a pas affiche **--**.
+**Sur PULSE**, <kbd>EDIT</kbd> et <kbd>SEQ</kbd> mènent tous deux aux pages de la batterie : GRID → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX. <kbd>SEQ</kbd> continue ensuite vers PATTERN et SONG. Un potard qu'une voix n'a pas affiche **--**.
 </div>
 
 ## Je veux… : 30 chemins
@@ -249,7 +249,7 @@ Les taps se comptent depuis la première page du bouton. Un bouton déjà utilis
 | Écrire des notes | <kbd>SEQ</kbd> : le piano roll | **NOTES 1/2** |
 | Changer la longueur du pattern | <kbd>SEQ</kbd> tapé deux fois : KNOB 1 LEN | **PATTERN 2/2** |
 | Programmer la batterie | piste PULSE, <kbd>SEQ</kbd> : noires = le son, blanches = les pas | **GRID** |
-| Sculpter un son de batterie | piste PULSE, <kbd>SEQ</kbd> tapé quatre fois (cinq : MOTION, six : MIX) | **SHAPE** |
+| Sculpter un son de batterie | piste PULSE, <kbd>SEQ</kbd> tapé quatre fois (puis FILTER, HIT, AMP, MIX) | **SOURCE** |
 | Passer au pattern suivant | <kbd>SAVE</kbd> tenu + touche 1–8 tapée | **SONG (couche)** |
 | Sauver ce qui joue dans un pattern | <kbd>SAVE</kbd> tenu + touche tenue 1,5 s | **SAVED** |
 | Sauver le projet | <kbd>HOME</kbd>, puis <kbd>SAVE</kbd> deux fois, KNOB 1 | **PROJECT** |
@@ -492,12 +492,12 @@ Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur
 
 | Kit | |
 |---|---|
-| **X-INIT**, **X-BUD**, **X-BLOOM**, **X-BUD2**, **X-BLOOM2** | les kits LXR |
+| **PULSE** | le kit de LoVE, que vous sculptez son par son (il remplace X-INIT ; les anciens kits LXR restent lus par les vieux projets mais ne sont plus proposés) |
 | **USR** | vos cases de samples jouées comme un kit (16 pads) |
 
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
-<p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> ou <kbd>EDIT</kbd> tapé : <b>GRID → KIT → SOUND → SHAPE → MOTION → MIX</b> <i>puis, avec SEQ, PATTERN et SONG</i></p>
+<p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> ou <kbd>EDIT</kbd> tapé : <b>GRID → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX</b> <i>puis, avec SEQ, PATTERN et SONG</i></p>
 
 Chaque tap passe à la page suivante :
 
@@ -506,9 +506,13 @@ Chaque tap passe à la page suivante :
 | **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF : pas de frappe, GHOST, SOFT, NORM, HARD), 4 **PROB** par crans (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2 : une boucle sur deux) ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
 | **KIT** | KNOB 1 **KIT** le kit, 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
 | **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DEC** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
-| **SHAPE** | pour chaque son d'un kit LXR : **TONE**, **RESO**, **DRIVE**, **PUNCH** (ajoutés à ceux du kit). PUNCH, l'enveloppe de hauteur, sur les kicks, caisses claires, clap, rim, toms et conga |
-| **MOTION** | pour chaque son d'un kit LXR, ajoutés à la valeur du kit : **SWP T** (la durée de la descente de hauteur, avec PUNCH ; kicks, toms et caisse claire), **SNAP** (le clic d'attaque), **ATTACK**, **CURVE** (la forme de la chute, de linéaire à exponentielle) |
-| **MIX** | pour chaque son : **PAN** (tous les kits), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **VELO** (la sensibilité à la vélocité, de plate à forte), et un 4e potard selon la voix : **FM** (kicks, toms, clap, rim, conga), **NOISE** (caisses claires), **METAL** (cymbales, charleys) |
+| **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
+| **FILTER** | **TONE** (la coupure), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
+| **HIT** | l'attaque : **PUNCH** (l'enveloppe de hauteur), **SWEEP** (la durée de sa descente), **SNAP** (le clic d'attaque), **CLICK** (SNAP, OFFSET ou un transitoire T1, T2…) |
+| **AMP** | **ATTACK**, **CURVE** (la forme de la chute, de linéaire à exponentielle), **BEND**, **LOFI** |
+| **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou **RING** (charleys, cymbale) |
+
+La durée du son (**DEC**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
 
 **Muter un son** : <kbd>EDIT</kbd> tenu + une touche noire : mode **MUTE**, les touches blanches mutent leur son (non sauvegardé).
 
@@ -909,7 +913,7 @@ Si LoVE redémarre tout seul, **GLO > SYSTEM** affiche le rapport complet jusqu'
 
 - La nappe **SOFT PAD** est presque muette sous un arpège rapide (attaque lente) : prenez une nappe plus nerveuse pour l'arpège.
 - En MIDI, il arrive qu'une voix reste allumée après les note-off : CC 123 (ALL NOTES OFF) ou l'arrêt (<kbd>PLAY</kbd>) la coupe.
-- Les pages SHAPE, MOTION et MIX de la batterie ne sont pas encore dans l'éditeur web.
+- Les pages SOURCE, FILTER, HIT, AMP et MIX de la batterie ne sont pas encore dans l'éditeur web.
 
 # Annexe A · Les voix DX7 de la piste HALO {: .ch-pad .annex }
 
