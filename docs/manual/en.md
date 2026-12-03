@@ -180,7 +180,7 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: its value, its name in its colour and, beneath, a row of 16 blocks showing its place in its range. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
+On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: its value, its name in its colour and, beneath, a row of 16 blocks showing its place in its range. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat, bigger on the bar's first beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
 
 ## Messages
 
@@ -201,7 +201,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 
 ## Reading the map
 
-- A button **tapped** reopens the page you left it on; **tapped again**, it moves to the next page and wraps to the first after the last. <kbd>SELECT</kbd> **turned** goes back or forward one page.
+- A button **tapped** reopens the page you left it on; **tapped again**, it moves to the next page and wraps to the first after the last. **Right after changing track**, the tapped button reopens the same page on the new track instead of moving on (NOTES stays NOTES, for example). <kbd>SELECT</kbd> **turned** goes back or forward one page.
 - **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 4/12**. The numbers on this map are the same.
 - A page only shows on the tracks that have it: **FILTER** only exists on ACID, and on PULSE <kbd>EDIT</kbd> and <kbd>SEQ</kbd> open the drum pages. So on ACID <kbd>EDIT</kbd> has 6 pages; on DUST and HALO, 5.
 - On every page, <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values along the top of the screen, left to right, in the map's order.
@@ -503,7 +503,7 @@ Each tap moves to the next page:
 
 | Page | What it sets |
 |---|---|
-| **GRID** (the grid) | the **black keys** pick the sound, the **white keys** are the page's 16 steps for that sound. KNOB 1 SOUND, 2 STEP, 3 HIT, 4 LEVEL; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> the page; <kbd>OCT+</kbd> held: the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
+| **GRID** (the grid) | the **black keys** pick the sound, the **white keys** are the page's 16 steps for that sound. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF: no hit, GHOST, SOFT, NORM, HARD), 4 **PROB** in notches (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2: every other loop); <kbd>OCT-</kbd> / <kbd>OCT+</kbd> the page; <kbd>OCT+</kbd> held: the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
 | **KIT** | KNOB 1 **KIT** the kit, 2 **LEVEL** the drums' level, 3 **REVERB** their send, 4 **PAN** |
 | **SOUND** | KNOB 1 the sound, 2 its TUNE, 3 its **DEC**: its length against the kit's, from X0.06 to X15 (X1.0: the kit's own; 8 steps up double it, 8 down halve it), 4 its LEVEL (−12 to +6 dB) |
 | **SHAPE** | for each sound of an LXR kit: **TONE**, **RESO**, **DRIVE**, **PUNCH** (added to the kit's own). PUNCH, the pitch envelope, on the kicks, snares, clap, rim, toms and conga |
@@ -847,7 +847,7 @@ The tabs, on the left:
 
 | Tab | What it does |
 |---|---|
-| **LIVE** | the FM-1 played from the screen: transport, patterns, scenes and MORPH, mix, punch-ins (LATCH), keyboard and pads, master, set list, recording the sound as WAV, MIDI LEARN |
+| **LIVE** | the FM-1 played from the screen: transport, **Clips** (a session grid: one column per track, a ▶ scene button at the end of each row, a row of ■ mute buttons plus STOP, and a progress bar on the clip that's playing), MORPH, mix, punch-ins (LATCH), keyboard and pads, master, set list, recording the sound as WAV, MIDI LEARN |
 | **Sound** | the track's sound as knobs, heard at once; A / B, COPY / PASTE, RANDOM; keep among your 32 sounds |
 | **Sequencer** | the piano roll (PULSE: the 16 sounds' grid); velocity, length, condition, ratchet, ACCENT, SLIDE; locks; MIDI files: the import and export buttons, and the pick of the pattern to export, sit in the top bar, next to the pattern and follow controls |
 | **Mixer** | the tracks, delay, reverb, chorus, master |

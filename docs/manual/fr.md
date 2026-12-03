@@ -180,7 +180,7 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : sa valeur, son nom dans sa couleur et, dessous, une rangée de 16 blocs qui montre sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
+Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : sa valeur, son nom dans sa couleur et, dessous, une rangée de 16 blocs qui montre sa position dans sa course. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps, plus grandes sur le premier temps de la mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
 
 ## Les messages
 
@@ -201,7 +201,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 
 ## Lire la carte
 
-- Un bouton **tapé** rouvre la page où vous l'aviez laissé ; **tapé encore**, il passe à la page suivante et revient à la première après la dernière. <kbd>SELECT</kbd> **tourné** recule ou avance d'une page.
+- Un bouton **tapé** rouvre la page où vous l'aviez laissé ; **tapé encore**, il passe à la page suivante et revient à la première après la dernière. **Juste après un changement de piste**, le bouton tapé rouvre la même page sur la nouvelle piste au lieu d'avancer (par exemple NOTES reste NOTES). <kbd>SELECT</kbd> **tourné** recule ou avance d'une page.
 - **Le repère** : en bas à droite de l'écran, le nom de la page et sa place parmi celles du bouton, par exemple **GLUE 4/12**. Les numéros de cette carte sont les mêmes.
 - Une page ne s'affiche que sur les pistes qui l'ont : **FILTER** n'existe que sur ACID, et sur PULSE <kbd>EDIT</kbd> et <kbd>SEQ</kbd> ouvrent les pages de la batterie. Sur ACID, <kbd>EDIT</kbd> a donc 6 pages ; sur DUST et HALO, 5.
 - Sur chaque page, <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées en haut de l'écran, de gauche à droite, dans l'ordre de la carte.
@@ -503,7 +503,7 @@ Chaque tap passe à la page suivante :
 
 | Page | Ce qu'elle règle |
 |---|---|
-| **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 HIT, 4 LEVEL ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
+| **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF : pas de frappe, GHOST, SOFT, NORM, HARD), 4 **PROB** par crans (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2 : une boucle sur deux) ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
 | **KIT** | KNOB 1 **KIT** le kit, 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
 | **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DEC** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
 | **SHAPE** | pour chaque son d'un kit LXR : **TONE**, **RESO**, **DRIVE**, **PUNCH** (ajoutés à ceux du kit). PUNCH, l'enveloppe de hauteur, sur les kicks, caisses claires, clap, rim, toms et conga |
@@ -847,7 +847,7 @@ Les onglets, à gauche :
 
 | Onglet | Ce qu'il fait |
 |---|---|
-| **LIVE** | la FM-1 jouée depuis l'écran : transport, patterns, scènes et MORPH, mixage, punch-ins (LATCH), clavier et pads, master, set list, enregistrement du son en WAV, MIDI LEARN |
+| **LIVE** | la FM-1 jouée depuis l'écran : transport, **Clips** (une grille de session : une colonne par piste, un bouton ▶ de scène au bout de chaque ligne, une ligne de ■ pour muter plus STOP, et une barre de progression sur le clip qui joue), MORPH, mixage, punch-ins (LATCH), clavier et pads, master, set list, enregistrement du son en WAV, MIDI LEARN |
 | **Sound** | les réglages du son de la piste en potards, entendus tout de suite ; A / B, COPY / PASTE, RANDOM ; garder parmi vos 32 sons |
 | **Sequencer** | le piano roll (PULSE : la grille des 16 sons) ; vélocité, longueur, condition, ratchet, ACCENT, SLIDE ; locks ; fichiers MIDI : les boutons d'import et d'export, et le choix du pattern à exporter, sont dans la barre du haut, à côté du pattern et du suivi |
 | **Mixer** | les pistes, le delay, la reverb, le chorus, le master |
