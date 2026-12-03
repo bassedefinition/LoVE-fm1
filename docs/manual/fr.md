@@ -381,7 +381,7 @@ Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREA
 
 ## Écrire une ligne acid
 
-- **Accent** et **slide** se posent par note, dans le piano roll (<kbd>SEQ</kbd> deux fois : NOTES ; <kbd>OCT+</kbd> tenu ouvre la fiche de la note : SLIDE, NUDGE, FILL…) ou dans l'éditeur web (cases ACCENT et SLIDE).
+- **Accent** et **slide** se posent par note, dans le piano roll (<kbd>SEQ</kbd> tapé : NOTES ; <kbd>OCT+</kbd> tenu ouvre la fiche de la note : SLIDE, NUDGE, FILL…) ou dans l'éditeur web (cases ACCENT et SLIDE).
 - Deux notes qui se chevauchent glissent l'une dans l'autre (mode LEGATO, automatique sur la 303).
 - Gardez la gamme du projet (<kbd>SEL</kbd>) : KEYS SNAP ramène les fausses notes.
 
@@ -457,6 +457,31 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 - **Pas à pas** : <kbd>SEQ</kbd> tenu, une touche par pas. Un pas tenu : KNOB note, vélocité, ratchet, nudge ; <kbd>PRESETS</kbd> un lock ; <kbd>OCT+</kbd> sa condition, <kbd>OCT-</kbd> l'efface.
 - **NOTES**, le piano roll plein écran : <kbd>SEQ</kbd> tapé, page **NOTES** 1/2. Les touches écrivent le pas ; KNOB STEP, NOTE, LEN, FORCE ; <kbd>PRESETS</kbd> le zoom (8, 16, 32, 64 pas) ; <kbd>OCT+</kbd> tenu, la fiche de la note : SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
 - **PATTERN** : <kbd>SEQ</kbd> tapé encore, page 2/2 (sur PULSE, après SHAPE) : LEN (longueur), DIV (vitesse), SWG (swing), GATE.
+
+## Le piano roll de l'éditeur web <b class="st ok">DISPONIBLE</b>
+
+<p class="path"><span class="pl">Y ALLER</span>éditeur web, onglet <b>Sequencer</b> <i>la touche B passe d'un mode à l'autre</i></p>
+
+Deux modes, comme dans Ableton :
+
+| Mode | Souris |
+|---|---|
+| **SÉLECTION** | clic sur une note : la sélectionner (<kbd class="ml">Maj</kbd> : ajouter ou retirer) ; la glisser : déplacer la sélection (<kbd class="ml">Alt</kbd> : une copie ; <kbd class="ml">Ctrl</kbd> tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; clic sur le vide : le marqueur d'insertion ; double-clic : ajouter ou enlever une note |
+| **DESSIN** | clic : une note ; glisser : des notes peintes le long de la grille ; clic ou glisser sur des notes : elles sont enlevées |
+
+Dans les deux modes, un clic droit sur une note l'enlève.
+
+| Touches | Effet |
+|---|---|
+| <kbd class="ml">←</kbd> <kbd class="ml">→</kbd> <kbd class="ml">↑</kbd> <kbd class="ml">↓</kbd> | déplacer la sélection |
+| <kbd class="ml">Maj</kbd> + <kbd class="ml">←</kbd> <kbd class="ml">→</kbd> | la longueur |
+| <kbd class="ml">Maj</kbd> + <kbd class="ml">↑</kbd> <kbd class="ml">↓</kbd> | une octave |
+| <kbd class="ml">Ctrl+C</kbd> <kbd class="ml">Ctrl+X</kbd> <kbd class="ml">Ctrl+V</kbd> | copier, couper, coller au marqueur |
+| <kbd class="ml">Ctrl+D</kbd> | dupliquer |
+| <kbd class="ml">Suppr</kbd> · <kbd class="ml">Échap</kbd> | effacer · tout désélectionner |
+| <kbd class="ml">Ctrl+Z</kbd> · <kbd class="ml">Ctrl+Y</kbd> | annuler · refaire |
+
+Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus bas, les **locks** de la valeur choisie : glisser pose un lock, un clic droit l'enlève. Tout part vers la FM-1 au fur et à mesure ; <b>↶</b> annule dans l'éditeur, et sur la FM-1 c'est <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd>.
 
 ## Enregistrer en jouant
 

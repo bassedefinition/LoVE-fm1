@@ -381,7 +381,7 @@ The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 3
 
 ## Writing an acid line
 
-- **Accent** and **slide** are set per note, in the piano roll (<kbd>SEQ</kbd> twice: NOTES; <kbd>OCT+</kbd> held opens the note's sheet: SLIDE, NUDGE, FILL…) or in the web editor (ACCENT and SLIDE boxes).
+- **Accent** and **slide** are set per note, in the piano roll (<kbd>SEQ</kbd> tapped: NOTES; <kbd>OCT+</kbd> held opens the note's sheet: SLIDE, NUDGE, FILL…) or in the web editor (ACCENT and SLIDE boxes).
 - Two overlapping notes slide into each other (LEGATO mode, automatic on the 303).
 - Stay in the project's scale (<kbd>SEL</kbd>): KEYS SNAP pulls wrong notes in.
 
@@ -457,6 +457,31 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 - **Step by step**: <kbd>SEQ</kbd> held, a key per step. A step held: KNOB note, velocity, ratchet, nudge; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
 - **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
 - **PATTERN**: <kbd>SEQ</kbd> tapped again, page 2/2 (on PULSE, after SHAPE): LEN (length), DIV (speed), SWG (swing), GATE.
+
+## The web editor's piano roll <b class="st ok">AVAILABLE</b>
+
+<p class="path"><span class="pl">GET THERE</span>web editor, <b>Sequencer</b> tab <i>the B key switches mode</i></p>
+
+Two modes, as in Ableton:
+
+| Mode | Mouse |
+|---|---|
+| **SELECT** | click a note: select it (<kbd class="ml">Shift</kbd>: add or remove); drag it: move the selection (<kbd class="ml">Alt</kbd>: a copy; <kbd class="ml">Ctrl</kbd> held: off the grid); its right edge: the length, its left edge: the start; drag on empty ground: a box; click on empty ground: the insert marker; double-click: add or remove a note |
+| **DRAW** | click: a note; drag: notes painted along the grid; click or drag over notes: they go |
+
+In both modes, a right-click on a note removes it.
+
+| Keys | Effect |
+|---|---|
+| <kbd class="ml">←</kbd> <kbd class="ml">→</kbd> <kbd class="ml">↑</kbd> <kbd class="ml">↓</kbd> | move the selection |
+| <kbd class="ml">Shift</kbd> + <kbd class="ml">←</kbd> <kbd class="ml">→</kbd> | the length |
+| <kbd class="ml">Shift</kbd> + <kbd class="ml">↑</kbd> <kbd class="ml">↓</kbd> | an octave |
+| <kbd class="ml">Ctrl+C</kbd> <kbd class="ml">Ctrl+X</kbd> <kbd class="ml">Ctrl+V</kbd> | copy, cut, paste at the marker |
+| <kbd class="ml">Ctrl+D</kbd> | duplicate |
+| <kbd class="ml">Delete</kbd> · <kbd class="ml">Esc</kbd> | delete · deselect all |
+| <kbd class="ml">Ctrl+Z</kbd> · <kbd class="ml">Ctrl+Y</kbd> | undo · redo |
+
+Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **locks** of the value chosen: dragging sets a lock, a right-click removes it. Everything goes to the FM-1 as you work; <b>↶</b> undoes in the editor, and on the FM-1 it is <kbd>EDIT</kbd> held + <kbd>OCT-</kbd>.
 
 ## Recording as you play
 
