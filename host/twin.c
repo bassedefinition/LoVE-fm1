@@ -2923,13 +2923,25 @@ static void sc_shape(void)
            p->dx[2][GB_DX_TONE], p->dx[2][GB_DX_PUNCH], p->dx[0][GB_DX_TONE]);
     EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "TONE") && V.knob[3].label && !strcmp(V.knob[3].label, "PUNCH"), "SHAPE: the knobs' names");
     shot("shape");
+    /* (LoVE, 23) then MOTION and MIX: the snare's SNAP, its PAN and CHOKE */
+    tap(B_EDIT); wait_ms(200);
+    EXPECT(sticky == PG_DMOTION && V.dpage == 4 && V.knob[1].label && !strcmp(V.knob[1].label, "SNAP"), "EDIT on SHAPE: not MOTION (page %d, view %d)", sticky, V.dpage);
+    turn(ENC_KNOB2, 4); wait_ms(100);
+    shot("motion");
+    tap(B_EDIT); wait_ms(200);
+    EXPECT(sticky == PG_DMIX && V.dpage == 5 && V.knob[3].label && !strcmp(V.knob[3].label, "NOISE"), "EDIT on MOTION: not MIX, or the snare's 4th not NOISE (page %d)", sticky);
+    turn(ENC_KNOB1, -3); wait_ms(100); turn(ENC_KNOB2, 1); wait_ms(100);
+    EXPECT(p->dy[2][GB_DY_SNAP] == 8 && p->dy[2][GB_DY_PAN] == -6 && p->dy[2][GB_DY_CHOKE] == 1 && p->dy[0][GB_DY_PAN] == 0,
+           "MOTION, MIX: SNAP %d (8), PAN %d (-6), CHOKE %d (1)", p->dy[2][GB_DY_SNAP], p->dy[2][GB_DY_PAN], p->dy[2][GB_DY_CHOKE]);
+    shot("mix");
     save_project(0); wait_saved(5000);
-    p->dx[2][GB_DX_TONE] = 0; p->dx[2][GB_DX_PUNCH] = 0;
+    p->dx[2][GB_DX_TONE] = 0; p->dx[2][GB_DX_PUNCH] = 0; memset(p->dy, 0, sizeof p->dy);
     load_project(0); wait_ms(300);
     EXPECT(S.trk[dt].patch.dx[2][GB_DX_TONE] == -10 && S.trk[dt].patch.dx[2][GB_DX_PUNCH] == 6, "the project opened again: the snare's shape %d %d (-10 6)",
            S.trk[dt].patch.dx[2][GB_DX_TONE], S.trk[dt].patch.dx[2][GB_DX_PUNCH]);
+    EXPECT(S.trk[dt].patch.dy[2][GB_DY_SNAP] == 8 && S.trk[dt].patch.dy[2][GB_DY_CHOKE] == 1, "the project opened again: the snare's MOTION, MIX");
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_STEPS, "EDIT on SHAPE: not back to the grid (page %d)", sticky);
+    EXPECT(sticky == PG_STEPS, "EDIT on MIX: not back to the grid (page %d)", sticky);
 }
 static void sc_drums285(void)
 {

@@ -84,6 +84,11 @@ GB_INLINE float gb_time_ms(float v) { return gb_exp2f(v * (13.287712f / 127.0f))
 GB_INLINE float gb_lfo_hz(float v) { return 0.05f * gb_exp2f(v * (9.6438562f / 127.0f)); } /* 0.05 x 800^(v/127) */
 GB_INLINE float gb_cut_hz(float v) { return 30.0f * gb_exp2f(v * (9.0588936f / 127.0f)); } /* 30 x 533^(v/127) */
 enum { GB_DX_TONE, GB_DX_RESO, GB_DX_DRIVE, GB_DX_PUNCH, GB_DX_N };
+/* (LoVE, project 23) a drum sound's MOTION and MIX (dy), as the classic drum machines' own knobs (909 ATTACK, 808
+ * SNAPPY, Rytm SWEEP/CONTOUR): SWP T, SNAP, ATTACK, CURVE added to the kit's (LXR kits), then PAN, CHOKE, VELO (any
+ * kit) and the voice's own grit (FM on the 3 drums, NOISE on the snare, METAL on the cymbal and the hat) */
+enum { GB_DY_SWPT, GB_DY_SNAP, GB_DY_ATK, GB_DY_CURVE, GB_DY_PAN, GB_DY_CHOKE, GB_DY_VELO, GB_DY_GRIT, GB_DY_N };
+#define GB_DY_NCHOKE 4                  /* CHOKE: 0 the kit's (the closed hats end the open one), 1..3 groups A B C */
 #define GB_DX_MIN (-64)
 #define GB_DX_MAX 63
 typedef struct {
@@ -100,6 +105,8 @@ typedef struct {
     float p[GB_NPARAM];             /* the sound's parameters, 0..1 (SP_*) */
     int8_t ddk[16];                 /* (LoVE) DRUM, an LXR kit: each sound's own DECAY, in eighths of an octave of its time
                                      * from the kit's (GB_DDK_MIN .. GB_DDK_MAX: x1/16 .. x15, 0: the kit's own; project 22) */
+    int8_t dy[16][GB_DY_N];         /* (LoVE) DRUM: each sound's MOTION and MIX (GB_DY_*; -64 .. 63, CHOKE 0..3; 0: as
+                                     * the kit; project 23) */
 } gb_patch;
 #define GB_DDK_MIN (-32)
 #define GB_DDK_MAX 31
@@ -383,7 +390,16 @@ void master_post(gb_sound *s, float *ml, float *mr, const float *dry_l, const fl
 void chorus_block(gb_sound *s, const float *in, float *ml, float *mr);
 void gb_svf_dj(float *l, float *r, float x, float *st, float q);   /* a one-knob filter, in place: -1 LP .. 0 off .. 1 HP */
 int drum_is_kick(int note);
+int drum_cuts(const gb_patch *p, int note, int other);   /* (LoVE) does a hit of note end the other (CHOKE) */
 int drum_has_shape(const gb_patch *p, int lane, int k);   /* (LoVE) an LXR kit's sound: has it TONE RESO DRIVE PUNCH (k) */
+/* (LoVE) a drum sound's 12 own knobs, the pages SHAPE MOTION MIX in order: 0..3 dx, 4..11 dy. Its name for that
+ * sound (0: it has none: a dead knob shown as --), its range, its step a detent */
+#define GB_DK_N (GB_DX_N + GB_DY_N)
+const char *drum_knob_name(const gb_patch *p, int lane, int f);
+int drum_knob_get(const gb_patch *p, int lane, int f);
+void drum_knob_turn(gb_patch *p, int lane, int f, int d);
+int drum_knob_min(int f);
+int drum_knob_max(int f);
 /* the float master of the last block, before the conversion (tests read it) */
 #ifndef __PI32V2__
 extern float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];

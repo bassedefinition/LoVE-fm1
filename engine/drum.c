@@ -4,12 +4,14 @@
  * RIDE, SHAKER, CONGA, COWBELL.
  *   E0 KIT    0..4: the LXR engine's kits (engine/lxr, via Tack); 5..28: your sample slots as kits (U1..U24: a slot is as long as it needs, so one kit is one slot)
  *   E1 TUNE   the whole kit, semitones          E2 DECAY  the whole kit: shorter, -4 .. 0
- * and each sound's own TUNE (-8 .. +7), DECAY and level, and on an LXR kit its TONE, RESO, DRIVE and PUNCH (dx). A closed or pedal hat ends the open one. Both kinds read the
+ * and each sound's own TUNE (-8 .. +7), DECAY and level, and on an LXR kit its TONE, RESO, DRIVE and PUNCH (dx), its SWP T, SNAP,
+ * ATTACK, CURVE and FM / NOISE / METAL (dy); on any kit its PAN, CHOKE group and VELO (dy). A closed or pedal hat ends the open one. Both kinds read the
  * flash window (the LXR tables, your samples): they are silent while a save has it off.
  * (LoVE: SLOOP's General MIDI sampled kit, its 32 synthesised kits and SYN1..SYN4 are gone: the drums are LXR's) */
 #include "engine.h"
 #include "sample.h"
 #include "lxr/love_lxr.h"
+#include "fastmath.h"
 
 static const gb_pd ED[8] = { { 0, GB_NKITS - 1, GB_KIT_LXR }, { -12, 12, 0 }, { -4, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 },
                              { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } };
@@ -34,6 +36,12 @@ static void lxr_block(int kit)
     lxr_last = gb_blocks;
     llxr_block();
 }
+static void pan_to(gb_voice *v, float pn)                    /* the hit's pan, 0 (left) .. 1, equal power */
+{
+    pn = gb_clampf(pn, 0.0f, 1.0f);
+    float g = v->pan_l * 1.41421356f;
+    v->pan_l = g * gb_sqrtf(1.0f - pn); v->pan_r = g * gb_sqrtf(pn);
+}
 static void lxr_start(gb_voice *v, int kit, int lane, int tune, int ds, const int8_t *dx, int fine, float gain)
 {
     if (!gb_flash_ok) { v->s.dlxr.smp = 2; return; }      /* (during a save: silent, as the sampled kits) */
@@ -45,8 +53,7 @@ static void lxr_start(gb_voice *v, int kit, int lane, int tune, int ds, const in
                                                                                                SLOOP's, the level) */
     llxr_shape(trig, ds, dx, fine);                          /* (LoVE) this sound's own decay and shape */
     llxr_trigger(trig, 60 + LXR_OFS[lane] + tune, (int)(vel + 0.5f));
-    float pn = (float)llxr_pan(eng) * (1.0f / 127.0f), g = v->pan_l * 1.41421356f;   /* the kit's pan, equal power */
-    v->pan_l = g * gb_sqrtf(1.0f - pn); v->pan_r = g * gb_sqrtf(pn);
+    pan_to(v, (float)(llxr_pan(eng) + dx[LLXR_NSHAPE]) * (1.0f / 127.0f));   /* the kit's pan, (LoVE) and the sound's */
 }
 static int lxr_render(gb_voice *v, float *out)
 {
@@ -86,10 +93,22 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
 {
     (void)fresh;
     int lane = v->note & 15, kit = gb_ev(p, 0), tune = gb_ev(p, 1) + p->dtune[lane];
+    const int8_t *dy = p->dy[lane];
+    if (dy[GB_DY_VELO] && v->vel > 0.0f) {                  /* (LoVE) VELO: the hit's velocity^e, e 0 (flat) .. 1 .. 4 */
+        float e = dy[GB_DY_VELO] < 0 ? 1.0f + (float)dy[GB_DY_VELO] * (1.0f / 64.0f) : 1.0f + (float)dy[GB_DY_VELO] * (3.0f / 63.0f);
+        v->vel = fm_powf(v->vel, e);
+    }
     int ds = gb_ev(p, 2) + GB_DDEC(p->ddec[lane]); ds = ds < -4 ? -4 : ds > 3 ? 3 : ds;
     float vel = v->vel, lg = vel * (lane < 2 ? GB_DRUM_GAIN * GB_KICK_GAIN : GB_DRUM_GAIN);   /* (3.4.0) the hit's gain */
     { int dl = gb_dlev(p->ddec[lane]); if (dl) lg *= gb_db((float)dl); }   /* (3.4.2, #25) the sound's own level */
-    if (kit < GB_KIT_USR) { int dl = gb_dlev(p->ddec[lane]); lxr_start(v, kit, lane, tune, ds, p->dx[lane], p->ddk[lane], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return; }
+    if (kit < GB_KIT_USR) {
+        int8_t o[LLXR_NSHAPE + 1];                           /* (LoVE) SHAPE, MOTION, GRIT, then the PAN */
+        for (int k = 0; k < GB_DX_N; k++) o[k] = p->dx[lane][k];
+        for (int k = 0; k < 4; k++) o[GB_DX_N + k] = dy[GB_DY_SWPT + k];
+        o[GB_DX_N + 4] = dy[GB_DY_GRIT]; o[LLXR_NSHAPE] = dy[GB_DY_PAN];
+        int dl = gb_dlev(p->ddec[lane]); lxr_start(v, kit, lane, tune, ds, o, p->ddk[lane], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return;
+    }
+    if (dy[GB_DY_PAN]) pan_to(v, 0.5f + (float)dy[GB_DY_PAN] * (1.0f / 127.0f));   /* (LoVE) your kit's sound's PAN */
     memset(&v->s.dsmp, 0, sizeof v->s.dsmp);                 /* a user slot's kit */
     v->s.dsmp.smp = 1; v->s.dsmp.ended = 1;
     int zi = -1, gm = GM[lane];
@@ -108,8 +127,39 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
 int drum_has_shape(const gb_patch *p, int lane, int k) { return gb_ev(p, 0) < GB_KIT_USR && llxr_has_shape(LXR_TRIG[lane & 15], k); }
 /* the choke: a closed hat (or the pedal) ends the open hat on the same track */
 int drum_is_kick(int note) { return (note & 15) < 2; }
-int drum_choke(int note) { int l = note & 15; return l == 4 || l == 6; }    /* the closed hat, the pedal */
-int drum_choked(int note) { return (note & 15) == 5; }                      /* the open hat */
+static int drum_choke(int note) { int l = note & 15; return l == 4 || l == 6; }    /* the closed hat, the pedal */
+static int drum_choked(int note) { return (note & 15) == 5; }                      /* the open hat */
+/* (LoVE) does a hit of note end the other's sound: the same CHOKE group (A B C), or the hats' (the open hat's 0) */
+int drum_cuts(const gb_patch *p, int note, int other)
+{
+    int g = p->dy[note & 15][GB_DY_CHOKE], go = p->dy[other & 15][GB_DY_CHOKE];
+    return go ? g == go : drum_choke(note) && drum_choked(other);
+}
+
+/* (LoVE) a sound's 12 own knobs: SHAPE (dx), MOTION and MIX (dy) */
+static int8_t *dk_at(gb_patch *p, int lane, int f) { lane &= 15; return f < GB_DX_N ? &p->dx[lane][f] : &p->dy[lane][f - GB_DX_N]; }
+int drum_knob_min(int f) { return f == GB_DX_N + GB_DY_CHOKE ? 0 : -64; }
+int drum_knob_max(int f) { return f == GB_DX_N + GB_DY_CHOKE ? GB_DY_NCHOKE - 1 : 63; }
+int drum_knob_get(const gb_patch *p, int lane, int f) { return f < 0 || f >= GB_DK_N ? 0 : *dk_at((gb_patch *)p, lane, f); }
+void drum_knob_turn(gb_patch *p, int lane, int f, int d)
+{
+    if (f < 0 || f >= GB_DK_N || !drum_knob_name(p, lane, f)) return;
+    int8_t *x = dk_at(p, lane, f);
+    int v = *x + (f == GB_DX_N + GB_DY_CHOKE ? d : 2 * d), lo = drum_knob_min(f), hi = drum_knob_max(f);   /* (2 a detent; CHOKE 1) */
+    *x = (int8_t)(v < lo ? lo : v > hi ? hi : v);
+}
+const char *drum_knob_name(const gb_patch *p, int lane, int f)
+{
+    static const char *const N[GB_DK_N] = { "TONE", "RESO", "DRIVE", "PUNCH", "SWP T", "SNAP", "ATTACK", "CURVE", "PAN", "CHOKE", "VELO", 0 };
+    static const char *const GRIT[3] = { "FM", "NOISE", "METAL" };
+    if (f < 0 || f >= GB_DK_N) return 0;
+    int lxr = gb_ev(p, 0) < GB_KIT_USR, t = LXR_TRIG[lane & 15];
+    if (f >= GB_DX_N + GB_DY_PAN && f <= GB_DX_N + GB_DY_VELO) return N[f];            /* (any kit) */
+    if (!lxr) return 0;
+    int k = f < GB_DX_N ? f : f == GB_DX_N + GB_DY_GRIT ? GB_DX_N + 4 : f;              /* (its row in llxr_shape) */
+    if (!llxr_has_shape(t, k)) return 0;
+    return f == GB_DX_N + GB_DY_GRIT ? GRIT[t < 3 ? 0 : t == 3 ? 1 : 2] : N[f];
+}
 
 static void drum_release(gb_voice *v, const gb_patch *p) { (void)v; (void)p; }   /* a drum rings to its end */
 

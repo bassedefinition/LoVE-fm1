@@ -12,7 +12,7 @@
 float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];        /* (the PC tests read the last block's mix) */
 #endif
 void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low);
-int drum_choke(int note), drum_choked(int note);
+
 void fx_render(gb_sound *s, const float *dl, const float *dr, const float *rl, const float *rr, float *ol, float *or_);
 
 /* ---------------------------------------------------------------- the sound's parameters (SLOOP's ranges) */
@@ -259,9 +259,9 @@ static void poly_on(gb_sound *s, gb_owner o, int t, int note, float vel)
     gb_track *k = &s->trk[t];
     const gb_patch *p = &k->patch;
     const gb_engine *e = gb_engines[p->engine];
-    if (p->engine == ENG_DRUM) {                                       /* a choke group: the closed hat ends the open one */
-        for (int i = 0; drum_choke(note) && i < GB_NVOICE; i++)
-            if (s->v[i].state != V_FREE && s->v[i].track == t && drum_choked(s->v[i].note)) to_tail(s, i);
+    if (p->engine == ENG_DRUM) {                                       /* a choke group: the closed hat ends the open one, (LoVE) a sound its CHOKE group's */
+        for (int i = 0; i < GB_NVOICE; i++)
+            if (s->v[i].state != V_FREE && s->v[i].track == t && s->v[i].note != note && drum_cuts(p, note, s->v[i].note)) to_tail(s, i);
         if (drum_is_kick(note)) s->duck_pos = 0.0f;                    /* DUCK: the synth tracks pump from here */
     }
     int again = -1;

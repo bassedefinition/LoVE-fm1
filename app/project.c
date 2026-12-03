@@ -3,7 +3,7 @@
 #include "project.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 22u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 23u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -22,7 +22,8 @@
                                                    * 20 (LoVE): GLUE, the master's compressor: its amount, the tracks it leaves;
                                                    * 21 (LoVE): COLOUR, the master's TILT LOW DRIVE;
                                                    * 22 (LoVE): each drum sound's fine DECAY (ddk), the tracks' and the
-                                                   * drum patterns', as 18's shapes (older: 0, their decay steps as before) */
+                                                   * drum patterns', as 18's shapes (older: 0, their decay steps as before);
+                                                   * 23 (LoVE): each drum sound's MOTION and MIX (dy), as 18 (older: 0) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -155,23 +156,27 @@ static int ev_unpack(rd *r, seq_pat *p, uint32_t n)      /* 0: n notes read, eac
 
 /* (18) a drum track's 16 sounds' shapes: which have one (16 bits), then theirs, GB_DX_N bytes each */
 #define PRJ_DX_MAX (2u + (uint32_t)SEQ_NTRK * (2u + 16u * GB_DX_N) + (uint32_t)SEQ_NPAT * (2u + 16u * GB_DX_N) \
-                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u) + 16u)   /* (and 22's fine decays, 19..21's bytes) */
-static void dx_put(wr *w, const int8_t dx[16][GB_DX_N])
+                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u) + 16u \
+                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u * GB_DY_N))   /* (and 22's fine decays, 19..21's bytes, 23's dy) */
+static void xs_put(wr *w, const int8_t *dx, int n)      /* (16 sounds, n bytes each; 23's dy as 18's dx) */
 {
     uint32_t m = 0;
-    for (int l = 0; l < 16; l++) for (int k = 0; k < GB_DX_N; k++) if (dx[l][k]) m |= 1u << l;
+    for (int l = 0; l < 16; l++) for (int k = 0; k < n; k++) if (dx[l * n + k]) m |= 1u << l;
     w16(w, m);
-    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DX_N; k++) w8(w, (uint8_t)dx[l][k]);
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < n; k++) w8(w, (uint8_t)dx[l * n + k]);
 }
+static void dx_put(wr *w, const int8_t dx[16][GB_DX_N]) { xs_put(w, &dx[0][0], GB_DX_N); }
 static uint32_t ones16(uint32_t m) { uint32_t n = 0; for (int l = 0; l < 16; l++) n += (m >> l) & 1u; return n; }
-static void dx_get(rd *r, int8_t (*dx)[GB_DX_N])
+static void xs_get(rd *r, int8_t *dx, int n)            /* (dy's CHOKE in its range: the engine reads it as is) */
 {
     uint32_t m = r16(r);
-    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DX_N; k++) {
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < n; k++) {
         int v = (int8_t)r8(r); v = v < GB_DX_MIN ? GB_DX_MIN : v > GB_DX_MAX ? GB_DX_MAX : v;
-        if (dx) dx[l][k] = (int8_t)v;
+        if (n == GB_DY_N && k == GB_DY_CHOKE) v = v < 0 ? 0 : v >= GB_DY_NCHOKE ? GB_DY_NCHOKE - 1 : v;
+        if (dx) dx[l * n + k] = (int8_t)v;
     }
 }
+static void dx_get(rd *r, int8_t (*dx)[GB_DX_N]) { xs_get(r, dx ? &dx[0][0] : 0, GB_DX_N); }
 /* (22) a drum track's 16 sounds' fine DECAY: which have one (16 bits), then theirs, a byte each */
 static void dk_put(wr *w, const int8_t *dk)
 {
@@ -304,6 +309,11 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int t = 0; t < SEQ_NTRK; t++) dk_put(&w, s->trk[t].patch.ddk);
     w8(&w, x && x->ps ? SEQ_NPAT : 0u);
     if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dk_put(&w, x->ps->d[i].ddk);
+    /* 23 (LoVE): each drum sound's MOTION and MIX (dy), the tracks' then the drum patterns' (as 18) */
+    w8(&w, SEQ_NTRK);
+    for (int t = 0; t < SEQ_NTRK; t++) xs_put(&w, &s->trk[t].patch.dy[0][0], GB_DY_N);
+    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) xs_put(&w, &x->ps->d[i].dy[0][0], GB_DY_N);
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -393,6 +403,13 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         uint32_t np2 = r8(&chk);
         if (nt > PRJ_NTRK || np2 > PRJ_NPAT) return -1;
         for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += ones16(r16(&chk));
+    }
+    if (ver >= 23 && !chk.bad) {
+        uint32_t nt = r8(&chk);
+        for (uint32_t t = 0; t < nt && !chk.bad; t++) chk.n += GB_DY_N * ones16(r16(&chk));
+        uint32_t np2 = r8(&chk);
+        if (nt > PRJ_NTRK || np2 > PRJ_NPAT) return -1;
+        for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += GB_DY_N * ones16(r16(&chk));
     }
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
@@ -590,6 +607,14 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (uint32_t t = 0; t < nt; t++) dk_get(&r, t < SEQ_NTRK ? s->trk[t].patch.ddk : 0);
         uint32_t np2 = r8(&r);
         for (uint32_t i = 0; i < np2; i++) dk_get(&r, x && x->ps && i < SEQ_NPAT ? x->ps->d[i].ddk : 0);
+    }
+    for (int t = 0; t < PRJ_NTRK; t++) memset(s->trk[t].patch.dy, 0, sizeof s->trk[t].patch.dy);   /* 23: MOTION, MIX (older: 0) */
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) memset(x->ps->d[i].dy, 0, sizeof x->ps->d[i].dy);
+    if (ver >= 23) {
+        uint32_t nt = r8(&r);
+        for (uint32_t t = 0; t < nt; t++) xs_get(&r, t < SEQ_NTRK ? &s->trk[t].patch.dy[0][0] : 0, GB_DY_N);
+        uint32_t np2 = r8(&r);
+        for (uint32_t i = 0; i < np2; i++) xs_get(&r, x && x->ps && i < SEQ_NPAT ? &x->ps->d[i].dy[0][0] : 0, GB_DY_N);
     }
     if (ver < 3 && x) {                               /* older: the effects as they were, no preset known */
         x->dly_div = 0xFF;

@@ -17,6 +17,7 @@ void ps_take(psounds *ps, int t, int pat, const gb_patch *live, const float *own
         d->dmute = live->dmute;
         for (int i = 0; i < 16; i++) for (int k = 0; k < GB_DX_N; k++) d->dx[i][k] = live->dx[i][k];
         for (int i = 0; i < 16; i++) d->ddk[i] = live->ddk[i];
+        memcpy(d->dy, live->dy, sizeof d->dy);
     }
 }
 void ps_give(const psounds *ps, int t, int pat, gb_patch *live, float *own, int *preset)
@@ -34,6 +35,7 @@ void ps_give(const psounds *ps, int t, int pat, gb_patch *live, float *own, int 
         live->dmute = d->dmute;
         for (int i = 0; i < 16; i++) for (int k = 0; k < GB_DX_N; k++) live->dx[i][k] = d->dx[i][k];
         for (int i = 0; i < 16; i++) live->ddk[i] = d->ddk[i];
+        memcpy(live->dy, d->dy, sizeof live->dy);
     }
 }
 void ps_fill(psounds *ps, int t, int cur, const gb_patch *live, const float *own, int preset)
@@ -53,6 +55,7 @@ int ps_same(const psounds *ps, int t, int a, int b)
         if (p->dmute != q->dmute) return 0;
         for (int i = 0; i < 16; i++) for (int k = 0; k < GB_DX_N; k++) if (p->dx[i][k] != q->dx[i][k]) return 0;
         for (int i = 0; i < 16; i++) if (p->ddk[i] != q->ddk[i]) return 0;
+        if (memcmp(p->dy, q->dy, sizeof p->dy)) return 0;
     }
     return 1;
 }

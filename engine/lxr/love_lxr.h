@@ -20,7 +20,7 @@ void llxr_init_kit(uint8_t *kit);        /* the factory init kit's values */
 void llxr_set_param(int param, int value);
 /* (LoVE) a sound's own shape on the engine its trigger plays, just before llxr_trigger: its decay in steps from the
  * kit's (-4 .. +3), and the LLXR_NSHAPE offsets (TONE, RESO, DRIVE, PUNCH; -64 .. 63) added to the kit's */
-#define LLXR_NSHAPE 4
+#define LLXR_NSHAPE 9                    /* (LoVE) and SWP T, SNAP, ATTACK, CURVE, GRIT (FM, NOISE, METAL): the MOTION page */
 #define LLXR_DEC_MAX 112                 /* the longest a sound's own decay takes one (higher: some never end) */
 /* (LoVE) fine: the sound's own decay time, in eighths of an octave from the one dsteps gives (-32 .. +31: x1/16 ..
  * x15), on the LXR's own curve (its envelope's time is (1 + 1998 x) / (1 - x), x the value / 127): even steps of

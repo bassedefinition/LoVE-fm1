@@ -39,7 +39,7 @@ BUTTONS = [
         ("VOICE 2", ["TRIM", "DTUNE", "PAN", "MUTE"], "le niveau du son, le désaccord, le panoramique, le mute",
          "the sound's level, detune, pan, mute", SYNTH),
         ("SOUNDS", ["CAT", "PAGE", "MOVE", "FAV"], "la liste numérotée des sons, façon iPod ; les touches ou PRESETS choisissent", "the numbered list of sounds, iPod style; the keys or PRESETS choose", SYNTH)],
-         drums=("GRID → KIT → SOUND → SHAPE", "sur PULSE, EDIT ouvre les pages de la batterie (comme SEQ)",
+         drums=("GRID → KIT → SOUND → SHAPE → MOTION → MIX", "sur PULSE, EDIT ouvre les pages de la batterie (comme SEQ)",
                 "on PULSE, EDIT opens the drum pages (as SEQ does)"),
          hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "
                         "PULSE : + touche noire, MUTE d'un son",
@@ -48,8 +48,8 @@ BUTTONS = [
         ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "le piano roll ; OCT+ tenu : la fiche de la note", "the piano roll; OCT+ held: the note's sheet", SYNTH),
         ("PATTERN", ["LEN", "DIV", "SWG", "GATE"], "la longueur, la vitesse, le swing, la durée des notes", "length, speed, swing, note length", None),
         ("SONG", [], "le morceau, sur un écran à lui (non compté)", "the song, on a screen of its own (not counted)", None)],
-         drums=("GRID → KIT → SOUND → SHAPE → PATTERN → SONG", "sur PULSE : la grille, le kit, chaque son, sa forme, puis PATTERN et SONG",
-                "on PULSE: the grid, the kit, each sound, its shape, then PATTERN and SONG"),
+         drums=("GRID → KIT → SOUND → SHAPE → MOTION → MIX → PATTERN → SONG", "sur PULSE : la grille, le kit, chaque son, sa forme, son mouvement, son mix, puis PATTERN et SONG",
+                "on PULSE: the grid, the kit, each sound, its shape, its motion, its mix, then PATTERN and SONG"),
          hold=("STEPS", "une touche par pas ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
                "one key a step; a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
     dict(key="FX", count=True, pages=[

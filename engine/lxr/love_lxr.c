@@ -48,7 +48,17 @@ static const uint16_t P_SHAPE[LLXR_NSHAPE][LLXR_ENGINES] = {
     { PAR_FILTER_FREQ_1, PAR_FILTER_FREQ_2, PAR_FILTER_FREQ_3, PAR_FILTER_FREQ_4, PAR_FILTER_FREQ_5, PAR_FILTER_FREQ_6 },
     { PAR_RESO_1, PAR_RESO_2, PAR_RESO_3, PAR_RESO_4, PAR_RESO_5, PAR_RESO_6 },
     { PAR_DRIVE1, PAR_DRIVE2, PAR_DRIVE3, PAR_SNARE_DISTORTION, PAR_CYMBAL_DISTORTION, PAR_HAT_DISTORTION },
-    { PAR_MODAMNT1, PAR_MODAMNT2, PAR_MODAMNT3, PAR_MODAMNT4, NOPAR, NOPAR } };
+    { PAR_MODAMNT1, PAR_MODAMNT2, PAR_MODAMNT3, PAR_MODAMNT4, NOPAR, NOPAR },
+    /* (LoVE) SWP T: the pitch envelope's decay (the sweep's time, Rytm's), the 3 drums and the snare */
+    { PAR_MOD_EG1, PAR_MOD_EG2, PAR_MOD_EG3, PAR_MOD_EG4, NOPAR, NOPAR },
+    /* SNAP: the transient's level (a 909's click, an 808's snappy) */
+    { PAR_TRANS1_VOL, PAR_TRANS2_VOL, PAR_TRANS3_VOL, PAR_TRANS4_VOL, PAR_TRANS5_VOL, PAR_TRANS6_VOL },
+    /* ATTACK: the amp envelope's */
+    { PAR_VELOA1, PAR_VELOA2, PAR_VELOA3, PAR_VELOA4, PAR_VELOA5, PAR_VELOA6 },
+    /* CURVE: the amp decay's slope, linear .. exponential (Rytm's contour) */
+    { PAR_VOL_SLOPE1, PAR_VOL_SLOPE2, PAR_VOL_SLOPE3, PAR_VOL_SLOPE4, PAR_VOL_SLOPE5, PAR_VOL_SLOPE6 },
+    /* GRIT: the drums' FM, the snare's noise, the cymbal's and the hat's metal (their FM) */
+    { PAR_FMAMNT1, PAR_FMAMNT2, PAR_FMAMNT3, PAR_MIX1, PAR_MOD_OSC_GAIN1_CYM, PAR_MOD_OSC_GAIN1 } };
 static void put(uint16_t p, int v)
 {
     if (p == NOPAR) return;

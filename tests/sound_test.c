@@ -891,6 +891,103 @@ static void drum_decay_test(void)
     int8_t dd = gb_dpack(-2, 3), dk = 0; gb_ddk_fold(&dd, &dk);
     CHECK(GB_DDEC(dd) == 0 && gb_dlev(dd) == 3 && dk == -10, "DECAY: an old step folded (%d %d %d)", GB_DDEC(dd), gb_dlev(dd), dk);
 }
+/* (LoVE, project 23) a drum sound's MOTION and MIX (dy): each knob a sound has changes what it plays, one it has not
+ * is named 0 (shown --), PAN pans it, CHOKE's groups cut each other, VELO flattens or steepens its velocity */
+static float dm_buf[2][200 * GB_BLOCK];
+static double dm_run(int lane, int f, int val, float vel, int kit)
+{
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+    sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
+    gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, kit);
+    if (f >= GB_DX_N) p->dy[lane][f - GB_DX_N] = (int8_t)val; else if (f >= 0) p->dx[lane][f] = (int8_t)val;
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, lane, vel); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, lane);
+    double a = 0;
+    for (int b = 0; b < 200; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) { dm_buf[0][b * GB_BLOCK + n] = snd_last_l[n]; dm_buf[1][b * GB_BLOCK + n] = snd_last_r[n]; a += (double)snd_last_l[n] * snd_last_l[n]; } }
+    return sqrt(a / (200.0 * GB_BLOCK));
+}
+static void dm_feat(const float *a, double *f)    /* its envelope (6 spans' RMS, log) and its brightness */
+{
+    static const int E[7] = { 0, 1, 3, 8, 20, 60, 200 };
+    double d = 0, e = 0;
+    for (int k = 0; k < 6; k++) {
+        double s = 0; for (int i = E[k] * GB_BLOCK; i < E[k + 1] * GB_BLOCK; i++) s += (double)a[i] * a[i];
+        f[k] = log(sqrt(s / ((E[k + 1] - E[k]) * GB_BLOCK)) + 1e-3);   /* (under -60 dB: silence) */
+    }
+    for (int i = 1; i < 200 * GB_BLOCK; i++) { d += (double)(a[i] - a[i - 1]) * (a[i] - a[i - 1]); e += (double)a[i] * a[i]; }
+    f[6] = log(e > 0 ? sqrt(d / e) + 1e-5 : 1e-5);
+    d = e = 0; for (int i = 1; i < 4 * GB_BLOCK; i++) { d += (double)(a[i] - a[i - 1]) * (a[i] - a[i - 1]); e += (double)a[i] * a[i]; }
+    f[7] = log(e > 0 ? sqrt(d / e) + 1e-5 : 1e-5);         /* (the hit's own brightness: its click, SNAP) */
+}
+static double dm_diff(const float *a, const float *b)   /* how unlike, as heard: the largest log ratio of the features */
+{
+    double fa[8], fb[8], m = 0; dm_feat(a, fa); dm_feat(b, fb);
+    for (int k = 0; k < 8; k++) m = fmax(m, fabs(fa[k] - fb[k]));
+    return m;
+}
+static void drum_motion_test(void)
+{
+    printf("(LoVE) each drum sound's MOTION and MIX\n");
+    static float ref[200 * GB_BLOCK];
+    static const int lanes[3] = { 0, 2, 11 };               /* the kick, the snare, the crash (X-BUD's hat: its kit's LFO
+                                                             * moves its decay, a hit to the next) */
+    gb_patch q; gb_patch_default(&q, ENG_DRUM); gb_patch_set(&q, SP_E0, GB_KIT_LXR + 1);
+    double most[GB_DK_N] = { 0 };
+    int named = 0, dead = 0;
+    for (int j = 0; j < 3; j++) {
+        int l = lanes[j];
+        dm_run(l, -1, 0, 1.0f, GB_KIT_LXR + 1); dm_run(l, -1, 0, 1.0f, GB_KIT_LXR + 1); memcpy(ref, dm_buf[0], sizeof ref);
+        for (int f = GB_DX_N; f < GB_DK_N; f++) {
+            const char *nm = drum_knob_name(&q, l, f);
+            if (!nm) { dead++; continue; }
+            if (f == GB_DX_N + GB_DY_PAN || f == GB_DX_N + GB_DY_CHOKE || f == GB_DX_N + GB_DY_VELO) continue;   /* (below) */
+            named++;
+            dm_run(l, f, 50, 1.0f, GB_KIT_LXR + 1); double up = dm_diff(ref, dm_buf[0]);
+            dm_run(l, f, -50, 1.0f, GB_KIT_LXR + 1); double dn = dm_diff(ref, dm_buf[0]);
+            printf("  sound %2d %-6s +50: %.3f  -50: %.3f\n", l, nm, up, dn);
+            most[f] = fmax(most[f], fmax(up, dn));
+        }
+        if (l == 0) { dm_run(l, -1, 0, 1.0f, GB_KIT_LXR + 1);
+            CHECK(dm_diff(ref, dm_buf[0]) < 0.02, "the kick: not as it was once its MOTION is back at 0 (%.3f)", dm_diff(ref, dm_buf[0])); }
+    }
+    for (int f = GB_DX_N; f < GB_DK_N; f++) if (f < GB_DX_N + GB_DY_PAN || f == GB_DX_N + GB_DY_GRIT)
+        CHECK(most[f] > 0.2, "knob %d changes too little (%.3f)", f, most[f]);
+    CHECK(named == 14 && dead == 1, "the knobs: %d named, %d dead", named, dead);
+    CHECK(!drum_knob_name(&q, 4, GB_DX_N + GB_DY_SWPT) && !strcmp(drum_knob_name(&q, 2, GB_DX_N + GB_DY_GRIT), "NOISE")
+          && !strcmp(drum_knob_name(&q, 0, GB_DX_N + GB_DY_GRIT), "FM") && !strcmp(drum_knob_name(&q, 4, GB_DX_N + GB_DY_GRIT), "METAL"), "GRIT's names");
+    /* PAN, on an LXR kit and on yours (no slot here: the name only) */
+    dm_run(2, GB_DX_N + GB_DY_PAN, -64, 1.0f, GB_KIT_LXR + 1);
+    double L = 0, R = 0; for (int i = 0; i < 200 * GB_BLOCK; i++) { L += (double)dm_buf[0][i] * dm_buf[0][i]; R += (double)dm_buf[1][i] * dm_buf[1][i]; }
+    dm_run(2, -1, 0, 1.0f, GB_KIT_LXR + 1);
+    double L0 = 0, R0 = 0; for (int i = 0; i < 200 * GB_BLOCK; i++) { L0 += (double)dm_buf[0][i] * dm_buf[0][i]; R0 += (double)dm_buf[1][i] * dm_buf[1][i]; }
+    printf("  PAN -64: L/R %.2f (0: %.2f)\n", R > 0 ? sqrt(L / R) : 99.0, R0 > 0 ? sqrt(L0 / R0) : 99.0);
+    CHECK(R < 0.25 * L && R0 > 0.5 * L0, "PAN left: L %.4f R %.4f", L, R);
+    gb_patch_set(&q, SP_E0, GB_KIT_USR);
+    CHECK(drum_knob_name(&q, 2, GB_DX_N + GB_DY_PAN) && !drum_knob_name(&q, 2, GB_DX_N + GB_DY_SNAP), "your kit: PAN yes, SNAP no");
+    gb_patch_set(&q, SP_E0, GB_KIT_LXR + 1);
+    /* VELO: -64 flat (a soft hit as loud as a hard one), +63 steeper */
+    double h0 = dm_run(2, -1, 0, 1.0f, GB_KIT_LXR + 1), s0 = dm_run(2, -1, 0, 0.4f, GB_KIT_LXR + 1);
+    double hf = dm_run(2, GB_DX_N + GB_DY_VELO, -64, 1.0f, GB_KIT_LXR + 1), sf = dm_run(2, GB_DX_N + GB_DY_VELO, -64, 0.4f, GB_KIT_LXR + 1);
+    double hs = dm_run(2, GB_DX_N + GB_DY_VELO, 63, 1.0f, GB_KIT_LXR + 1), ss = dm_run(2, GB_DX_N + GB_DY_VELO, 63, 0.4f, GB_KIT_LXR + 1);
+    printf("  VELO: soft / hard %.3f, flat %.3f, steep %.3f\n", s0 / h0, sf / hf, ss / hs);
+    CHECK(fabs(sf / hf - 1.0) < 0.05 && ss / hs < 0.6 * (s0 / h0) && s0 / h0 < 0.9, "VELO: %.3f %.3f %.3f", s0 / h0, sf / hf, ss / hs);
+    /* CHOKE: the kick and the snare in A: the snare ends the kick; in none, both ring */
+    for (int g = 0; g < 2; g++) {
+        reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR + 1);
+        p->dy[0][GB_DY_CHOKE] = p->dy[2][GB_DY_CHOKE] = (int8_t)g;
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 0, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 0);
+        for (int b = 0; b < 4; b++) snd_render(&S, out);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 2, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 2);
+        for (int b = 0; b < 40; b++) snd_render(&S, out);
+        int kick = 0; for (int i = 0; i < GB_NVOICE; i++) if (S.v[i].state != V_FREE && S.v[i].note == 0) kick = 1;
+        CHECK(kick == !g, "CHOKE %d: the kick %s", g, kick ? "rings on" : "ended");
+    }
+    /* the hats as before: the closed one ends the open one */
+    {
+        gb_patch *p = &S.trk[3].patch; reset(); gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR + 1);
+        CHECK(drum_cuts(p, 4, 5) && !drum_cuts(p, 5, 4) && !drum_cuts(p, 0, 2), "the hats' choke");
+    }
+}
 static void drum_shape_test(void)
 {
     printf("(LoVE) each drum sound's own shape\n");
@@ -1149,7 +1246,7 @@ static void texture_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test(); drum_decay_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); drum_shape_test(); drum_decay_test(); drum_motion_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
