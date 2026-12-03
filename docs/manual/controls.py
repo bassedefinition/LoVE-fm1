@@ -11,17 +11,17 @@ import html
 SYNTH = ("DUST", "HALO", "ACID")
 
 EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
-    ("SET", ["SET", "TUNE", "BITS", "LOOP"], "DUST en SAMPLE : le jeu de samples, la hauteur, le grain, la boucle",
+    ("SAMPLE", ["SAMPLE", "TUNE", "BITS", "LOOP"], "DUST en SAMPLE : le jeu de samples, la hauteur, le grain, la boucle",
      "DUST as SAMPLE: the sample set, pitch, grain, loop", ("DUST",)),
     ("TONE", ["CUT", "", "DRV", ""], "DUST en SAMPLE : le filtre, la saturation", "DUST as SAMPLE: filter, drive", ("DUST",)),
-    ("CUT", ["SRC", "DIV", "STRT", "PTCH"], "DUST en SLICE : la source, les tranches, le départ, la hauteur",
-     "DUST as SLICE: source, slices, start, pitch", ("DUST",)),
-    ("PLAY", ["MODE", "REV", "DCAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
+    ("SLICES", ["SOURCE", "SLICES", "START", "PITCH"], "DUST en SLICE : la source, les tranches, le départ, la hauteur ; l'écran dessine les tranches, celles des 16 pads allumées",
+     "DUST as SLICE: source, slices, start, pitch; the screen draws the slices, the 16 on the pads lit", ("DUST",)),
+    ("PLAY", ["MODE", "REVERSE", "DECAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
     ("OPS", ["ALG", "FB", "MLVL", "MRAT"], "HALO : l'algorithme et les modulateurs", "HALO: algorithm and modulators", ("HALO",)),
     ("PATCH", ["MEG", "VMOD", "DTUN", "PTCH"], "HALO : enveloppe, vélocité, désaccord, la voix DX7",
      "HALO: envelope, velocity, detune, the DX7 voice", ("HALO",)),
     ("303", ["CUT", "RES", "ENV", "DEC"], "ACID : le filtre et son enveloppe", "ACID: the filter and its envelope", ("ACID",)),
-    ("MORE", ["ACC", "WAVE", "DRIV", "SLID"], "ACID : accent, onde, saturation, glissé", "ACID: accent, wave, drive, slide", ("ACID",)),
+    ("MORE", ["ACCENT", "WAVE", "DRIVE", "SLIDE"], "ACID : accent, onde, saturation, glissé", "ACID: accent, wave, drive, slide", ("ACID",)),
 ]
 
 BUTTONS = [
@@ -84,7 +84,7 @@ BUTTONS = [
         ("DUCK", ["DUST", "HALO", "ACID", "LEN"], "la pompe sous le kick, par piste", "the pump under the kick, per track", None),
         ("GLUE", ["GLUE", "TRACK", "GLUED", "GR DB"], "le compresseur de bus", "the bus compressor", None),
         ("COLOUR", ["TILT", "LOW", "DRIVE", "GR DB"], "la couleur du master : aigus/graves, bas, saturation", "the master's colour: tilt, lows, drive", None),
-        ("SYSTEM", ["OUT", "SYNC", "IN", "CPU"], "le MIDI en bref, la charge", "MIDI at a glance, the load", None),
+        ("SYSTEM", ["OUT", "SYNC", "IN", "CPU"], "le MIDI en bref, la charge (moyenne/pire depuis l'allumage)", "MIDI at a glance, the load (mean/worst since power-on)", None),
         ("DRUMS", ["CH", "LVL", "REV", "DLY"], "la batterie au mix", "the drums in the mix", None),
         ("TEXTURE", ["SRC", "LEVEL", "TONE", "MOVE"], "le fond sonore", "the sound bed", None),
         ("TEXTURE 2", ["RATE", "WHEN", "DUCK", ""], "son mouvement, quand il joue", "its movement, when it plays", None),

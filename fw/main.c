@@ -1280,8 +1280,9 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
     put_s(v->title, sb_cat_name(sb_cat))[0] = 0;
     p = put_u(b, (uint32_t)sb_pg + 1u); *p++ = '/'; p = put_u(p, (uint32_t)(np ? np : 1)); *p = 0;
     p = v->sub;                                          /* (LoVE: the page is on KNOB 2's dial; the sound first, whole) */
-    if (cur >= 0) { p = put_s(p, snd_name(cur)); if (preset_of[trk] < -1) p = put_s(p, " *"); p = put_s(p, " · "); }
-    p = put_s(p, sb_back < 0 ? "KEYS PICK" : "EDIT: KEYS"); *p = 0;
+    if (cur >= 0) { p = put_s(p, snd_name(cur)); if (preset_of[trk] < -1) p = put_s(p, " *"); }
+    if (p - v->sub <= 8) { if (p != v->sub) p = put_s(p, " · "); p = put_s(p, sb_back < 0 ? "KEYS PICK" : "EDIT: KEYS"); }   /* (a long name whole, no hint cut) */
+    *p = 0;
     for (int j = 0; j < US_NFAV; j++) isfav |= cur >= 0 && us_fav[j] == cur;
     for (int i = 0; i < 16; i++) {
         int f = sb_o[i], fav = 0;
@@ -1342,10 +1343,10 @@ COLD static void fill_view(ui_view *v)
     { int g = gr_db10(); v->gr10 = (uint16_t)(g < 5 ? 0 : g);   /* (under half a dB: no meter) */ }
     v->octave = (int8_t)(is_drum(trk) ? 0 : oct); v->hot_k = (uint8_t)((uint32_t)(now - t_hot) < 1000000u * lsb ? hot_k : 255u);
     v->pat_badge = (int8_t)Q.t[trk].cur; v->pat_next = (uint8_t)(Q.t[trk].next != SEQ_NONE ? Q.t[trk].next : 255u);
-    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0;
+    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
-    v->pulse = (uint8_t)(Q.playing ? Q.tick % (4 * SEQ_TPS) * 8u / (4 * SEQ_TPS) : 7u);
+    v->pulse = (uint8_t)(Q.playing ? Q.tick % (4 * SEQ_TPS) * 16u / (4 * SEQ_TPS) : 15u);
     v->focus_k = (uint8_t)((uint32_t)(now - t_hot) < 2000000u * lsb ? hot_k : 255u);
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
@@ -1850,8 +1851,8 @@ COLD static void fill_view(ui_view *v)
                 knob(v, 0, "OUT", midi_out_name[MC.out], MC.out * 50, 0);
                 knob(v, 1, "SYNC", midi_sync_name[MC.sync], MC.sync * 100, 0);
                 knob(v, 2, "IN", midi_in_name[MC.in], MC.in * 50, 0);
-                if (usb_midi_ready()) { *put_s(put_u(b, load_avg), "%") = 0; knob(v, 3, "CPU", b, (int)load_avg, 0); }
-                else knob(v, 3, "USB", "WAIT", -1, 0);
+                /* (LoVE) the load always (was only with USB on): the mean, then the worst since power-on */
+                *put_s(put_u(put_s(put_u(b, load_avg), "/"), load_max), "%") = 0; knob(v, 3, "CPU", b, (int)load_avg, 0);
             } else if (pg == PG_MIDI) {
                 knob(v, 0, "IN", midi_in_name[MC.in], MC.in * 50, 0);
                 *put_u(b, midi_n % 100000u) = 0; knob(v, 1, "GOT", b, -1, 0);   /* (what came in, USB and TRS: a keyboard that reaches us) */
@@ -1964,6 +1965,14 @@ COLD static void fill_view(ui_view *v)
             if (is_va(trk) && pg == PG_OSC) v->page = UI_OSC;
             if (is_va(trk) && pg == PG_FILTER) v->page = UI_FILTER;
             if (pg == PG_AFLT || pg == PG_PLAY) v->page = UI_GENERIC;
+            if (pg == PG_OSC && q->engine == ENG_SLICE) {   /* (LoVE, Loup: the sampler obscure) its slices drawn, those on the pads lit */
+                int src = gb_ev(q, 0), div = gb_ev(q, 1);
+                if (slice_zone(src) < 0 || !slc_tabs[src].len) src = 0;
+                const slc_tab *t = &slc_tabs[src];
+                int n = t->brk ? t->brk : div < 4 ? 4 << div : t->non ? t->non : 1;
+                v->chop_n = (uint8_t)(t->len ? n : 0); v->chop_s = (uint8_t)(gb_ev(q, 2) % n);
+                v->chop_on = !t->brk && div >= 4 ? t->on : 0; v->chop_len = t->len;
+            }
             if (pg == PG_SLC) {                              /* (4.0.3, Sam: as SLOOP 2.8.5) the SLICER's pattern drawn */
                 uint32_t sv = tfx_slicer_view(trk, gb_pv(q->p, SP_SLPAT)); v->page = UI_SLICER;
                 v->slc_pat = (uint16_t)sv; v->slc_at = (uint8_t)(sv >> 16); v->slc_mode = (uint8_t)gb_pv(q->p, SP_SLCR); v->slc_depth = (uint8_t)(gb_pv(q->p, SP_SLDEPTH) * 100 / 127);
@@ -5102,6 +5111,11 @@ static void audio_half(void)
         /* (3.4.1) said with the interface, not here: this runs while a save has the window off, and say_bad is
          * the window's (3.4.0: a heavy sound saved while it played froze the FM-1) */
         if (pct > 100u && ++ay_over == 8u && (uint32_t)(t0 - ay_t_over) > 5000000u * lsb) { ay_t_over = t0; overload_say = 1; }
+    } else if (pct > 70u) {                          /* (LoVE, Loup: HALO's busy sequence crackled) near its edge: no voice more, a new
+                                                       note takes the quietest's place, before a half runs late */
+        int n = snd_voices(&S);
+        if (!S.voice_cap || S.voice_cap > n) S.voice_cap = n > 4 ? n : 4;
+        ay_calm = 0;
     } else if (S.voice_cap && pct < 55u && ++ay_calm >= 64u) {
         ay_calm = 0;
         if (++S.voice_cap >= GB_NVOICE) S.voice_cap = 0;

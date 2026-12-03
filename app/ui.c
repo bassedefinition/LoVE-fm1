@@ -284,8 +284,39 @@ static void graph_big(const ui_view *v)
         cut(b, k->label, 8, 92); ts(120 - ws(b) / 2, cy + 14, b, kc);
         return;
     }
-    float r = 22.0f + (v->playing ? 5.0f * (float)(7 - v->pulse) * (float)(7 - v->pulse) / 49.0f : 0.0f);
-    vis_heart(120.0f, (float)cy - 0.75f * r, r, gfx_mix(BG, tcol(v), v->playing ? 20u + 12u * (7u - v->pulse) / 7u : 14u));
+    if (v->chop_n) {                                 /* (LoVE) SLICE: the sample cut, the 16 slices on the pads lit, pad 1's brighter */
+        int n = v->chop_n, y = cy - 34;
+        for (int j = 0; j < n; j++) {
+            int x0 = v->chop_on ? 8 + (int)((uint64_t)v->chop_on[j] * 4u * 224u / v->chop_len) : 8 + 224 * j / n;
+            int x1 = v->chop_on ? (j + 1 < n ? 8 + (int)((uint64_t)v->chop_on[j + 1] * 4u * 224u / v->chop_len) : 232) : 8 + 224 * (j + 1) / n;
+            int pad = (j - v->chop_s + n) % n;
+            rect(x0, y, x1 - x0 - 1 > 1 ? x1 - x0 - 1 : 1, 36, gfx_mix(BG, tcol(v), j == v->chop_s ? 32u : pad < 16 ? 16u : 5u));
+        }
+        char b[24], *p = b;
+        static const char T[] = "PAD 1 = SLICE ";
+        for (const char *c = T; *c; c++) *p++ = *c;
+        int s = v->chop_s + 1; if (s >= 10) *p++ = (char)('0' + s / 10); *p++ = (char)('0' + s % 10); *p = 0;
+        ts(120 - ws(b) / 2, cy + 14, b, WHITE);
+        return;
+    }
+    /* (LoVE, Loup: "much more stylish") a heartbeat on the tempo: lub on the beat, dub a 16th later; a glow around
+     * it, a ring going out from each beat (brighter on the bar's first), a shine on its left lobe */
+    uint16_t c = tcol(v);
+    float b = 0.0f, ph = (float)v->pulse * (1.0f / 16.0f), m = (float)cy + 2.0f;   /* (its middle: the ring at its largest fills the body) */
+    if (v->playing) {
+        float l = 1.0f - ph / 0.16f, d = 1.0f - (ph - 0.19f) / 0.16f;
+        b = l > 0.0f ? l * l : 0.0f; if (ph >= 0.19f && d > 0.0f && 0.65f * d * d > b) b = 0.65f * d * d;
+        if (ph < 0.75f) {                            /* the ring: drawn, then its inside cleared for what comes over it */
+            float rr = 31.0f + 9.0f * ph / 0.75f; unsigned a = (unsigned)((1.0f - ph / 0.75f) * (v->beat == 1 ? 16.0f : 9.0f));
+            vis_heart(120.0f, m - 0.525f * rr, rr, gfx_mix(BG, c, a)); vis_heart(120.0f, m - 0.525f * (rr - 2.0f), rr - 2.0f, BG);
+        }
+    }
+    float r = 22.0f + 6.0f * b;
+    vis_heart(120.0f, m - 0.525f * (r + 6.0f), r + 6.0f, gfx_mix(BG, c, (unsigned)(3.0f + 5.0f * b)));
+    vis_heart(120.0f, m - 0.525f * (r + 3.0f), r + 3.0f, gfx_mix(BG, c, (unsigned)(7.0f + 7.0f * b)));
+    float y = m - 0.525f * r;
+    vis_heart(120.0f, y, r, gfx_mix(BG, c, v->playing ? (unsigned)(24.0f + 8.0f * b) : 20u));
+    gfx_disc((int)(120.0f - 0.95f * r), (int)(y - 0.25f * r), (int)(0.2f * r + 0.5f), gfx_mix(c, WHITE, (unsigned)(9.0f + 12.0f * b)));
 }
 /* the envelope as SLOOP 2.8.5 draws it: attack straight, decay and release falling as the voice does */
 static void graph_adsr(const ui_view *v, uint16_t c)

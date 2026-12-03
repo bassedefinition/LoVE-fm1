@@ -354,6 +354,15 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
         }
         turn(ENC_ALGORITHM, 1); wait_ms(200);
     }
+    /* the heart through a beat, playing */
+    turn(ENC_ALGORITHM, -2); wait_ms(300); tap(B_EDIT); wait_ms(300); tap(B_EDIT); wait_ms(300); tap(B_PLAY);   /* (HALO) */
+    for (int k = 0; k < 8; k++) { wait_ms(60); char nm[32]; snprintf(nm, sizeof nm, "heart-%d", k); shot(nm); }
+    tap(B_PLAY); tap(B_HOME); wait_ms(200);
+    /* and DUST on SLICE: its two pages */
+    trk = 0; gb_patch_default(&S.trk[0].patch, ENG_SLICE); base_from_sound();
+    turn(ENC_ALGORITHM, -(NTRK - 1)); wait_ms(300);
+    for (int k = 0; k < 2; k++) { tap(B_EDIT); wait_ms(300); char nm[32]; snprintf(nm, sizeof nm, "slice-edit-%d", k + 1); shot(nm); }
+    tap(B_HOME); wait_ms(200);
 }
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
 {
