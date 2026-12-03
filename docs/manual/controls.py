@@ -38,7 +38,7 @@ BUTTONS = [
          "POLY, MONO, LEGATO; glide; priority", SYNTH),
         ("VOICE 2", ["TRIM", "DTUNE", "PAN", "MUTE"], "le niveau du son, le désaccord, le panoramique, le mute",
          "the sound's level, detune, pan, mute", SYNTH),
-        ("SOUNDS", [], "les sons par catégorie, en tuiles ; les touches choisissent", "the sounds by category, as tiles; the keys choose", SYNTH)],
+        ("SOUNDS", ["CAT", "PAGE", "MOVE", "FAV"], "la liste numérotée des sons, façon iPod ; les touches ou PRESETS choisissent", "the numbered list of sounds, iPod style; the keys or PRESETS choose", SYNTH)],
          drums=("GRID → KIT → SOUND → SHAPE", "sur PULSE, EDIT ouvre les pages de la batterie (comme SEQ)",
                 "on PULSE, EDIT opens the drum pages (as SEQ does)"),
          hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "

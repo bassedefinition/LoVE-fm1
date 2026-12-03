@@ -203,6 +203,56 @@ This chapter says **which physical button leads to which page**. The chapters af
 - On every page, <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values along the bottom of the screen, in the map's order.
 - A button **held** opens its **layer** (pink box on the map): it lasts as long as the button is held.
 
+## Diving into the menus: the reflexes
+
+1. **Track first.** <kbd>EDIT</kbd>, <kbd>ENV</kbd>, <kbd>LFO</kbd>, <kbd>FX</kbd>, <kbd>SEL</kbd>, <kbd>ARP</kbd> and <kbd>SEQ</kbd> set **the chosen track**: turn <kbd>ALGORITHM</kbd> before you dive. The title's colour tells you which. <kbd>GLO</kbd> sets the whole song, whatever the track.
+2. **Read the landmark.** Bottom right: the page and its place (**GLUE 4/12**). That is how deep you are in the button.
+3. **One tap = one page further.** The button reopens the page you left it on: finding a setting again is often a single tap. <kbd>SELECT</kbd> turned goes back if you went too far.
+4. **Holding = a layer, for as long as the move.** It goes when you let go. To keep it open: hold, tap <kbd>HOME</kbd> (**LOCK**); any other button closes it.
+5. **Lost? <kbd>HOME</kbd>.** Tapped: the TRACKS screen, the starting point. Held 0.7 s: the machine's menu (screen, lights, audio); <kbd>HOME</kbd> closes it.
+6. **Nothing is final.** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the last three writes.
+
+<div class="tip" markdown="1">
+**On PULSE**, <kbd>EDIT</kbd> and <kbd>SEQ</kbd> both lead to the drum pages: GRID → KIT → SOUND → SHAPE. <kbd>SEQ</kbd> then goes on to PATTERN and SONG.
+</div>
+
+## I want to…: 30 ways
+
+Taps are counted from the button's first page. A button already used starts from the page you left it on: trust the landmark, in the right-hand column (bottom right of the screen, or a layer's title).
+
+| I want to… | Moves | On screen |
+|---|---|---|
+| Change track | <kbd>ALGORITHM</kbd> turned | **the track's name, in its colour** |
+| Change sound | <kbd>PRESETS</kbd> turned; the full list: <kbd>EDIT</kbd> tapped to its last page | **SOUNDS** |
+| Open up the 303's filter | ACID track, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/6** |
+| Change the ACID filter's character | ACID track, <kbd>EDIT</kbd> tapped three times, KNOB 1 | **FILTER 3/6** |
+| Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd> tapped twice, KNOB 4 PTCH | **PATCH 2/5** |
+| Cut a break into slices | DUST track on SLICE, <kbd>EDIT</kbd>, KNOB 2 DIV | **CUT 1/5** |
+| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL | **ENV 1/2** |
+| Modulate with the LFO | <kbd>LFO</kbd>: its speed; tapped twice more: its depths | **LFO 1/3 · LFO DEST 3/3** |
+| Send the track to reverb | <kbd>FX</kbd>: KNOB 4 REV | **FX 1/7** |
+| Add drive to the track | <kbd>FX</kbd> tapped four times: KNOB 1 TYPE | **INSERT 4/7** |
+| Chop the track in rhythm | <kbd>FX</kbd> tapped three times | **SLICER 3/7** |
+| Throw an effect on the whole mix | <kbd>FX</kbd> held + a key, while it is held | **PUNCH** |
+| Set the tempo | <kbd>GLO</kbd>: KNOB 1 BPM | **GLOBAL 1/12** |
+| Mute or solo a track | <kbd>GLO</kbd> held: keys 1–4 mute, 6–9 solo | **MIX** |
+| Pump under the kick | <kbd>GLO</kbd> tapped three times | **DUCK 3/12** |
+| Glue the mix | <kbd>GLO</kbd> tapped four times: KNOB 1 GLUE | **GLUE 4/12** |
+| Colour the master | <kbd>GLO</kbd> tapped five times: TILT, LOW, DRIVE | **COLOUR 5/12** |
+| Pick the scale and key | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCL | **SEL 1/2** |
+| Play chords from one key | <kbd>SEL</kbd> held: a chord per white key | **KEY** |
+| Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
+| Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
+| Change the pattern's length | <kbd>SEQ</kbd> tapped twice: KNOB 1 LEN | **PATTERN 2/2** |
+| Program the drums | PULSE track, <kbd>SEQ</kbd>: black keys = the sound, white = the steps | **GRID** |
+| Shape a drum sound | PULSE track, <kbd>SEQ</kbd> tapped four times | **SHAPE** |
+| Go to the next pattern | <kbd>SAVE</kbd> held + key 1–8 tapped | **SONG (layer)** |
+| Save what plays into a pattern | <kbd>SAVE</kbd> held + key held 1.5 s | **SAVED** |
+| Save the project | <kbd>HOME</kbd>, then <kbd>SAVE</kbd> twice, KNOB 1 | **PROJECT** |
+| Set the MIDI input | <kbd>GLO</kbd> tapped ten times: KNOB 1 IN | **MIDI 10/12** |
+| Switch on the speaker correction | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to AUDIO | **MENU · AUDIO** |
+| Undo | <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (three levels) | **UNDONE** |
+
 ## The MiniLab 3's controls
 
 The MiniLab 3 has no menus of its own: it plays the tracks and turns the FM-1's settings. To have one of its buttons open an FM-1 page, set it to CC on the **REMOTE** channel (<kbd>GLO</kbd> > **MIDI 2**, KNOB 3): it then presses the matching FM-1 button. 64 or more: pressed; below: released.
@@ -305,7 +355,9 @@ The HALO track is **six-operator FM** (the FM6 engine), compatible with DX7 voic
 
 <p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned, or <kbd>EDIT</kbd> tapped to <b>SOUNDS</b> <i>5/5</i></p>
 
-<kbd>PRESETS</kbd> opens **SOUNDS**. The pads sit in three categories of 32:
+<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. The keys pick, <kbd>PRESETS</kbd> scrolls; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites.
+
+The pads sit in three categories of 32:
 
 | Category | Origin | Good to know |
 |---|---|---|

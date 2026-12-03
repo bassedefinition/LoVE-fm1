@@ -203,6 +203,56 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 - Sur chaque page, <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées en bas de l'écran, dans l'ordre de la carte.
 - Un bouton **tenu** ouvre sa **couche** (encadré rose sur la carte) : elle dure tant que le bouton est tenu.
 
+## Plonger dans les menus : les réflexes
+
+1. **D'abord la piste.** <kbd>EDIT</kbd>, <kbd>ENV</kbd>, <kbd>LFO</kbd>, <kbd>FX</kbd>, <kbd>SEL</kbd>, <kbd>ARP</kbd> et <kbd>SEQ</kbd> règlent **la piste choisie** : tournez <kbd>ALGORITHM</kbd> avant de plonger. La couleur du titre dit laquelle. <kbd>GLO</kbd> règle tout le morceau, quelle que soit la piste.
+2. **Lisez le repère.** En bas à droite : la page et sa place (**GLUE 4/12**). C'est votre profondeur dans le bouton.
+3. **Un tap = une page plus loin.** Le bouton rouvre la page où vous l'aviez laissé : retrouver un réglage, c'est souvent un seul tap. <kbd>SELECT</kbd> tourné recule si vous êtes allé trop loin.
+4. **Tenir = une couche, pour le temps du geste.** Elle disparaît quand vous lâchez. Pour la garder ouverte : tenez, tapez <kbd>HOME</kbd> (**LOCK**) ; n'importe quel autre bouton la referme.
+5. **Perdu ? <kbd>HOME</kbd>.** Tapé : l'écran TRACKS, le point de départ. Tenu 0,7 s : le menu de la machine (écran, lumières, audio) ; <kbd>HOME</kbd> le referme.
+6. **Rien n'est grave.** <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> annule les trois dernières écritures.
+
+<div class="tip" markdown="1">
+**Sur PULSE**, <kbd>EDIT</kbd> et <kbd>SEQ</kbd> mènent tous deux aux pages de la batterie : GRID → KIT → SOUND → SHAPE. <kbd>SEQ</kbd> continue ensuite vers PATTERN et SONG.
+</div>
+
+## Je veux… : 30 chemins
+
+Les taps se comptent depuis la première page du bouton. Un bouton déjà utilisé repart de la page où vous l'aviez laissé : fiez-vous au repère, dans la colonne de droite (en bas à droite de l'écran, ou le titre d'une couche).
+
+| Je veux… | Gestes | À l'écran |
+|---|---|---|
+| Changer de piste | <kbd>ALGORITHM</kbd> tourné | **le nom de la piste, dans sa couleur** |
+| Changer de son | <kbd>PRESETS</kbd> tourné ; la liste complète : <kbd>EDIT</kbd> tapé jusqu'à la dernière page | **SOUNDS** |
+| Ouvrir le filtre de la 303 | piste ACID, <kbd>EDIT</kbd> : KNOB 1 CUT, 2 RES, 3 ENV | **303 1/6** |
+| Changer le caractère du filtre ACID | piste ACID, <kbd>EDIT</kbd> tapé trois fois, KNOB 1 | **FILTER 3/6** |
+| Choisir une nappe HALO par son numéro | piste HALO, <kbd>EDIT</kbd> tapé deux fois, KNOB 4 PTCH | **PATCH 2/5** |
+| Couper un break en tranches | piste DUST en SLICE, <kbd>EDIT</kbd>, KNOB 2 DIV | **CUT 1/5** |
+| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL | **ENV 1/2** |
+| Moduler avec le LFO | <kbd>LFO</kbd> : sa vitesse ; tapé deux fois encore : ses profondeurs | **LFO 1/3 · LFO DEST 3/3** |
+| Envoyer la piste en reverb | <kbd>FX</kbd> : KNOB 4 REV | **FX 1/7** |
+| Ajouter une saturation à la piste | <kbd>FX</kbd> tapé quatre fois : KNOB 1 TYPE | **INSERT 4/7** |
+| Hacher la piste en rythme | <kbd>FX</kbd> tapé trois fois | **SLICER 3/7** |
+| Lancer un effet sur tout le mix | <kbd>FX</kbd> tenu + une touche, tant qu'elle est tenue | **PUNCH** |
+| Régler le tempo | <kbd>GLO</kbd> : KNOB 1 BPM | **GLOBAL 1/12** |
+| Muter ou isoler une piste | <kbd>GLO</kbd> tenu : touches 1–4 mute, 6–9 solo | **MIX** |
+| Faire pomper sous le kick | <kbd>GLO</kbd> tapé trois fois | **DUCK 3/12** |
+| Souder le mix | <kbd>GLO</kbd> tapé quatre fois : KNOB 1 GLUE | **GLUE 4/12** |
+| Colorer le master | <kbd>GLO</kbd> tapé cinq fois : TILT, LOW, DRIVE | **COLOUR 5/12** |
+| Choisir la gamme et la tonalité | <kbd>SEL</kbd> : KNOB 1 ROOT, 2 SCL | **SEL 1/2** |
+| Jouer des accords d'une touche | <kbd>SEL</kbd> tenu : un accord par touche blanche | **KEY** |
+| Lancer un arpège | <kbd>ARP</kbd> : KNOB 1 MODE, 2 RATE | **ARP 1/2** |
+| Écrire des notes | <kbd>SEQ</kbd> : le piano roll | **NOTES 1/2** |
+| Changer la longueur du pattern | <kbd>SEQ</kbd> tapé deux fois : KNOB 1 LEN | **PATTERN 2/2** |
+| Programmer la batterie | piste PULSE, <kbd>SEQ</kbd> : noires = le son, blanches = les pas | **GRID** |
+| Sculpter un son de batterie | piste PULSE, <kbd>SEQ</kbd> tapé quatre fois | **SHAPE** |
+| Passer au pattern suivant | <kbd>SAVE</kbd> tenu + touche 1–8 tapée | **SONG (couche)** |
+| Sauver ce qui joue dans un pattern | <kbd>SAVE</kbd> tenu + touche tenue 1,5 s | **SAVED** |
+| Sauver le projet | <kbd>HOME</kbd>, puis <kbd>SAVE</kbd> deux fois, KNOB 1 | **PROJECT** |
+| Régler l'entrée MIDI | <kbd>GLO</kbd> tapé dix fois : KNOB 1 IN | **MIDI 10/12** |
+| Allumer la correction du haut-parleur | <kbd>HOME</kbd> tenu 0,7 s, <kbd>SELECT</kbd> jusqu'à AUDIO | **MENU · AUDIO** |
+| Annuler | <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> (trois niveaux) | **UNDONE** |
+
 ## Les commandes du MiniLab 3
 
 Le MiniLab 3 n'a pas de menus à lui : il joue les pistes et tourne les réglages de la FM-1. Pour qu'un de ses boutons ouvre une page de la FM-1, réglez-le en CC sur le canal **REMOTE** (<kbd>GLO</kbd> > **MIDI 2**, KNOB 3) : il appuie alors sur le bouton de la FM-1 correspondant. 64 ou plus : appuyé ; en dessous : relâché.
@@ -305,7 +355,9 @@ La piste HALO est une **FM à six opérateurs** (le moteur FM6), compatible avec
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>PRESETS</kbd> tourné, ou <kbd>EDIT</kbd> tapé jusqu'à <b>SOUNDS</b> <i>5/5</i></p>
 
-<kbd>PRESETS</kbd> ouvre **SOUNDS**. Les nappes sont rangées en trois catégories de 32 :
+<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. Les touches choisissent, <kbd>PRESETS</kbd> fait défiler ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris.
+
+Les nappes sont rangées en trois catégories de 32 :
 
 | Catégorie | Origine | À savoir |
 |---|---|---|
