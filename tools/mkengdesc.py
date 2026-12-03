@@ -40,6 +40,10 @@ for ours, si in ENG:
         if lab in CUT and cut < 0: cut = k
         if lab in RES and res < 0: res = k
     pages = e['pages']
+    if ours == 'ENG_FM6':                            # (LoVE, Loup: HALO's essentials, not the DX7's words) its macros named for what they do
+        for a, b in (('"FB"', '"GRIT"'), ('"MLVL"', '"BRIGHT"'), ('"MRAT"', '"RATIO"'), ('"MEG"', '"MOTION"'), ('"VMOD"', '"VELO"'), ('"DTUN"', '"WIDTH"'), ('"PTCH"', '"SOUND"')):
+            ps = [x.replace(a, b, 1) if x.startswith('{ ' + a) else x for x in ps]
+        pages = ['PAD', 'TONE']
     if ours == 'ENG_SAMPLE':                         # (LoVE, Loup: the sampler less obscure) whole words
         pages = ['SAMPLE', pages[1]]; ps[0] = ps[0].replace('"SET"', '"SAMPLE"')
     rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], pages[0], pages[1], ', '.join(ps), cut, res))

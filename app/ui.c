@@ -278,7 +278,11 @@ static void graph_big(const ui_view *v)
         const ui_knob *k = &v->knob[f];
         char b[24];
         uint16_t kc = ui_knob_col[f];
-        if (k->bar >= 0) dial3(120, cy, 54, 7, k->bar, kc, WHITE);
+        if (k->bar >= 0) {                           /* (LoVE) its place as 16 blocks, 8 bits as the heart: rectangles only (the
+                                                       round dial's lines cost the sound while HALO played) */
+            int on = (k->bar * 16 + 50) / 100;
+            for (int i = 0; i < 16; i++) rect(24 + 12 * i, cy + 34, 10, 10, i < on ? kc : gfx_mix(BG, kc, 6u));
+        }
         cut(b, k->value, 12, 92);
         if (wl(b) <= 92) tl(120 - wl(b) / 2, cy - 20, b, WHITE); else ts(120 - ws(b) / 2, cy - 10, b, WHITE);
         cut(b, k->label, 8, 92); ts(120 - ws(b) / 2, cy + 14, b, kc);

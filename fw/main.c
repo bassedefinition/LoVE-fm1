@@ -234,6 +234,7 @@ static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", 
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
                     P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
                     P_AFL[4] = { SP_FTYPE, -1, -1, -1 },                                                         /* (LoVE) ACID: PUR ANALOG ANALOG+ */
+                    P_HALO1[4] = { SP_E7, SP_E2, SP_E4, SP_E6 }, P_HALO2[4] = { SP_E1, SP_E5, -1, -1 },   /* (LoVE, Loup: HALO's essentials) SOUND BRIGHT MOTION WIDTH; GRIT VELO (ALG, RATIO: off) */
                     P_VO2[4] = { SP_TRIM, SP_DETUNE, -1, -1 },                                                         /* (VOICE 2: TRIM DTUNE, PAN MUTE) */
                     P_ENV[4] = { SP_ATK, SP_DEC, SP_SUS, SP_REL }, P_EDS[4] = { SP_EFLT, SP_EPIT, SP_ESHP, SP_ESYNC },
                     P_LFO[4] = { SP_LRATE, SP_LWAVE, SP_LPHASE, SP_LFADE }, P_LFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP },
@@ -274,7 +275,7 @@ static const pdesc SP_UI[SP_N] = {
 static int trk;                                                        /* (the track chosen: below) */
 static const char *const N_ACIDF[3] = { "PUR", "ANALOG", "ANALOG+" };
 static const pdesc ACID_FLT = { "FILTER", PF_LIST, 3, N_ACIDF };
-#define ACID_NOENV(pg) (S.trk[trk].patch.engine == ENG_ACID && ((pg) == PG_ENV || (pg) == PG_ENVDEST))   /* (LoVE) the 303: its own envelopes */
+#define ACID_NOENV(pg) ((S.trk[trk].patch.engine == ENG_ACID && ((pg) == PG_ENV || (pg) == PG_ENVDEST)) || (S.trk[trk].patch.engine == ENG_FM6 && (pg) == PG_ENV))   /* (LoVE) the 303, HALO: their own envelopes */   /* (LoVE) the 303: its own envelopes */
 COLD static const pdesc *pdesc_of(int engine, int k)
 {
     static const pdesc none = { "", PF_NUM, 0, 0 };
@@ -286,6 +287,9 @@ COLD static const pdesc *pdesc_of(int engine, int k)
     if (engine == ENG_ACID && (k == SP_ATK || k == SP_DEC || k == SP_SUS || k == SP_REL || k == SP_EFLT || k == SP_EPIT || k == SP_ESYNC
         || k == SP_LPIT || k == SP_LAMP || k == SP_GLIDE || k == SP_GLMODE || k == SP_DETUNE)) return &none;   /* (LoVE) the 303 has its own
                                                             envelopes and pitch (EDIT > 303: ENV DEC; MORE: SLID): these did nothing on it */
+    if (engine == ENG_FM6 && (k == SP_ATK || k == SP_DEC || k == SP_SUS || k == SP_REL || k == SP_EFLT || k == SP_ESHP || k == SP_ESYNC
+        || k == SP_LAMP)) return &none;   /* (LoVE, Loup: HALO's obscure knobs) FM6 plays its operators' own envelopes: the ADSR and
+                                             what it moves did nothing on it (sound.c: ownenv 1); its pitch envelope stays */
     if (k == SP_ESHP || k == SP_LSHP) {                                 /* (LoVE) SLOOP's SHAPE: only HALO's FM6 has one (its feedback) */
         static const pdesc fb = { "FB", PF_BI, 0, 0 };
         return engine == ENG_FM6 ? &fb : &none;
@@ -965,8 +969,8 @@ COLD static const int8_t *params_of(int pg, int t)
     if (pg == PG_SLC) return P_SLC;
     if (is_drum(t)) return P_DRUM;
     switch (pg) {
-    case PG_OSC: return P_OSC;
-    case PG_FILTER: return P_FLT;
+    case PG_OSC: return S.trk[t].patch.engine == ENG_FM6 ? P_HALO1 : P_OSC;
+    case PG_FILTER: if (S.trk[t].patch.engine == ENG_FM6) return P_HALO2; return P_FLT;
     case PG_VOICE: return P_VOI;
     case PG_AFLT: if (S.trk[t].patch.engine == ENG_ACID) return P_AFL; return P_PLY;   /* (LoVE: the 303's FILTER alone) */
     case PG_PLAY: return P_PLY;
@@ -1987,7 +1991,7 @@ COLD static void fill_view(ui_view *v)
             }
         } else {
             {                                                /* (as SLOOP 2.8.5: a page the drums have no use for) */
-                put_s(v->sub, ACID_NOENV(pg) ? "ITS ENV: EDIT > 303" : "PULSE TRACK")[0] = 0;
+                put_s(v->sub, ACID_NOENV(pg) ? (S.trk[trk].patch.engine == ENG_FM6 ? "ITS ENV: EDIT > MOTION" : "ITS ENV: EDIT > 303") : "PULSE TRACK")[0] = 0;
                 for (int i = 0; i < 4; i++) v->knob[i].label = 0;
             }
         }

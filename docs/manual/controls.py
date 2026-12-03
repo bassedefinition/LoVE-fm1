@@ -17,9 +17,9 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
     ("SLICES", ["SOURCE", "SLICES", "START", "PITCH"], "DUST en SLICE : la source, les tranches, le départ, la hauteur ; l'écran dessine les tranches, celles des 16 pads allumées",
      "DUST as SLICE: source, slices, start, pitch; the screen draws the slices, the 16 on the pads lit", ("DUST",)),
     ("PLAY", ["MODE", "REVERSE", "DECAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
-    ("OPS", ["ALG", "FB", "MLVL", "MRAT"], "HALO : l'algorithme et les modulateurs", "HALO: algorithm and modulators", ("HALO",)),
-    ("PATCH", ["MEG", "VMOD", "DTUN", "PTCH"], "HALO : enveloppe, vélocité, désaccord, la voix DX7",
-     "HALO: envelope, velocity, detune, the DX7 voice", ("HALO",)),
+    ("PAD", ["SOUND", "BRIGHT", "MOTION", "WIDTH"], "HALO : le son DX7, sa brillance, son mouvement (enveloppes plus lentes ou plus vives), sa largeur",
+     "HALO: the DX7 sound, its brightness, its motion (slower or quicker envelopes), its width", ("HALO",)),
+    ("TONE", ["GRIT", "VELO", "", ""], "HALO : le grain (feedback), la réponse au toucher", "HALO: grit (feedback), touch response", ("HALO",)),
     ("303", ["CUT", "RES", "ENV", "DEC"], "ACID : le filtre et son enveloppe", "ACID: the filter and its envelope", ("ACID",)),
     ("MORE", ["ACCENT", "WAVE", "DRIVE", "SLIDE"], "ACID : accent, onde, saturation, glissé", "ACID: accent, wave, drive, slide", ("ACID",)),
 ]
