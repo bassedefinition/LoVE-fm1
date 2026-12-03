@@ -68,6 +68,8 @@ python3 tools/mkeditor.py web/editor.html > /dev/null
 cp web/editor.html $O/editor-sloop3.html
 # the page against a simulated m-bootloader: the package it serves, decrypted, is fw.area (tests/install_sim.js)
 node tests/install_sim.js $O/installer-fm1.html $O/fw.area | tail -1
+# (LoVE) the same package as a .fwsc, for M-Flasher in USB download mode (tools/mkfwsc.js; read back as SPEC 5.6 says)
+node tools/mkfwsc.js $O/fw.area $O/LoVE.fwsc | tail -1
 # the web editor's FM6 bank (tests/editor_test.js)
 node tests/editor_test.js web/editor.html | tail -1
 # the whole editor in Chromium against the PC twin (tests/editor_e2e.js; EDITOR_E2E=0 to skip)
