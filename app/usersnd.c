@@ -15,6 +15,7 @@ void us_fav_put(uint8_t *b)
 }
 static char names[US_N][13];
 
+_Static_assert(28 + GB_NPARAM <= US_REC - 4, "a sound and its ACID mark fit its place");
 static int ok_head(const uint8_t *b, int n)
 {
     return n >= US_LEN && b[0] == 'S' && b[1] == '3' && b[2] == 'U' && b[3] == 'S' && b[4] == 1 && b[5] == US_N;
@@ -28,6 +29,8 @@ int us_get(const uint8_t *b, int k, us_sound *s)
     for (int i = 0; i < 4; i++) { s->fx[i] = r[16 + i]; s->arp[i] = r[20 + i]; }
     s->gain = (uint16_t)(r[24] | r[25] << 8); s->poly = r[26]; s->unison = r[27];
     for (int i = 0; i < GB_NPARAM; i++) s->p[i] = r[28 + i];
+    if (s->engine == ENG_ACID && r[US_REC - 4] != 1)      /* (project 25: a sound kept before ACID's extras: as the 303 played it) */
+        for (int k = 0; k < SP_N; k++) { int v = gb_acid_def(k); if (v >= 0) s->p[k] = (uint8_t)(gb_nv(v, gb_sp[k].min, gb_sp[k].max) * 255.0f + 0.5f); }
     return 1;
 }
 void us_put(uint8_t *b, int k, const us_sound *s)
@@ -41,6 +44,7 @@ void us_put(uint8_t *b, int k, const us_sound *s)
     for (int i = 0; i < 4; i++) { r[16 + i] = s->fx[i]; r[20 + i] = s->arp[i]; }
     r[24] = (uint8_t)(s->gain & 0xFF); r[25] = (uint8_t)(s->gain >> 8); r[26] = s->poly; r[27] = s->unison;
     for (int i = 0; i < GB_NPARAM; i++) r[28 + i] = s->p[i];
+    r[US_REC - 4] = 1;                                     /* (ACID's extras kept: engine.h SP_A_*) */
 }
 void us_from_bytes(const uint8_t *b, int n)
 {

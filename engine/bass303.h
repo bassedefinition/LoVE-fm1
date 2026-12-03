@@ -68,7 +68,11 @@ enum {
     BASS303_CUTOFF, BASS303_RESO, BASS303_ENVMOD, BASS303_DECAY,     /* page 1 */
     BASS303_ACCENT, BASS303_WAVE, BASS303_TUNE, BASS303_VOLUME,      /* page 2 */
     BASS303_DRIVE, BASS303_DRVTYPE, BASS303_SLIDE, BASS303_ACCDEC,   /* page 3 */
-    BASS303_MORPH, BASS303_NPARAMS                              /* MORE, index 12 */
+    BASS303_MORPH,                                              /* MORE, index 12 */
+    /* (LoVE) Devilfish-style extras; each at its default plays Open303 exactly */
+    BASS303_DECWIDE, BASS303_SOFTATK, BASS303_SUB, BASS303_TRACK,   /* DECAY 30 ms .. 3 s; the attack of the notes not accented; a square an octave down; the cutoff follows the note */
+    BASS303_PW, BASS303_MUFFLE, BASS303_FM,                         /* the square's width; the VCA's soft clip; the oscillator into the cutoff */
+    BASS303_NPARAMS
 };
 enum { BASS303_WAVE_SAW, BASS303_WAVE_SQUARE, BASS303_WAVE_MORPH };
 enum { BASS303_DRV_OFF, BASS303_DRV_SOFT, BASS303_DRV_RAT };
@@ -155,6 +159,15 @@ typedef struct bass303 {
     float sm_pw[BASS303_CTRL + 1];
     float cut_s, sc_s, off_s, reso_s;
     float analog;                       /* 0 .. 1 */
+    /* (LoVE) the extras (bass303_set: BASS303_DECWIDE ..): 0 = off */
+    int dec_wide;
+    float atk_pw[BASS303_CTRL + 1], atk_y;   /* SOFT ATK: the amp's attack (atk_on: the notes not accented) */
+    int atk_on;
+    float sub_g, sub_s;                 /* SUB: its level, its sign (flips as the oscillator wraps) */
+    float trk;                          /* TRACK: 0 .. 1 */
+    float sq_o, sq_dc0, sq_h0;          /* PW: the 303 square's offset (4.37 stock); its mean and edge there */
+    float muf_g, muf_i;                 /* MUFFLER: the soft clip's gain, its makeup */
+    float fm;                           /* FM: the oscillator into the filter's coefficient */
 } bass303_t;
 
 void bass303_init(bass303_t *b);

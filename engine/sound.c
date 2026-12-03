@@ -28,8 +28,17 @@ const gb_pd gb_sp[SP_N] = {
     [SP_ALLOC] = { 0, 1, 0 }, [SP_DETUNE] = { 0, 127, 40 }, [SP_FTYPE] = { 0, 2, 0 }, [SP_DIST] = { 0, 127, 0 },
     [SP_ITYPE] = { 0, 8, 0 }, [SP_IA] = { 0, 127, 64 }, [SP_IB] = { 0, 127, 96 }, [SP_IC] = { 0, 127, 96 },
     [SP_IMIX] = { 0, 127, 127 }, [SP_SLCR] = { 0, 2, 0 }, [SP_SLPAT] = { 1, 16, 1 }, [SP_SLRATE] = { 0, 5, 1 },
-    [SP_SLDEPTH] = { 0, 127, 127 },
+    [SP_SLDEPTH] = { 0, 127, 127 }, [SP_X0] = { 0, 127, 0 }, [SP_X1] = { 0, 127, 0 }, [SP_X2] = { 0, 127, 0 },
 };
+int gb_acid_def(int k)
+{
+    switch (k) {
+    case SP_A_SUB: case SP_A_TRACK: case SP_A_MUFFLE: case SP_A_SOFT: case SP_A_FM: case SP_A_WIDE: return 0;
+    case SP_A_ACCDEC: return 7;
+    case SP_A_PW: return 64;
+    default: return -1;
+    }
+}
 static const gb_pd *pd_of(const gb_patch *p, int k)
 {
     return k < 8 && p->engine < gb_nengines ? &gb_engines[p->engine]->ed[k] : &gb_sp[k];
@@ -48,7 +57,10 @@ GB_SMALL void gb_patch_default(gb_patch *p, int engine)
     p->poly = e->poly ? e->poly : 8; p->unison = 1; p->protect = 0; p->gain = 1.0f;
     for (int k = 0; k < GB_NPARAM; k++) p->p[k] = 0.0f;
     for (int k = 0; k < SP_N; k++) gb_patch_set(p, k, pd_of(p, k)->def);
-    if (p->engine == ENG_ACID) gb_patch_set(p, SP_VOICE, VM_LEGATO);   /* (LoVE) a 303: a held note slides into the next */
+    if (p->engine == ENG_ACID) {
+        gb_patch_set(p, SP_VOICE, VM_LEGATO);                     /* (LoVE) a 303: a held note slides into the next */
+        for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0) gb_patch_set(p, k, gb_acid_def(k));   /* (its extras: as Open303) */
+    }
 }
 
 /* ---------------------------------------------------------------- envelopes (gb_env: the engines' own) */
