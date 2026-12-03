@@ -986,6 +986,10 @@ COLD static void param_text(char *b, int engine, int pi, float x)
     int v = gb_iv(x, r->min, r->max);
     (void)tmp;
     char *p = b;
+    if (engine == ENG_SAMPLE && pi == 2) {                   /* (LoVE) BITS as the bits left (the engine drops value/10 of 16) */
+        if (v < 10) put_s(b, "16")[0] = 0; else *put_u(b, (uint32_t)(16 - v / 10)) = 0;
+        return;
+    }
     switch (d->fmt) {
     case PF_LIST:
         if (engine == ENG_SLICE && pi == 1 && S.trk[trk].patch.engine == ENG_SLICE) {   /* (3.3.6) a break cut in the editor: its own slices */
@@ -1268,9 +1272,9 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
     v->page = UI_LAYER; v->title_col = TRK_COL[trk]; v->cols = 1;   /* (LoVE, Loup: a list, as an iPod classic) */ v->list_base = (uint16_t)(sb_pg * 16);
     put_s(v->title, sb_cat_name(sb_cat))[0] = 0;
     p = put_u(b, (uint32_t)sb_pg + 1u); *p++ = '/'; p = put_u(p, (uint32_t)(np ? np : 1)); *p = 0;
-    p = put_s(v->sub, b);
-    if (cur >= 0) { p = put_s(p, " · "); p = put_s(p, snd_name(cur)); if (preset_of[trk] < -1) p = put_s(p, " *"); }
-    p = put_s(p, sb_back < 0 ? " · KEYS PICK" : " · EDIT: KEYS"); *p = 0;
+    p = v->sub;                                          /* (LoVE: the page is on KNOB 2's dial; the sound first, whole) */
+    if (cur >= 0) { p = put_s(p, snd_name(cur)); if (preset_of[trk] < -1) p = put_s(p, " *"); p = put_s(p, " · "); }
+    p = put_s(p, sb_back < 0 ? "KEYS PICK" : "EDIT: KEYS"); *p = 0;
     for (int j = 0; j < US_NFAV; j++) isfav |= cur >= 0 && us_fav[j] == cur;
     for (int i = 0; i < 16; i++) {
         int f = sb_o[i], fav = 0;
@@ -2864,6 +2868,7 @@ COLD static void ed_request(void)
             uint8_t *o = r + 13 + 12 * k; const gb_pd *d = ed_pd(e, k);
             const char *pn = k < 8 ? gb_edesc[e].p[k].name : k < SP_N ? SP_UI[k].name : "";
             if (k == SP_FTYPE) pn = e == ENG_ACID ? ACID_FLT.name : "";   /* (LoVE: the 303's FILTER; a TYPE nothing else has) */
+            if (k == SP_ESHP || k == SP_LSHP) pn = pdesc_of(e, k)->name;     /* (LoVE: FB on HALO, nothing elsewhere: as the screen) */
             ed_w16(o, d->min); ed_w16(o + 2, d->max);
             for (int i = 0; i < 8; i++) o[4 + i] = 0;
             for (int i = 0; i < 8 && pn && pn[i]; i++) o[4 + i] = (uint8_t)pn[i];
