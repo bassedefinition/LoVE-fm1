@@ -1061,7 +1061,11 @@ function drawSeq() {
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
-  top.append(ps, fl, button('↻', rollLoad, 'sm'));
+  /* (LoVE, Loup: "je vois pas l'import / export MIDI") the .mid file's buttons up here, by the pattern, not under the roll */
+  const mp = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], 255); mp.title = L('midiHelp');
+  const mi = button('⤓ ' + L('midiIn'), () => pick(midiImport, '.mid,.midi,audio/midi'), 'sm'), mo = button('⤒ ' + L('midiOut'), () => midiFile(+mp.value), 'sm');
+  mi.title = mo.title = L('midiHelp');
+  top.append(ps, fl, button('↻', rollLoad, 'sm'), mi, mo, mp);
   P.appendChild(top);
   const c = card(P, L('tab_seq'), '', L('seqHelp'), 'wide');
   R.toolsEl = el('div'); c.appendChild(R.toolsEl);
@@ -1070,9 +1074,6 @@ function drawSeq() {
   rollEvents(cv);
   const cards = el('div', 'cards'); cards.style.marginTop = '12px'; P.appendChild(cards);
   const tc = card(cards, L('trkSet'), '', L('trkHelp')); R.trkEl = el('div', 'knobs'); tc.appendChild(R.trkEl);
-  const mc = card(cards, L('midiIn') + ' / ' + L('midiOut'), '', L('midiHelp'));
-  const mp = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], 255);
-  const mr = el('div', 'row'); mr.append(button(L('midiIn'), () => pick(midiImport, '.mid,.midi,audio/midi')), button(L('midiOut'), () => midiFile(+mp.value)), el('span', 'dim', L('midiPat')), mp); mc.appendChild(mr);
   drawSeqTools(); drawRoll(); drawTrackSet();
 }
 function drawSeqTools() {
