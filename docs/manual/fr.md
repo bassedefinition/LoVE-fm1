@@ -66,7 +66,7 @@ LoVE avance vite. Chaque fonction porte donc un repère :
 </div>
 
 - **MiniLab 3 → FM-1** : la sortie MIDI DIN du MiniLab dans l'entrée MIDI TRS de la FM-1. C'est le montage de scène : pas d'ordinateur.
-- **FM-1 → ordinateur** (USB) : pour installer LoVE, utiliser l'éditeur web, enregistrer le son (la FM-1 est une carte son USB), ou recevoir le MIDI de l'ordinateur. La FM-1 se charge aussi par ce câble.
+- **FM-1 → ordinateur** (USB) : pour installer LoVE, utiliser l'éditeur web, enregistrer le son (la FM-1 est une carte son USB), ou recevoir le MIDI de l'ordinateur. Sur l'ordinateur, son port MIDI s'appelle **FM-1 LoVE**. La FM-1 se charge aussi par ce câble.
 - **Alimenter le MiniLab seul** : un chargeur USB suffit d'après un utilisateur, mais Arturia décrit sa prise DIN comme un renvoi de l'ordinateur. C'est à vérifier au premier essai ; sinon, un petit hôte USB MIDI fera l'affaire.
 
 ## Les canaux MIDI
@@ -84,7 +84,7 @@ Dans LoVE, **le canal MIDI est la piste**. C'est tout ce qu'il faut retenir pour
 
 # Installer LoVE {: .ch-love }
 
-LoVE s'installe comme SLOOP 3 : depuis une page web, en USB, **uniquement par m-bootloader**. m-bootloader (Julius Vitkauskas, libre) vérifie chaque firmware avant de le lancer ; si une installation est coupée, la FM-1 ouvre un menu de secours au lieu de rester bloquée.
+LoVE s'installe en USB, de deux façons : depuis une page web, par **m-bootloader** (comme SLOOP 3), ou avec **M-Flasher**, l'outil de M-VAVE. m-bootloader (Julius Vitkauskas, libre) vérifie chaque firmware avant de le lancer ; si une installation est coupée, la FM-1 ouvre un menu de secours au lieu de rester bloquée.
 
 ## Une fois : m-bootloader
 
@@ -98,13 +98,27 @@ LoVE s'installe comme SLOOP 3 : depuis une page web, en USB, **uniquement par m-
 3. **Sauvegarde** : toute la mémoire (1 Mo) part dans vos téléchargements. Rien n'est écrit.
 4. **Installation** : environ une minute. Le paquet est lu et vérifié en entier avant que quoi que ce soit soit effacé. La FM-1 redémarre sur LoVE. Montez le MASTER doucement.
 
+## Autre voie : M-Flasher <b class="st ok">DISPONIBLE</b>
+
+La compilation produit aussi `build/fw/LoVE.fwsc`, un paquet au format de M-VAVE.
+
+1. Mettez la FM-1 en mode téléchargement USB et ouvrez M-Flasher.
+2. **Sauvegardez toute la mémoire** d'abord.
+3. Écrivez `LoVE.fwsc`. M-Flasher garde la zone de démarrage de la FM-1.
+
+<div class="warn" markdown="1">
+Le paquet `.fwsc` a été vérifié par un décodeur indépendant, mais **pas encore essayé dans M-Flasher lui-même**. Gardez votre sauvegarde à portée.
+</div>
+
 <div class="tip" markdown="1">
 **Revenir en arrière** : restaurez avec M-Flasher la sauvegarde faite avant l'installation. Tout revient tel quel.
 </div>
 
 ## Au démarrage
 
-<b class="st ok">DISPONIBLE</b> Pour l'instant, la FM-1 affiche encore le logo animé de SLOOP. <b class="st plan">PRÉVU</b> LoVE aura son propre démarrage : les quatre barres de couleur s'allument une à une, le mot **LoVE** apparaît (le V en rose), puis le petit cœur rose bat une fois au tempo. Un bouton, une touche ou un potard interrompt l'animation.
+<b class="st ok">DISPONIBLE</b> LoVE a son propre démarrage : le cœur rose grandit et bat une fois, le mot **LoVE** apparaît en fondu (le V en rose), et les couleurs des quatre pistes s'affichent dessous. Un bouton, une touche ou un potard interrompt l'animation.
+
+Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore ouvre le visualiseur ; <kbd>SELECT</kbd> tourné change son style. Le style **LoVE** montre le cœur qui bat avec le mix et les quatre pistes ; le VU-mètre affiche les pistes 1 à 4 et le master L/R.
 
 # Prise en main {: .ch-love }
 
