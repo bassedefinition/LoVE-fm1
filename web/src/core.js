@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * SLOOP 3's web editor (web/editor.html, built by tools/mkeditor.py from web/src/): the FM-1 over USB MIDI, the
+ * LoVE's web editor (web/editor.html, built by tools/mkeditor.py from web/src/): the FM-1 over USB MIDI, the
  * protocol of app/edproto.h (SysEx F0 7D 53 33 cmd, 8-to-7 bytes, F7). Written for this project.
  * core: the words, the frames, one request at a time, the device's state, the controls (knobs, faders, pads),
  * MIDI learn, the log. */
+/* (LoVE) the settings kept under SLOOP 3's names before: moved once to LoVE's */
+try { for (const k of ['learn', 'scenes', 'tab', 'view', 'lang']) { const v = localStorage.getItem('sloop3.' + k); if (v !== null && localStorage.getItem('love.' + k) === null) localStorage.setItem('love.' + k, v); localStorage.removeItem('sloop3.' + k); } } catch (e) {}
 const T = { en: {}, fr: {} };
 const words = (en, fr) => { Object.assign(T.en, en); Object.assign(T.fr, fr); };
 let lang = typeof navigator !== 'undefined' && /^fr/i.test(navigator.language || '') ? 'fr' : 'en';
@@ -119,13 +121,13 @@ function allNotesOff() { if (!out) return; for (let c = 0; c < 16; c++) out.send
 /* ---------------------------------------------------------------- the controls */
 const learnable = {};                                  /* id -> { el, apply(v 0..127) } */
 let learnMode = false, learnSel = null, learnMap = {};
-try { learnMap = JSON.parse(localStorage.getItem('sloop3.learn') || '{}'); } catch (e) { learnMap = {}; }
+try { learnMap = JSON.parse(localStorage.getItem('love.learn') || '{}'); } catch (e) { learnMap = {}; }
 function learnReg(id, el, apply) {
   learnable[id] = { el, apply };
   el.addEventListener('pointerdown', ev => { if (!learnMode) return; ev.stopPropagation(); ev.preventDefault(); for (const k in learnable) learnable[k].el.classList.remove('learn'); learnSel = id; el.classList.add('learn'); log(id + ': ' + L('learnWait')); }, true);
   el.addEventListener('contextmenu', ev => { if (!learnMode) return; ev.preventDefault(); for (const k in learnMap) if (learnMap[k] === id) delete learnMap[k]; saveLearn(); });
 }
-const saveLearn = () => { try { localStorage.setItem('sloop3.learn', JSON.stringify(learnMap)); } catch (e) {} };
+const saveLearn = () => { try { localStorage.setItem('love.learn', JSON.stringify(learnMap)); } catch (e) {} };
 function ctlIn(e) {                                    /* a controller's message: learnt, or played */
   const d = e.data; if (d.length < 3 || d[0] >= 0xF0) return;
   const ty = d[0] & 0xF0, key = (ty === 0xB0 ? 'cc' : 'n') + (d[0] & 15) + ':' + d[1];

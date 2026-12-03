@@ -13,7 +13,7 @@ SYNTH = ("DUST", "HALO", "ACID")
 EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
     ("SAMPLE", ["SAMPLE", "TUNE", "BITS", "LOOP"], "DUST en SAMPLE : le jeu de samples, la hauteur, le grain, la boucle",
      "DUST as SAMPLE: the sample set, pitch, grain, loop", ("DUST",)),
-    ("TONE", ["CUT", "", "DRV", ""], "DUST en SAMPLE : le filtre, la saturation", "DUST as SAMPLE: filter, drive", ("DUST",)),
+    ("TONE", ["CUT", "", "DRIVE", ""], "DUST en SAMPLE : le filtre, la saturation", "DUST as SAMPLE: filter, drive", ("DUST",)),
     ("SLICES", ["SOURCE", "SLICES", "START", "PITCH"], "DUST en SLICE : la source, les tranches, le départ, la hauteur ; l'écran dessine les tranches, celles des 16 pads allumées",
      "DUST as SLICE: source, slices, start, pitch; the screen draws the slices, the 16 on the pads lit", ("DUST",)),
     ("PLAY", ["MODE", "REVERSE", "DECAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
@@ -34,9 +34,9 @@ BUTTONS = [
                "Held + white key 1 OPEN, 3 NEW, 5 SAVE. A layer held + HOME tapped: LOCK")),
     dict(key="EDIT", count=True, engine=True, pages=[
         ("FILTER", ["FILTER", "", "", ""], "ACID seulement : PUR, ANALOG, ANALOG+", "ACID only: PUR, ANALOG, ANALOG+", ("ACID",)),
-        ("VOICE", ["VCE", "GLIDE", "GLMOD", "PRIO"], "POLY, MONO, LEGATO ; le glide ; la priorité",
+        ("VOICE", ["VOICES", "GLIDE", "GLMOD", "PRIO"], "POLY, MONO, LEGATO ; le glide ; la priorité",
          "POLY, MONO, LEGATO; glide; priority", SYNTH),
-        ("VOICE 2", ["TRIM", "DTUNE", "PAN", "MUTE"], "le niveau du son, le désaccord, le panoramique, le mute",
+        ("VOICE 2", ["TRIM", "DETUNE", "PAN", "MUTE"], "le niveau du son, le désaccord, le panoramique, le mute",
          "the sound's level, detune, pan, mute", SYNTH),
         ("SOUNDS", ["CAT", "PAGE", "MOVE", "FAV"], "la liste numérotée des sons, façon iPod ; les touches ou PRESETS choisissent", "the numbered list of sounds, iPod style; the keys or PRESETS choose", SYNTH)],
          drums=("GRID → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX", "sur PULSE, EDIT ouvre les pages de la batterie (comme SEQ)",
@@ -46,7 +46,7 @@ BUTTONS = [
                "a key erases its notes; KNOB shift, length, transpose; OCT− undoes, OCT+ redoes. PULSE: + a black key, a sound's MUTE")),
     dict(key="SEQ", count=True, pages=[
         ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "le piano roll ; OCT+ tenu : la fiche de la note", "the piano roll; OCT+ held: the note's sheet", SYNTH),
-        ("PATTERN", ["LEN", "DIV", "SWG", "GATE"], "la longueur, la vitesse, le swing, la durée des notes", "length, speed, swing, note length", None),
+        ("PATTERN", ["LEN", "DIV", "SWING", "GATE"], "la longueur, la vitesse, le swing, la durée des notes", "length, speed, swing, note length", None),
         ("SONG", [], "le morceau, sur un écran à lui (non compté)", "the song, on a screen of its own (not counted)", None)],
          drums=("GRID → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → PATTERN → SONG", "sur PULSE : la grille, le kit, chaque son, sa source, son filtre, son attaque, son ampli, son mix, puis PATTERN et SONG",
                 "on PULSE: the grid, the kit, each sound, its source, filter, hit, amp, mix, then PATTERN and SONG"),
@@ -65,18 +65,18 @@ BUTTONS = [
                "a key held: one of the 27 punch-ins on the whole mix; OCT− REV THROW, OCT+ ECHO THROW")),
     dict(key="ENV", count=True, pages=[
         ("ENV", ["ATK", "DEC", "SUS", "REL"], "l'enveloppe du son", "the sound's envelope", None),
-        ("ENV DEST", ["FLT", "PIT", "FB", "SYNC"], "où elle va : filtre, hauteur, feedback (HALO) ; SYNC : calée au tempo", "where it goes: filter, pitch, feedback (HALO); SYNC: in tempo", None)]),
+        ("ENV DEST", ["FILTER", "PITCH", "FB", "SYNC"], "où elle va : filtre, hauteur, feedback (HALO) ; SYNC : calée au tempo", "where it goes: filter, pitch, feedback (HALO); SYNC: in tempo", None)]),
     dict(key="LFO", count=True, pages=[
-        ("LFO", ["RATE", "WAVE", "PHS", "FADE"], "le LFO", "the LFO", None),
+        ("LFO", ["RATE", "WAVE", "PHASE", "FADE"], "le LFO", "the LFO", None),
         ("LFO 2", ["SYNC", "TRIG", "POL", ""], "calé au tempo, redéclenché, polarité", "tempo sync, retrigger, polarity", None),
-        ("LFO DEST", ["PIT", "FLT", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)]),
+        ("LFO DEST", ["PITCH", "FILTER", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)]),
     dict(key="SEL", count=True, pages=[
-        ("SEL", ["ROOT", "SCL", "QNT", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
-        ("SEL 2", ["TRANS", "STRUM", "VLEAD", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
+        ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
+        ("SEL 2", ["TRANSP", "STRUM", "VLEAD", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),
-        ("ARP 2", ["SWG", "PROB", "HOLD", "ORD"], "swing, probabilité, maintien, ordre", "swing, probability, hold, order", None)],
+        ("ARP 2", ["SWING", "PROB", "HOLD", "ORDER"], "swing, probabilité, maintien, ordre", "swing, probability, hold, order", None)],
          hold=("ROLL", "+ une touche : la note répétée sur la grille", "+ a key: the note repeated on the grid")),
     dict(key="GLO", count=True, pages=[
         ("GLOBAL", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),

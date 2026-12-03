@@ -478,10 +478,12 @@ static void page_tracks(const ui_view *v)
         int big = rh >= 34, th = big ? 30 : rh - 4, sy = big ? 21 : rh - 11, sh = big ? 9 : 6;
         rect(2, y + 2, 26, th, sel ? col : dm);
         ts(11, y + 2 + (th - 16) / 2, nm, sel ? RGB(0, 0, 0) : col);
-        cut(b, v->sound[i] ? v->sound[i] : "", 13, 160); { int pn = pend;
-        ts(34, y + (big ? 1 : 0), b, sel ? WHITE : G4); if (pn) e[0] = 0; }
+        /* (LoVE, Loup) the track's name by its number, as its square: lit (its colour, black) when chosen, else dim */
         { int i2 = 0; const char *kd = v->kind[i] ? v->kind[i] : ""; for (; kd[i2] && i2 < 23; i2++) e[i2] = kd[i2]; e[i2] = 0; }
-        if (34 + ws(b) + 6 + ws(e) < 196) ts(34 + ws(b) + 6, y + (big ? 1 : 0), e, sel ? col : G3);
+        int ty = y + (big ? 1 : 0), nx = 34;
+        if (e[0]) { int we = ws(e); rect(30, y + 2, we + 8, 15, sel ? col : dm); ts(34, ty, e, sel ? RGB(0, 0, 0) : col); nx = 30 + we + 8 + 6; }
+        { const char *sn = v->sound[i] ? v->sound[i] : ""; int same = 1; for (int k = 0; same && (sn[k] || e[k]); k++) same = sn[k] == e[k];   /* (PULSE's kit: its name again, not shown) */
+          if (nx < 190 && !same) { cut(b, sn, 13, 196 - nx); ts(nx, ty, b, sel ? WHITE : G4); } }
         if (v->rec[i]) { rect(200, y + 2, 36, 15, TE_RED); ts(206, y + 1, "REC", WHITE); }
         else if (v->solo[i]) { rect(200, y + 2, 36, 15, WHITE); ts(202, y + 1, "SOLO", RGB(0, 0, 0)); }
         else if (v->mute[i]) ts(204, y + 1, "MUTE", G3);

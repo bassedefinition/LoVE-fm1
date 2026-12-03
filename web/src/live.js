@@ -42,8 +42,8 @@ words({
 });
 const LIVE = { csel: null, cclip: null, strips: [], scenes: [], sceneA: 0, sceneB: 1, xf: 0, storeArm: false, chain: [], chainOn: false, chainPos: 0, lastCur: -1, latch: false, punchOn: -1,
   padMode: 0, rollRate: 4, set: [], taps: [] };
-try { LIVE.scenes = JSON.parse(localStorage.getItem('sloop3.scenes') || '[]'); } catch (e) { LIVE.scenes = []; }
-const saveScenes = () => { try { localStorage.setItem('sloop3.scenes', JSON.stringify(LIVE.scenes)); } catch (e) {} };
+try { LIVE.scenes = JSON.parse(localStorage.getItem('love.scenes') || '[]'); } catch (e) { LIVE.scenes = []; }
+const saveScenes = () => { try { localStorage.setItem('love.scenes', JSON.stringify(LIVE.scenes)); } catch (e) {} };
 const fmtPan = v => v === 64 ? 'C' : v < 64 ? 'L' + (64 - v) : 'R' + (v - 64);
 const fmtFilt = v => v === 64 ? 'OFF' : v < 64 ? 'LP' + (64 - v) : 'HP' + (v - 64);
 function soundName(tk) {

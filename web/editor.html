@@ -165,10 +165,12 @@ body.simple .adv{display:none}
 <script>
 "use strict";
 /* SPDX-License-Identifier: GPL-3.0-only
- * SLOOP 3's web editor (web/editor.html, built by tools/mkeditor.py from web/src/): the FM-1 over USB MIDI, the
+ * LoVE's web editor (web/editor.html, built by tools/mkeditor.py from web/src/): the FM-1 over USB MIDI, the
  * protocol of app/edproto.h (SysEx F0 7D 53 33 cmd, 8-to-7 bytes, F7). Written for this project.
  * core: the words, the frames, one request at a time, the device's state, the controls (knobs, faders, pads),
  * MIDI learn, the log. */
+/* (LoVE) the settings kept under SLOOP 3's names before: moved once to LoVE's */
+try { for (const k of ['learn', 'scenes', 'tab', 'view', 'lang']) { const v = localStorage.getItem('sloop3.' + k); if (v !== null && localStorage.getItem('love.' + k) === null) localStorage.setItem('love.' + k, v); localStorage.removeItem('sloop3.' + k); } } catch (e) {}
 const T = { en: {}, fr: {} };
 const words = (en, fr) => { Object.assign(T.en, en); Object.assign(T.fr, fr); };
 let lang = typeof navigator !== 'undefined' && /^fr/i.test(navigator.language || '') ? 'fr' : 'en';
@@ -285,13 +287,13 @@ function allNotesOff() { if (!out) return; for (let c = 0; c < 16; c++) out.send
 /* ---------------------------------------------------------------- the controls */
 const learnable = {};                                  /* id -> { el, apply(v 0..127) } */
 let learnMode = false, learnSel = null, learnMap = {};
-try { learnMap = JSON.parse(localStorage.getItem('sloop3.learn') || '{}'); } catch (e) { learnMap = {}; }
+try { learnMap = JSON.parse(localStorage.getItem('love.learn') || '{}'); } catch (e) { learnMap = {}; }
 function learnReg(id, el, apply) {
   learnable[id] = { el, apply };
   el.addEventListener('pointerdown', ev => { if (!learnMode) return; ev.stopPropagation(); ev.preventDefault(); for (const k in learnable) learnable[k].el.classList.remove('learn'); learnSel = id; el.classList.add('learn'); log(id + ': ' + L('learnWait')); }, true);
   el.addEventListener('contextmenu', ev => { if (!learnMode) return; ev.preventDefault(); for (const k in learnMap) if (learnMap[k] === id) delete learnMap[k]; saveLearn(); });
 }
-const saveLearn = () => { try { localStorage.setItem('sloop3.learn', JSON.stringify(learnMap)); } catch (e) {} };
+const saveLearn = () => { try { localStorage.setItem('love.learn', JSON.stringify(learnMap)); } catch (e) {} };
 function ctlIn(e) {                                    /* a controller's message: learnt, or played */
   const d = e.data; if (d.length < 3 || d[0] >= 0xF0) return;
   const ty = d[0] & 0xF0, key = (ty === 0xB0 ? 'cc' : 'n') + (d[0] & 15) + ':' + d[1];
@@ -473,11 +475,11 @@ words({ always: 'always' }, { always: 'toujours' });
  * A slot is sent as BEGIN (its whole size: the FM-1 finds it a place), DATA, END (the header). Shared by the samples,
  * the kit maker and the library. */
 words({
-  poolTitle: 'Sample memory', poolFree: '{f} KB free of {t} KB (about {s} s at 22 kHz) · the longest place: {l} KB ({ls} s)', poolOld: 'This FM-1 has the 4 slots of SLOOP: install LoVE for the pool of 24.',
+  poolTitle: 'Sample memory', poolFree: '{f} KB free of {t} KB (about {s} s at 22 kHz) · the longest place: {l} KB ({ls} s)', poolOld: 'This FM-1\'s firmware has only 4 sample slots: install LoVE for the pool of 24.',
   poolFull: 'Not enough room in one place: {n} KB wanted, {l} KB at most for this slot. Empty a slot, or shorten the sound.',
   poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here ({ms} s)'
 }, {
-  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Ce FM-1 a les 4 cases de SLOOP : installe LoVE pour le pool de 24.',
+  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Le firmware de ce FM-1 n\'a que 4 cases de samples : installe LoVE pour le pool de 24.',
   poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
   poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici ({ms} s)'
 });
@@ -595,8 +597,8 @@ words({
 });
 const LIVE = { csel: null, cclip: null, strips: [], scenes: [], sceneA: 0, sceneB: 1, xf: 0, storeArm: false, chain: [], chainOn: false, chainPos: 0, lastCur: -1, latch: false, punchOn: -1,
   padMode: 0, rollRate: 4, set: [], taps: [] };
-try { LIVE.scenes = JSON.parse(localStorage.getItem('sloop3.scenes') || '[]'); } catch (e) { LIVE.scenes = []; }
-const saveScenes = () => { try { localStorage.setItem('sloop3.scenes', JSON.stringify(LIVE.scenes)); } catch (e) {} };
+try { LIVE.scenes = JSON.parse(localStorage.getItem('love.scenes') || '[]'); } catch (e) { LIVE.scenes = []; }
+const saveScenes = () => { try { localStorage.setItem('love.scenes', JSON.stringify(LIVE.scenes)); } catch (e) {} };
 const fmtPan = v => v === 64 ? 'C' : v < 64 ? 'L' + (64 - v) : 'R' + (v - 64);
 const fmtFilt = v => v === 64 ? 'OFF' : v < 64 ? 'LP' + (64 - v) : 'HP' + (v - 64);
 function soundName(tk) {
@@ -2961,30 +2963,30 @@ function kInfo() {
 words({
   fm6: 'Your FM6 bank (B1-B27)', syn: 'Your SYN kits (SYN1-4)', bread: 'Read from the FM-1', bload: 'Load DX7 voices (.syx)', fsave: 'Save the bank to the FM-1',
   fsyx: 'Save as .syx', put: 'Into the slot selected', fillall: 'Fill the slots from the one selected', bempty: 'empty', bclear: 'Empty this slot',
-  bhear: 'Hear it', bsrc: ['nothing yet', 'SLOOP 2.8\'s', 'yours'], ysrc: ['the defaults', 'SLOOP 2.8\'s', 'yours'], fsaved: 'FM6 bank saved on the FM-1. There: turn PRESETS to the DX7 category (or SOUNDS, EDIT\'s last page): the voices by name.',
+  bhear: 'Hear it', bsrc: ['nothing yet', 'the factory\'s', 'yours'], ysrc: ['the defaults', 'the factory\'s', 'yours'], fsaved: 'FM6 bank saved on the FM-1. There: turn PRESETS to the DX7 category (or SOUNDS, EDIT\'s last page): the voices by name.',
   bplaced: ' voices put in B1 and on. Now: Save the bank to the FM-1.', bmore: ' (The file has more voices than the 27 slots: the rest is in the list, to put by hand.)', bunsaved: '● not saved on the FM-1 yet',
   ysaved: 'SYN kits saved on the FM-1.', ysave: 'Save the kits to the FM-1', crush: 'crush', kitN: 'SYN', btracks: ' track(s) play it',
-  fhelp: 'Load a .syx: into an empty bank its voices go to B1-B27 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT\'s last page), category DX7, by name. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B27); they stay only once saved. SLOOP 2.8\'s bank is never written: saving makes one of LoVE\'s own.',
-  yhelp: 'Each change is heard at once (the PULSE track on that SYN kit); ▶ plays the sound. They stay only once saved. SLOOP 2.8\'s kits are never written.',
+  fhelp: 'Load a .syx: into an empty bank its voices go to B1-B27 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT\'s last page), category DX7, by name. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B27); they stay only once saved. The factory bank is never written: saving makes your own.',
+  yhelp: 'Each change is heard at once (the PULSE track on that SYN kit); ▶ plays the sound. They stay only once saved. The factory kits are never written.',
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
   theme: 'Your colour theme', themeHelp: 'Five shades, the background, the accent, a colour for each of the 4 tracks: then HOME > SCREEN > COLOR (YOURS) on the FM-1, or COLOR in Settings.\nThe previews show the main screen and a sound page as the FM-1 draws them.',
   tget: 'Read from the FM-1', tsend: 'Send to the FM-1', tok: 'Theme sent: COLOR > YOURS.', tname: 'name', tlab: ['shade 1', 'shade 2', 'shade 3', 'shade 4', 'text', 'background', 'accent', 'DUST', 'HALO', 'ACID', 'PULSE'],
   tTracks: 'The tracks (as the FM-1 shows them)', tTrk: ['1 DUST', '2 HALO', '3 ACID', '4 PULSE'], tScreen: 'The screen', tOther: 'Other',
-  tShadeUse: ['rules, separators', 'what is off, empty steps', 'labels', 'secondary text', 'values, curves'], tHiUse: 'kept with the theme (SLOOP 2.8.5 used it)',
+  tShadeUse: ['rules, separators', 'what is off, empty steps', 'labels', 'secondary text', 'values, curves'], tHiUse: 'kept with the theme (not used on the screen)',
   tPrevHome: 'Preview: the main screen', tPrevPage: 'Preview: a sound page (ENV)'
 }, {
   fm6: 'Ta banque FM6 (B1-B27)', syn: 'Tes kits SYN (SYN1-4)', bread: 'Lire depuis le FM-1', bload: 'Charger des voix DX7 (.syx)', fsave: 'Enregistrer la banque sur le FM-1',
   fsyx: 'Enregistrer en .syx', put: 'Dans la case choisie', fillall: 'Remplir les cases depuis celle choisie', bempty: 'vide', bclear: 'Vider cette case',
-  bhear: 'Écouter', bsrc: ['rien encore', 'celle de SLOOP 2.8', 'la tienne'], ysrc: ['ceux d\'origine', 'ceux de SLOOP 2.8', 'les tiens'], fsaved: 'Banque FM6 enregistrée sur le FM-1. Là-bas : tourne PRESETS jusqu\'à la catégorie DX7 (ou SOUNDS, la dernière page d\'EDIT) : les voix par leur nom.',
+  bhear: 'Écouter', bsrc: ['rien encore', 'celle d\'usine', 'la tienne'], ysrc: ['ceux d\'origine', 'ceux d\'usine', 'les tiens'], fsaved: 'Banque FM6 enregistrée sur le FM-1. Là-bas : tourne PRESETS jusqu\'à la catégorie DX7 (ou SOUNDS, la dernière page d\'EDIT) : les voix par leur nom.',
   bplaced: ' voix mises en B1 et suivantes. Maintenant : Enregistrer la banque sur le FM-1.', bmore: ' (Le fichier a plus de voix que les 27 cases : le reste est dans la liste, à placer à la main.)', bunsaved: '● pas encore enregistrée sur le FM-1',
   ysaved: 'Kits SYN enregistrés sur le FM-1.', ysave: 'Enregistrer les kits sur le FM-1', crush: 'crush', kitN: 'SYN', btracks: ' piste(s) la jouent',
-  fhelp: 'Charge un .syx : dans une banque vide ses voix vont en B1-B27 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou la dernière page d\'EDIT), catégorie DX7, par leur nom. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B27) ; ils restent une fois enregistrés. La banque de SLOOP 2.8 n\'est jamais écrite : enregistrer crée celle de LoVE.',
-  yhelp: 'Chaque changement s\'entend tout de suite (la piste PULSE sur ce kit SYN) ; ▶ joue le son. Ils restent une fois enregistrés. Les kits de SLOOP 2.8 ne sont jamais écrits.',
+  fhelp: 'Charge un .syx : dans une banque vide ses voix vont en B1-B27 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou la dernière page d\'EDIT), catégorie DX7, par leur nom. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B27) ; ils restent une fois enregistrés. La banque d\'usine n\'est jamais écrite : enregistrer crée la tienne.',
+  yhelp: 'Chaque changement s\'entend tout de suite (la piste PULSE sur ce kit SYN) ; ▶ joue le son. Ils restent une fois enregistrés. Les kits d\'usine ne sont jamais écrits.',
   nosyx: 'Pas des voix DX7 : une banque de 32 voix (4104 octets) ou une voix seule (163 octets).', bgot: ' voix dans le fichier', op: 'OP', voices: 'voix du fichier',
   theme: 'Ton thème de couleurs', themeHelp: 'Cinq teintes, le fond, l\'accent, une couleur pour chacune des 4 pistes : puis HOME > SCREEN > COLOR (YOURS) sur le FM-1, ou COULEUR dans Réglages.\nLes aperçus montrent l\'écran principal et une page de son comme le FM-1 les dessine.',
   tget: 'Lire depuis le FM-1', tsend: 'Envoyer au FM-1', tok: 'Thème envoyé : COLOR > YOURS.', tname: 'nom', tlab: ['teinte 1', 'teinte 2', 'teinte 3', 'teinte 4', 'texte', 'fond', 'accent', 'DUST', 'HALO', 'ACID', 'PULSE'],
   tTracks: 'Les pistes (comme le FM-1 les montre)', tTrk: ['1 DUST', '2 HALO', '3 ACID', '4 PULSE'], tScreen: 'L\'écran', tOther: 'Autre',
-  tShadeUse: ['traits, séparations', 'ce qui est éteint, pas vides', 'étiquettes', 'texte secondaire', 'valeurs, courbes'], tHiUse: 'gardé avec le thème (SLOOP 2.8.5 l\'utilisait)',
+  tShadeUse: ['traits, séparations', 'ce qui est éteint, pas vides', 'étiquettes', 'texte secondaire', 'valeurs, courbes'], tHiUse: 'gardé avec le thème (pas utilisé à l\'écran)',
   tPrevHome: 'Aperçu : l\'écran principal', tPrevPage: 'Aperçu : une page de son (ENV)'
 });
 const L2 = L;
@@ -3213,9 +3215,9 @@ const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '�
   ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings], ['theme', '◐', drawTheme]];
 const NEEDS2 = ['live', 'seq', 'gen', 'mixer', 'song', 'library', 'kits', 'settings'];
 let tab = 'live';
-try { tab = localStorage.getItem('sloop3.tab') || 'live'; } catch (e) {}
+try { tab = localStorage.getItem('love.tab') || 'live'; } catch (e) {}
 function showTab(t) {
-  tab = t; try { localStorage.setItem('sloop3.tab', t); } catch (e) {}
+  tab = t; try { localStorage.setItem('love.tab', t); } catch (e) {}
   for (const [k] of TABS) { $('tab_' + k).classList.toggle('on', k === t); }
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === t);
   draw(t);
@@ -3302,10 +3304,10 @@ async function connect() {
   } catch (err) { fail(err); }
 }
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.body && document.body.classList) {
-  try { if (localStorage.getItem('sloop3.view') === 'simple') document.body.classList.add('simple'); const l = localStorage.getItem('sloop3.lang'); if (l) lang = l; } catch (e) {}
+  try { if (localStorage.getItem('love.view') === 'simple') document.body.classList.add('simple'); const l = localStorage.getItem('love.lang'); if (l) lang = l; } catch (e) {}
   $('con').onclick = connect;
-  $('b_lang').onclick = () => { lang = lang === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('sloop3.lang', lang); } catch (e) {} words2(); };
-  $('b_view').onclick = () => { document.body.classList.toggle('simple'); try { localStorage.setItem('sloop3.view', document.body.classList.contains('simple') ? 'simple' : 'all'); } catch (e) {} words2(); };
+  $('b_lang').onclick = () => { lang = lang === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('love.lang', lang); } catch (e) {} words2(); };
+  $('b_view').onclick = () => { document.body.classList.toggle('simple'); try { localStorage.setItem('love.view', document.body.classList.contains('simple') ? 'simple' : 'all'); } catch (e) {} words2(); };
   $('b_full').onclick = () => { const on = !document.body.classList.contains('full'); document.body.classList.toggle('full', on);
     try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) {} words2(); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('full')) { document.body.classList.remove('full'); words2(); } });

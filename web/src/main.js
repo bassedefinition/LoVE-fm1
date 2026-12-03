@@ -3,9 +3,9 @@ const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '�
   ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings], ['theme', '◐', drawTheme]];
 const NEEDS2 = ['live', 'seq', 'gen', 'mixer', 'song', 'library', 'kits', 'settings'];
 let tab = 'live';
-try { tab = localStorage.getItem('sloop3.tab') || 'live'; } catch (e) {}
+try { tab = localStorage.getItem('love.tab') || 'live'; } catch (e) {}
 function showTab(t) {
-  tab = t; try { localStorage.setItem('sloop3.tab', t); } catch (e) {}
+  tab = t; try { localStorage.setItem('love.tab', t); } catch (e) {}
   for (const [k] of TABS) { $('tab_' + k).classList.toggle('on', k === t); }
   for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === t);
   draw(t);
@@ -92,10 +92,10 @@ async function connect() {
   } catch (err) { fail(err); }
 }
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.body && document.body.classList) {
-  try { if (localStorage.getItem('sloop3.view') === 'simple') document.body.classList.add('simple'); const l = localStorage.getItem('sloop3.lang'); if (l) lang = l; } catch (e) {}
+  try { if (localStorage.getItem('love.view') === 'simple') document.body.classList.add('simple'); const l = localStorage.getItem('love.lang'); if (l) lang = l; } catch (e) {}
   $('con').onclick = connect;
-  $('b_lang').onclick = () => { lang = lang === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('sloop3.lang', lang); } catch (e) {} words2(); };
-  $('b_view').onclick = () => { document.body.classList.toggle('simple'); try { localStorage.setItem('sloop3.view', document.body.classList.contains('simple') ? 'simple' : 'all'); } catch (e) {} words2(); };
+  $('b_lang').onclick = () => { lang = lang === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('love.lang', lang); } catch (e) {} words2(); };
+  $('b_view').onclick = () => { document.body.classList.toggle('simple'); try { localStorage.setItem('love.view', document.body.classList.contains('simple') ? 'simple' : 'all'); } catch (e) {} words2(); };
   $('b_full').onclick = () => { const on = !document.body.classList.contains('full'); document.body.classList.toggle('full', on);
     try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) {} words2(); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('full')) { document.body.classList.remove('full'); words2(); } });

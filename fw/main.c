@@ -265,13 +265,13 @@ static const pdesc INS_UI[3][3] = {
     { { "RATE", PF_HZ, 0, 0 }, { "DEPTH", PF_PCT, 0, 0 }, { "FDBK", PF_PCT, 0, 0 } } };
 static const pdesc SP_UI[SP_N] = {
     [SP_ATK] = { "ATK", PF_TIME, 0, 0 }, [SP_DEC] = { "DEC", PF_TIME, 0, 0 }, [SP_SUS] = { "SUS", PF_PCT, 0, 0 }, [SP_REL] = { "REL", PF_TIME, 0, 0 },
-    [SP_EFLT] = { "FLT", PF_BI, 0, 0 }, [SP_EPIT] = { "PIT", PF_BI, 0, 0 }, [SP_ESHP] = { "SHP", PF_BI, 0, 0 }, [SP_TRIM] = { "TRIM", PF_DB, 0, 0 },
-    [SP_LRATE] = { "RATE", PF_HZ, 0, 0 }, [SP_LWAVE] = { "WAVE", PF_LIST, 5, LFO_WAVE }, [SP_LPHASE] = { "PHS", PF_NUM, 0, 0 },
-    [SP_LFADE] = { "FADE", PF_TIME, 0, 0 }, [SP_LPIT] = { "PIT", PF_BI, 0, 0 }, [SP_LFLT] = { "FLT", PF_BI, 0, 0 },
+    [SP_EFLT] = { "FILTER", PF_BI, 0, 0 }, [SP_EPIT] = { "PITCH", PF_BI, 0, 0 }, [SP_ESHP] = { "SHAPE", PF_BI, 0, 0 }, [SP_TRIM] = { "TRIM", PF_DB, 0, 0 },
+    [SP_LRATE] = { "RATE", PF_HZ, 0, 0 }, [SP_LWAVE] = { "WAVE", PF_LIST, 5, LFO_WAVE }, [SP_LPHASE] = { "PHASE", PF_NUM, 0, 0 },
+    [SP_LFADE] = { "FADE", PF_TIME, 0, 0 }, [SP_LPIT] = { "PITCH", PF_BI, 0, 0 }, [SP_LFLT] = { "FILTER", PF_BI, 0, 0 },
     [SP_LSHP] = { "SHP", PF_BI, 0, 0 }, [SP_LAMP] = { "AMP", PF_PCT, 0, 0 }, [SP_LSYNC] = { "SYNC", PF_LIST, 11, N_LSYNC },
     [SP_LTRIG] = { "TRIG", PF_LIST, 2, N_TRIG }, [SP_LPOL] = { "POL", PF_LIST, 2, N_POL }, [SP_ESYNC] = { "SYNC", PF_LIST, 2, N_ONOFF },
-    [SP_VOICE] = { "VCE", PF_LIST, 4, N_VOICE }, [SP_GLIDE] = { "GLIDE", PF_TIME, 0, 0 }, [SP_GLMODE] = { "GLMOD", PF_LIST, 2, N_GLMODE },
-    [SP_PRIO] = { "PRIO", PF_LIST, 3, N_PRIO }, [SP_ALLOC] = { "ALLOC", PF_NUM, 0, 0 }, [SP_DETUNE] = { "DTUNE", PF_NUM, 0, 0 },
+    [SP_VOICE] = { "VOICES", PF_LIST, 4, N_VOICE }, [SP_GLIDE] = { "GLIDE", PF_TIME, 0, 0 }, [SP_GLMODE] = { "GLMOD", PF_LIST, 2, N_GLMODE },
+    [SP_PRIO] = { "PRIO", PF_LIST, 3, N_PRIO }, [SP_ALLOC] = { "ALLOC", PF_NUM, 0, 0 }, [SP_DETUNE] = { "DETUNE", PF_NUM, 0, 0 },
     [SP_FTYPE] = { "TYPE", PF_LIST, 3, N_FTYPE }, [SP_DIST] = { "DST", PF_PCT, 0, 0 },
     [SP_ITYPE] = { "TYPE", PF_LIST, 9, N_ITYPE }, [SP_IA] = { "A", PF_PCT, 0, 0 }, [SP_IB] = { "B", PF_PCT, 0, 0 },
     [SP_IC] = { "C", PF_PCT, 0, 0 }, [SP_IMIX] = { "MIX", PF_PCT, 0, 0 }, [SP_SLCR] = { "SLCR", PF_LIST, 3, N_SLCR },
@@ -1782,8 +1782,8 @@ COLD static void fill_view(ui_view *v)
                 knob_n(v, 2, "OCT", c->oct, (c->oct - 1) * 33);
                 knob_n(v, 3, "GATE", c->gate, c->gate);
             } else {
-                knob_n(v, 0, "SWG", c->swing, c->swing); knob_n(v, 1, "PROB", c->prob, c->prob);
-                knob(v, 2, "HOLD", c->hold ? "ON" : "OFF", c->hold * 100, 0); knob(v, 3, "ORD", c->ord ? "PLAY" : "NOTE", c->ord * 100, 0);
+                knob_n(v, 0, "SWING", c->swing, c->swing); knob_n(v, 1, "PROB", c->prob, c->prob);
+                knob(v, 2, "HOLD", c->hold ? "ON" : "OFF", c->hold * 100, 0); knob(v, 3, "ORDER", c->ord ? "PLAY" : "NOTE", c->ord * 100, 0);
             }
             /* the picture: what it plays of the chord held (C E G when nothing is) */
             static const uint8_t DEMO[3] = { 60, 64, 67 };
@@ -1824,14 +1824,14 @@ COLD static void fill_view(ui_view *v)
             const harm_cfg *h = &harm[trk];
             v->page = UI_GENERIC;
             knob(v, 0, "ROOT", harm_note_name[h->root], h->root * 100 / 11, 0);
-            knob(v, 1, "SCL", harm_scale_name[h->scale], h->scale * 100 / (SCALE_N - 1), 0);
-            knob(v, 2, "QNT", harm_keys_name[h->keys], h->keys * 50, 0);
+            knob(v, 1, "SCALE", harm_scale_name[h->scale], h->scale * 100 / (SCALE_N - 1), 0);
+            knob(v, 2, "KEYS", harm_keys_name[h->keys], h->keys * 50, 0);
             knob(v, 3, "CHORD", harm_chord_name[h->chord], h->chord * 20, 0);
         } else if (pg == PG_SEL2 && !is_drum(trk)) {                             /* SEL 2/2: STRUM, VLEAD */
             v->page = UI_GENERIC;
             if (is_drum(trk)) for (int i = 0; i < 4; i++) v->knob[i].label = 0;
             else {
-                *put_i(b, harm[trk].transpose) = 0; knob(v, 0, "TRANS", b, 50 + harm[trk].transpose * 50 / 24, 0);
+                *put_i(b, harm[trk].transpose) = 0; knob(v, 0, "TRANSP", b, 50 + harm[trk].transpose * 50 / 24, 0);
                 /* (3.4.2, issue #30) < 0: from the highest note down, as 2.8.5; the spread in ms, always the same way */
                 *put_i(b, strum[trk] * 120 / 100) = 0;
                 knob(v, 1, "STRUM", strum[trk] ? b : "OFF", 50 + strum[trk] / 2, 0);
@@ -1912,11 +1912,11 @@ COLD static void fill_view(ui_view *v)
             v->page = UI_GENERIC;
             knob_n(v, 0, "LEN", k->pat[k->cur].steps, k->pat[k->cur].steps * 100 / SEQ_MAXSTEPS);
             knob(v, 1, "DIV", seq_div_name[k->div], k->div * 100 / (SEQ_NDIV - 1), 0);
-            knob_n(v, 2, "SWG", k->swing, k->swing);
+            knob_n(v, 2, "SWING", k->swing, k->swing);
             knob_n(v, 3, "GATE", k->gate, k->gate / 2);
         } else if (pg == PG_VOICE2 && !is_drum(trk)) {           /* (4.0) EDIT > VOICE 2: TRIM DTUNE PAN MUTE */
             v->page = UI_GENERIC;
-            for (int i = 0; i < 2; i++) { int pi = P_VO2[i]; const pdesc *d = pdesc_of(q->engine, pi); param_text(b, q->engine, pi, base[trk][pi]); knob(v, i, d->name[0] ? d->name : (i ? "DTUNE" : "TRIM"), b, param_bar(q->engine, pi, base[trk][pi]), 0); }
+            for (int i = 0; i < 2; i++) { int pi = P_VO2[i]; const pdesc *d = pdesc_of(q->engine, pi); param_text(b, q->engine, pi, base[trk][pi]); knob(v, i, d->name[0] ? d->name : (i ? "DETUNE" : "TRIM"), b, param_bar(q->engine, pi, base[trk][pi]), 0); }
             { int pan = (int)(S.trk[trk].pan.tgt * 100.0f + 0.5f) - 50; *put_i(b, pan) = 0; knob(v, 2, "PAN", b, pan + 50, 0); }
             knob(v, 3, "MUTE", Q.t[trk].mute ? "ON" : "OFF", Q.t[trk].mute * 100, 0);
         } else if (pg == PG_KIT && is_drum(trk)) {               /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
@@ -3937,6 +3937,11 @@ COLD static void open_page(int b)
     if (b == BTN_HOME && sticky == PG_TRACKS && !vis_on) { vis_on = 1; vis_named = 25; S.vis_ring = vis_ring; return; }
     if (vis_on) { vis_on = 0; S.vis_ring = 0; if (b == BTN_HOME) return; }
     if (b == BTN_HOME) { sticky = PG_TRACKS; return; }
+    if (b == BTN_ENV && !is_drum(trk) && (S.trk[trk].patch.engine == ENG_FM6 || S.trk[trk].patch.engine == ENG_ACID)) {   /* (LoVE) HALO, ACID: their own
+                                                        envelope, on EDIT's first page (MOTION; ENV, DEC): there, not an empty page */
+        sticky = PG_OSC; hot_k = 2; t_hot = time_ticks(); say(S.trk[trk].patch.engine == ENG_FM6 ? "ITS ENVELOPE: MOTION" : "ITS ENVELOPE: ENV, DEC"); return;
+    }
+    if (b == BTN_ARP && is_drum(trk)) { say_bad("NO ARP ON PULSE"); return; }
     if (b == BTN_EDIT && sticky == PG_SND && sb_back >= 0) { sb_back = -1; grp_last[BTN_EDIT] = 5; return; }   /* (PRESETS' SOUNDS: it stays, the keys choose) */
     if (b == BTN_EDIT && sticky == PG_NOTES && !is_drum(trk)) {   /* (NOTES: the note edited deleted) */
         int i = ne_sel();

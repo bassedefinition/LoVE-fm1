@@ -45,7 +45,7 @@ for ours, si in ENG:
             ps = [x.replace(a, b, 1) if x.startswith('{ ' + a) else x for x in ps]
         pages = ['PAD', 'TONE']
     if ours == 'ENG_SAMPLE':                         # (LoVE, Loup: the sampler less obscure) whole words
-        pages = ['SAMPLE', pages[1]]; ps[0] = ps[0].replace('"SET"', '"SAMPLE"')
+        pages = ['SAMPLE', pages[1]]; ps[0] = ps[0].replace('"SET"', '"SAMPLE"'); ps = [x.replace('"DRV"', '"DRIVE"', 1) for x in ps]
     rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], pages[0], pages[1], ', '.join(ps), cut, res))
 # SLICE: not in SLOOP 2.8.5's release (no facts there): ours, as engine/slice.c describes it
 rows.append('    [ENG_SLICE] = { "SLICE", { "SLICES", "PLAY" }, { { "SOURCE", PF_LIST, 25, %s }, { "SLICES", PF_LIST, 5, %s }, { "START", PF_NUM, 0, 0 }, '
