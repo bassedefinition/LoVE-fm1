@@ -14,7 +14,8 @@ ROOTS = ["render_block", "job_voices", "store_step", "flash_busy", "flash_wait_i
          "flash_read", "flash_erase_start", "flash_program_start"]   # (the store's steps call these through SF: 3.1.1)
 ALLOWED = {("midi_poll", "midi_in")}          # (midi_poll returns before parsing while the window is off)
 # (LoVE) the LXR engine reads its wavetables in the window (fw/ram.ld): engine/drum.c calls it only while gb_flash_ok
-LXR_CALLERS, LXR_CALLS = ("lxr_render", "lxr_block", "drum_render", "drum_block"), ("llxr_render", "llxr_block")
+LXR_CALLERS = ("lxr_render", "lxr_block", "lxr_start", "drum_render", "drum_block", "drum_start")
+LXR_CALLS = ("llxr_render", "llxr_block", "llxr_select_kit")   # (llxr_select_kit: its first call builds the LXR's tables)
 ALLOWED |= {(a, b) for a in LXR_CALLERS for b in LXR_CALLS}
 NOT_ROOTS = set(LXR_CALLS)                    # (their names end as the engines' parts do: not called through the table)
 GUARDED = {"kit_cached"}                      # (reads the window's tables only while gb_flash_ok says it is on)

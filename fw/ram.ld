@@ -23,6 +23,9 @@ SECTIONS {
     */preset_data.o(.text* .rodata*) */engdesc.o(.text* .rodata*) */project.o(.text* .rodata*) */harmony.o(.text* .rodata*)
     */project.o(.text* .rodata*) */main.o(.rodata*) */sloopflash.o(.text* .rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */love_pads.o(.rodata*)
     *(.xtext*)
+    /* (LoVE) the LXR's parameter table, built once at its start (llxr_init, only while the window is on): its room in
+     * the RAM goes to the voices' code */
+    */lxr_Src_Soundengine_MIDI_ParameterArray.o(.text.parameterArray_init)
     /* (LoVE) last: tables only, so the code above stays within a call's reach of the RAM (+-2 MB on this core) */
     */lxr_Src_Soundengine_DSPAudio_wavetable.o(.rodata*) */lxr_Src_Soundengine_DSPAudio_transientTables.o(.rodata*)
     . = ALIGN(4);

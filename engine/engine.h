@@ -212,12 +212,14 @@ extern uint32_t gb_blocks;                          /* blocks rendered (sound.c)
 enum { ENG_FM6, ENG_DRUM, ENG_SAMPLE, ENG_SLICE, ENG_ACID, ENG_N };   /* (LoVE: FM6, the drums, the samples, the 303) */
 GB_INLINE int gb_ev(const gb_patch *p, int k) { const gb_pd *d = &gb_engines[p->engine]->ed[k]; return gb_iv(p->p[k], d->min, d->max); }
 extern int16_t gb_sine[1025];                       /* one turn, +-32767, and its first value again */
-extern float gb_sinf2[1024][2];                     /* (LoVE) the same turn as floats, each with its step to the next (-1..1):
-                                                     * gb_sin_u32 with no conversions but the fraction's (FM6: 6 a sample a voice) */
+extern float gb_sinf2[1024][2];                     /* (LoVE) the same turn as floats, each with its step to the next (-1..1)
+                                                     * over 65536 (the fraction's scale, in the table: one product less, the
+                                                     * same values): gb_sin_u32 with no conversions but the fraction's (FM6:
+                                                     * 6 a sample a voice) */
 void gb_tables_init(void);
 GB_INLINE float gb_sin_u32(uint32_t ph)             /* a sine from a 32-bit phase: the table, interpolated */
 {
-    uint32_t i = ph >> 22; float f = (float)((ph >> 6) & 0xFFFFu) * (1.0f / 65536.0f);
+    uint32_t i = ph >> 22; float f = (float)((ph >> 6) & 0xFFFFu);
     const float *t = gb_sinf2[i]; return t[0] + t[1] * f;
 }
 GB_INLINE uint32_t gb_inc_u32(float hz) { float x = hz * GB_ISR; x = x < 0.0f ? 0.0f : x > 0.49f ? 0.49f : x; return (uint32_t)(x * 4294967296.0f); }

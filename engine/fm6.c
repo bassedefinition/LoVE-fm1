@@ -308,12 +308,12 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
      * are, plays 0: its phase just turns), each with its list of modulators: the same samples, a third of the cost
      * on most patches (tests/sound_test.c fm6_cost) */
     uint8_t ka[6], km[6][5], kn[6], kc[6]; int na = 0;
-    uint32_t on = 0;
+    uint32_t on = 0, used = 0;                               /* (used: the operators another one reads) */
     for (int k = 5; k >= 0; k--) {
         if (g0[k] < 1e-6f && n->g[k] < 1e-6f) { y[k] = 0.0f; n->ph[k] += inc[k] * (uint32_t)GB_BLOCK; continue; }
         on |= 1u << k;
         uint8_t mm = A->mod[k], c = 0;
-        for (int j = k + 1; j < 6; j++) if (((mm & on) >> j) & 1u) km[na][c++] = (uint8_t)j;
+        for (int j = k + 1; j < 6; j++) if (((mm & on) >> j) & 1u) { km[na][c++] = (uint8_t)j; used |= 1u << j; }
         ka[na] = (uint8_t)k; kn[na] = c; kc[na] = (uint8_t)((A->car >> k) & 1u); na++;
     }
     if (!((on >> fs) & 1u)) { f0 = f1 = 0.0f; }
@@ -330,6 +330,7 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
          * (tools/cost: the voices render on both cores at once: this on the stack, small) */
         enum { CH = 16 };
         int32_t YM[6][CH];
+        uint32_t MS[CH];
         float yp[6];
         for (int k = 0; k < 6; k++) yp[k] = y[k];
         for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f;
@@ -341,8 +342,14 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
                 float g = gk[k], d = dg[k], yk = y[k], yb = yp[k], c = kc[a] ? 1.0f : 0.0f;
                 int32_t *o = YM[k];
                 const int32_t *m0 = YM[nm ? km[a][0] : 0], *m1 = YM[nm > 1 ? km[a][1] : nm ? km[a][0] : 0];   /* (none: unread) */
-#define FM6_OP(IN) for (int i = 0; i < CH; i++) { uint32_t in = (IN); g += d; yb = yk; yk = gb_sin_u32(pk + (in << 3)) * g; \
-                                                o[i] = (int32_t)(yk * 536870912.0f); pk += ik; sc[i] += yk * c; }
+                /* (LoVE) a carrier no other operator reads only adds to the sum, a modulator only writes its phase:
+                 * each loop does just its part (the same samples) */
+                int wo = !kc[a] || ((used >> k) & 1u), ws = kc[a];
+#define FM6_L(IN, OUT) for (int i = 0; i < CH; i++) { uint32_t in = (IN); g += d; yb = yk; yk = gb_sin_u32(pk + (in << 3)) * g; \
+                                                     OUT; pk += ik; }
+#define FM6_OP(IN) if (!ws) FM6_L(IN, o[i] = (int32_t)(yk * 536870912.0f)) \
+                   else if (!wo) FM6_L(IN, sc[i] += yk) \
+                   else FM6_L(IN, o[i] = (int32_t)(yk * 536870912.0f); sc[i] += yk)
                 if (fbon && k == fo) {                                /* (its own feedback: f0 f1 are its last two) */
                     for (int i = 0; i < CH; i++) {
                         uint32_t in = (uint32_t)(int32_t)((f0 + f1) * fbh);
@@ -351,9 +358,16 @@ GB_HOT static int fm6_render(gb_voice *v, const gb_patch *gp, const gb_mod *m, f
                         o[i] = (int32_t)(yk * 536870912.0f); pk += ik; sc[i] += yk * c;
                         f1 = f0; f0 = yk;
                     }
-                } else if (nm == 0) FM6_OP(0u)
-                else if (nm == 1) FM6_OP((uint32_t)m0[i])
-                else FM6_OP((uint32_t)m0[i] + (uint32_t)m1[i] + (nm > 2 ? (uint32_t)YM[km[a][2]][i] + (nm > 3 ? (uint32_t)YM[km[a][3]][i] + (nm > 4 ? (uint32_t)YM[km[a][4]][i] : 0u) : 0u) : 0u))
+                } else if (nm == 0) { FM6_OP(0u) }
+                else {
+                    if (nm > 1) {                                     /* (LoVE) 2 to 5 modulators: summed first, then */
+                        for (int i = 0; i < CH; i++) MS[i] = (uint32_t)m0[i] + (uint32_t)m1[i];   /* one loop as for one */
+                        for (int j = 2; j < nm; j++) { const int32_t *mj = YM[km[a][j]]; for (int i = 0; i < CH; i++) MS[i] += (uint32_t)mj[i]; }
+                        m0 = (const int32_t *)MS;
+                    }
+                    FM6_OP((uint32_t)m0[i])
+                }
+#undef FM6_L
 #undef FM6_OP
                 n->ph[k] = pk; gk[k] = g; y[k] = yk; yp[k] = yb;
             }
