@@ -112,7 +112,7 @@ LoVE s'installe comme SLOOP 3 : depuis une page web, en USB, **uniquement par m-
 
 Sur la FM-1, chaque bouton a deux vies :
 
-- **tapé**, il ouvre ses **pages** (tapé encore : la page suivante ; <kbd>SELECT</kbd> tourné les parcourt aussi ; en bas à droite de l'écran, la page et sa place, par exemple **GLUE 4/11**). Les quatre potards <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées ;
+- **tapé**, il ouvre ses **pages** (tapé encore : la page suivante ; <kbd>SELECT</kbd> tourné les parcourt aussi ; en bas à droite de l'écran, la page et sa place, par exemple **GLUE 4/12**). Les quatre potards <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées ;
 - **tenu**, il ouvre sa **couche** : les 16 touches blanches deviennent 16 cases à l'écran (quatre rangées de quatre) et les potards ses quatre réglages. Couche tenue + <kbd>HOME</kbd> tapé : la couche reste ouverte (**LOCK**), les deux mains libres.
 
 ## Les quatre commandes de navigation
@@ -184,7 +184,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 ## Lire la carte
 
 - Un bouton **tapé** rouvre la page où vous l'aviez laissé ; **tapé encore**, il passe à la page suivante et revient à la première après la dernière. <kbd>SELECT</kbd> **tourné** recule ou avance d'une page.
-- **Le repère** : en bas à droite de l'écran, le nom de la page et sa place parmi celles du bouton, par exemple **GLUE 4/11**. Les numéros de cette carte sont les mêmes.
+- **Le repère** : en bas à droite de l'écran, le nom de la page et sa place parmi celles du bouton, par exemple **GLUE 4/12**. Les numéros de cette carte sont les mêmes.
 - Une page ne s'affiche que sur les pistes qui l'ont : **FILTER** n'existe que sur ACID, et sur PULSE <kbd>EDIT</kbd> et <kbd>SEQ</kbd> ouvrent les pages de la batterie. Sur ACID, <kbd>EDIT</kbd> a donc 6 pages ; sur DUST et HALO, 5.
 - Sur chaque page, <kbd>KNOB 1</kbd> à <kbd>KNOB 4</kbd> règlent les quatre valeurs affichées en bas de l'écran, dans l'ordre de la carte.
 - Un bouton **tenu** ouvre sa **couche** (encadré rose sur la carte) : elle dure tant que le bouton est tenu.
@@ -539,7 +539,7 @@ Une colonne par piste.
 - **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) et **INSERT 2** 5/7, sa balance ;
 - **DLY** 6/7 (TIME, FDBK, COLR, MIX) et **REV/CHO** 7/7 (SIZE, DAMP, CRT, CDP), partagés par les pistes.
 
-Le bus master est sous <kbd>GLO</kbd> > **MASTER** 2/11 : VINYL, DUCK, FILT, ROLL.
+Le bus master est sous <kbd>GLO</kbd> > **MASTER** 2/12 : VINYL, DUCK, FILT, ROLL.
 
 ## Les 27 punch-ins <b class="st ok">DISPONIBLE</b>
 
@@ -555,15 +555,19 @@ Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 
 
 @@PATH GLO|DUCK@@
 
-**DUCK par piste** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **DUCK** 3/11 (juste après MASTER). KNOB 1 à 3 règlent combien DUST, HALO et ACID pompent sous le kick (100 % : tout le DUCK, 0 : pas du tout), KNOB 4 **LEN** sa durée : 1/16, 1/8 (comme avant) ou 1/4. Gardé avec le projet.
+**DUCK par piste** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **DUCK** 3/12 (juste après MASTER). KNOB 1 à 3 règlent combien DUST, HALO et ACID pompent sous le kick (100 % : tout le DUCK, 0 : pas du tout), KNOB 4 **LEN** sa durée : 1/16, 1/8 (comme avant) ou 1/4. Gardé avec le projet.
 
 @@PATH GLO|GLUE@@
 
-**GLUE** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **GLUE** 4/11 (juste après DUCK), un compresseur de bus qui soude les quatre pistes. KNOB 1 **GLUE** : la quantité, de 0 (éteint) à 100. KNOB 2 **TRACK** : la piste à régler (DUST, HALO, ACID ou PULSE). KNOB 3 **GLUED** : IN, la piste passe dans la colle ; OUT, elle n'est pas compressée mais pousse quand même le compresseur (PULSE en OUT fait respirer le reste sans que la batterie s'écrase). KNOB 4 **GR DB** : ce que GLUE et le limiteur retirent, en dB, en direct. Sur la page **TRACKS**, une petite barre GR apparaît dès que la réduction dépasse 0,5 dB. Gardé avec le projet ; un ancien projet s'ouvre avec GLUE éteint.
+**GLUE** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **GLUE** 4/12 (juste après DUCK), un compresseur de bus qui soude les quatre pistes. KNOB 1 **GLUE** : la quantité, de 0 (éteint) à 100. KNOB 2 **TRACK** : la piste à régler (DUST, HALO, ACID ou PULSE). KNOB 3 **GLUED** : IN, la piste passe dans la colle ; OUT, elle n'est pas compressée mais pousse quand même le compresseur (PULSE en OUT fait respirer le reste sans que la batterie s'écrase). KNOB 4 **GR DB** : ce que GLUE et le limiteur retirent, en dB, en direct. Sur la page **TRACKS**, une petite barre GR apparaît dès que la réduction dépasse 0,5 dB. Gardé avec le projet ; un ancien projet s'ouvre avec GLUE éteint.
+
+@@PATH GLO|COLOUR@@
+
+**COLOUR** <b class="st ok">DISPONIBLE</b> : <kbd>GLO</kbd> > **COLOUR** 5/12 (juste après GLUE), la couleur du master. KNOB 1 **TILT** (−100 à +100) : penche le son vers les graves (en dessous de 0) ou vers les aigus (au-dessus). KNOB 2 **LOW** (−100 à +100) : retire ou ajoute du bas. KNOB 3 **DRIVE** (0 à 100) : une saturation sur tout le mix. KNOB 4 **GR DB** : ce que le limiteur retire, en dB, en direct (DRIVE le pousse).
 
 @@PATH GLO|TEXTURE@@
 
-**TEXTURE** (<kbd>GLO</kbd>, pages **TEXTURE** 7/11 : SRC, LEVEL, TONE, MOVE ; **TEXTURE 2** 8/11 : RATE, WHEN, DUCK) : un fond sonore sous le mix.
+**TEXTURE** (<kbd>GLO</kbd>, pages **TEXTURE** 8/12 : SRC, LEVEL, TONE, MOVE ; **TEXTURE 2** 9/12 : RATE, WHEN, DUCK) : un fond sonore sous le mix.
 
 <div class="tip" markdown="1">
 **Sur le petit haut-parleur de la FM-1** : <kbd>HOME</kbd> tenu, <kbd>SELECT</kbd> jusqu'à AUDIO, **SPEAKER LOWCUT ON**. Sans ce réglage, la batterie sonne très faible sur le haut-parleur. Au casque ou sur enceintes, laissez OFF.
@@ -789,7 +793,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 @@PATH GLO|MIDI@@
 
-Trois pages de <kbd>GLO</kbd> : **SYSTEM** 5/11 (OUT, SYNC, IN, CPU), **MIDI** 9/11 (IN, GOT, OUT, BEND), **MIDI 2** 10/11 (FX CH, DR MAP, REMOTE, CLOCK).
+Trois pages de <kbd>GLO</kbd> : **SYSTEM** 6/12 (OUT, SYNC, IN, CPU), **MIDI** 10/12 (IN, GOT, OUT, BEND), **MIDI 2** 11/12 (FX CH, DR MAP, REMOTE, CLOCK).
 
 | Réglage | Où | Choix |
 |---|---|---|

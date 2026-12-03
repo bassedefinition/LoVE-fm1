@@ -112,7 +112,7 @@ LoVE installs like SLOOP 3: from a web page, over USB, **only through m-bootload
 
 On the FM-1, every button has two lives:
 
-- **tapped**, it opens its **pages** (tapped again: the next page; <kbd>SELECT</kbd> turned walks them too; at the bottom right of the screen, the page and its place, for example **GLUE 4/11**). The four knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
+- **tapped**, it opens its **pages** (tapped again: the next page; <kbd>SELECT</kbd> turned walks them too; at the bottom right of the screen, the page and its place, for example **GLUE 4/12**). The four knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
 - **held**, it opens its **layer**: the 16 white keys become 16 tiles on the screen (four rows of four) and the knobs its four settings. A layer held + <kbd>HOME</kbd> tapped: the layer stays open (**LOCK**), both hands free.
 
 ## The four navigation controls
@@ -184,7 +184,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 ## Reading the map
 
 - A button **tapped** reopens the page you left it on; **tapped again**, it moves to the next page and wraps to the first after the last. <kbd>SELECT</kbd> **turned** goes back or forward one page.
-- **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 4/11**. The numbers on this map are the same.
+- **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 4/12**. The numbers on this map are the same.
 - A page only shows on the tracks that have it: **FILTER** only exists on ACID, and on PULSE <kbd>EDIT</kbd> and <kbd>SEQ</kbd> open the drum pages. So on ACID <kbd>EDIT</kbd> has 6 pages; on DUST and HALO, 5.
 - On every page, <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values along the bottom of the screen, in the map's order.
 - A button **held** opens its **layer** (pink box on the map): it lasts as long as the button is held.
@@ -539,7 +539,7 @@ One column per track.
 - **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) and **INSERT 2** 5/7, its mix;
 - **DLY** 6/7 (TIME, FDBK, COLR, MIX) and **REV/CHO** 7/7 (SIZE, DAMP, CRT, CDP), shared by the tracks.
 
-The master bus is under <kbd>GLO</kbd> > **MASTER** 2/11: VINYL, DUCK, FILT, ROLL.
+The master bus is under <kbd>GLO</kbd> > **MASTER** 2/12: VINYL, DUCK, FILT, ROLL.
 
 ## The 27 punch-ins <b class="st ok">AVAILABLE</b>
 
@@ -555,15 +555,19 @@ In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **VIN
 
 @@PATH GLO|DUCK@@
 
-**DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** 3/11 (right after MASTER). KNOB 1 to 3 set how much DUST, HALO and ACID pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
+**DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** 3/12 (right after MASTER). KNOB 1 to 3 set how much DUST, HALO and ACID pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
 
 @@PATH GLO|GLUE@@
 
-**GLUE** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **GLUE** 4/11 (right after DUCK), a bus compressor that welds the four tracks together. KNOB 1 **GLUE**: the amount, from 0 (off) to 100. KNOB 2 **TRACK**: the track to set (DUST, HALO, ACID or PULSE). KNOB 3 **GLUED**: IN, the track goes through the glue; OUT, it is not compressed but still drives the compressor (PULSE set OUT makes the rest breathe while the drums stay unsquashed). KNOB 4 **GR DB**: what GLUE and the limiter take off, in dB, live. On the **TRACKS** page a small GR bar shows once reduction passes 0.5 dB. Kept with the project; an older project opens with GLUE off.
+**GLUE** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **GLUE** 4/12 (right after DUCK), a bus compressor that welds the four tracks together. KNOB 1 **GLUE**: the amount, from 0 (off) to 100. KNOB 2 **TRACK**: the track to set (DUST, HALO, ACID or PULSE). KNOB 3 **GLUED**: IN, the track goes through the glue; OUT, it is not compressed but still drives the compressor (PULSE set OUT makes the rest breathe while the drums stay unsquashed). KNOB 4 **GR DB**: what GLUE and the limiter take off, in dB, live. On the **TRACKS** page a small GR bar shows once reduction passes 0.5 dB. Kept with the project; an older project opens with GLUE off.
+
+@@PATH GLO|COLOUR@@
+
+**COLOUR** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **COLOUR** 5/12 (right after GLUE), the master's colour. KNOB 1 **TILT** (−100 to +100): leans the sound towards the lows (below 0) or the highs (above). KNOB 2 **LOW** (−100 to +100): takes away or adds bottom end. KNOB 3 **DRIVE** (0 to 100): drive on the whole mix. KNOB 4 **GR DB**: what the limiter takes off, in dB, live (DRIVE pushes it).
 
 @@PATH GLO|TEXTURE@@
 
-**TEXTURE** (<kbd>GLO</kbd>, pages **TEXTURE** 7/11: SRC, LEVEL, TONE, MOVE; **TEXTURE 2** 8/11: RATE, WHEN, DUCK): a bed of sound under the mix.
+**TEXTURE** (<kbd>GLO</kbd>, pages **TEXTURE** 8/12: SRC, LEVEL, TONE, MOVE; **TEXTURE 2** 9/12: RATE, WHEN, DUCK): a bed of sound under the mix.
 
 <div class="tip" markdown="1">
 **On the FM-1's small speaker**: <kbd>HOME</kbd> held, <kbd>SELECT</kbd> to AUDIO, **SPEAKER LOWCUT ON**. Without it the drums sound very weak on the speaker. On headphones or speakers, leave it OFF.
@@ -789,7 +793,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 @@PATH GLO|MIDI@@
 
-Three <kbd>GLO</kbd> pages: **SYSTEM** 5/11 (OUT, SYNC, IN, CPU), **MIDI** 9/11 (IN, GOT, OUT, BEND), **MIDI 2** 10/11 (FX CH, DR MAP, REMOTE, CLOCK).
+Three <kbd>GLO</kbd> pages: **SYSTEM** 6/12 (OUT, SYNC, IN, CPU), **MIDI** 10/12 (IN, GOT, OUT, BEND), **MIDI 2** 11/12 (FX CH, DR MAP, REMOTE, CLOCK).
 
 | Setting | Where | Choices |
 |---|---|---|
