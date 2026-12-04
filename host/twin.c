@@ -2822,6 +2822,8 @@ static void sc_sections(void)
     tapkey(white_key[3]); wait_ms(300); shot("launch-scenes");
     EXPECT(Q.t[t].next == 3 || Q.t[t].cur == 3, "LAUNCH + 4: not queued (next %d)", Q.t[t].next);
     tapkey(white_key[14]); wait_ms(300); EXPECT(scope_one, "LAUNCH + 15: not CLIPS"); shot("launch-clips");
+    { int t0 = trk; turn(ENC_ALGORITHM, 1); wait_ms(200); EXPECT(trk != t0 && sticky == PG_SONG && V.page == UI_LAUNCH, "LAUNCH, ALGORITHM: the column not moved (%d)", trk);
+      turn(ENC_ALGORITHM, -1); wait_ms(200); }
     tapkey(white_key[8]); wait_ms(300); EXPECT(copy_on, "LAUNCH + 9: not COPY"); shot("launch-copy");
     tapkey(white_key[8]); wait_ms(100); tapkey(white_key[14]); wait_ms(100);
     tap(B_PLAY); wait_ms(200);

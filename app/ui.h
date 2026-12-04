@@ -31,7 +31,8 @@ enum {
     UI_SPLASH,                 /* the start: the SLOOP logo drawn in (vis.h) */
     UI_REC,                    /* (4.0) REC armed, its count-in, a free take: as SLOOP 2.8.5's REC screen */
     UI_MENU,                   /* (4.0) HOME held: SLOOP 2.8.5's menu (dpage: the section 0..4, knob i: its row i) */
-    UI_SLICER                  /* (4.0.3) FX > SLICER: its pattern drawn, as SLOOP 2.8.5 */
+    UI_SLICER,                 /* (4.0.3) FX > SLICER: its pattern drawn, as SLOOP 2.8.5 */
+    UI_LAUNCH                  /* (LoVE, Loup) SAVE: the clips as the editor's session grid, a column a track, a row a scene */
 };
 /* a step cell (TRACKS) */
 enum { UC_NOTE = 1, UC_LOCK = 2, UC_COND = 4, UC_RAT = 8, UC_OUT = 16, UC_PLAY = 32 };
@@ -91,6 +92,8 @@ typedef struct {
                                                    - 1), the playhead (64ths; 255 none), the steps shown (0: 16), the steps in a
                                                    bar (the track's DIV, 3.3.8; 0: 16) */
     ui_songrow sg[5]; uint8_t sg_n;                /* UI_SONG: the rows shown */
+    uint8_t ln_next[4], ln_prog[4], ln_one, ln_copy;   /* UI_LAUNCH: each track's clip waiting for the bar (255 none), its loop
+                                                   0..100 played; the keys launch the track's clips (1) or the scenes (0); COPY on */
     /* the dials */
     ui_knob knob[4];
     /* a message over the page */

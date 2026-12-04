@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.20"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.21"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -1612,35 +1612,37 @@ COLD static void fill_view(ui_view *v)
             int ds = (int)(mk->send_dly.tgt * 100.0f + 0.5f), rs = (int)(mk->send_rev.tgt * 100.0f + 0.5f);
             knob_n(v, 2, LB[2], ds, ds); knob_n(v, 3, LB[3], rs, rs);
         } else if (layer == BTN_SAVE) {
-            /* (LoVE, Loup) LAUNCH: a press launches; COPY then a number writes; the track's colour the one accent */
+            /* (LoVE, Loup) LAUNCH, as the editor's session grid (app/ui.c page_launch): a press launches; COPY then a number writes */
             uint16_t ac = TRK_COL[trk];
-            if (scope_one) { put_s(v->title, TRK_NAME[trk])[0] = 0; v->title_col = ac; } else put_s(v->title, "SCENES")[0] = 0;
+            v->page = UI_LAUNCH; v->ln_one = (uint8_t)scope_one; v->ln_copy = (uint8_t)copy_on;
+            put_s(v->title, scope_one ? "CLIPS" : "SCENES")[0] = 0; v->title_col = ac;
             if (copy_on) put_s(v->sub, "COPY · TAP WHERE")[0] = 0;
-            else if (Q.song_rec) put_s(v->sub, "SONG REC · PLAY YOUR PATTERNS")[0] = 0;
+            else if (Q.song_rec) put_s(v->sub, "SONG REC · PLAY YOUR CLIPS")[0] = 0;
             else if (Q.song_play) { p = put_s(v->sub, "SONG · "); p = put_u(p, Q.song_len); p = put_s(p, " BARS"); *p = 0; }
             else if (chain_on) {
                 p = put_s(v->sub, "CHAIN ");
                 for (int i = 0; i < chain_n && p < v->sub + 30; i++) { if (i) p = put_s(p, "→"); p = put_u(p, chain[i] + 1u); }
                 *p = 0;
             }
-            else v->sub[0] = 0;
+            else put_s(v->sub, scope_one ? "ONE TRACK" : "ALL TRACKS")[0] = 0;
+            for (int t = 0; t < NTRK; t++) {                 /* (each track: the clip waiting, the loop played) */
+                const seq_track *q = &Q.t[t]; int st = q->pat[q->cur].steps;
+                v->ln_next[POS[t]] = (uint8_t)(q->next < SEQ_NPAT && q->next != q->cur ? q->next : 255);
+                v->ln_prog[POS[t]] = (uint8_t)(Q.playing && st ? seq_step_of(&Q, t) % (uint32_t)st * 100u / (uint32_t)st : 0u);
+            }
             for (int i = 0; i < SEQ_NPAT; i++) {
-                /* a clip: the track's; a scene: the four tracks at its foot, playing lit, written dim (the big SAVED: no tile) */
-                int cur = k->cur == i, tr = 0;
-                if (!scope_one) for (int t = 0; t < NTRK; t++) tr |= (pat_used(t, i) | (Q.t[t].cur == i) << 4) << t;
-                *put_u(b, (uint32_t)i + 1) = 0;
-                tile(v, i, b, cur ? (scope_one ? T_ON : T_FRAME) : pat_used(trk, i) || tr ? T_DIM : T_EMPTY, k->next == i ? TF_BLINK : 0, ac);
-                v->tile[i].trks = (uint8_t)tr;
+                int tr = 0;
+                for (int t = 0; t < NTRK; t++) tr |= (pat_used(t, i) | (Q.t[t].cur == i && (Q.playing || pat_used(t, i))) << 4) << POS[t];
+                tile(v, i, "", T_DIM, 0, ac); v->tile[i].trks = (uint8_t)tr;
                 if (chain_on) for (int c = 0; c < chain_n; c++) if (chain[c] == i) v->tile[i].flags |= TF_BAR;
             }
             tile(v, 8, "COPY", copy_on ? T_WHITE : T_DIM, 0, 0);
-            tile(v, 12, Q.song_play ? "SONG" : "LOOP", Q.song_play ? T_ON : T_DIM, 0, ac);
-            tile(v, 13, "SONG REC", Q.song_rec ? T_RED : T_DIM, 0, 0);
+            tile(v, 12, "SONG", Q.song_play ? T_ON : T_DIM, 0, ac);
+            tile(v, 13, "REC", Q.song_rec ? T_RED : T_DIM, 0, 0);
             tile(v, 14, scope_one ? "SCENES" : "CLIPS", T_DIM, 0, 0);
             tile(v, 15, "LINES", T_DIM, 0, 0);
-            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm, "AGAIN", T_FRAME, TF_BLINK, ac);
+            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm, "", T_FRAME, TF_BLINK, ac);
             for (int i = 0; i < 4; i++) v->knob[i].label = 0;
-            for (int i = 0; i < SEQ_NPAT; i++) if (i != k->cur && !ps_same(&PS, trk, i, k->cur)) v->tile[i].flags |= TF_DOT;
         } else if (layer == BTN_HOME && home_sec) {             /* the menu: a section's four settings */
             v->page = UI_MENU; v->dpage = (uint8_t)(home_sec - 1);   /* (4.0: drawn as SLOOP 2.8.5's menu) */
             put_s(v->title, "MENU")[0] = 0; put_s(v->sub, HOME_SEC[home_sec])[0] = 0;
@@ -3872,7 +3874,7 @@ COLD static void keys(void)
                 else { seq_song_record(&Q, 1); say("SONG REC ON THE BAR"); }
                 continue;
             }
-            if (w == 14 || k == 5) { scope_one = !scope_one; copy_on = 0; say(scope_one ? "CLIPS" : "SCENES"); continue; }
+            if (w == 14 || k == 5) { scope_one = !scope_one; copy_on = 0; continue; }   /* (the title says which) */
             if (w == 8) { copy_on = !copy_on; t_copy = time_ticks(); pat_arm = -1; continue; }
             if (w == 15) { sticky = PG_SONG2; say("SONG"); continue; }   /* (4.0, as SLOOP 2.8.5: SAVE + 16 the SONG screen) */
             if (w < 0 || w >= SEQ_NPAT) continue;
