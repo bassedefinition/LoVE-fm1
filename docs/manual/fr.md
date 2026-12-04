@@ -180,7 +180,7 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs restent en petit en haut de l'écran. Au milieu, le potard que vous venez de tourner s'affiche 2 s en grand : sa valeur, son nom et, dessous, une rangée de 16 blocs qui montre sa position dans sa course. **Une seule couleur par écran**, celle de la piste : jauges, cadrans et noms des potards la prennent ; les valeurs sont gris clair, et le potard que vous tournez passe en blanc. Quand aucun potard ne bouge, le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps, plus grandes sur le premier temps de la mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
+Sur les pages de réglages, les quatre valeurs sont en haut de l'écran, et **une valeur ne s'affiche jamais deux fois** : le potard que vous tournez passe en blanc, là où il est. Le milieu de l'écran montre ce que fait le son (une courbe de filtre, une enveloppe, un LFO, en un trait de 2 px sur un fond pâle) ; une page sans dessin montre le cœur. **Une seule couleur par écran**, celle de la piste : jauges, cadrans et noms des potards la prennent ; les valeurs sont gris clair, et le potard que vous tournez passe en blanc. Le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps, plus grandes sur le premier temps de la mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, SLICER, SLICES de DUST) le gardent.
 
 Tout est calé sur une même grille : le numéro de la piste est centré dans sa case (la batterie juste dessous), chaque nom de potard est aligné sur sa valeur, et la grille de PULSE est centrée à l'écran.
 
@@ -317,7 +317,7 @@ En MIDI sur le canal 1, la note 60 est la tranche 1. Le séquenceur joue les tra
 
 @@PATH EDIT|SLICES@@
 
-<kbd>EDIT</kbd> tapé, page **SLICES** (1/5 : SOURCE, SLICES, START, PITCH) puis **PLAY** (2/5 : MODE, REVERSE, DECAY, TONE). Sur **SLICES**, l'écran dessine le sample et ses tranches : les 16 jouées par les pads sont allumées, celle du pad 1 plus vive, avec **PAD 1 = SLICE n** ; tournez START et vous les voyez glisser.
+<kbd>EDIT</kbd> tapé, page **SLICES** (1/5 : SOURCE, SLICES, START, PITCH) puis **PLAY** (2/5 : MODE, BACK, DECAY, TONE). Sur **SLICES**, l'écran dessine le sample et ses tranches : les 16 jouées par les pads sont allumées, celle du pad 1 plus vive, avec **PAD 1 = SLICE n** ; tournez START et vous les voyez glisser.
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -326,7 +326,7 @@ En MIDI sur le canal 1, la note 60 est la tranche 1. Le séquenceur joue les tra
 | START | décale les tranches sur le clavier |
 | PITCH | plus vite = plus aigu |
 | MODE | **ONE** la tranche jusqu'au bout ; **GATE** tant que la touche est tenue ; **LOOP** en boucle tant qu'elle est tenue |
-| REVERSE | à l'envers |
+| BACK | à l'envers |
 | DECAY | un fondu sur la tranche (127 : aucun) |
 | TONE | un filtre doux |
 
@@ -395,7 +395,7 @@ Les réglages de HALO portent le nom de ce qu'ils font. <kbd>EDIT</kbd> tapé, p
 
 L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils ne sont plus sur les pages (un projet qui les avait changés les garde).
 
-<kbd>EDIT</kbd> tapé encore, comme sur DUST : **VOICE** 3/5 (VOICES : POLY / MONO / LEGATO, GLIDE, GLMOD, PRIO), **VOICE 2** 4/5 (TRIM, DETUNE, PAN, MUTE), **SOUNDS** 5/5. Le LFO est sous <kbd>LFO</kbd>.
+<kbd>EDIT</kbd> tapé encore, comme sur DUST : **VOICE** 3/5 (VOICES : POLY / MONO / LEGATO, GLIDE, MODE, NOTE), **VOICE 2** 4/5 (TRIM, DETUNE, PAN, MUTE), **SOUNDS** 5/5. Le LFO est sous <kbd>LFO</kbd>.
 
 **Pas de potard mort** : HALO joue les enveloppes de ses opérateurs, donc sur HALO <kbd>ENV</kbd> tapé ouvre directement la page **PAD** d'<kbd>EDIT</kbd>, le potard **MOTION** en avant ; **ENV DEST** ne garde que PITCH, et le LFO vers le volume (AMP) est masqué.
 
@@ -407,7 +407,7 @@ Dans l'éditeur web, onglet **FM6 bank** : **Load DX7 voices (.syx)**. Si la ban
 
 @@PATH SEL|SEL@@
 
-- <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCALE : MAJ, MIN, DOR, MIX, PEN, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **TRANSP** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **VLEAD** (conduite des voix).
+- <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCALE : CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **PITCH** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **SMOOTH** (conduite des voix : l'accord suivant bouge le moins possible).
 - <kbd>SEL</kbd> tenu : les accords sur les touches blanches, les **CHORD+** (7e, sus4, 9e, renversement…) sur les noires.
 - <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre la vue d'ensemble du kit : MIXER, FILTERS, ENVELOPES (chapitre PULSE).
 
@@ -438,7 +438,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapé, pages **303** (1/6 : CUT, RES, ENV, DEC), **MORE** (2/6 : ACCENT, WAVE, DRIVE, SLIDE), **FILTER** (3/6 : FILTER, TRACK, FM, MUFFLE), **VOICE** (4/6 : SUB, PW, VOICES, PRIO), **VOICE 2** (5/6 : ACCDEC, SOFT, DECAY, TRIM), puis SOUNDS. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur VOICE 2, l'enveloppe (SOFT, DEC).
+<kbd>EDIT</kbd> tapé, pages **303** (1/6 : CUT, RES, ENV, DEC), **MORE** (2/6 : ACCENT, WAVE, DRIVE, SLIDE), **FILTER** (3/6 : FILTER, TRACK, FM, MUFFLE), **VOICE** (4/6 : SUB, PW, VOICES, NOTE), **VOICE 2** (5/6 : ACCDEC, SOFT, DECAY, TRIM), puis SOUNDS. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur VOICE 2, l'enveloppe (SOFT, DEC).
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -450,19 +450,19 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | WAVE | **SAW** (dents de scie) ou **SQR** (carré) |
 | DRIVE | la saturation après le filtre |
 | SLIDE | le temps du glissé entre deux notes liées |
-| **FILTER** | page 3/6, KNOB 1 : le caractère du filtre. **PUR** (par défaut) : le filtre 303 propre ; **ANALOG** : la couleur d'un circuit analogique ; **ANALOG+** : plus marquée encore. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
+| **FILTER** | page 3/6, KNOB 1 : le caractère du filtre. **PURE** (par défaut) : le filtre 303 propre ; **ANALOG** : la couleur d'un circuit analogique ; **ANALOG+** : plus marquée encore. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
 | TRACK | le filtre suit le clavier : plus la note est haute, plus il s'ouvre |
 | FM | l'oscillateur module la coupure : un grain plus mordant |
 | MUFFLE | un écrêtage doux du VCA, qui arrondit et épaissit |
 | SUB | un carré une octave en dessous |
 | PW | la largeur du carré (s'entend avec WAVE SQR) |
-| VOICES · PRIO | le mode de voix et la priorité des notes |
+| VOICES · NOTE | le mode de voix et la priorité des notes |
 | ACCDEC | la durée (decay) des notes accentuées |
 | SOFT | une attaque douce pour les notes sans accent |
 | DECAY | la plage de DEC : **303** (celle d'origine) ou **WIDE** (de 30 ms à 3 s) |
 | TRIM | le niveau de la piste |
 
-**Pas de potard mort** : la 303 a sa propre enveloppe (DEC, page 303), donc sur ACID <kbd>ENV</kbd> tapé ouvre directement la page **303** d'<kbd>EDIT</kbd>, le potard **ENV** en avant. Les réglages de voix qui n'agissent pas sur la 303 ne sont pas sur ses pages : le LFO vers la hauteur et le volume, GLIDE et GLMOD (le glissé, c'est SLIDE), DETUNE ; PAN et MUTE sont sur HOME. Dans **LFO DEST**, la 4e case est vide sur ACID.
+**Pas de potard mort** : la 303 a sa propre enveloppe (DEC, page 303), donc sur ACID <kbd>ENV</kbd> tapé ouvre directement la page **303** d'<kbd>EDIT</kbd>, le potard **ENV** en avant. Les réglages de voix qui n'agissent pas sur la 303 ne sont pas sur ses pages : le LFO vers la hauteur et le volume, GLIDE et MODE (le glissé, c'est SLIDE), DETUNE ; PAN et MUTE sont sur HOME. Dans **LFO DEST**, la 4e case est vide sur ACID.
 
 Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
@@ -508,6 +508,8 @@ Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur
 | **PULSE** | le kit de LoVE, que vous sculptez son par son (il remplace X-INIT ; les anciens kits LXR restent lus par les vieux projets mais ne sont plus proposés) |
 | **USR** | vos cases de samples jouées comme un kit (16 pads) |
 
+**Un sample dans une case, comme un Drum Rack** <b class="st ok">DISPONIBLE</b> : dans le kit PULSE, chaque case peut jouer un de vos samples au lieu d'un moteur LXR. Page **SOURCE**, tournez **MODEL** jusqu'à **SAMPLE** : KNOB 2 **PITCH** (en demi-tons, ±0 : tel qu'enregistré), KNOB 4 **SAMPLE** la case **U1 à U24**. Si la case U est un kit, le son joué est celui de la même touche ; sinon, son seul son. Il garde **TONE** et **DRIVE** (page FILTER), **LOFI** (page AMP), **DECAY** (page SOUND et vue ENVELOPES : tout en haut, le sample jusqu'au bout), et PAN, VELO, CHOKE (page MIX). Les autres cases gardent leur moteur : un kick gabber à vous en 1, la caisse LXR en 3. Depuis l'éditeur web, onglet **Kit d'échantillons**, **DANS PULSE** le fait pour tous les pads d'un coup.
+
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
 <p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> ou <kbd>EDIT</kbd> tapé : <b>GRID → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX</b> <i>puis, avec SEQ, PATTERN et SONG</i></p>
@@ -519,13 +521,13 @@ Chaque tap passe à la page suivante :
 | **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF : pas de frappe, GHOST, SOFT, NORM, HARD), 4 **PROB** par crans (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2 : une boucle sur deux) ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
 | **KIT** | KNOB 1 **KIT** le kit, 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
 | **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DEC** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
-| **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
+| **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL, **SAMPLE** (un de vos samples, ci-dessus) (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
 | **FILTER** | **TONE** (la coupure), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
 | **HIT** | l'attaque : **PUNCH** (l'enveloppe de hauteur), **SWEEP** (la durée de sa descente), **SNAP** (le clic d'attaque), **CLICK** (SNAP, OFFSET ou un transitoire T1, T2…) |
 | **AMP** | **ATTACK**, **CURVE** (la forme de la chute, de linéaire à exponentielle), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou **RING** (charleys, cymbale) |
 
-Sur **FILTER** et **AMP**, l'écran dessine le son choisi au lieu du gros chiffre : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). Sur PULSE, <kbd>LFO</kbd> et <kbd>SEL</kbd> n'ont pas de page (**NO LFO ON PULSE**, **NO SEL ON PULSE**) et <kbd>ENV</kbd> va droit à sa page. La durée du son (**DEC**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
+Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). Sur PULSE, <kbd>LFO</kbd> et <kbd>SEL</kbd> n'ont pas de page (**NO LFO ON PULSE**, **NO SEL ON PULSE**) et <kbd>ENV</kbd> va droit à sa page. La durée du son (**DEC**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
 
 **La vue d'ensemble du kit** <b class="st ok">DISPONIBLE</b> : sur PULSE, <kbd>ARP</kbd> montre les 16 sons d'un coup, sur trois pages ; chaque tap passe à la suivante.
 
@@ -894,10 +896,22 @@ Avec le MIDI de LoVE tel qu'il est, le MiniLab joue déjà toutes les pistes :
 | 64 | sustain |
 | 71 | résonance |
 | 72, 73, 75 | relâche, attaque, decay |
-| 74 | cutoff (ACID : CUT de la 303) |
+| 74 | le filtre de piste : 64 ouvert, en dessous coupe-haut, au-dessus coupe-bas (ACID : CUT de la 303) |
 | 76 | vitesse du LFO |
 | 91, 93, 94 | envoi reverb, chorus, delay |
 | 0 + Program Change | le son (banques 9–11 : les nappes DX7 du HALO) |
+
+### La page mixage <b class="st ok">DISPONIBLE</b>
+
+Sans boîtier ni ordinateur, le MiniLab 3 devient la table de mixage des quatre pistes. **Branchement** : la sortie MIDI DIN du MiniLab, par un adaptateur DIN → jack, dans le **MIDI IN** de la FM-1 ; sur la FM-1, MIDI IN autre que **OFF** (TRACKS conseillé). Le canal n'a pas d'importance. **Réglage** : dans MIDI Control Center d'Arturia, un programme utilisateur où chaque contrôle envoie un **CC**, potards en mode **Absolute** ; envoyez-le au MiniLab et choisissez-le.
+
+| Contrôle | CC | DUST · HALO · ACID · PULSE |
+|---|---|---|
+| Faders 1–4 | 20–23 | le **volume** de chaque piste |
+| Potards 1–4 (rangée du haut) | 24–27 | le **coupe-bas** (ACID : la **résonance** de la 303) |
+| Potards 5–8 (rangée du bas) | 28–31 | le **coupe-haut** (ACID : le **cutoff** de la 303) |
+
+Coupe-bas : à 0 rien, en montant le grave disparaît. Coupe-haut : à fond rien, en descendant l'aigu disparaît. DUST, HALO et PULSE n'ont qu'un filtre de piste : le dernier potard tourné le commande ; remettez l'autre au repos pour revenir. Sur ACID, cutoff et résonance sont ceux du son (sauvés avec lui). Pas de reprise douce : la valeur saute à la position du potard au premier mouvement.
 
 ## Le contrôle façon Push <b class="st plan">PRÉVU</b>
 
@@ -1061,6 +1075,7 @@ Les onglets, à gauche :
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
 | **Générateurs** | les générateurs par genre (chapitre *Les générateurs*) <b class="st ok">DISPONIBLE</b> |
 | **Samples** | vos cases : envoi, découpe, enregistrement (chapitre DUST) |
+| **Kit d'échantillons** | jusqu'à 16 WAV sur les pads, rangés d'après leur nom ; **DANS PULSE** les écrit dans une case U et met chaque pad qui a un son en case **SAMPLE** du kit PULSE (les autres gardent leur moteur) ; **ENVOYER** écrit seulement la case |
 | **Drum kit** | les kits, TUNE et DECAY par pad |
 | **FM6 bank** | B1–B27 et vos fichiers .syx (chapitre HALO) |
 | **Projects** | le projet, la bibliothèque, la sauvegarde complète |
@@ -1078,7 +1093,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.17** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.18** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 
