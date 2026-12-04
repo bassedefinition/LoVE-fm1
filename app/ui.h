@@ -28,7 +28,6 @@ enum {
     UI_GENERIC,                /* another engine's page: its four values as bars */
     UI_NOTES,                  /* SEQ tapped twice (a synth track): the pattern as a piano roll, a step edited */
     UI_SONG,                   /* SONG 2/2: the song's entries, each its pattern and its bars (as SLOOP's SONG screen) */
-    UI_VIS,                    /* HOME tapped on TRACKS: the visualiser (vis.h), the messages over it */
     UI_SPLASH,                 /* the start: the SLOOP logo drawn in (vis.h) */
     UI_REC,                    /* (4.0) REC armed, its count-in, a free take: as SLOOP 2.8.5's REC screen */
     UI_MENU,                   /* (4.0) HOME held: SLOOP 2.8.5's menu (dpage: the section 0..4, knob i: its row i) */
@@ -117,8 +116,4 @@ extern int ui_cuts; extern char ui_cut_last[24];   /* (LoVE) texts cut at their 
 /* the screen's colours (HOME > SCREEN > COLOR): NIGHT, SLOOP's GREEN AMBER CYAN RED MONO, or your theme */
 typedef struct { uint16_t bg, panel, panel2, line, txt, dim; } ui_palette;
 extern ui_palette ui_pal;
-#define UI_NTHEMES 6
-extern const char *const ui_theme_name[UI_NTHEMES];
-void ui_theme(int i);                                      /* a built-in one */
-void ui_theme_own(const uint16_t c[5], uint16_t bg);       /* yours: five steps faintest .. strongest, the background */
 extern const uint16_t ui_knob_col[4];

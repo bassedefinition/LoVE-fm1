@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.18"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.19"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -179,26 +179,7 @@ static uint32_t proj_at, saving_len, save_retry, home_arm_t; static int home_arm
  * a synth shown 4th, is gone: the order is the tracks' own) */
 static const uint8_t POS[NTRK] = { 0, 1, 2, 3 };
 #define MIX_SOLO 5                          /* MIX (GLO held): the solo keys, the row below the mutes (6-9) */
-static uint16_t TRK_COL[NTRK] = LV_TRACKS;   /* (4.0: SLOOP 2.8.5's) */
-/* HOME > SCREEN > COLOR: the built-in palettes (app/ui.h), then your theme (UI_NTHEMES, when there is one: SLOOP 2.7's
- * theme, or the web editor's) with its tracks' colours */
-static uint8_t scr_color;
-static int theme_ok(void)
-{
-    const uint8_t *t = us_theme;
-    return (t[0] | t[1] << 8 | t[2] << 16 | (uint32_t)t[3] << 24) == 0x324D4854u && (t[36] | t[37] << 8 | t[38] << 16 | (uint32_t)t[39] << 24) == crc32_ieee(0, t, 36);
-}
-COLD static void color_apply(void)
-{
-    static const uint16_t DEF[NTRK] = LV_TRACKS;
-    for (int k = 0; k < NTRK; k++) TRK_COL[k] = DEF[k];
-    if (scr_color >= UI_NTHEMES && theme_ok()) {         /* (no theme (yet): the first palette meanwhile) */
-        const uint8_t *t = us_theme; uint16_t c[5];
-        for (int k = 0; k < 5; k++) c[k] = (uint16_t)(t[12 + 2 * k] | t[13 + 2 * k] << 8);
-        ui_theme_own(c, (uint16_t)(t[30] | t[31] << 8));
-        for (int k = 0; k < 4; k++) TRK_COL[k] = (uint16_t)(t[22 + 2 * k] | t[23 + 2 * k] << 8);   /* (synths 1-3, the drums) */
-    } else ui_theme(scr_color < UI_NTHEMES ? scr_color : 0);
-}
+static const uint16_t TRK_COL[NTRK] = LV_TRACKS;   /* (LoVE: the charte's; SLOOP's colour themes gone 2026-12-04) */
 static const char *const PAD[16] = { "KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
                                      "SNR 2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL" };
 /* the pages; what KNOB 1..4 turn on each sound page (SLOOP 3: the VA engine's parameters, engine/va.c, cut in LoVE; -2: the unison's
@@ -923,16 +904,12 @@ COLD static void msg_tick(void)
 COLD static void say_bad(const char *s) { say_k(s, 1); }
 static uint32_t held_btn, locked;           /* locked: a layer kept open (its button's bit) */
 static int sticky = PG_TRACKS;              /* the page a tap opened */
-/* the visualiser (app/vis.h): on (HOME tapped on TRACKS), its style (kept with the settings), its name shown (passes) */
-static uint8_t vis_on, vis_style, vis_named;
 /* the start's logo (3.1.6): drawn in for VIS_SPLASH_MS, or until a button, a key or a knob; the first message after it */
 static uint8_t splash_on, splash_bad; static uint32_t splash_t0; static const char *splash_say;
-static int8_t vis_ring[2 * GB_VIS_RING];
-_Static_assert(GB_VIS_RING == VIS_RING, "the visualiser's ring");
 static int layer_used;                      /* the layer held now did something (its release is no tap) */
 static uint32_t t_btn_down, t_input, t_midi_play;   /* t_midi_play (3.3.8): the last note or control from MIDI */        /* when the layer's button went down; the last touch */
 #define LAYER_BITS ((1u << BTN_SEQ) | (1u << BTN_GLO) | (1u << BTN_SAVE) | (1u << BTN_EDIT) | (1u << BTN_SEL) | (1u << BTN_ARP) | (1u << BTN_FX))
-/* (3.3.8, as SLOOP 2.8.5) HOME is no layer: tapped (let go before 0.7 s), TRACKS / the visualiser; held 0.7 s, the menu,
+/* (3.3.8, as SLOOP 2.8.5) HOME is no layer: tapped (let go before 0.7 s), TRACKS; held 0.7 s, the menu,
  * which stays open (HOME, or any page button, closes it); a layer held + HOME tapped: that layer locked open (on HOME's
  * release: the layer's page stays, no other shows). While HOME alone is held, white keys 1, 3, 5 OPEN, NEW, SAVE (the
  * menu's page shows once one is used, or SELECT turned) */
@@ -1237,7 +1214,7 @@ static const char *const FORCE[5] = { "GHOST", "SOFT", "NORM", "HARD", "ACC" };
 /* (4.0) SLOOP 2.8.5's menu: SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM (0: the project, HOME held: its keys OPEN NEW SAVE) */
 #define HOME_NSEC 6
 static const char *const HOME_SEC[HOME_NSEC] = { "PROJECT", "SCREEN", "LIGHTS", "AUDIO", "SEQ", "SYSTEM" };
-static const int8_t HOME_ROW[HOME_NSEC][4] = { { -1, -1, -1, -1 }, { -4, HS_ACCEL, -1, -1 }, { HS_LIGHTS, HS_KEYS, HS_NOTES, -1 },
+static const int8_t HOME_ROW[HOME_NSEC][4] = { { -1, -1, -1, -1 }, { HS_ACCEL, -1, -1, -1 }, { HS_LIGHTS, HS_KEYS, HS_NOTES, -1 },
                                        { HS_LOWCUT, HS_USB, HS_RATE, HS_RESO }, { HS_DPREV, -1, -1, -1 }, { HS_CORE2, -3, -2, -5 } };   /* (-5: the version, 3.4.0) */
 static const char *const HS_LABEL[HS_N] = { "KNOB ACCEL", "LIGHTS", "KEYS", "NOTES", "SPEAKER LOWCUT", "USB AUDIO", "USB RATE", "FILTER RESO", "DRUM PREVIEW", "2ND CORE" };
 COLD static const char *home_value(int i, char *b)
@@ -1302,10 +1279,6 @@ COLD static void home_knob(int sec, int kn, int d)
         t_input = time_ticks(); return;
     }
     if (i == -3) { if (d > 0) cal_start(); return; }
-    if (i == -4) {                                       /* COLOR: the palettes, then your theme */
-        int n = UI_NTHEMES + (theme_ok() ? 1 : 0), c = scr_color + d;
-        scr_color = (uint8_t)(c < 0 ? 0 : c > n - 1 ? n - 1 : c); color_apply(); return;
-    }
     if (i < 0) return;
     int v = hs[i] + d; hs[i] = (uint8_t)(v < 0 ? 0 : v > HS_MAX[i] ? HS_MAX[i] : v);
     home_apply();
@@ -1669,7 +1642,6 @@ COLD static void fill_view(ui_view *v)
                 int r = HOME_ROW[home_sec][i];
                 if (r == -2) { char c[8]; *put_u(c, (uint32_t)ml_count()) = 0; knob(v, i, "MIDI LEARN CLEAR", ml_count() ? c : "NONE", -1, 0); continue; }
                 if (r == -3) { knob(v, i, "HARDWARE CALIBRATION", "", -1, 0); continue; }
-                if (r == -4) { knob(v, i, "COLOR", scr_color < UI_NTHEMES ? ui_theme_name[scr_color] : "YOURS", scr_color * 100 / UI_NTHEMES, 0); continue; }
                 if (r == -5) { knob(v, i, "VERSION", VERSION, -1, 0); continue; }
                 if (r == -1) { v->knob[i].label = 0; continue; }
                 knob(v, i, HS_LABEL[r], home_value(r, b), hs[r] * 100 / HS_MAX[r], 0);
@@ -1781,7 +1753,7 @@ COLD static void fill_view(ui_view *v)
             } else { knob(v, 1, "NOTE", "--", -1, 0); knob(v, 2, "LEN", "--", -1, 0); knob(v, 3, "FORCE", "--", -1, 0); }
             }
         } else if (pg == PG_TRACKS) {
-            v->page = vis_on ? UI_VIS : UI_TRACKS;
+            v->page = UI_TRACKS;
             knob_n(v, 0, "SWING", Q.swing, Q.swing);
             knob_n(v, 1, "LEVEL", level_of(trk), level_of(trk));
             knob_n(v, 2, "STEPS", k->pat[k->cur].steps, k->pat[k->cur].steps * 100 / SEQ_MAXSTEPS);
@@ -2082,22 +2054,6 @@ static uint8_t tile_sent[NTILES];
 static int tile_i = -1;
 static uint32_t t_pass, gen_drawn = 0xFFFFFFFFu;
 static ui_view V GB_LOWRAM, W GB_LOWRAM;   /* (W: zeroed and filled each pass; V: copied from it before use) */
-COLD static int vis_busy(void);
-_Static_assert(sizeof sbuf >= VIS_MEM, "the visualiser's memory in sbuf");
-/* the visualiser's picture: what the sound left for it, worked out in sbuf (lent: the editor's read starts again) */
-COLD static void vis_pass(void)
-{
-    static uint32_t b256, t_last;
-    uint32_t now = time_ticks(), dt = (now - t_last) / lsb; t_last = now;
-    if (Q.playing) b256 = (uint32_t)((Q.pos >> 16) * 256u / (4u * SEQ_TPS));
-    else b256 += (uint32_t)((float)(dt > 200000u ? 0u : dt) * Q.bpm * (256.0f / 60e6f));
-    vis_in in; in.ring = vis_ring; in.w = S.vis_w; in.kick = S.vis_kick;
-    for (int t = 0; t < NTRK; t++) { int i = POS[t]; in.col[i] = TRK_COL[t]; in.lvl[i] = S.trk[t].meter; in.hit[i] = S.vis_hit[t]; in.vel[i] = S.vis_vel[t]; in.note[i] = S.vis_note[t]; }
-    in.bpm10 = (uint16_t)(Q.bpm * 10.0f + 0.5f); in.bar = (uint16_t)(Q.pos / ((uint64_t)SEQ_BAR << 16));
-    in.beat = (uint8_t)(((Q.pos >> 16) % SEQ_BAR) / (4 * SEQ_TPS)); in.playing = (uint8_t)Q.playing; in.rec = (uint8_t)(Q.recording || recording_armed);
-    in.beats256 = b256; in.style = vis_style; in.name = vis_named; if (vis_named) vis_named--;
-    sbuf_used(); vis_frame(sbuf, &in);
-}
 /* one step of drawing: a few tiles drawn (a quarter of a millisecond at most), the first that changed sent (its
  * DMA runs on alone). A pass starts only when the view changed. 1 while a pass is under way */
 COLD static int ui_step(void)
@@ -2111,9 +2067,6 @@ COLD static int ui_step(void)
         TWP("fill_view", fill_view(&W)); audio_yield();
         if (W.page == UI_SPLASH) {                           /* the start's logo: a picture each pass */
             { uint16_t c[5]; for (int t = 0; t < NTRK; t++) c[POS[t]] = TRK_COL[t]; c[4] = TRK_COL[0]; vis_splash((now - splash_t0) / lsb / 1000u, 0, c);   /* (3.3: the logo alone; the version is in HOME) */ } V = W; gen_drawn = msg_gen; tile_i = 0;
-        } else if (W.page == UI_VIS) {                       /* the visualiser: a new picture each pass, in sbuf when free */
-            if (vis_busy()) return 0;
-            vis_pass(); V = W; gen_drawn = msg_gen; tile_i = 0;
         } else {
             const uint8_t *a = (const uint8_t *)&W, *b = (const uint8_t *)&V;
             uint32_t i = 0; while (i < sizeof W && a[i] == b[i]) i++;
@@ -2170,7 +2123,7 @@ COLD static void proj_extra(project_extra *xp)
     for (int i = 0; i < 7; i++) x.tex[i] = S.tx[i];
     for (int i = 0; i < 4; i++) x.fxv[i] = fxv[i];
     x.tex[7] = 0;
-    x.home[40] = m_rmch; x.home[41] = m_fxch; x.home[42] = m_bend; x.home[75] = scr_color; x.home[76] = (uint8_t)(0x80u | vis_style);   /* (3.3.6: bit 7, one of the six) */
+    x.home[40] = m_rmch; x.home[41] = m_fxch; x.home[42] = m_bend; x.home[75] = 0; x.home[76] = 0x80u;   /* (SLOOP's colour theme, the visualiser's style: gone 2026-12-04) */
     for (int i = 0; i < ML_N; i++) { x.home[43 + 2 * i] = (uint8_t)(ml_tab[i] & 0xFF); x.home[44 + 2 * i] = (uint8_t)(ml_tab[i] >> 8); }
     if (cal_ok) { x.home[10] = 1; for (int i = 0; i < 14; i++) x.home[11 + i] = cal_btn[i]; for (int i = 0; i < 7; i++) { x.home[25 + i] = cal_enc[i]; x.home[32 + i] = (uint8_t)(cal_dir[i] > 0); } }
     *xp = x;
@@ -2228,8 +2181,6 @@ COLD static void home_from(const uint8_t *h)
     if (h[40] <= 16) m_rmch = h[40];
     if (h[41] <= 16) m_fxch = h[41];
     if (h[42] >= 1 && h[42] <= 12) m_bend = h[42];
-    if (h[75] <= UI_NTHEMES) { scr_color = h[75]; color_apply(); }
-    if (h[76] & 0x80u) { if ((h[76] & 0x7Fu) < VIS_N) vis_style = (uint8_t)(h[76] & 0x7Fu); } else if (h[76] < 12) vis_style = vis_from12[h[76]];   /* (3.3.6: the six; a style of the twelve, its place now) */
     for (int i = 0; i < ML_N; i++) { uint16_t e = (uint16_t)(h[43 + 2 * i] | h[44 + 2 * i] << 8); ml_tab[i] = e == 0xFFFF || (e >> 10) > ML_CHO || ((e >> 7) & 7) >= NTRK ? 0 : e; }
     if (h[10] == 1) {
         uint8_t b[14], e[7]; int8_t d[7];
@@ -2667,7 +2618,6 @@ COLD static int sbuf_held(void) { return ed_wr.on || ed_sm.on || ed_bk.on || ed_
 static uint32_t ed_t_last;           /* (3.1.1) the editor's last request: a transfer left 10 s without one is dropped */
 COLD static void sbuf_used(void) { ed_rd.ok = 0; }
 /* sbuf needed elsewhere: a save, the editor's transfer, its read of a file (2 s since its last request) */
-COLD static int vis_busy(void) { return saving || sbuf_held() || (ed_rd.ok && (uint32_t)(time_ticks() - ed_t_last) < 2000000u * lsb); }
 static int ed_job(uint32_t sector, uint32_t off, const uint8_t *d, uint32_t n, int erase)
 {
     if (store_raw_begin(sector, off, d, n, erase)) return -1;
@@ -3197,20 +3147,6 @@ COLD static void ed_request(void)
         if (wide && first + cnt >= sp->n) { r[len++] = sp->nlock; for (int i = 0; i < sp->nlock; i++) { r[len++] = sp->lk[i].step; r[len++] = sp->lk[i].param; r[len++] = sp->lk[i].value; } }
         ed_send(cmd, len); return;
     }
-    case ED_THEME: {                                          /* your colour theme */
-        if (n >= 40) {
-            uint8_t *t = r; uint32_t c = crc32_ieee(0, t, 36);
-            if ((t[0] | t[1] << 8 | t[2] << 16 | (uint32_t)t[3] << 24) != 0x324D4854u || (t[36] | t[37] << 8 | t[38] << 16 | (uint32_t)t[39] << 24) != c) { ed_err(ED_ERR_FILE); return; }
-            if (saving || !us_bank()) { ed_err(ED_ERR_BUSY); return; }
-            for (int i = 0; i < 40; i++) us_theme[i] = t[i];
-            us_fav_put(sbuf);
-            if (store_sounds_begin(sbuf, US_FILE)) { ed_err(ED_ERR_FLASH); return; }
-            saving = 1; saving_shown = 0; saving_snd = 1;
-            scr_color = UI_NTHEMES; color_apply();
-        }
-        r[0] = scr_color; for (int i = 0; i < 40; i++) r[1 + i] = us_theme[i];
-        ed_send(cmd, 41); return;
-    }
     case ED_NOTES: {                                          /* a pattern rewritten (the piano roll) */
         if (n < 7) { ed_err(ED_ERR_BAD); return; }
         int t = r[0], pt = r[1], first = r[2] | r[3] << 8, steps = r[4] | r[5] << 8, cnt = r[6];
@@ -3409,7 +3345,6 @@ COLD static void ed_request(void)
             case 35: MC.clk_out = (uint8_t)v; break; case 36: MC.dmap = (uint8_t)v; break;
             case 37: m_rmch = (uint8_t)(v <= 16 ? v : 0); break; case 38: m_fxch = (uint8_t)(v <= 16 ? v : 0); break;
             case 39: if (v >= 1 && v <= 12) m_bend = (uint8_t)v; break;
-            case 40: if (v <= UI_NTHEMES && (v < UI_NTHEMES || theme_ok())) { scr_color = (uint8_t)v; color_apply(); } break;
             case 41: if (v < NDIV) dly_div = v; break;
             case 42: case 43: case 44: case 45: if (v <= 127) { fxv[id - 42] = (uint8_t)v; fxv_apply(); } break;
             case 46: rec_mode = (uint8_t)(v == 1); break; case 47: rec_bars = (uint8_t)(v == 2 || v == 4 ? v : 1); break; case 48: rec_count = (uint8_t)(v == 1); break; case 49: rec_keep = (uint8_t)(v == 1); break;
@@ -3419,7 +3354,7 @@ COLD static void ed_request(void)
         }
         for (int i = 0; i < HS_N; i++) r[i] = hs[i];
         uint8_t *o = r + 32;
-        o[0] = MC.in; o[1] = MC.sync; o[2] = MC.out; o[3] = MC.clk_out; o[4] = MC.dmap; o[5] = m_rmch; o[6] = m_fxch; o[7] = m_bend; o[8] = scr_color;
+        o[0] = MC.in; o[1] = MC.sync; o[2] = MC.out; o[3] = MC.clk_out; o[4] = MC.dmap; o[5] = m_rmch; o[6] = m_fxch; o[7] = m_bend; o[8] = 0;
         o[9] = (uint8_t)dly_div; for (int i = 0; i < 4; i++) o[10 + i] = fxv[i];
         o[14] = rec_mode; o[15] = rec_bars; o[16] = rec_count; o[17] = (uint8_t)cal_ok; o[18] = (uint8_t)ml_count(); o[19] = HS_N;
         for (int i = 0; i < HS_N; i++) o[20 + i] = HS_MAX[i];
@@ -4008,8 +3943,6 @@ static int8_t pg_trk = -1;                         /* the track the page was ope
 COLD static void open_page(int b)
 {
     int pg = sticky, same = pg_trk == trk; pg_trk = (int8_t)trk;
-    if (b == BTN_HOME && sticky == PG_TRACKS && !vis_on) { vis_on = 1; vis_named = 25; S.vis_ring = vis_ring; return; }
-    if (vis_on) { vis_on = 0; S.vis_ring = 0; if (b == BTN_HOME) return; }
     if (b == BTN_HOME) { sticky = PG_TRACKS; return; }
     if (b == BTN_ENV && !is_drum(trk) && (S.trk[trk].patch.engine == ENG_FM6 || S.trk[trk].patch.engine == ENG_ACID)) {   /* (LoVE) HALO, ACID: their own
                                                         envelope, on EDIT's first page (MOTION; ENV, DEC): there, not an empty page */
@@ -4397,7 +4330,7 @@ COLD static void choose_preset(int d)
         sb_cat = (uint8_t)c; sb_pg = (uint8_t)(i / 16); sb_trk = (int8_t)trk; sb_t = time_ticks();
         int plain = !L && hold_step < 0 && !Q.recording && !recording_armed && !countin && !ft_on &&
                     sticky != PG_STEPS && sticky != PG_NOTES && sticky != PG_SONG && sticky != PG_SONG2 && sticky != PG_SEL;
-        if (sticky != PG_SND && plain && !vis_on) { sb_back = (int8_t)sticky; sticky = PG_SND; sb_was = 1; }   /* (4.0.1, as SLOOP 3 (Sam): SOUNDS shows where PRESETS is, 4 s) */
+        if (sticky != PG_SND && plain) { sb_back = (int8_t)sticky; sticky = PG_SND; sb_was = 1; }   /* (4.0.1, as SLOOP 3 (Sam): SOUNDS shows where PRESETS is, 4 s) */
         if (sticky == PG_SND && !L) { sb_n = (uint8_t)sb_list(sb_cat, sb_pg * 16, sb_o); return; }
         char b[48], *p = put_s(b, sb_cat_name(c)); p = put_s(p, " · "); p = put_s(p, snd_name(o[i & 15]));
         p = put_s(p, " · "); p = put_u(p, (uint32_t)i + 1u); *p++ = '/'; p = put_u(p, (uint32_t)n); *p = 0;
@@ -4459,9 +4392,6 @@ COLD static void encoders(void)
         int kn = e >= ENC_KNOB1 && e <= ENC_KNOB4 ? e - ENC_KNOB1 : -1;
         if (kn >= 0) { hot_k = (uint8_t)kn; t_hot = tn; }            /* (4.0, as SLOOP 2.8.5: its value white a moment) */
         uint32_t L = lay();
-        if (vis_on && sticky == PG_TRACKS && !L && e == ENC_SELECT && hold_step < 0) {   /* the visualiser: SELECT its style */
-            vis_style = (uint8_t)(((vis_style + d) % VIS_N + VIS_N) % VIS_N); vis_named = 25; continue;
-        }
         if ((L & (1u << BTN_HOME)) && hold_step < 0) {          /* HOME: SELECT the sections, the knobs their settings */
             if (e == ENC_SELECT) { layer_used = 1; home_sec = home_sec + d < 1 ? 1 : home_sec + d > HOME_NSEC - 1 ? HOME_NSEC - 1 : home_sec + d; home_last = home_sec; continue; }
             if (home_sec && kn >= 0) { layer_used = 1; home_knob(home_sec, kn, d); continue; }
@@ -5154,7 +5084,6 @@ COLD __attribute__((noinline)) static void boot_flash(void)
                 if (!store_sounds_begin(sbuf, US_FILE)) { int r = ram_store_run(); n = r == 2 ? US_FILE : -1; }
             }
             us_from_bytes(sbuf, US_LEN_OK(n) ? n : 0);
-            color_apply();                                /* (your theme, if it is the one chosen) */
         }
         {   /* SLOOP 2.8's staging area (flash 0xE0000-0xE4FFF: the update loader that installed us, its request): left
              * over, the boot code could run it again one day. Erased when not blank (no data of ours is there) */

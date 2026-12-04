@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # (LoVE) one charte for the FM-1 and the web editor: the colours of app/charte.h (their hex comments, checked
-# against their RGB() values) must be the ones web/src/editor.css, core.js and banks.js use.
+# against their RGB() values) must be the ones web/src/editor.css and core.js use (banks.js's theme
+# colours gone with SLOOP's colour themes, 2026-12-04).
 import re, sys
 h = open('app/charte.h').read()
 C = {}
@@ -15,11 +16,5 @@ bad = 0
 for var, lv in need.items():
     m = re.search(re.escape(var) + r':(#\w{6})[;}]', css)
     if not m or m.group(1).upper() != C[lv]: print('chartecheck: editor.css %s is %s, the charte says %s' % (var, m and m.group(1), C[lv])); bad = 1
-trk = [C[k] for k in ('LV_SAMPLE', 'LV_PAD', 'LV_BASS', 'LV_DRUMS')]
-banks = open('web/src/banks.js').read()
-for what in ('trk: ', 'const KNOBC = '):
-    m = re.search(re.escape(what) + r"\[([^\]]*)\]", banks)
-    got = [x.upper() for x in re.findall(r"'(#\w{6})'", m.group(1))] if m else None
-    if got != trk: print('chartecheck: banks.js %s%s, the charte says %s' % (what, got, trk)); bad = 1
 if bad: sys.exit(1)
 print('chartecheck: the web editor is on the charte (%d colours)' % len(C))

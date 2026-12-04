@@ -19,21 +19,8 @@
 /* SLOOP 2.8.5's: the screen in five steps of one colour (MONO by default) on black, white the accent, its greys for the
  * tiles and the dials, the tracks' colours in three strengths */
 ui_palette ui_pal = { LV_N0, LV_N1, LV_N2, LV_N1, LV_N4, LV_N3 };   /* (LoVE: the charte's neutrals, app/charte.h) */
-const char *const ui_theme_name[UI_NTHEMES] = { "LOVE", "GREEN", "AMBER", "CYAN", "RED", "SOFT" };
-static const uint16_t PAL5[UI_NTHEMES][5] = {
-    { LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 },   /* (LoVE: the charte's neutrals; was MONO, greys) */
-    { RGB(0, 40, 12), RGB(0, 84, 30), RGB(16, 140, 54), RGB(56, 200, 92), RGB(120, 255, 146) },
-    { RGB(60, 26, 0), RGB(110, 50, 0), RGB(170, 82, 0), RGB(225, 120, 8), RGB(255, 166, 40) },
-    { RGB(0, 30, 50), RGB(0, 62, 96), RGB(16, 112, 160), RGB(56, 172, 222), RGB(140, 222, 255) },
-    { RGB(52, 8, 8), RGB(100, 18, 14), RGB(170, 36, 26), RGB(226, 64, 48), RGB(255, 112, 92) },
-    { RGB(36, 36, 44), RGB(70, 70, 84), RGB(120, 120, 140), RGB(176, 176, 196), RGB(220, 220, 236) } };
-static uint16_t P[5] = { LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 };
-void ui_theme_own(const uint16_t c[5], uint16_t bg)
-{
-    for (int k = 0; k < 5; k++) P[k] = c[k];
-    ui_pal.bg = bg; ui_pal.line = c[0]; ui_pal.panel = c[0]; ui_pal.panel2 = c[1]; ui_pal.dim = c[2]; ui_pal.txt = c[4];
-}
-void ui_theme(int i) { ui_theme_own(PAL5[i >= 0 && i < UI_NTHEMES ? i : 0], i > 0 && i < UI_NTHEMES ? 0 : LV_N0); }   /* (LOVE on the charte's ground) */
+static const uint16_t P[5] = {   /* (LoVE: the charte's neutrals; SLOOP's colour themes gone 2026-12-04) */
+    LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 };
 #define BG      ui_pal.bg
 #define C_LINE  P[0]                       /* rules, separators */
 #define C_DIM   P[1]                       /* inactive, empty steps, units */
@@ -1128,13 +1115,6 @@ static void saved_banner(const ui_view *v)
 void ui_draw(const ui_view *v)
 {
     gfx_spacing(0); gfx_condense(100);
-    if (v->page == UI_VIS) {
-        vis_draw();
-        const char *m = v->toast ? v->toast : v->info;
-        if (m && m[0] && gfx_visible(0, 0, GFX_W, 20)) { char b[32]; rect(0, 0, 240, 20, BG); ts(4, 2, cut(b, m, 29, 232), C_HI); }
-        saved_banner(v);
-        return;
-    }
     if (v->page == UI_SPLASH) { vis_splash_draw(); return; }
     gfx_fill(0, 0, GFX_W, GFX_H, BG);
     switch (v->page) {

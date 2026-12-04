@@ -202,7 +202,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(await pg.evaluate(() => NAMES.user[5].name === 'RENAMED'), 'LIBRARY: a sound renamed on the FM-1');
   await tab('kits'); await shot('kits');
   await pg.evaluate(() => act(11, 4, 5, (-3) & 255)); await pg.waitForTimeout(400); s = await LVs(); check(s.pads[4].tune === 5 && s.pads[4].dec === -3, 'KITS: a pad\'s TUNE and DECAY');
-  /* SAMPLES, PROJECTS, banks, theme */
+  /* SAMPLES, PROJECTS, banks */
   await tab('samples'); await pg.waitForTimeout(500); check(await pg.evaluate(() => SM.slots && SM.slots.length === 24 && POOL.total === 372), 'SAMPLES: the pool\'s 24 slots read'); await shot('samples');
   check(await pg.evaluate(() => /KB free of 372 KB \(about \d+ s at 22 kHz\).*KB \(\d+ s\)/.test(document.querySelector('.poolmap').textContent)), 'SAMPLES: the room left told in seconds too');
   await tab('projects'); await shot('projects');
@@ -381,21 +381,6 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     await pg.evaluate(() => live(10, 1, 2004 & 255, 2004 >> 8)); await pg.waitForTimeout(700);   /* (LoVE: the PAD track, FM6's) */
     check(await pg.evaluate(() => LV && (LV.t[1].preset & 0x7FFF) === 2004 && soundName(LV.t[1]) === 'E2E VC 5'), 'FM6: voice 5 on the PAD track, named (' + await pg.evaluate(() => LV && LV.t[1].preset + ' ' + soundName(LV.t[1])) + ')');
   }
-  await tab('theme'); await shot('theme');
-  /* the 4 tracks' colours (LoVE: SAMPLE PAD BASS DRUMS, bytes 22-29), sent and read back; the previews drawn */
-  const th = await pg.evaluate(async () => {
-    TH.trk = ['#ff0000', '#00ff00', '#0000ff', '#ff00ff']; drawTheme();
-    await ask(ED.THEME, themeBytes()); await sleep(1500);
-    TH.trk = ['#000000', '#000000', '#000000', '#000000'];
-    const b = await ask(ED.THEME, []); const t = b.slice(1, 41);
-    const got = TH_AT.map(a => from565(u16(t, a)));
-    TH.trk = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36'];   /* (the defaults again, for the picture) */
-    const cv = document.querySelectorAll('#tab_theme canvas');
-    return { got, cv: cv.length, w: cv[0] && cv[0].width };
-  });
-  console.log('  theme:', JSON.stringify(th));
-  check(th.got.join() === '#ff0000,#00ff00,#0000ff,#ff00ff' && th.cv === 2 && th.w === 480, 'THEME: the 4 tracks\' colours sent and read back, the 2 previews');
-  await pg.evaluate(() => drawTheme()); await pg.waitForTimeout(300); await shot('theme-5');
   /* the language, the views */
   await pg.click('#b_lang'); await pg.waitForTimeout(300); check(await pg.$eval('#tabs button[data-t="sound"] span', e => e.textContent) === (await pg.evaluate(() => lang === 'fr' ? 'Son' : 'Sound')), 'FR / EN');
   await pg.click('#b_view'); await tab('live'); await shot('live-simple');

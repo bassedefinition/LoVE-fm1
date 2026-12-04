@@ -19,7 +19,7 @@ words({
   track: 'Track ', tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Sound', tab_seq: 'Sequencer', tab_mixer: 'Mixer', tab_song: 'Song', tab_library: 'Library', tab_samples: 'Samples',
-  tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings', tab_theme: 'Theme',
+  tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings',
   learnHint: 'MIDI learn: tap a control of the page, then move a knob or press a pad on your controller. Right-click a control: forget it.', learned: 'Learned: ', learnWait: 'now move a knob or press a pad on the controller…'
 }, {
   editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 LoVE »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome, Edge ou Opera sur un ordinateur (pas Safari, pas d\'iPhone ni d\'iPad).',
@@ -29,7 +29,7 @@ words({
   track: 'Piste ', tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Son', tab_seq: 'Séquenceur', tab_mixer: 'Mixage', tab_song: 'Song', tab_library: 'Bibliothèque', tab_samples: 'Échantillons',
-  tab_kits: 'Kit batterie', tab_fm6: 'Banque FM6', tab_projects: 'Projets', tab_settings: 'Réglages', tab_theme: 'Thème',
+  tab_kits: 'Kit batterie', tab_fm6: 'Banque FM6', tab_projects: 'Projets', tab_settings: 'Réglages',
   learnHint: 'MIDI learn : touche un contrôle de la page, puis bouge un knob ou frappe un pad de ton contrôleur. Clic droit sur un contrôle : l\'oublier.', learned: 'Appris : ', learnWait: 'bouge maintenant un knob ou frappe un pad du contrôleur…'
 });
 /* ---------------------------------------------------------------- frames and requests */

@@ -1,6 +1,6 @@
 /* main: the tabs, the connection, the state polled, the top bar, the language, the views, the lock. */
 const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '▦', drawSeq], ['gen', '✦', drawGen], ['mixer', '☰', drawMixer], ['song', '≡', drawSong], ['library', '★', drawLibrary],
-  ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings], ['theme', '◐', drawTheme]];
+  ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
 const NEEDS2 = ['live', 'seq', 'gen', 'mixer', 'song', 'library', 'kits', 'settings'];
 let tab = 'live';
 try { tab = localStorage.getItem('love.tab') || 'live'; } catch (e) {}

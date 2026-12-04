@@ -5,7 +5,7 @@ words({
   dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE',
   setTitle: 'Settings of the FM-1', setHelp: 'As in HOME held + SELECT and GLO (MIDI). Each change is made at once and kept with the FM-1\'s settings.', reread: '↻',
   sScreen: 'Screen', sLights: 'Lights and keys', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Recording', sInfo: 'The FM-1',
-  color: 'COLOR', yours: 'YOURS', calOk: 'calibration: ', learnt: 'MIDI LEARN: ', ccs: ' CC(s) learnt',
+  calOk: 'calibration: ', learnt: 'MIDI LEARN: ', ccs: ' CC(s) learnt',
   hsHelp: ['The screen\'s movement eased (ACCEL).', 'How bright the lights are.', 'Which keys light: OFF, the C keys, the white keys, all.', 'The notes\' names on the keys.', 'SPEAKER: for the FM-1\'s own speaker (the drums\' lows made audible). OFF on headphones.',
     'USB audio: the master only, or FULL (each track).', 'USB audio rate: the computer\'s, or this one only.', 'The filter\'s resonance limit (OFF: none).', 'PREVIEW: a sound heard when chosen.', 'CORE 2: the second core plays half the voices.'],
   mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'REMOTE CH', mFxch: 'FX CH', mBend: 'BEND', rMode: 'REC MODE', rBars: 'REC BARS', rCount: 'COUNT-IN', rKeep: 'Track changed while recording', rKeepHelp: 'STOP: REC stops (the default). KEEP: the take goes on, on the new track. On the FM-1: GLO, REC 12/12.',
@@ -16,7 +16,7 @@ words({
   dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE',
   setTitle: 'Réglages du FM-1', setHelp: 'Comme dans HOME tenu + SELECT et GLO (MIDI). Chaque changement est fait tout de suite et gardé avec les réglages du FM-1.', reread: '↻',
   sScreen: 'Écran', sLights: 'Lumières et touches', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Enregistrement', sInfo: 'Le FM-1',
-  color: 'COULEUR', yours: 'LE TIEN', calOk: 'calibrage : ', learnt: 'MIDI LEARN : ', ccs: ' CC appris',
+  calOk: 'calibrage : ', learnt: 'MIDI LEARN : ', ccs: ' CC appris',
   hsHelp: ['Le mouvement de l\'écran adouci (ACCEL).', 'La luminosité des lumières.', 'Quelles touches s\'allument : OFF, les do, les blanches, toutes.', 'Le nom des notes sur les touches.', 'SPEAKER : pour le haut-parleur du FM-1 (les graves de la batterie rendus audibles). OFF au casque.',
     'Audio USB : le master seul, ou FULL (chaque piste).', 'Fréquence de l\'audio USB : celle de l\'ordinateur, ou celle-ci seulement.', 'La limite de résonance du filtre (OFF : aucune).', 'PREVIEW : un son entendu quand il est choisi.', 'CORE 2 : le second cœur joue la moitié des voix.'],
   mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'CANAL REMOTE', mFxch: 'CANAL FX', mBend: 'BEND', rMode: 'MODE REC', rBars: 'MESURES REC', rCount: 'DÉCOMPTE', rKeep: 'Piste changée en enregistrant', rKeepHelp: 'STOP : le REC s\'arrête (par défaut). KEEP : la prise continue, sur la nouvelle piste. Sur le FM-1 : GLO, REC 12/12.',
@@ -49,7 +49,6 @@ liveHooks.push(st => MIX.upd(st));
 /* the settings */
 const HS_NAMES = ['ACCEL', 'LIGHTS', 'KEYS', 'NOTES', 'SPEAKER', 'USB', 'RATE', 'RESO', 'PREVIEW', 'CORE 2'];
 const HS_VALS = [null, ['OFF', 'LOW', 'MID', 'HIGH'], ['OFF', 'C KEYS', 'WHITE', 'ALL'], null, null, ['MASTER', 'FULL'], ['AUTO', '44.1k', '48k'], null, null, null];
-const THEMES = ['NIGHT', 'GREEN', 'AMBER', 'CYAN', 'RED', 'MONO'];
 const SET = { ctl: [] };
 function setCtl(parent, name, id, vals, help) {           /* a setting: a select of its values */
   const w = el('div', 'pgroup'); w.style.minWidth = '150px';
@@ -65,7 +64,7 @@ function drawSettings() {
   const g = (title, help) => { const c = card(cards, title, '', help); const r = el('div', 'row'); r.style.alignItems = 'flex-start'; c.appendChild(r); return r; };
   const onoff = ['OFF', 'ON'];
   let r = g(L('sScreen'));
-  setCtl(r, L('color'), 40, () => [...THEMES, L('yours')]); setCtl(r, HS_NAMES[0], 0, () => onoff, L('hsHelp')[0]);
+  setCtl(r, HS_NAMES[0], 0, () => onoff, L('hsHelp')[0]);
   r = g(L('sLights')); for (const i of [1, 2, 3]) setCtl(r, HS_NAMES[i], i, () => HS_VALS[i] || onoff, L('hsHelp')[i]);
   r = g(L('sAudio')); for (const i of [4, 5, 6, 7, 8, 9]) setCtl(r, HS_NAMES[i], i, () => i === 7 ? ['OFF', ...[...Array(10)].map((_, k) => String(k + 1))] : HS_VALS[i] || onoff, L('hsHelp')[i]);
   r = g(L('sMidi'), L('mHelp'));

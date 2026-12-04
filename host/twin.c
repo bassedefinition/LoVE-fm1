@@ -254,7 +254,7 @@ static void digest(const char *name)
     FILE *f = fopen(fn, "w"); if (!f) return;
     fprintf(f, "project %d used %X bpm %.2f\nhome", proj + 1, proj_used, Q.bpm);
     for (int i = 0; i < HS_N; i++) fprintf(f, " %d", hs[i]);
-    fprintf(f, "\ncolor %d cal %d midi %d %d %d %d %d remote %d fxch %d bend %d\nsounds", scr_color, cal_ok, MC.in, MC.sync, MC.out, MC.clk_out, MC.dmap, m_rmch, m_fxch, m_bend);
+    fprintf(f, "\ncal %d midi %d %d %d %d %d remote %d fxch %d bend %d\nsounds", cal_ok, MC.in, MC.sync, MC.out, MC.clk_out, MC.dmap, m_rmch, m_fxch, m_bend);
     for (int k = 0; k < US_N; k++) if (us_used(k)) fprintf(f, " %d:%s", k + 1, us_name(k));
     fprintf(f, "\nfavs"); for (int i = 0; i < US_NFAV; i++) fprintf(f, " %d", us_fav[i]);
     fprintf(f, "\ntracks"); for (int t = 0; t < NTRK; t++) fprintf(f, " %d/%d/%d", S.trk[t].patch.engine, preset_of[t], seq_count(&Q, t));
@@ -273,8 +273,7 @@ static void proj_save_keys(void)
 static void save_and_wait(void)
 {
     /* (4.0, as SLOOP 2.8.5: SAVE on TRACKS the SONG screen, SAVE there saves) */
-    if (vis_on) { tap(B_HOME); wait_ms(80); }
-    else if (sticky != PG_TRACKS && sticky != PG_SONG && sticky != PG_SONG2) { tap(B_HOME); wait_ms(80); if (vis_on) { tap(B_HOME); wait_ms(80); } }
+    if (sticky != PG_TRACKS && sticky != PG_SONG && sticky != PG_SONG2) { tap(B_HOME); wait_ms(80); }
     uint32_t m = msg_mark(); proj_save_keys();
     EXPECT(wait_msg(m, "SAVED", 4000), "SAVE > PROJECT > SAVE: no PROJECT SAVED");
     wait_saved(4000); wait_ms(300);
@@ -785,13 +784,8 @@ static void sc_editor(void)                   /* the editor reads and writes pro
     /* (LoVE) SLOOP 3's SYN kits are gone: the editor's request for them refused */
     raw[0] = 1; raw[1] = 1; raw[2] = 0; raw[3] = 0; raw[4] = 128; raw[5] = 1;
     EXPECT(tw_ed(ED_BANK, raw, 6, rep, &rn, 2000) != ED_BANK, "a SYN kits' read not refused");
-    /* your colour theme (SLOOP 2.7's 40 bytes), chosen at once, kept after a restart (host/twin.sh) */
-    uint8_t th[40]; memcpy(th, "THM2", 4); memcpy(th + 4, "TWIN    ", 8);
-    for (int i = 12; i < 36; i++) th[i] = (uint8_t)(i * 37);
-    uint32_t tc = crc32_ieee(0, th, 36); th[36] = (uint8_t)tc; th[37] = (uint8_t)(tc >> 8); th[38] = (uint8_t)(tc >> 16); th[39] = (uint8_t)(tc >> 24);
-    EXPECT(tw_ed(ED_THEME, th, 40, rep, &rn, 3000) == ED_THEME && rep[0] == UI_NTHEMES, "THEME not taken");
-    wait_saved(3000); wait_ms(500);
-    shot("theme");
+    /* (LoVE 2026-12-04) SLOOP's colour theme gone: the editor's THEME refused */
+    { uint8_t th[40] = { 0 }; EXPECT(tw_ed(ED_THEME, th, 40, rep, &rn, 2000) != ED_THEME, "THEME not refused"); }
     /* a sample sent while a USER SOUND is chosen on the panel: the panel waits (EDITOR BUSY), nothing lost */
     check_project_roundtrip("after the editor");
     save_and_wait();
@@ -1041,8 +1035,8 @@ static void sc_settings(void)
 {
     boot_wait();
     /* (3.3.8, as SLOOP 2.8.5) HOME tapped: no menu, no flash of it; HOME + SELECT: the menu, open when let go */
-    { int flash = 0; press(B_HOME); for (int i = 0; i < 25; i++) { wait_ms(10); flash += V.page != UI_TRACKS && V.page != UI_VIS && sticky == PG_TRACKS; } release(B_HOME); wait_ms(300);
-      EXPECT(!menu_on && !flash, "HOME tapped: the menu (%d) or a flash of it (%d frames)", menu_on, flash); if (vis_on) { tap(B_HOME); wait_ms(200); } }
+    { int flash = 0; press(B_HOME); for (int i = 0; i < 25; i++) { wait_ms(10); flash += V.page != UI_TRACKS && sticky == PG_TRACKS; } release(B_HOME); wait_ms(300);
+      EXPECT(!menu_on && !flash, "HOME tapped: the menu (%d) or a flash of it (%d frames)", menu_on, flash); }
     press(B_HOME); wait_ms(150); turn(ENC_SELECT, 1); wait_ms(100); release(B_HOME); wait_ms(300);
     EXPECT(menu_on && home_sec == 2, "HOME + SELECT, let go: the menu not open on LIGHTS (open %d, section %d)", menu_on, home_sec);
     tap(B_HOME); wait_ms(300);
@@ -1224,8 +1218,8 @@ static int live(int op, int a, int b, int c, uint8_t *rep)
     EXPECT(r == ED_LIVE && rn == 1 + 45 + 22 * NTRK + 16, "LIVE op %d: %d (%u bytes)", op, r, rn);
     return r;
 }
-/* the start's logo, then the visualiser (3.1.6): each style drawn while the demo plays, the sound's cost unchanged,
- * a save and the editor's reads while it shows, its style kept with the settings */
+/* the start's logo; then HOME tapped on TRACKS while the demo plays: TRACKS stays (no visualiser any more, LoVE
+ * 2026-12-04: it made the sound stutter), the sound's cost unchanged */
 static int cmp_d(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return x < y ? -1 : x > y; }
 static double cost20(void) { double c[20]; for (int i = 0; i < 20; i++) { wait_ms(50); c[i] = (double)tw_half_cpu_ns; } qsort(c, 20, sizeof c[0], cmp_d); return 20.0 * 0.5 * (c[9] + c[10]); }
 static void sc_vis(void)
@@ -1237,53 +1231,19 @@ static void sc_vis(void)
     EXPECT(!splash_on && !said_since(m, "SLOOP"), "the logo did not end by itself, or a popup with the version after it");
     tap(B_PLAY); wait_ms(600);
     EXPECT(Q.playing, "PLAY");
-    /* (the PC's own time, a half's: its median over 20, x 20 as before: one half slowed by the PC's other work is not
-     * the visualiser's cost; a sum over 20 failed now and then on a busy PC) */
-    double c0 = cost20();
-    tap(B_HOME); wait_ms(300);
-    EXPECT(vis_on && V.page == UI_VIS, "HOME on TRACKS: no visualiser");
-    for (int st = 0; st < VIS_N; st++) {
-        if (st) turn(ENC_SELECT, 1);
-        wait_ms(1600);
-        EXPECT(vis_style == st, "SELECT: style %d, not %d", vis_style, st);
-        char nm[32]; snprintf(nm, sizeof nm, "vis-%02d", st + 1); shot(nm);
-    }
+    double c0 = cost20();                                /* (the PC's own time, a half's: its median over 20, x 20) */
+    for (int k = 0; k < 4; k++) { tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.page == UI_TRACKS && !menu_on, "HOME on TRACKS: not TRACKS (page %d)", V.page); }
+    shot("home-tracks");
     double c1 = cost20();
-    for (int k = 0; k < 2 && !(c1 < c0 * 1.6 + 2e5); k++) { double c = cost20(); if (c < c1) c1 = c; }   /* (3.3.6: measured again before concluding: the PC busy now and then) */
-    printf("[%8.3f]    the sound's cost, visualiser off / on: %.0f / %.0f us a half\n", tw_s(), c0 / 20e3, c1 / 20e3);
-    EXPECT(c1 < c0 * 1.6 + 2e5, "the visualiser costs the sound: %.0f -> %.0f", c0, c1);   /* (3.3.6: 1.25 -> 1.6: a 2-CPU PC, the drawing on the other, slows the sound's thread by 1.3-1.4; the visualiser's work in the sound would be several times) */
-    /* a layer held shows its screen, then the visualiser again */
-    press(B_GLO); wait_ms(1100); EXPECT(V.page != UI_VIS, "GLO held: the visualiser stayed"); release(B_GLO); wait_ms(300);   /* (3.3.8: a tap up to 1 s, as SLOOP 2.8.5) */
-    EXPECT(V.page == UI_VIS, "GLO let go: the visualiser did not come back");
-    /* a save while it shows: the project written whole (sbuf lent back) */
-    m = msg_mark(); save_project(1);                     /* (as the autosave: SAVE tapped is a page, it closes the visualiser) */
-    EXPECT(wait_msg(m, "SAVED", 4000), "a save while the visualiser shows: no PROJECT SAVED");
-    EXPECT(vis_on && V.page == UI_VIS, "the visualiser gone after a save");
-    wait_saved(3000); wait_ms(300);
-    check_project_roundtrip("a save under the visualiser");
-    uint8_t rep[700]; uint32_t rn; uint8_t raw[8] = { 2, 0, 0, 0, 0, 0, 128, 1 };   /* the editor reads the project now */
-    uint32_t off = 0, total = 1, crc = 0; static uint8_t got[STORE_MAX];
-    while (off < total) { raw[2] = (uint8_t)off; raw[3] = (uint8_t)(off >> 8); raw[4] = (uint8_t)(off >> 16); raw[6] = 128; raw[7] = 1;
-        if (tw_ed(ED_READ, raw, 8, rep, &rn, 3000) != ED_READ || rn < 14) break;
-        total = rep[6] | rep[7] << 8 | (uint32_t)rep[8] << 16; crc = rep[10] | rep[11] << 8 | (uint32_t)rep[12] << 16 | (uint32_t)rep[13] << 24;
-        memcpy(got + off, rep + 14, rn - 14); off += rn - 14; wait_ms(30); }
-    EXPECT(off == total && crc32_ieee(0, got, total) == crc, "the editor's read under the visualiser: %u of %u, crc", off, total);
-    tap(B_HOME); wait_ms(300);
-    EXPECT(!vis_on && V.page == UI_TRACKS, "HOME again: the visualiser stayed");
-    turn(ENC_SELECT, 2); wait_ms(100);
-    tap(B_PLAY); wait_ms(300);
-    m = msg_mark(); proj_save_keys(); EXPECT(wait_msg(m, "SAVED", 4000), "no save"); wait_saved(3000); tap(B_HOME); wait_ms(200);
-    printf("[%8.3f]    style kept: %d\n", tw_s(), vis_style);
-    /* 3.3.6: six styles; a style kept by 3.0-3.3.5 (twelve) finds its place, the six taken out the oscilloscope */
-    EXPECT(VIS_N == 6 && !strcmp(vis_name[vis_from12[0]], "OSCILLOSCOPE") && !strcmp(vis_name[vis_from12[1]], "SPECTRUM") && !strcmp(vis_name[vis_from12[4]], "VU METERS") &&
-           !strcmp(vis_name[vis_from12[7]], "LCD") && !strcmp(vis_name[vis_from12[10]], "WIRES") && !strcmp(vis_name[vis_from12[11]], "LoVE") && vis_from12[2] == 0 && vis_from12[9] == 0,
-           "the twelve styles' places among the six");
+    for (int k = 0; k < 2 && !(c1 < c0 * 1.6 + 2e5); k++) { double c = cost20(); if (c < c1) c1 = c; }   /* (measured again before concluding: the PC busy now and then) */
+    printf("[%8.3f]    the sound's cost, before / after HOME: %.0f / %.0f us a half\n", tw_s(), c0 / 20e3, c1 / 20e3);
+    EXPECT(c1 < c0 * 1.6 + 2e5, "HOME costs the sound: %.0f -> %.0f", c0, c1);
     /* SAVE on the SONG pages (3.1.6): tapped, the song saved and the page kept, as SLOOP 2.8.5's SONG screen */
-    /* (4.0, as SLOOP 2.8.5) SAVE tapped on TRACKS: the SONG screen; SAVE on it: saved, the screen kept */
-    tap(B_SAVE); wait_ms(700); EXPECT(sticky == PG_SONG2, "SAVE tapped: not the SONG screen (%d)", sticky);
+    /* (LoVE PR #107) SAVE tapped on TRACKS: LAUNCH; SAVE on it: PROJECT */
+    tap(B_SAVE); wait_ms(700); EXPECT(sticky == PG_SONG, "SAVE tapped: not LAUNCH (%d)", sticky);
     tap(B_SAVE); wait_ms(300); EXPECT(sticky == PG_PROJ, "SAVE on SONG: not PROJECT (page %d)", sticky);   /* (4.0.6) */
     m = msg_mark(); turn(ENC_KNOB1, 1); EXPECT(wait_msg(m, "SAVED", 4000) && sticky == PG_PROJ, "PROJECT > SAVE: not saved (page %d)", sticky); wait_saved(3000);
-    tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && !vis_on, "HOME from the SONG pages: not TRACKS");
+    tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS, "HOME from the SONG pages: not TRACKS");
 }
 /* serve: the twin as an FM-1 on stdin / stdout for the web editor in a browser (tests/editor_e2e.js): each line
  * in, "M" and the hex of MIDI bytes sent to it ("S name": a screenshot; "Q": the end); each USB packet out, "M" and
@@ -1875,12 +1835,7 @@ static void sc_selwalk(void)
             turn(ENC_SELECT, 1); wait_ms(80); EXPECT(sticky == want[m - 1], "button %d track %d: SELECT past the last: page %d", BT[g], trk, sticky);
         }
     }
-    tap(B_HOME);    /* your theme (LoVE: 4 tracks): the drums' colour from bytes 28-29 */
-    { uint8_t t[40] = { 0x54, 0x48, 0x4D, 0x32, 'T', 'W', 'I', 'N' }; for (int k = 0; k < 5; k++) { t[12 + 2 * k] = (uint8_t)(k * 40); t[13 + 2 * k] = (uint8_t)(k * 40); }
-      t[28] = 0x1F; t[29] = 0xF8;                                        /* (magenta) */
-      uint32_t c = crc32_ieee(0, t, 36); t[36] = (uint8_t)c; t[37] = (uint8_t)(c >> 8); t[38] = (uint8_t)(c >> 16); t[39] = (uint8_t)(c >> 24);
-      memcpy(us_theme, t, 40); scr_color = UI_NTHEMES; color_apply(); EXPECT(TRK_COL[3] == 0xF81F, "your theme: the drums' colour %04X", TRK_COL[3]);
-      scr_color = 0; color_apply(); }
+    tap(B_HOME);
 }
 /* (4.0.3) the tour: every page and layer as the firmware fills it, as text (title, sub, the knobs, the tiles), for the
  * inventory against SLOOP 2.8.5's GUIDE (section 16, section 9) */
@@ -2264,7 +2219,7 @@ static void sc_film2(void)
             for (int s = 0; s < 16; s += 2) drum(b * 16 + s, 4, s % 4 ? 70 : 96); drum(b * 16 + 15, 8, 40); }
         base_from_sound(); ps_all(); HIST.n_undo = HIST.n_redo = 0;
         seg_film_open(); tap(B_PLAY); mark("play");
-        film_wait(7000); trk = 1; vis_style = 3; tap(B_HOME); mark("vis"); film_wait(9000);
+        film_wait(16000);
     } else if (!strcmp(seg, "tracks5")) {
         /* g-funk, 94: a funk bass, the whiny lead, a clavinet, a warm pad and the 4th synth: five tracks */
         seg_reset(94, 18);
@@ -2434,8 +2389,8 @@ static void sc_film2(void)
         film_wait(3000); tap(B_SAVE); mark("song"); film_wait(3500); tap(B_HOME); film_wait(600);
         press(B_HOME); mark("projects"); film_wait(3500); release(B_HOME); film_wait(800);
         proj_save_keys(); mark("saved"); film_wait(4500);
-    } else if (!strcmp(seg, "hands") || !strcmp(seg, "vis6") || !strcmp(seg, "vis4")) {
-        /* (launch video 3.3.6) the golden-era beat: HOME, SAVE and REC held (the keys that light); or the six visualisers */
+    } else if (!strcmp(seg, "hands")) {
+        /* (launch video 3.3.6) the golden-era beat: HOME, SAVE and REC held (the keys that light) */
         seg_reset(92, 26);
         set_sound(0, "UP BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
         lvl(0, .62f); lvl(1, .3f); lvl(2, .2f); lvl(3, .9f); lvl(4, .2f);
@@ -2448,23 +2403,12 @@ static void sc_film2(void)
             for (int s = 0; s < 16; s += 2) drum(b * 16 + s, 4, s % 4 ? 70 : 96);
         }
         base_from_sound(); ps_all(); HIST.n_undo = HIST.n_redo = 0;
-        if (seg[0] == 'h') {
+        {
             trk = 1;
             seg_film_open(); tap(B_PLAY); mark("play"); film_wait(2000);
             press(B_HOME); mark("home"); film_wait(4500); release(B_HOME); film_wait(1200);
             press(B_SAVE); mark("save"); film_wait(4500); release(B_SAVE); film_wait(1200);
             press(B_REC); mark("rec"); film_wait(2600); release(B_REC); mark("erased"); film_wait(3500);
-        } else if (!strcmp(seg, "vis4")) {
-            /* the narration's order: the oscilloscope, the spectrum, the VU meters, the sailboat */
-            trk = 1; vis_style = 0;
-            seg_film_open(); tap(B_PLAY); mark("play"); film_wait(1550); tap(B_HOME); mark("vis");
-            film_wait(5000); turn(ENC_SELECT, -2); mark("spectrum"); film_wait(1000); turn(ENC_SELECT, -1); mark("vu");
-            film_wait(1550); turn(ENC_SELECT, -2); mark("sloop"); film_wait(6500);
-        } else {
-            trk = 1; vis_style = 0;
-            seg_film_open(); tap(B_PLAY); mark("play"); film_wait(1500); tap(B_HOME); mark("vis");
-            for (int i = 0; i < 6; i++) { film_wait(2600); if (i < 5) { turn(ENC_SELECT, 1); mark("next"); } }
-            film_wait(800);
         }
     } else if (!strcmp(seg, "screen")) {
         /* the same golden-era beat: SOUNDS turned through, the pictures of a sound */
@@ -2536,8 +2480,6 @@ static void sc_film(void)
     static const int PK[] = { PK_GATE, PK_LOOP16, PK_ECHO, PK_LOOP32, PK_REVERSE, PK_TAPESTOP };
     for (int i = 0; i < 6; i++) { int k = key_of_punch(PK[i]); keydown(k); film_wait(1100); keyup(k); film_wait(200); }
     release(B_FX); film_wait(1000);
-    tap(B_HOME); film_wait(2200);                            /* the visualiser (HOME on TRACKS) */
-    for (int st = 1; st < 7; st++) { turn(ENC_SELECT, 1); film_wait(1600); }
     tap(B_HOME); film_wait(14000);                           /* (the editor, the end: TRACKS under the cards) */
     if (tw_film) { fclose(tw_film); tw_film = 0; }
     if (tw_panel) { fclose(tw_panel); tw_panel = 0; }
@@ -2614,7 +2556,7 @@ static void sc_ukit(void)
     EXPECT(send_sample(1, len, 384) >= 0, "the slot not sent");
     wait_ms(1500);
     int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;
-    trk = dt; tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
+    trk = dt; tap(B_HOME); wait_ms(200);
     int want = UK_BASE + GB_KIT_USR + 1, found = 0, kits = 0;
     for (int i = 0; i < 60 && !found; i++) { turn(ENC_PRESETS, 1); if (preset_of[trk] == want) found = 1; else if (preset_of[trk] >= 0 && preset_of[trk] < gb_npresets) kits++; }
     EXPECT(found, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);   /* (LoVE: PULSE, one kit: YOUR KITS next) */
@@ -2655,10 +2597,9 @@ static void sc_sounds(void)
     wait_ms(800);
     EXPECT(fm6_bank_used == 0xFFFFFu && fb_ok(19) && !fb_ok(20), "the bank's voices: %X", fm6_bank_used);
     EXPECT(!strcmp(fb_name(0), "TWIN VC 1") && !strcmp(fb_name(19), "TWIN VC 20"), "the voices' names: '%s' '%s'", fb_name(0), fb_name(19));
-    /* PRESETS on TRACKS: SOUNDS shows where the knob is, the keys play as ever, and it goes back by itself (on the
-     * visualiser: the sound changes, the visualiser stays) */
+    /* PRESETS on TRACKS: SOUNDS shows where the knob is, the keys play as ever, and it goes back by itself */
     select_track(1); wait_ms(150);                       /* (LoVE: the PAD track, FM6's: the DX7 voices) */
-    tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
+    tap(B_HOME); wait_ms(200);
     int before = sticky, p0 = preset_of[trk];
     turn(ENC_PRESETS, 1); wait_ms(200);
     EXPECT(sticky == PG_SND && sb_back == before, "PRESETS did not open SOUNDS (page %d, back %d)", sticky, sb_back);
@@ -3214,7 +3155,7 @@ static void sc_drums285(void)
     }
     /* 4.0: on TRACKS, KNOB 4 the pan again, as SLOOP 2.8.5 (the track's swing: SEQ + KNOB 3, SEQ > PATTERN) */
     {
-        tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
+        tap(B_HOME); wait_ms(200);
         int s0 = Q.t[trk].swing; float p0 = S.trk[trk].pan.tgt;
         turn(ENC_KNOB4, 5); wait_ms(200);
         EXPECT(sticky == PG_TRACKS && Q.t[trk].swing == s0 && S.trk[trk].pan.tgt > p0 && V.knob[3].label && !strcmp(V.knob[3].label, "PAN"), "TRACKS KNOB 4: track swing %d -> %d, pan %.2f -> %.2f", s0, Q.t[trk].swing, p0, S.trk[trk].pan.tgt);
