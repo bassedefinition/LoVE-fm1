@@ -118,7 +118,7 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 
 <b class="st ok">AVAILABLE</b> LoVE has its own start: the pink heart grows in and beats once, the word **LoVE** fades in (the V in pink), and the four tracks' colours show beneath. A button, key or knob stops the animation.
 
-On the TRACKS screen, <kbd>HOME</kbd> tapped again opens the visualiser; <kbd>SELECT</kbd> turned changes its style. The **LoVE** style shows the heart beating with the mix and the four tracks; the VU meter shows tracks 1 to 4 and the master L/R.
+On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS: LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain.
 
 # Getting started {: .ch-love }
 
@@ -1093,7 +1093,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.18**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.19**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 

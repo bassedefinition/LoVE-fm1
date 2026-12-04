@@ -118,7 +118,7 @@ La compilation produit aussi `build/fw/LoVE.fwsc`, un paquet au format de M-VAVE
 
 <b class="st ok">DISPONIBLE</b> LoVE a son propre démarrage : le cœur rose grandit et bat une fois, le mot **LoVE** apparaît en fondu (le V en rose), et les couleurs des quatre pistes s'affichent dessous. Un bouton, une touche ou un potard interrompt l'animation.
 
-Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore ouvre le visualiseur ; <kbd>SELECT</kbd> tourné change son style. Le style **LoVE** montre le cœur qui bat avec le mix et les quatre pistes ; le VU-mètre affiche les pistes 1 à 4 et le master L/R.
+Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste le cœur (sur les pages sans dessin) et l'animation de démarrage.
 
 # Prise en main {: .ch-love }
 
@@ -1093,7 +1093,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.18** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.19** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 

@@ -26,8 +26,8 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
 
 BUTTONS = [
     dict(key="HOME", count=False, pages=[
-        ("TRACKS", ["SWING", "LEVEL", "STEPS", "PAN"], "les quatre pistes ; tapé encore : le visualiseur (SELECT : son style)",
-         "the four tracks; tapped again: the visualiser (SELECT: its style)", None)],
+        ("TRACKS", ["SWING", "LEVEL", "STEPS", "PAN"], "les quatre pistes ; tapé encore : reste sur TRACKS",
+         "the four tracks; tapped again: stays on TRACKS", None)],
          hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Tenu + touche blanche 1 OPEN, 3 NEW, 5 SAVE. Une couche tenue + HOME tapé : LOCK",
                "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
