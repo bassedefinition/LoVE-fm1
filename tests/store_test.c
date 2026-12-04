@@ -497,11 +497,22 @@ static void acid25_tests(void)
       CHECK(us_get(bank, 0, &v) && v.p[SP_A_SOFT] == 0 && v.p[SP_A_ACCDEC] == (uint8_t)(gb_nv(7, 0, 127) * 255.0f + 0.5f) && v.p[SP_X1] == 0,
             "a user ACID sound from before: not as the 303's"); }
 }
+static void pp26_tests(void)
+{
+    printf("project: the delay's PING-PONG (26), older files without\n");
+    static seq_hist h1, h2; static project_extra Xa, Xb; static uint8_t b[1 << 18];
+    seq_init(&Q1, 44100, 120.0f, &h1); snd_init(&S1, fx1, 0); S1.dly_pp = 1;
+    int n = project_save(&Q1, &S1, &Xa, b, sizeof b);
+    seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
+    CHECK(n > 0 && project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0 && S2.dly_pp == 1, "26: PING-PONG not kept");
+    b[4] = 25; S2.dly_pp = 1;
+    CHECK(project_load(&Q2, &S2, &Xb, b, (uint32_t)n - 1) == 0 && S2.dly_pp == 0, "25: PING-PONG not off");
+}
 int main(void)
 {
     xbank_tests();
     store_tests(); region_tests(); project_tests(); pack_tests(); max_tests();
-    raw_tests(); v23_tests(); acid25_tests();
+    raw_tests(); v23_tests(); acid25_tests(); pp26_tests();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

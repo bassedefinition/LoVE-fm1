@@ -788,7 +788,7 @@ COLD static void new_project(int with_loop)
         sm_set(&S.trk[t].level, LVL[t]); sm_set(&S.trk[t].pan, 0.5f);
         solo[t] = 0;
     }
-    S.dly_fb = 0.45f; S.rev_fb = 0.82f; dly_div = 6;
+    S.dly_fb = 0.45f; S.rev_fb = 0.82f; S.dly_pp = 0; dly_div = 6;
     { static const uint8_t FX0[4] = { 70, 90, 60, 40 }; for (int i = 0; i < 4; i++) fxv[i] = FX0[i]; fxv_apply(); }
     S.dust = 0.0f; S.duck = 0.0f; sm_set(&S.mfilt, 0.0f); S.pk_fade = 0; S.cho_depth = 0.5f;
     S.duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) S.duck_trk[t] = 100;   /* (LoVE: DUCK a 1/8, every synth track) */

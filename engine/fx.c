@@ -104,9 +104,12 @@ GB_HOT __attribute__((noinline)) static void delay_block(gb_sound *s, const floa
         yl[n] = lp0; yr[n] = lp1;
     }
     int32_t nz = 0;
+    /* (LoVE) PING-PONG: both sides into the left line alone (at -3 dB), so the crossed feedback throws each echo
+     * to the other side: a mono sound bounces left, right, left. Off: each side to its own line (as before, exactly) */
+    float pp = s->dly_pp ? 1.0f : 0.0f, ca = 1.0f - 0.29289f * pp, cb = 0.70711f * pp, cc = 1.0f - pp;
     GB_UNROLL2
     for (int n = 0; n < GB_BLOCK; n++) {                        /* 3. in, crossed: left's echo feeds the right */
-        int16_t a = to16(dl[n] + yr[n] * fb), b = to16(dr[n] + yl[n] * fb);
+        int16_t a = to16(dl[n] * ca + dr[n] * cb + yr[n] * fb), b = to16(dr[n] * cc + yl[n] * fb);
         d[2 * pos] = a; d[2 * pos + 1] = b; nz |= a | b;
         pos = (pos + 1u) & mask;
     }
