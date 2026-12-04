@@ -25,3 +25,22 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Any UI page/knob rename: update `docs/manual/controls.py` and the twin walks.
 - Colours: DUST #3D7BFF, HALO #22D39B, ACID #FFD21F, PULSE #FF5A36, LoVE rose #FF4FB0. Font Barlow Condensed Bold.
 - No SLOOP branding left in UI, names or files (facts about SLOOP history may stay).
+
+## UI sheet (screen 240x240, app/ui.c; Loup's rules)
+- Show what the sound does, never a value twice: filter curve / envelope drawn as one 2 px stroke over a faint fill
+  (`graph_drums` + `stroke2`, fed by `v->shape_kind/a/b/c`; set in fw/main.c `dk_shape` and the ACID block). The heart only
+  on pages with no picture. Minimal, ergonomic, deep sound design; no decoration without information.
+- One accent per screen = the track's colour (`tcol(v)`); values C_HI, the knob being turned WHITE. HOME: chosen track
+  `litc` (brighter), others 1/5 fill, 3/5 text.
+- Text is placed by the top of its capitals: `ts` font_s caps 13 px from y+2, `tm` font_m 17 px from y, `tl` font_l 24 px
+  from y+3. Centre in a box: caps_top = box_y + (h - cap) / 2. Measure pixels on twin shots, don't guess.
+- Labels: upper case, ≤6 chars, words a player says (no code names), French/English never mixed on one screen.
+- Pages by button: EDIT = engine pages (DUST SET/TONE/PLAY…, HALO, ACID 303 · MORE · FILTER · VOICE · VOICE 2 · SOUNDS);
+  PULSE: EDIT/SEQ = GRID KIT SOUND SOURCE FILTER HIT AMP MIX; ARP = MIXER → FILTERS → ENVELOPES (16 sounds); no LFO/SEL
+  on PULSE (`pg_shown`). Full map: docs/manual/controls.py.
+- Agents: `.claude/agents/design-lead.md` (UI review before shipping), `sound-engineer.md` (engine, run by the engine thread).
+
+## Shipping a beta
+- Bump `VERSION` in fw/main.c ("0.9 B5.N", shown on SYSTEM), build, copy `build/fw/LoVE.fwsc` to
+  /mnt/project-files/beta/LoVE-beta5.N.fwsc and web/editor.html to editeur-LoVE-beta5.N.html; tell the manual thread
+  what changed on screen. Loup flashes with M-Flasher. Merge green PRs without asking (standing go-ahead).

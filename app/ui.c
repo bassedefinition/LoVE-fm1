@@ -156,8 +156,8 @@ static void dials(const ui_view *v, int y0, const char *msg, int bad)
         if (!kn->label || !kn->label[0]) continue;
         if (kn->dial && kn->bar >= 0) dial3(cx, y0 + 12, 11, 4, kn->bar, tcol(v), hot(v, k) ? LV_ROSE : WHITE);   /* (4.0.1: SLOOP 3's dials) */
         else gfx_rframe(cx - 11, y0 + 1, 22, 22, 11, 2, gfx_mix(BG, tcol(v), 12));
-        tsc(cx, y0 + 24, cut(b, kn->label, 12, 58), G3);
-        tsc(cx, y0 + 40, cut(b, kn->value, 12, 58), hot(v, k) ? WHITE : G4);
+        tsc(cx, y0 + 22, cut(b, kn->label, 12, 58), G3);
+        tsc(cx, y0 + 37, cut(b, kn->value, 12, 58), hot(v, k) ? WHITE : G4);
     }
 }
 static void play_icon(int x, int y, int playing)
@@ -173,7 +173,7 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
     char b[16];
     *put_u(b, v->bpm) = 0;
     tl(4, 4, b, G4);
-    ts(4 + wl(b) + 4, 20, "BPM", G3);
+    ts(4 + wl(b) + 4, 16, "BPM", G3);
     play_icon(104, 6, v->playing);
     if (v->playing) { char *p = put_u(b, v->bar); *p++ = '.'; *put_u(p, v->beat) = 0; ts(122, 5, b, WHITE); }
     else ts(122, 5, v->status[0] == 'S' && v->status[1] == ' ' ? "SONG" : "LOOP", G3);
@@ -187,10 +187,10 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
             int nx = v->pat_next < 8;
             char sb[2] = { (char)('1' + ((nx ? v->pat_next : v->pat_badge) & 7)), 0 };
             uint16_t bc = nx ? LV_ROSE : v->playing ? tcol(v) : dimc(tcol(v));
-            if (!nx || v->blink) { rect(210, 1, 28, 22, bc); tm(224 - wm(sb) / 2, 1, sb, RGB(0, 0, 0)); }
-            else { frame1(210, 1, 28, 22, bc); tm(224 - wm(sb) / 2, 1, sb, bc); }
+            if (!nx || v->blink) { rect(208, 1, 28, 21, bc); tm(222 - wm(sb) / 2, 3, sb, RGB(0, 0, 0)); }   /* (caps 17 px centred in 21; the battery under it) */
+            else { frame1(208, 1, 28, 21, bc); tm(222 - wm(sb) / 2, 3, sb, bc); }
         }
-        battery(v, 238, 22);
+        battery(v, 236, 20);   /* (2 px under the badge) */
         if (v->gr10) {                                   /* (LoVE) GLUE and the limiter at work: GR, a bar of 12 dB */
             int w = v->gr10 >= 120 ? 44 : v->gr10 * 44 / 120; if (w < 2) w = 2;
             ts(150, 21, "GR", G3); rect(176, 30, 30, 5, G1); rect(176, 30, w * 30 / 44, 5, v->gr10 >= 60 ? TE_RED : LV_ROSE);
@@ -205,10 +205,10 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
             char sb[3] = { (char)('1' + ((nx ? v->pat_next : v->pat_badge) & 7)), 0, 0 };
             int bw = ws(sb) + 8, bx = tx - bw - 6;
             uint16_t bc = nx ? LV_ROSE : v->playing ? tcol(v) : dimc(tcol(v));
-            if (!nx || v->blink) { rect(bx, 3, bw, 14, bc); ts(bx + 4, 5, sb, RGB(0, 0, 0)); }
-            else { frame1(bx, 3, bw, 14, bc); ts(bx + 4, 5, sb, bc); }
+            if (!nx || v->blink) { rect(bx, 4, bw, 19, bc); ts(bx + 4, 5, sb, RGB(0, 0, 0)); }   /* (around the caps, 7..20, as the title's) */
+            else { frame1(bx, 4, bw, 19, bc); ts(bx + 4, 5, sb, bc); }
         }
-        battery(v, 238, 20);
+        battery(v, 236, 18);
     }
     rect(0, 39, 240, 1, G1);
 }
@@ -243,8 +243,8 @@ static void draw_head(const ui_view *v, const char *msg, int bad)
     }
     /* the track: its number on its colour */
     b[0] = (char)('1' + v->trk); b[1] = 0;
-    rect(168, 2, 12, 16, tcol(v)); ts(170, 1, b, RGB(0, 0, 0));
-    battery(v, 236, 0);
+    rect(166, 1, 16, 18, tcol(v)); ts(174 - ws(b) / 2, 1, b, RGB(0, 0, 0));   /* (caps 13 px centred in 18, on the tempo's line) */
+    battery(v, 236, 1);
 }
 /* one column: LABEL / value / gauge, KNOB c's colour (white while turned, dim when it does nothing) */
 static void column(const ui_view *v, int c)
@@ -256,8 +256,8 @@ static void column(const ui_view *v, int c)
     uint16_t vc = hot(v, c) ? WHITE : C_HI;
     if (k->value[0] == '-' && k->value[1] == '-') vc = C_DIM;
     ts(x0, Y_LABEL, cut(b, k->label, 6, 54), C_GRAY);
-    if (wm(k->value) <= 55) tm(x0, Y_VALUE - 1, k->value, vc);   /* (4.0.1: the value larger where it fits) */
-    else ts(x0, Y_VALUE, cut(b, k->value, 9, 55), vc);
+    if (wm(k->value) <= 53) tm(x0, Y_VALUE - 1, k->value, vc);   /* (4.0.1: the value larger where it fits) */
+    else ts(x0, Y_VALUE + 1, cut(b, k->value, 9, 53), vc);
     if (k->bar >= 0) {
         int gy = Y_GAUGE, fx = k->bar * 52 / 100;
         rect(x0, gy + 1, 52, 1, C_LINE);
@@ -541,9 +541,9 @@ static void page_tracks(const ui_view *v)
         if (!gfx_visible(0, y, GFX_W, rh)) continue;
         uint16_t col = v->col[i], dm = dimc(col), on = litc(col), off = scale565(col, 1, 5), offt = scale565(col, 3, 5);   /* (Loup: lit brighter, off darker) */
         char b[24], e[24], nm[2] = { (char)('1' + i), 0 };
-        int big = rh >= 34, th = big ? 30 : rh - 4, sy = big ? 21 : rh - 11, sh = big ? 9 : 6;
+        int big = rh >= 34, th = big ? 28 : rh - 4, sy = big ? 21 : rh - 11, sh = big ? 9 : 6;
         rect(2, y + 2, 26, th, sel ? on : off);
-        ts(11, y + 2 + (th - 16) / 2, nm, sel ? RGB(0, 0, 0) : offt);
+        tsc(15, y + 2 + (th - 16) / 2, nm, sel ? RGB(0, 0, 0) : offt);
         /* (LoVE, Loup) the track's name by its number, as its square: lit (its colour, black) when chosen, else dim */
         { int i2 = 0; const char *kd = v->kind[i] ? v->kind[i] : ""; for (; kd[i2] && i2 < 23; i2++) e[i2] = kd[i2]; e[i2] = 0; }
         int ty = y + (big ? 1 : 0), nx = 34;
@@ -667,21 +667,21 @@ static void layer_title(const ui_view *v)
     if (!gfx_visible(0, 0, GFX_W, 40)) return;
     char b[40];
     uint16_t col = v->title_col ? v->title_col : tcol(v);
-    int x = tl(4, 2, v->title, col);
+    int x = tl(4, 4, v->title, col);
     const char *sub = v->toast ? v->toast : v->info ? v->info : v->sub;
     uint16_t sc = v->toast ? (v->toast_kind ? TE_RED : WHITE) : v->info ? WHITE : G3;
     int lw = ws("LOCK") + 8;                             /* (4.0.2, Sam: PUNCH's FADE beside the title, seen locked too;
                                                             the LOCK on the top line only, the line under it whole) */
     int room = 236 - (x + 10) - (v->locked && !v->head_r[0] ? 46 : 0);
     if (ws(sub) > room && !v->locked) room = 236 - (x + 10);
-    if (ws(sub) <= room) ts(x + 10, 18, sub, sc);
+    if (ws(sub) <= room) ts(x + 10, 16, sub, sc);
     else {                                               /* (long: under the title, from the left) */
         cut(b, sub, 29, room > 0 ? room : 0);
-        ts(x + 10, 18, b, sc);
+        ts(x + 10, 16, b, sc);
     }
     if (v->locked) { rect(236 - lw, 2, lw, 15, WHITE); ts(240 - lw, 2, "LOCK", RGB(0, 0, 0)); }
     if (v->head_r[0]) ts(x + 10, 2, cut(b, v->head_r, 9, 236 - lw - 6 - (x + 10)), G3);
-    rect(0, 38, 240, 1, G1);
+    rect(0, 39, 240, 1, G1);
 }
 static void tile_mark_cond(int x, int flags, uint16_t fg, int y)
 {
@@ -773,7 +773,7 @@ static void tiles(const ui_view *v)
             }
             int k; for (k = 0; k < at && k < 23; k++) b2[k] = s[k]; b2[k] = 0;
             if (!tile_fits(b2) || !tile_fits(s + at + skip)) ui_cut_seen(s);
-            tsc(x + 28, y, cut(b, b2, 23, 56), fg); tsc(x + 28, y + 15, cut(b, s + at + skip, 23, 56), fg);
+            tsc(x + 28, y + 2, cut(b, b2, 23, 56), fg); tsc(x + 28, y + 16, cut(b, s + at + skip, 23, 56), fg);
         }
         if (t->flags & TF_DOT) rect(x + 50, y + 5, 3, 3, fg);
         tile_mark_cond(x, t->flags, fg, y - 2);
@@ -853,7 +853,7 @@ static void page_menu(const ui_view *v)
     }
     for (int r = 0; r < 4; r++) {                        /* KNOB r + 1: its row, the value large */
         const ui_knob *k = &v->knob[r];
-        int y = H_HEAD + 26 + r * 50;
+        int y = H_HEAD + 25 + r * 48;
         if (!k->label || !k->label[0] || !gfx_visible(0, y, GFX_W, 50)) continue;
         int cur = hot(v, r);
         rect(4, y + 2, 4, 42, cur ? WHITE : tcol(v));
@@ -943,6 +943,8 @@ static void dial3(int cx, int cy, int r, int t, int val, uint16_t c, uint16_t ne
 static void footer3(const ui_view *v)
 {
     if (!gfx_visible(0, FOOT_Y, GFX_W, GFX_H - FOOT_Y)) return;
+    const gfx_font *vf = &font_m;                    /* (one font for the four values: the small one if one needs it) */
+    for (int i = 0; i < 4; i++) if (v->knob[i].label && v->knob[i].label[0] && gfx_text_w(&font_m, v->knob[i].value) > 56) vf = &font_s;
     for (int i = 0; i < 4; i++) {
         const ui_knob *k = &v->knob[i];
         int x = i * 60, top = FOOT_Y;
@@ -951,8 +953,8 @@ static void footer3(const ui_view *v)
         if (k->dial && k->bar >= 0) dial3(x + 30, top + 12, 12, 4, k->bar, kc, k->hot ? YEL : TXT);
         else if (k->dial) gfx_rframe(x + 18, top, 24, 24, 12, 2, gfx_mix(BG, kc, 12));
         else gfx_rfill(x + 8, top + 9, 44, 5, 2, kc);
-        fit3(&font_s, x + 2, top + 26, 56, font_s.cap, k->label, k->hot ? YEL : DIM, 1);
-        fit3(&font_m, x + 2, top + 40, 56, font_m.cap, k->value, k->hot ? YEL : TXT, 1);   /* (3.3.6: 2 px up, the battery's line under) */
+        fit3(&font_s, x + 2, top + 24, 56, font_s.cap, k->label, k->hot ? YEL : DIM, 1);
+        fit3(vf, x + 2, top + 40 + font_m.cap - vf->cap, 56, vf->cap, k->value, k->hot ? YEL : TXT, 1);   /* (bottoms on one line) */   /* (3.3.6: 2 px up, the battery's line under) */
     }
 }
 
@@ -969,9 +971,9 @@ static void info_line3(const char *info, int x, int y, int w, int h)
 static void layer_title3(const ui_view *v)
 {
     if (!gfx_visible(0, 0, GFX_W, 46)) return;
-    int e = gfx_text(&font_l, 4, 8, v->title, v->title_col ? v->title_col : TXT), x = e + 8, w = 236 - x;
-    if (v->info) { info_line3(v->info, x, 4, w, 34); gfx_fill(4, 41, 232, 1, LINE); return; }
-    if (!v->sub[0]) { gfx_fill(4, 41, 232, 1, LINE); return; }
+    int e = gfx_text(&font_l, 4, 7, v->title, v->title_col ? v->title_col : TXT), x = e + 8, w = 236 - x;
+    if (v->info) { info_line3(v->info, x, 4, w, 34); gfx_fill(0, 39, 240, 1, LINE); return; }
+    if (!v->sub[0]) { gfx_fill(0, 39, 240, 1, LINE); return; }
     /* the line beside the title: on one line if it fits, else two, cut at its " · " */
     if (gfx_text_w(&font_s, v->sub) <= w) gfx_text(&font_s, x, 8 + font_l.cap - font_s.cap, v->sub, DIM);
     else {
@@ -980,7 +982,7 @@ static void layer_title3(const ui_view *v)
         if (cut < 0) {                                        /* (squeezed if it fits so; else left out) */
             int n = 0; while (v->sub[n]) n++;
             if (gfx_text_w(&font_s, v->sub) - 2 * n <= w) fit3(&font_s, x, 8 + font_l.cap - font_s.cap, w, font_s.cap, v->sub, DIM, 0);
-            gfx_fill(4, 41, 232, 1, LINE); return;
+            gfx_fill(0, 39, 240, 1, LINE); return;
         }
         for (; i < cut && i < 39; i++) a[i] = v->sub[i];
         a[i] = 0;
@@ -991,7 +993,7 @@ static void layer_title3(const ui_view *v)
         fit3(&font_s, x, 6, w, font_s.cap, a, DIM, 0);
         fit3(&font_s, x, 23, w, font_s.cap, b, DIM, 0);
     }
-    gfx_fill(4, 41, 232, 1, LINE);
+    gfx_fill(0, 39, 240, 1, LINE);
 }
 static void tiles3(const ui_view *v)
 {
@@ -1036,9 +1038,9 @@ static void page_drums3(const ui_view *v)
 {
     /* every sound of the kit, its 16 steps: the sound the keys write on in its colour, the others dim */
     if (gfx_visible(0, 0, GFX_W, 46)) {
-        gfx_text(&font_l, 4, 8, v->drum_sheet ? v->page_name : "PULSE", v->col[v->trk]);
-        if (v->pad_names) gfx_text_r(&font_m, 236, 8 + font_l.cap - font_m.cap, v->pad_names[v->drum_sel & 15], TXT);
-        gfx_fill(4, 41, 232, 1, LINE);
+        gfx_text(&font_l, 4, 7, v->drum_sheet ? v->page_name : "PULSE", v->col[v->trk]);
+        if (v->pad_names) gfx_text_r(&font_m, 236, 7 + font_l.cap - font_m.cap, v->pad_names[v->drum_sel & 15], TXT);
+        gfx_fill(0, 39, 240, 1, LINE);
     }
     for (int r = 0; r < 16; r++) {
         int y = 46 + r * 8;
@@ -1046,7 +1048,7 @@ static void page_drums3(const ui_view *v)
         int sel = r == v->drum_sel;
         if (sel) gfx_fill(0, y - 1, GFX_W, 9, PANEL);
         for (int i = 0; i < 16; i++) {
-            int x = 8 + i * 14 + (i / 4) * 2, on = (v->drum_row[r] >> i) & 1;
+            int x = 6 + i * 14 + (i / 4) * 2, on = (v->drum_row[r] >> i) & 1;
             uint16_t f = on ? (sel ? v->col[v->trk] : TXT) : (i == v->drum_at ? LINE : PANEL2);
             if (!on && sel) f = PANEL2;
             if (on && sel) {                                 /* (3.3.8) the sound picked: its level a shade, GHOST darkest */
@@ -1071,7 +1073,7 @@ static void page_notes3(const ui_view *v)
         gfx_rfill(204, 6, 32, 30, 6, c);
         char n[2] = { (char)('1' + v->trk), 0 };
         gfx_text_c(&font_m, 220, 6 + (30 - font_m.cap) / 2, n, BG);
-        gfx_fill(4, 41, 232, 1, LINE);
+        gfx_fill(0, 39, 240, 1, LINE);
     }
     const int x0 = 30, w = 206, y0 = 45, h = FOOT_Y - 4 - y0;
     if (!gfx_visible(0, y0 - 2, GFX_W, h + 4)) return;
@@ -1157,8 +1159,8 @@ void ui_draw(const ui_view *v)
     case UI_TRACKS: page_tracks(v); break;
     case UI_LAYER: if (v->cols == 5) { layer_title3(v); tiles3(v); footer3(v); } else if (v->cols == 1) { layer_title(v); list_rows(v); dials(v, 184, 0, 0); } else { layer_title(v); tiles(v); dials(v, 184, 0, 0); } break;
     case UI_PUNCH: layer_title(v); punch_tiles(v); dials(v, 184, 0, 0); break;
-    case UI_DRUMS: page_drums3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 0, 2, GFX_W, 36); break;
-    case UI_NOTES: page_notes3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 0, 2, GFX_W, 36); break;
+    case UI_DRUMS: page_drums3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 4, 2, 232, 40); break;
+    case UI_NOTES: page_notes3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 4, 2, 232, 40); break;
     case UI_KIT: if (is_drum_v(v)) page_drums(v); else page_frame(v); break;
     case UI_REC: page_rec(v); break;
     case UI_SONG: page_song(v); break;
