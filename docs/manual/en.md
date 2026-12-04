@@ -503,12 +503,19 @@ A closed or pedal hat chokes the open hat. The sounds of one LXR engine play one
 
 ## Kits
 
+Like a Drum Rack, PULSE has **five kits**: **INIT** and your **KIT 1 to KIT 4**. On the **KIT** page, KNOB 1 steps through them (INIT, KIT 1… KIT 4).
+
 | Kit | |
 |---|---|
-| **PULSE** | LoVE's kit, sculpted sound by sound (it replaces X-INIT; the old LXR kits still load in old projects but are no longer offered) |
+| **INIT** | LoVE's base kit (its 16 LXR engines). It never changes: always the same starting point |
+| **KIT 1 to KIT 4** | your kits, each a copy of INIT that you sculpt cell by cell (engine or sample) |
 | **USR** | your sample slots played as a kit (16 pads) |
 
-**A sample in a cell, like a Drum Rack** <b class="st ok">AVAILABLE</b>: in the PULSE kit, any cell can play one of your samples instead of an LXR engine. On the **SOURCE** page, turn **MODEL** to **SAMPLE**: KNOB 2 **PITCH** (in semitones, ±0: as recorded), KNOB 4 **SAMPLE** the slot **U1 to U24**. If the U slot holds a kit, the sound on the same key plays; otherwise its one sound. It keeps **TONE** and **DRIVE** (FILTER page), **LOFI** (AMP page), **DECAY** (SOUND page and the ENVELOPES view: at the top, the sample to its end), and PAN, VELO, CHOKE (MIX page). The other cells keep their engines: your own gabber kick on 1, the LXR snare on 3. From the web editor, **Kit from samples** tab, **INTO PULSE** does it for every pad at once.
+**Sculpt without losing INIT**: if you touch a cell while INIT plays, LoVE copies INIT into the first KIT still blank, makes the change there and switches to it; the screen shows **KIT 2 · FROM INIT** (for example). With all four taken: **INIT EDITED: 4 KITS USED**, and nothing changes. On a KIT, every setting is kept in that kit.
+
+Kits are **kept with the project**; **NEW** keeps them too (a new project starts on INIT, your kits stay). A project from before 0.9 B5.20 whose drums had been edited opens on **KIT 1**, which holds its sounds. Each sound's **PAN**, **CHOKE** and **VELO**, and the drums' level, reverb and pan stay with the track: changing kit leaves them alone.
+
+**A sample in a cell, like a Drum Rack** <b class="st ok">AVAILABLE</b>: in a PULSE kit, any cell can play one of your samples instead of an LXR engine. On the **SOURCE** page, turn **MODEL** to **SAMPLE**: KNOB 2 **PITCH** (in semitones, ±0: as recorded), KNOB 4 **SAMPLE** the slot **U1 to U24**. If the U slot holds a kit, the sound on the same key plays; otherwise its one sound. It keeps **TONE** and **DRIVE** (FILTER page), **LOFI** (AMP page), **DECAY** (SOUND page and the ENVELOPES view: at the top, the sample to its end), and PAN, VELO, CHOKE (MIX page). The other cells keep their engines: your own gabber kick on 1, the LXR snare on 3. From the web editor, **Kit from samples** tab, **INTO PULSE** does it for every pad at once.
 
 ## The drum pages <b class="st ok">AVAILABLE</b>
 
@@ -519,7 +526,7 @@ Each tap moves to the next page:
 | Page | What it sets |
 |---|---|
 | **GRID** (the grid) | the **black keys** pick the sound, the **white keys** are the page's 16 steps for that sound. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF: no hit, GHOST, SOFT, NORM, HARD), 4 **PROB** in notches (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2: every other loop); <kbd>OCT-</kbd> / <kbd>OCT+</kbd> the page; <kbd>OCT+</kbd> held: the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
-| **KIT** | KNOB 1 **KIT** the kit, 2 **LEVEL** the drums' level, 3 **REVERB** their send, 4 **PAN** |
+| **KIT** | KNOB 1 **KIT** the kit (**INIT**, **KIT 1** to **KIT 4**), 2 **LEVEL** the drums' level, 3 **REVERB** their send, 4 **PAN** |
 | **SOUND** | KNOB 1 the sound, 2 its TUNE, 3 its **DEC**: its length against the kit's, from X0.06 to X15 (X1.0: the kit's own; 8 steps up double it, 8 down halve it), 4 its LEVEL (−12 to +6 dB) |
 | **SOURCE** | KNOB 1 **MODEL** the sound's model: DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL, **SAMPLE** (one of your samples, above) (a new model starts from its own values); 2 **PITCH**; 3 **WAVE**: SINE, TRI, SAW, SQUARE, NOISE, PWM; 4 **RATIO**, shown as **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) or **METAL** (hats, cymbal) |
 | **FILTER** | **TONE** (the cutoff), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
@@ -1075,7 +1082,7 @@ The tabs, on the left:
 | **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
 | **Generators** | the generators by genre (chapter *The generators*) <b class="st ok">AVAILABLE</b> |
 | **Samples** | your slots: sending, slicing, recording (DUST chapter) |
-| **Kit from samples** | up to 16 WAVs on the pads, placed by their names; **INTO PULSE** writes them to a U slot and makes each pad with a sound a **SAMPLE** cell of the PULSE kit (the others keep their engines); **SEND** only writes the slot |
+| **Kit from samples** | up to 16 WAVs on the pads, placed by their names; **INTO PULSE** writes them to a U slot and makes each pad with a sound a **SAMPLE** cell of the PULSE kit (the others keep their engines); **SEND** only writes the slot. At the bottom, **PULSE plays**: the **INIT**, **KIT 1** to **KIT 4** buttons pick the kit played (as KNOB 1 on the KIT page does); **Back to INIT** resets the chosen KIT to INIT (its cells are lost, after a confirmation) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
 | **FM6 bank** | B1–B27 and your .syx files (HALO chapter) |
 | **Projects** | the project, the library, the full backup |
@@ -1093,7 +1100,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.19**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.20**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 
