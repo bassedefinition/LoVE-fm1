@@ -76,6 +76,7 @@ run editor editor -
 run editor-reboot reboot $O/editor/flash.bin
 same editor editor-reboot
 run midi midi -
+run ukits ukits -                        # (beta 5.20) PULSE: INIT, your 4 kits, kept with the project
 run editor2 editor2 -
 run editor2-reboot reboot $O/editor2/flash.bin
 same editor2 editor2-reboot

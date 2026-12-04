@@ -398,7 +398,8 @@ static void max_tests(void)
         seq_pat *k = &K1[t]; *k = Q1.t[t].pat[Q1.t[t].cur]; k->steps = 77;
         for (int e = 0; e < SEQ_PATEV; e++) k->ev[e].note = (uint8_t)((k->ev[e].note + 5) & 127);
     }
-    memset(&X1, 0x7F, sizeof X1); X1.ps = &P1; X1.keep = K1; memset(&X2, 0, sizeof X2); X2.ps = &P2; X2.keep = K2;
+    static uint8_t UK1[PRJ_NUKIT][16][GB_DV_N], UK2[PRJ_NUKIT][16][GB_DV_N]; memset(UK1, 0x05, sizeof UK1);   /* (28: every cell of every kit not INIT's) */
+    memset(&X1, 0x7F, sizeof X1); X1.ps = &P1; X1.keep = K1; X1.ukit = UK1; X1.pkit = 2; memset(&X2, 0, sizeof X2); X2.ps = &P2; X2.keep = K2; X2.ukit = UK2;
     int n = project_save(&Q1, &S1, &X1, whole, sizeof whole);
     printf("  %d bytes, %d %% of the place (%u)\n", n, n * 100 / (int)STORE_PMAX, STORE_PMAX);
     CHECK(n > 0 && n <= (int)STORE_PMAX, "the largest project (%d bytes) does not fit its place (%u)", n, STORE_PMAX);
@@ -508,10 +509,34 @@ static void pp26_tests(void)
     b[4] = 25; S2.dly_pp = 1;
     CHECK(project_load(&Q2, &S2, &Xb, b, (uint32_t)n - 1) == 0 && S2.dly_pp == 0, "25: PING-PONG not off");
 }
+static void kits28_tests(void)
+{
+    printf("project: PULSE's kits (28), INIT and yours; older files: PULSE's own sound as KIT 1\n");
+    static seq_hist h1, h2; static project_extra Xa, Xb; static uint8_t b[1 << 18], ka[PRJ_NUKIT][16][GB_DV_N], kb[PRJ_NUKIT][16][GB_DV_N];
+    seq_init(&Q1, 44100, 120.0f, &h1); snd_init(&S1, fx1, 0);
+    int dt = 3; gb_patch_default(&S1.trk[dt].patch, ENG_DRUM);
+    for (int k = 0; k < PRJ_NUKIT; k++) for (int l = 0; l < 16; l++) drum_dv_default(ka[k][l], l);
+    drum_dv_model(ka[2][5], 5, 1); ka[2][7][1 + LLXR_TONE] = 9; ka[0][0][1 + LLXR_DEC] = 3;
+    Xa.ukit = ka; Xa.pkit = 3; Xb.ukit = kb; memset(kb, 0, sizeof kb);
+    int n = project_save(&Q1, &S1, &Xa, b, sizeof b);
+    seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
+    CHECK(n > 0 && project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0 && Xb.pkit == 3 && !memcmp(ka, kb, sizeof ka), "28: the kits not kept");
+    /* an older file (27): no kits; PULSE's sound edited becomes KIT 1, the others INIT */
+    int ok = dt < SEQ_NTRK;
+    if (ok) { S1.trk[dt].patch.dv[4][1 + LLXR_TONE] ^= 0x11; }
+    Xa.ukit = 0; n = project_save(&Q1, &S1, &Xa, b, sizeof b); b[4] = 27;
+    memset(kb, 0, sizeof kb);
+    CHECK(ok && project_load(&Q2, &S2, &Xb, b, (uint32_t)n - 2) == 0 && Xb.pkit == 1 && !memcmp(kb[0], S1.trk[dt].patch.dv, sizeof kb[0]), "27: PULSE's sound not KIT 1");
+    { uint8_t d[GB_DV_N]; int init = 1; for (int k = 1; k < PRJ_NUKIT; k++) for (int l = 0; l < 16; l++) { drum_dv_default(d, l); init &= !memcmp(d, kb[k][l], GB_DV_N); }
+      CHECK(init, "27: the other kits not INIT"); }
+    if (ok) { S1.trk[dt].patch.dv[4][1 + LLXR_TONE] ^= 0x11; }
+    n = project_save(&Q1, &S1, &Xa, b, sizeof b); b[4] = 27;
+    CHECK(project_load(&Q2, &S2, &Xb, b, (uint32_t)n - 2) == 0 && Xb.pkit == 0, "27: INIT's sound not INIT");
+}
 int main(void)
 {
     xbank_tests();
-    store_tests(); region_tests(); project_tests(); pack_tests(); max_tests();
+    store_tests(); region_tests(); project_tests(); pack_tests(); max_tests(); kits28_tests();
     raw_tests(); v23_tests(); acid25_tests(); pp26_tests();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;

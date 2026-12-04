@@ -92,6 +92,7 @@ function parseLive(b) {
     s.t.push({ cur: o[q], next: o[q + 1], mute: o[q + 2], solo: o[q + 3], level: o[q + 4], pan: o[q + 5], cho: o[q + 6], dly: o[q + 7], rev: o[q + 8], filt: o[q + 9],
       eng: o[q + 10], preset: u16(o, q + 11), meter: o[q + 13], used: u16(o, q + 14), step: o[q + 16], steps: o[q + 17], div: o[q + 18], gate: o[q + 19], swing: o[q + 20], quant: o[q + 21] }); }
   s.pads = []; for (let i = 0; i < 16; i++) { const x = o[45 + 22 * NTRK + i]; s.pads.push(x === undefined ? { tune: 0, dec: 0 } : { tune: (x >> 4) - 8, dec: (x & 15) - 4 }); }
+  { const x = o[45 + 22 * NTRK + 16]; s.pkit = x === undefined ? -1 : x & 15; s.kitsUsed = x === undefined ? 0 : x >> 4; }   /* (28) PULSE's kit: 0 INIT, 1..4 yours */
   return s;
 }
 const liveHooks = [];                                  /* the pages drawn from the state */

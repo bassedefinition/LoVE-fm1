@@ -10,6 +10,7 @@
 #include "psound.h"
 #include "store.h"
 #define PRJ_HOME 80
+#define PRJ_NUKIT 4                                  /* format 28: PULSE's kits of yours */
 /* what the firmware keeps beside the sound and the sequencer */
 typedef struct {
     uint8_t dly_div; uint8_t preset[SEQ_NTRK];       /* 0xFF: none (an older project) */
@@ -28,6 +29,8 @@ typedef struct {
     seq_pat *keep;                                   /* format 16 (4.0): each track's current pattern as last saved (SEQ_NTRK of them;
                                                         0: none kept, none read); the sound as last saved: x->ps's current one */
     uint8_t keep_got[SEQ_NTRK], pscur_got[SEQ_NTRK]; /* (load) read from the file (else: the pattern, the sound as they are) */
+    uint8_t (*ukit)[16][GB_DV_N];                    /* format 28: PULSE's kits of yours (PRJ_NUKIT; 0: none kept, none read) */
+    uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours) */
 } project_extra;
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap);   /* its length, or -1 */
 /* 3.3.5: the file's bytes [lo, lo + n) into buf (a part: a page, a chunk), its whole length returned, its CRC (32,

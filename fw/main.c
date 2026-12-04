@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.19"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.20"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -364,6 +364,14 @@ static char *put_i(char *p, int v) { if (v > 0) *p++ = '+'; else if (v < 0) { *p
 static float clamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
 COLD static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static int is_drum(int t) { return S.trk[t].patch.engine == ENG_DRUM; }
+/* (LoVE, project 28) PULSE's kits: INIT (the firmware's, never changed) and 4 of yours, kept with the project (NEW
+ * keeps them). A kit of yours starts as a copy of INIT; a cell edited on INIT goes into the first of yours still INIT */
+#define UKIT_N PRJ_NUKIT
+static uint8_t ukit[UKIT_N][16][GB_DV_N], pkit, ukit_ok;     /* pkit: the kit played, 0 INIT, 1.. yours */
+COLD static void dk_turn(gb_patch *p, int lane, int f, int d);
+COLD static void kit_choose(int k);
+COLD static void kit_clear(int k);
+COLD static int kit_blank(int k);
 /* (LoVE, Loup 2026-12-02) the tracks' names: DUST the sampler, HALO the pads and keys, ACID the 303, PULSE the drums */
 static const char *const TRK_NAME[4] = { "DUST", "HALO", "ACID", "PULSE" };
 static uint8_t glue_sel = 3;                       /* (LoVE) GLO > GLUE: the track KNOB 2 shows (PULSE first: the kick) */
@@ -781,6 +789,8 @@ COLD static void new_project(int with_loop)
     for (int t = 0; t < NTRK; t++) { arpc[t] = (arp_cfg){ 0, 3, 1, 50, 0, 100, 0, 0 }; strum[t] = 0; vlead[t] = 0; }
     for (int t = 0; t < GB_NTRACK; t++) sm_set(&S.trk[t].filt, 0.0f);
     for (int t = 0; t < NTRK; t++) { harm[t].root = 0; harm[t].scale = 0; harm[t].keys = KEYS_OFF; harm[t].chord = CH_OFF; harm[t].transpose = 0; }
+    if (!ukit_ok) { for (int k = 0; k < UKIT_N; k++) kit_clear(k); ukit_ok = 1; }   /* (your kits: NEW keeps them) */
+    pkit = 0;
     base_from_sound(); ps_all(); keep_all();
     if (with_loop) preload();
     quiet_end();
@@ -1949,7 +1959,8 @@ COLD static void fill_view(ui_view *v)
             knob(v, 3, "MUTE", Q.t[trk].mute ? "ON" : "OFF", Q.t[trk].mute * 100, 0);
         } else if (pg == PG_KIT && is_drum(trk)) {               /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
             v->page = UI_KIT; v->dpage = 1;
-            param_text(b, q->engine, SP_E0, base[trk][SP_E0]); knob(v, 0, "KIT", b, param_bar(q->engine, SP_E0, base[trk][SP_E0]), 0);
+            if (pkit) { p = put_s(b, "KIT "); p = put_u(p, pkit); *p = 0; } else put_s(b, "INIT")[0] = 0;   /* (28: INIT, your 4) */
+            knob(v, 0, "KIT", b, pkit * 100 / UKIT_N, 0);
             knob_n(v, 1, "LEVEL", level_of(trk), level_of(trk));
             knob_n(v, 2, "REVERB", v->send_rev, v->send_rev);
             { int pan = (int)(S.trk[trk].pan.tgt * 100.0f + 0.5f) - 50; *put_i(b, pan) = 0; knob(v, 3, "PAN", b, pan + 50, 0); }
@@ -2101,7 +2112,7 @@ COLD static void proj_extra(project_extra *xp)
 {
     sound_from_base();
     project_extra x; memset(&x, 0, sizeof x);
-    x.ps = &PS; x.keep = keep;                           /* (4.0: PS's current ones and keep: as last saved; the live sound: the header) */
+    x.ps = &PS; x.keep = keep; x.ukit = ukit; x.pkit = pkit;   /* (28: PULSE's kits) (4.0: PS's current ones and keep: as last saved; the live sound: the header) */
     x.dly_div = (uint8_t)dly_div; x.fade = S.pk_fade;
     for (int t = 0; t < SEQ_NTRK; t++) { x.strum[t] = t < NTRK ? strum[t] : 0; x.vlead[t] = t < NTRK ? vlead[t] : 0; }
     for (int t = 0; t < SEQ_NTRK; t++) { const arp_cfg *c = &arpc[t < NTRK ? t : 0]; uint8_t *a = x.arp[t];
@@ -2204,7 +2215,7 @@ COLD static void load_project(int w)
     uint32_t n = 0, crc = 0;
     int have = flash_ok && store_proj_find(&proj_at, &n, &crc) == 0;
     proj = 0; safe_hold = 0; proj_used = have ? 1u : 0u;
-    project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep;
+    project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit;
     if (have && project_load_from(&Q, &S, &x, proj_fetch, n, 0) == 0) {
         load_after(&x);
         say("PROJECT OPENED");
@@ -2220,6 +2231,7 @@ COLD static void load_project(int w)
 COLD static void load_after(project_extra *xp)
 {
     project_extra x = *xp;
+    pkit = x.pkit; ukit_ok = 1;                              /* (28: the kit played; the file's kits read into ukit) */
     {
         base_from_sound(); recording_armed = 0;
         for (int t = 0; t < NTRK; t++) solo[t] = 0;
@@ -3416,7 +3428,8 @@ COLD static void ed_request(void)
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; int tu = (int8_t)b, de = (int8_t)c; p->dtune[a] = (int8_t)(tu < -8 ? -8 : tu > 7 ? 7 : tu); p->ddec[a] = gb_dpack(de, gb_dlev(p->ddec[a])); } } break;   /* (3.4.2: its level kept) */
         case 19: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* (LoVE) a PULSE cell's knob f (b) to c */
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; if (!drum_is_pulse(p)) { gb_patch_set(p, SP_E0, GB_KIT_LXR); base[dt][SP_E0] = p->p[SP_E0]; }
-                     drum_knob_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
+                     dk_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
+        case 20: if (a <= UKIT_N) { if (b == 1 && a) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
         case 13: { int bp = a | b << 8; if (bp >= 300 && bp <= 3000) seq_set_bpm(&Q, (float)bp * 0.1f); if (c <= 100) Q.swing = (uint8_t)c; } break;
         case 14: if (a <= 100) S.dust = (float)a * 0.01f; if (b <= 100) S.duck = (float)b * 0.01f; if (c <= 200) sm_set(&S.mfilt, ((float)c - 100.0f) * 0.01f); break;
@@ -3454,8 +3467,9 @@ COLD static void ed_request(void)
             int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;
             for (int i = 0; i < 16; i++) q[i] = dt < 0 ? 0x84 : (uint8_t)((S.trk[dt].patch.dtune[i] + 8) << 4 | (GB_DDEC(S.trk[dt].patch.ddec[i]) + 4));
         }
+        q[16] = pkit; for (int k = 0; k < UKIT_N; k++) q[16] |= (uint8_t)(!kit_blank(k) << (4 + k));   /* (28) the kit played, yours used */
         r[0] = (uint8_t)op;
-        ed_send(cmd, 1 + 45 + 22 * NTRK + 16); return;
+        ed_send(cmd, 1 + 45 + 22 * NTRK + 17); return;
     }
     default: ed_err(ED_ERR_BAD); return;
     }
@@ -4155,6 +4169,40 @@ COLD static int apply_ukit(int t, int kit)
     preset_of[t] = UK_BASE + kit; base_of_track(t);
     return 1;
 }
+/* (LoVE, project 28) PULSE's kits */
+COLD static int kit_blank(int k)                         /* a kit of yours still INIT */
+{
+    uint8_t d[GB_DV_N];
+    for (int l = 0; l < 16; l++) { drum_dv_default(d, l); if (memcmp(d, ukit[k][l], GB_DV_N)) return 0; }
+    return 1;
+}
+COLD static void kit_clear(int k) { for (int l = 0; l < 16; l++) drum_dv_default(ukit[k][l], l); }
+COLD static int drum_trk(void) { for (int t = 0; t < NTRK; t++) if (is_drum(t)) return t; return -1; }
+COLD static void kit_choose(int k)                       /* the kit PULSE plays: INIT (0) or one of yours */
+{
+    int t = drum_trk();
+    if (t < 0 || k < 0 || k > UKIT_N) return;
+    gb_patch *p = &S.trk[t].patch;
+    if (!drum_is_pulse(p)) { gb_patch_set(p, SP_E0, GB_KIT_LXR); base[t][SP_E0] = p->p[SP_E0]; }
+    for (int l = 0; l < 16; l++) if (k) memcpy(p->dv[l], ukit[k - 1][l], GB_DV_N); else drum_dv_default(p->dv[l], l);
+    pkit = (uint8_t)k;
+}
+/* a PULSE cell's knob: on a kit of yours, the kit too; on INIT, the kit becomes the first of yours still INIT */
+COLD static void dk_turn(gb_patch *p, int lane, int f, int d)
+{
+    uint8_t was[GB_DV_N]; int t = drum_trk();
+    memcpy(was, p->dv[lane & 15], GB_DV_N);
+    drum_knob_turn(p, lane, f, d);
+    if (t < 0 || p != &S.trk[t].patch || !memcmp(was, p->dv[lane & 15], GB_DV_N)) return;
+    if (!pkit) {
+        int k = 0; while (k < UKIT_N && !kit_blank(k)) k++;
+        if (k == UKIT_N) { say_bad("INIT EDITED: 4 KITS USED"); return; }
+        memcpy(ukit[k], p->dv, sizeof ukit[k]); pkit = (uint8_t)(k + 1);
+        char b[24], *q = put_s(b, "KIT "); q = put_u(q, (uint32_t)k + 1u); q = put_s(q, " · FROM INIT"); *q = 0; say(b);
+        return;
+    }
+    memcpy(ukit[pkit - 1][lane & 15], p->dv[lane & 15], GB_DV_N);
+}
 /* a DX7 voice of your bank on track t (3.2): FM6 at its defaults, PTCH on the voice, read at once when it can be */
 COLD static int apply_bank(int t, int k)
 {
@@ -4753,7 +4801,7 @@ COLD static void encoders(void)
             if (kn == 0) shown_note(((last_note & 15) + d + 16) % 16);
             if (kn == 1) { int t2 = dp->dtune[n] + d; dp->dtune[n] = (int8_t)(t2 < -8 ? -8 : t2 > 7 ? 7 : t2); }
             if (kn == 2) {                                   /* (LoVE) PULSE: the sound's own DECAY; your kit: its steps */
-                if (drum_is_pulse(dp)) drum_knob_turn(dp, n, GB_DK_DECAY, d);
+                if (drum_is_pulse(dp)) dk_turn(dp, n, GB_DK_DECAY, d);
                 else dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]) + d > 0 ? 0 : GB_DDEC(dp->ddec[n]) + d, gb_dlev(dp->ddec[n]));
             }
             if (kn == 3) dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]), gb_dlev(dp->ddec[n]) + d);   /* (3.4.2, issue #25: this sound alone; the kit's level: MIX) */
@@ -4765,7 +4813,7 @@ COLD static void encoders(void)
             gb_patch *dp = &S.trk[trk].patch; int n = last_note & 15;
             if (kn == 0) shown_note((n + d + 16) % 16);
             if (kn > 0 && kn < 4) {
-                drum_knob_turn(dp, n, DOV[pg == PG_DENVS][kn - 1], d);
+                dk_turn(dp, n, DOV[pg == PG_DENVS][kn - 1], d);
                 if (hs[HS_DPREV]) { play_on(GB_OWNER(OWN_PREVIEW, 0), trk, n, 0.8f); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, n); }
             }
             if (e == ENC_PRESETS) choose_preset(d);
@@ -4775,7 +4823,7 @@ COLD static void encoders(void)
             gb_patch *dp = &S.trk[trk].patch; int n = last_note & 15;
             if (kn == 0) shown_note((n + d + 16) % 16);
             if (kn == 1) dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]), gb_dlev(dp->ddec[n]) + d);
-            if (kn == 2) drum_knob_turn(dp, n, GB_DK_PAN, d);
+            if (kn == 2) dk_turn(dp, n, GB_DK_PAN, d);
             if (kn == 3) dp->dmute = (uint16_t)(d > 0 ? dp->dmute | (1u << n) : dp->dmute & ~(1u << n));
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
@@ -4783,7 +4831,7 @@ COLD static void encoders(void)
         if (dpg(pg) >= 3 && is_drum(trk)) {                  /* (LoVE) this sound's SHAPE, MOTION, MIX: 2 a detent (CHOKE 1) */
             gb_patch *dp = &S.trk[trk].patch; int n = last_note & 15, f = kn >= 0 && kn < 4 ? DKP[dpg(pg) - 3][kn] : 0;
             if (kn >= 0 && kn < 4 && drum_knob_name(dp, n, f)) {
-                drum_knob_turn(dp, n, f, d);
+                dk_turn(dp, n, f, d);
                 if (hs[HS_DPREV]) { play_on(GB_OWNER(OWN_PREVIEW, 0), trk, n, 0.8f); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, n); }
             }
             if (e == ENC_PRESETS) choose_preset(d);
@@ -4910,7 +4958,7 @@ COLD static void encoders(void)
         }
         if (pg == PG_KIT && is_drum(trk)) {                    /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
             gb_track *mk = &S.trk[trk];
-            if (kn == 0) set_param(SP_E0, d);
+            if (kn == 0) { int k = pkit + (d > 0 ? 1 : -1); if (k >= 0 && k <= UKIT_N) kit_choose(k); }
             if (kn == 1) { sm_set(&mk->level, clamp01(mk->level.tgt + 0.01f * (float)da)); if (Q.t[trk].mute) seq_mute(&Q, trk, 0); }
             if (kn == 2) sm_set(&mk->send_rev, clamp01(mk->send_rev.tgt + 0.01f * (float)da));
             if (kn == 3) sm_set(&mk->pan, clamp01(mk->pan.tgt + 0.01f * (float)da));
@@ -5095,7 +5143,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         proj_used = store_proj_find(0, 0, 0) == 0 ? 1u : 0u;
         if (!proj_used && !safe_start) {                  /* (3.3.5) one project: the newest of the 8 places of 3.0 to 3.3.4, once */
             int old = store_old_latest(), n = old >= 0 ? store_old_load(old, sbuf, sizeof sbuf) : -1;
-            project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep;
+            project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit;
             if (n > 0 && project_load(&Q, &S, &x, sbuf, (uint32_t)n) == 0) {
                 load_after(&x);
                 if (save_now() == 2) { static char m[40]; char *p = put_s(m, "ONE PROJECT NOW: YOUR PROJECT "); p = put_u(p, (uint32_t)old + 1); *p = 0; boot_msg = m; }

@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 27u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 28u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -31,7 +31,9 @@
                                                    * 25 (LoVE): ACID's Devilfish extras (engine.h SP_A_*), no bytes of their
                                                    * own: older, an ACID sound's are set to the 303's (gb_acid_def);
                                                    * 26 (LoVE): the delay's PING-PONG (older: off);
-                                                   * 27 (LoVE): PULSE's MODEL SAMPLE (a slot in a cell), no bytes of its own */
+                                                   * 27 (LoVE): PULSE's MODEL SAMPLE (a slot in a cell), no bytes of its own;
+                                                   * 28 (LoVE): PULSE's kits: the one played (0 INIT), yours (as 24's dv; older:
+                                                   * PULSE's sound, when not INIT's, your KIT 1) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -347,6 +349,9 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dv_put(&w, x->ps->d[i].dv);
     /* 26 (LoVE): the delay's PING-PONG */
     w8(&w, s->dly_pp);
+    /* 28 (LoVE): PULSE's kits: the one played, then yours */
+    w8(&w, x && x->ukit ? x->pkit : 0u); w8(&w, x && x->ukit ? PRJ_NUKIT : 0u);
+    if (x && x->ukit) for (int k = 0; k < PRJ_NUKIT; k++) dv_put(&w, x->ukit[k]);
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -452,6 +457,11 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += GB_DV_N * ones16(r16(&chk));
     }
     if (ver >= 26) chk.n += 1u;
+    if (ver >= 28 && !chk.bad) {
+        chk.n += 1u; uint32_t nk = r8(&chk);
+        if (nk > 16) return -1;
+        for (uint32_t k = 0; k < nk && !chk.bad; k++) chk.n += GB_DV_N * ones16(r16(&chk));
+    }
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -680,6 +690,19 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         }
     }
     s->dly_pp = ver >= 26 ? (uint8_t)(r8(&r) & 1u) : 0u;   /* 26: PING-PONG (older: off) */
+    if (x && x->ukit) { x->pkit = 0; for (int k = 0; k < PRJ_NUKIT; k++) for (int l = 0; l < 16; l++) drum_dv_default(x->ukit[k][l], l); }
+    if (ver >= 28) {                                  /* 28: PULSE's kits */
+        uint32_t pk = r8(&r), nk = r8(&r);
+        for (uint32_t k = 0; k < nk; k++) dv_get(&r, x && x->ukit && k < PRJ_NUKIT ? x->ukit[k] : 0);
+        if (x && x->ukit) x->pkit = (uint8_t)(pk <= nk && pk <= PRJ_NUKIT ? pk : 0);
+    } else if (x && x->ukit) {                        /* older: PULSE's sound, when not INIT's, as your KIT 1 */
+        for (int t = 0; t < SEQ_NTRK; t++) if (s->trk[t].patch.engine == ENG_DRUM) {
+            uint8_t d[GB_DV_N]; int same = 1;
+            for (int l = 0; l < 16 && same; l++) { drum_dv_default(d, l); same = !memcmp(d, s->trk[t].patch.dv[l], GB_DV_N); }
+            if (!same) { memcpy(x->ukit[0], s->trk[t].patch.dv, sizeof x->ukit[0]); x->pkit = 1; }
+            break;
+        }
+    }
     if (ver < 25) {                                   /* older: ACID's unused ATK DEC SUS ... as the 303 played them */
         for (int t = 0; t < PRJ_NTRK && t < GB_NTRACK; t++) if (s->trk[t].patch.engine == ENG_ACID)
             for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0) gb_patch_set(&s->trk[t].patch, k, gb_acid_def(k));
