@@ -77,7 +77,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.16"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.17"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -1789,7 +1789,7 @@ COLD static void fill_view(ui_view *v)
             knob_n(v, 2, "DLY", v->send_dly, v->send_dly); knob_n(v, 3, "REV", v->send_rev, v->send_rev);
         } else if (pg == PG_FX2) {
             v->page = UI_FX;
-            knob(v, 0, "TIME", DIV[dly_div].name, dly_div * 100 / (NDIV - 1), 0);
+            knob(v, 0, S.dly_pp ? "PING" : "TIME", DIV[dly_div].name, (dly_div + NDIV * S.dly_pp) * 100 / (2 * NDIV - 1), 0);   /* past 1/4.: the same times, PING-PONG */
             knob_n(v, 1, "FDBK", v->dly_fb, v->dly_fb);
             knob_n(v, 2, "COLR", fxv[0] * 100 / 127, fxv[0] * 100 / 127); knob_n(v, 3, "MIX", fxv[1] * 100 / 127, fxv[1] * 100 / 127);
         } else if (pg == PG_FX3) {                                /* the reverb's SIZE and DAMP, the chorus's rate and depth */
@@ -4852,7 +4852,7 @@ COLD static void encoders(void)
         }
         if (pg == PG_FX2 || pg == PG_FX3) {
             int fk = -1;
-            if (pg == PG_FX2 && kn == 0) { dly_div += d; dly_div = dly_div < 0 ? 0 : dly_div >= NDIV ? NDIV - 1 : dly_div; }
+            if (pg == PG_FX2 && kn == 0) { int t = dly_div + NDIV * S.dly_pp + d; t = t < 0 ? 0 : t > 2 * NDIV - 1 ? 2 * NDIV - 1 : t; S.dly_pp = (uint8_t)(t >= NDIV); dly_div = t % NDIV; }
             if (pg == PG_FX2 && kn == 1) { float f = S.dly_fb + 0.01f * (float)da; S.dly_fb = f < 0.0f ? 0.0f : f > 0.95f ? 0.95f : f; }
             if (pg == PG_FX3 && kn == 0) { float f = S.rev_fb + 0.01f * (float)da; S.rev_fb = f < 0.3f ? 0.3f : f > 0.97f ? 0.97f : f; }
             if (pg == PG_FX3 && kn == 3) S.cho_depth = clamp01(S.cho_depth + 0.01f * (float)da);

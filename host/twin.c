@@ -1194,6 +1194,13 @@ static void sc_fx(void)
         base_from_sound(); wait_ms(700);
     }
     EXPECT(!tw_wild, "the effects went beyond full scale");
+    /* (LoVE) DLY: TIME past 1/4. turns PING-PONG on (PING), back down off; the time kept */
+    for (int i = 0; i < 12 && sticky != PG_FX2; i++) { tap(B_FX); wait_ms(200); }
+    EXPECT(sticky == PG_FX2 && !S.dly_pp, "DLY: page %d, ping-pong %d", sticky, S.dly_pp);
+    turn(ENC_KNOB1, 30); wait_ms(1500); shot("dly-ping");
+    EXPECT(S.dly_pp && dly_div == NDIV - 1 && !tw_wild, "DLY: ping-pong %d, time %d", S.dly_pp, dly_div);
+    turn(ENC_KNOB1, -NDIV);
+    EXPECT(!S.dly_pp && dly_div == NDIV - 1, "DLY: ping-pong %d, time %d", S.dly_pp, dly_div);
     tap(B_PLAY);
 }
 /* protocol 2 (3.1.5): the editor's LIVE page, its sequencer (cond, ratchet, locks), the song, the settings, the lists */
