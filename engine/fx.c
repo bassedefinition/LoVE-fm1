@@ -5,7 +5,7 @@
 #include "engine.h"
 
 static const uint16_t REV_N[8] = { 1117, 1289, 1453, 1607, 1777, 1949, 2111, 2297 };   /* mutually prime, ~25..52 ms */
-_Static_assert(GB_REV_LOW == 1117 + 1289 + 1453 + 1607 + 1777 && GB_REV_SAMPLES == GB_REV_LOW + 1949 + 2111 + 2297, "the reverb's lines");
+_Static_assert(GB_REV_LOW == 1117 + 1289 + 1453 + 1607 + 1777 + GB_REV_AP && GB_REV_SAMPLES == GB_REV_LOW + 1949 + 2111 + 2297, "the reverb's lines");
 
 GB_INLINE int16_t to16(float x)
 {
@@ -47,6 +47,7 @@ GB_SMALL void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low)
         memset(s->rev_line[i], 0, sizeof(int16_t) * REV_N[i]);
     }
     s->rev_fb = 0.82f; s->rev_damp = 0.35f;
+    s->rev_ap = lo; memset(lo, 0, sizeof(int16_t) * GB_REV_AP);   /* (after the five: ap_pos 0, as snd_init left it) */
     s->dly_quiet = s->rev_quiet = 0;
 }
 
@@ -103,9 +104,12 @@ GB_HOT __attribute__((noinline)) static void delay_block(gb_sound *s, const floa
         yl[n] = lp0; yr[n] = lp1;
     }
     int32_t nz = 0;
+    /* (LoVE) PING-PONG: both sides into the left line alone (at -3 dB), so the crossed feedback throws each echo
+     * to the other side: a mono sound bounces left, right, left. Off: each side to its own line (as before, exactly) */
+    float pp = s->dly_pp ? 1.0f : 0.0f, ca = 1.0f - 0.29289f * pp, cb = 0.70711f * pp, cc = 1.0f - pp;
     GB_UNROLL2
     for (int n = 0; n < GB_BLOCK; n++) {                        /* 3. in, crossed: left's echo feeds the right */
-        int16_t a = to16(dl[n] + yr[n] * fb), b = to16(dr[n] + yl[n] * fb);
+        int16_t a = to16(dl[n] * ca + dr[n] * cb + yr[n] * fb), b = to16(dr[n] * cc + yl[n] * fb);
         d[2 * pos] = a; d[2 * pos + 1] = b; nz |= a | b;
         pos = (pos + 1u) & mask;
     }
@@ -119,6 +123,27 @@ GB_HOT __attribute__((noinline)) static void delay_block(gb_sound *s, const floa
  * its filter in a register), mix, then write the 64 inputs back to the same places. The same numbers as sample by
  * sample, without eight indexes to test and eight filters to keep in memory at every sample. */
 static float rev_y[8][GB_BLOCK] GB_LOWRAM;                  /* (written before read, each block) */
+/* (LoVE, after Griesinger's and Dattorro's plate as Mutable Instruments' Rings has it, MIT) the input diffused
+ * first: four allpasses in a row turn a hit into a dense wash before it reaches the lines, so a snare's reverb is
+ * a bloom, not a flutter of separate echoes. Allpasses: the tail's level, length and colour as they were */
+static const uint16_t AP_N[4] = { 139, 197, 293, 487 };
+_Static_assert(GB_REV_AP == 139 + 197 + 293 + 487, "the allpasses");
+GB_HOT __attribute__((noinline)) static int32_t rev_diffuse(gb_sound *s, float *x)
+{
+    int16_t *b = s->rev_ap; int32_t nz = 0;
+    FX_ONCE
+    for (int a = 0; a < 4; a++) {
+        uint32_t len = AP_N[a], pos = s->ap_pos[a];
+        FX_ONCE
+        for (int n = 0; n < GB_BLOCK; n++) {                    /* y = d - g x, the line takes x + g y (g 0.625) */
+            float y = from16(b[pos]) - 0.625f * x[n];
+            int16_t v = to16(x[n] + 0.625f * y); b[pos] = v; nz |= v;
+            x[n] = y; pos = pos + 1u < len ? pos + 1u : 0u;
+        }
+        s->ap_pos[a] = (uint16_t)pos; b += len;
+    }
+    return nz;
+}
 GB_HOT __attribute__((noinline)) static void rev_read(const int16_t *line, uint32_t pos, uint32_t len, float *lpp, float k, float *y)
 {
     float lp = *lpp;
@@ -173,11 +198,11 @@ GB_HOT __attribute__((noinline)) static void reverb_block(gb_sound *s, const flo
     GB_UNROLL4
     for (int n = 0; n < GB_BLOCK; n++) {
         sum[n] = (ev[n] + od[n]) * 0.25f;                      /* 2/N */
-        float in = (rl[n] + rr[n]) * 0.35f;
-        inp[n] = in; inm[n] = -in;
+        inp[n] = (rl[n] + rr[n]) * 0.35f;
         ol[n] += ev[n] * 0.5f; or_[n] += od[n] * 0.5f;
     }
-    int32_t nz = 0;
+    int32_t nz = rev_diffuse(s, inp);
+    for (int n = 0; n < GB_BLOCK; n++) inm[n] = -inp[n];
     for (int i = 0; i < 8; i++)
         s->rev_pos[i] = rev_write(s->rev_line[i], s->rev_pos[i], s->rev_n[i], rev_y[i], sum, i & 1 ? inm : inp, g, &nz);
     s->rev_quiet = quiet && nz == 0 ? (uint16_t)(s->rev_quiet + (s->rev_quiet < REV_QUIET)) : 0;

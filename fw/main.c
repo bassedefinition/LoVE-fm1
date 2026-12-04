@@ -788,7 +788,7 @@ COLD static void new_project(int with_loop)
         sm_set(&S.trk[t].level, LVL[t]); sm_set(&S.trk[t].pan, 0.5f);
         solo[t] = 0;
     }
-    S.dly_fb = 0.45f; S.rev_fb = 0.82f; dly_div = 6;
+    S.dly_fb = 0.45f; S.rev_fb = 0.82f; S.dly_pp = 0; dly_div = 6;
     { static const uint8_t FX0[4] = { 70, 90, 60, 40 }; for (int i = 0; i < 4; i++) fxv[i] = FX0[i]; fxv_apply(); }
     S.dust = 0.0f; S.duck = 0.0f; sm_set(&S.mfilt, 0.0f); S.pk_fade = 0; S.cho_depth = 0.5f;
     S.duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) S.duck_trk[t] = 100;   /* (LoVE: DUCK a 1/8, every synth track) */
@@ -5229,7 +5229,10 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     if (c1 == 0 && cpu1_core_id() == 1u) two = 1;
     for (int k = 0; k < FM6_NBANK; k++) fb_nm[k][0] = 0;
     lp_names();
-    snd_init(&S, fxmem, pmem); S.mix_gain = 2.0f;   /* (3.4.2, issue #16: 6 dB up before the limiter) */
+    snd_init(&S, fxmem, pmem); S.mix_gain = 2.83f;  /* (3.4.2, issue #16: 6 dB up before the limiter; LoVE: 9 dB, measured:
+                                                     * a 4-track groove at the tracks' 70 % peaks at -3.9 dBFS, unlimited; all
+                                                     * at 100 %, 0.2 dB of limiting at most. The DAC stays 6 dB under the
+                                                     * limiter's ceiling (below): the analog stage cannot clip) */
     float rate = (float)AUDIO_RATE_NUM / (float)AUDIO_RATE_DEN;
     rate_hz = rate;
     sm_jump(&S.dly_time, rate * 60.0f / 120.0f * 0.75f); /* (a dotted eighth until the project's tempo; LoVE: SLOOP's demo song gone) */

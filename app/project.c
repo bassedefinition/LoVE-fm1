@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 25u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 26u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -29,7 +29,8 @@
                                                    * absolute; 18's and 22's sections empty, 23's dy PAN CHOKE VELO only
                                                    * (older: their offsets on the init kit's values, drum_dv_from_old);
                                                    * 25 (LoVE): ACID's Devilfish extras (engine.h SP_A_*), no bytes of their
-                                                   * own: older, an ACID sound's are set to the 303's (gb_acid_def) */
+                                                   * own: older, an ACID sound's are set to the 303's (gb_acid_def);
+                                                   * 26 (LoVE): the delay's PING-PONG (older: off) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -343,6 +344,8 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int t = 0; t < SEQ_NTRK; t++) dv_put(&w, s->trk[t].patch.dv);
     w8(&w, x && x->ps ? SEQ_NPAT : 0u);
     if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dv_put(&w, x->ps->d[i].dv);
+    /* 26 (LoVE): the delay's PING-PONG */
+    w8(&w, s->dly_pp);
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -447,6 +450,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         if (nt > PRJ_NTRK || np2 > PRJ_NPAT) return -1;
         for (uint32_t i = 0; i < np2 && !chk.bad; i++) chk.n += GB_DV_N * ones16(r16(&chk));
     }
+    if (ver >= 26) chk.n += 1u;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -674,6 +678,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
             *d = (uint8_t)llxr_decay(*d, GB_DDEC(x->ps->d[i].ddec[l]), fine[SEQ_NTRK + i][l]);
         }
     }
+    s->dly_pp = ver >= 26 ? (uint8_t)(r8(&r) & 1u) : 0u;   /* 26: PING-PONG (older: off) */
     if (ver < 25) {                                   /* older: ACID's unused ATK DEC SUS ... as the 303 played them */
         for (int t = 0; t < PRJ_NTRK && t < GB_NTRACK; t++) if (s->trk[t].patch.engine == ENG_ACID)
             for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0) gb_patch_set(&s->trk[t].patch, k, gb_acid_def(k));
