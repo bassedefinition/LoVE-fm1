@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.23"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.24"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -1633,7 +1633,7 @@ COLD static void fill_view(ui_view *v)
             }
             for (int i = 0; i < SEQ_NPAT; i++) {
                 int tr = 0;
-                for (int t = 0; t < NTRK; t++) tr |= (pat_used(t, i) | (Q.t[t].cur == i && !Q.t[t].mute && (Q.playing || pat_used(t, i))) << 4) << POS[t];
+                for (int t = 0; t < NTRK; t++) { int has = pat_used(t, i) || Q.t[t].pat[i].made; tr |= (has | (Q.t[t].cur == i && !Q.t[t].mute && (Q.playing || has)) << 4) << POS[t]; }
                 tile(v, i, "", T_DIM, 0, ac); v->tile[i].trks = (uint8_t)tr;
                 if (chain_on) for (int c = 0; c < chain_n; c++) if (chain[c] == i) v->tile[i].flags |= TF_BAR;
             }
@@ -3597,9 +3597,9 @@ COLD static void leds(void)
         if (L & (1u << BTN_SAVE)) {                     /* (3.3.6) the 8 patterns, 1-4 and 5-8 each faint to full; the one playing blinks; 13-16 faint */
             /* (LoVE, Loup) the keys as the grid: a clip playing full, waiting blinks, written lit, empty faint; the scenes' black keys faint */
             for (int w = 0; w < 16; w++) {
-                int r = ln_top + w / 4; const seq_track *q = &Q.t[w % 4];
-                panel_level(14 + white_key[w], q->cue && q->cur == r ? ((bl >> 1) & 1u ? 4 : 0) : q->cur == r && Q.playing && !q->mute ? 4 : q->next == r ? ((bl >> 1) & 1u ? 4 : 0) : pat_used(w % 4, r) ? 3 : 1);
-                if (!(w % 4)) panel_glow(15 + white_key[w]);
+                int r = ln_top + w % 4; const seq_track *q = &Q.t[w / 4];
+                panel_level(14 + white_key[w], q->cue && q->cur == r ? ((bl >> 1) & 1u ? 4 : 0) : q->cur == r && Q.playing && !q->mute ? 4 : q->next == r ? ((bl >> 1) & 1u ? 4 : 0) : 1);   /* (Loup: the clips playing alone lit) */
+                if (w < 5 && w != 3) panel_glow(15 + white_key[w]);   /* (the scenes' black keys) */
             }
         } else for (int w = 0; w < 16; w += 4) panel_glow(14 + white_key[w]);
     } else {
@@ -3707,13 +3707,13 @@ COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, 
     for (int t = 0; t < NTRK; t++) {
         if (one >= 0 && t != one) continue;
         if (w == Q.t[t].cur) { keep_take(t); ps_give(&PS, t, w, &S.trk[t].patch, base[t], &preset_of[t]); Q.t[t].lock_step = -1; }
-        else if (!pat_used(t, w)) ps_take(&PS, t, w, &S.trk[t].patch, base[t], preset_of[t]);   /* a new one: the sound playing */
+        else if (!pat_used(t, w)) { if (!Q.t[t].pat[w].made) ps_take(&PS, t, w, &S.trk[t].patch, base[t], preset_of[t]); if (one >= 0) Q.t[t].pat[w].made = 1; }   /* a new one: the sound playing; (LoVE) a clip tapped: made */
         if (pat_used(t, w)) empty = 0;
     }
     chain_n = 0; chain_on = 0; Q.switch_now = 0; seq_queue(&Q, one, w);
     for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && Q.t[t].mute) { if (Q.playing) Q.t[t].cue = 2; else seq_mute(&Q, t, 0); }   /* (a stopped clip: back on the bar) */
     if (w == from) p = put_s(p, " · AS SAVED");
-    else { if (empty) p = put_s(p, ": NEW, EMPTY"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
+    else { if (empty) p = put_s(p, ": NEW"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
     *p = 0; say(b);
     if (one < 0 && ctap_n < SEQ_NPAT) ctap[ctap_n++] = (uint8_t)w;   /* (several tapped while SAVE is held: a chain, as SLOOP 2.8.5) */
     if (ctap_n >= 2) {
@@ -3727,9 +3727,11 @@ COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, 
 /* (LoVE, Loup) LAUNCH's keys: key k -> its scene (row) and its track (one; -1 the whole scene); 0: not one of them */
 static int ln_key(int k, int *row, int *one)
 {
+    /* (Loup) the white keys four a track (1-4 DUST, 5-8 HALO, 9-12 ACID, 13-16 PULSE), its four scenes from ln_top; the
+     * first four black keys those scenes; the black keys on the right left for the editing */
     int w = white_of[k], bw = w < 0 && k > 0 ? white_of[k - 1] : -1;
-    if (w < 0 && (bw < 0 || bw % 4)) return 0;
-    *row = ln_top + (w >= 0 ? w : bw) / 4; *one = w >= 0 ? w % 4 : -1;
+    if (w < 0 && (bw < 0 || bw > 4 || bw == 3)) return 0;
+    *row = ln_top + (w >= 0 ? w % 4 : bw < 3 ? bw : 3); *one = w >= 0 ? w / 4 : -1;
     return *row < SEQ_NPAT;
 }
 /* the clip (or scene) held copied into this one, notes and sound (over a written one: the key again within 3 s) */

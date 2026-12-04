@@ -264,10 +264,10 @@ static void digest(const char *name)
 }
 /* (4.0.6, Sam) the project saved: SAVE on TRACKS, LAUNCH (LoVE); SAVE again, PROJECT; KNOB 1: SAVE */
 /* (LoVE, Loup) LAUNCH: COPY (key 9), then the pattern's key: what plays copied into it (SAVE held meanwhile) */
-/* (LoVE, Loup) LAUNCH's keys: four white keys a scene (DUST HALO ACID PULSE) from ln_top, the black after each four's
- * first that scene; let go: launched; held, another tapped: copied there */
-static int clip_key(int t, int r) { ln_top = r < 4 ? 0 : 4; return white_key[4 * (r - ln_top) + t]; }
-static int scene_key(int r) { ln_top = r < 4 ? 0 : 4; return white_key[4 * (r - ln_top)] + 1; }
+/* (LoVE, Loup) LAUNCH's keys: four white keys a track (1-4 DUST ... 13-16 PULSE), its scenes from ln_top; the first
+ * four black keys those scenes; let go: launched; held, another tapped: copied there */
+static int clip_key(int t, int r) { ln_top = r < 4 ? 0 : 4; return white_key[4 * t + r - ln_top]; }
+static int scene_key(int r) { static const int8_t BW[4] = { 0, 1, 2, 4 }; ln_top = r < 4 ? 0 : 4; return white_key[BW[r - ln_top]] + 1; }
 static void copy_into(int w)                    /* what plays (DUST's scene) copied into scene w; into itself: the project saved */
 {
     int src = Q.t[POS[0]].cur;
@@ -2852,6 +2852,13 @@ static void sc_sections(void)
       int ck = clip_key(d, c), n0 = keep[d].n; seq_add(&Q, d, 2 * SEQ_TPS, SEQ_TPS, 1, 100);
       keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200);
       EXPECT(Q.t[d].pat[c].n == n0 && !Q.t[d].mute && Q.t[d].cue == 0, "LAUNCH, PULSE's clip held + F#: not back as saved (%d notes, %d)", Q.t[d].pat[c].n, n0); }
+    { int h = POS[1];                                                 /* (Loup) an empty cell tapped: a clip made there, kept by the project */
+      EXPECT(!pat_used(h, 6) && !Q.t[h].pat[6].made, "HALO's 7: not empty");
+      tapkey(clip_key(h, 6)); wait_ms(300);
+      EXPECT(Q.t[h].pat[6].made && (Q.t[h].next == 6 || Q.t[h].cur == 6) && (V.tile[6].trks >> POS[1] & 1), "LAUNCH, an empty cell tapped: no clip made (made %d, shown %02x)", Q.t[h].pat[6].made, V.tile[6].trks);
+      shot("launch-made");
+      save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
+      EXPECT(Q.t[h].pat[6].made && !Q.t[h].pat[5].made, "the clip made, empty: not kept by the project (%d %d)", Q.t[h].pat[6].made, Q.t[h].pat[5].made); }
     tap(B_PLAY); wait_ms(200);
 }
 static void sc_savestutter(void)

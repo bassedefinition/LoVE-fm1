@@ -238,11 +238,11 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
         else { w8(&w, 0); w8(&w, 0); w8(&w, 0); }
     }
     uint32_t count = 0;
-    for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) if (q->t[t].pat[i].n || q->t[t].pat[i].nlock || q->t[t].pat[i].steps != 16) count++;
+    for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) if (q->t[t].pat[i].n || q->t[t].pat[i].nlock || q->t[t].pat[i].steps != 16 || q->t[t].pat[i].made) count++;
     w16(&w, count);
     for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
         const seq_pat *p = &q->t[t].pat[i];
-        if (!p->n && !p->nlock && p->steps == 16) continue;
+        if (!p->n && !p->nlock && p->steps == 16 && !p->made) continue;   /* (LoVE: a clip made, empty: kept by its entry alone) */
         PY();
         w8(&w, (uint32_t)t); w8(&w, (uint32_t)i); w16(&w, p->steps); w16(&w, p->n); w8(&w, p->nlock);
         wr cnt = { 0, 0, 0, 0, 0, 0, 0, 0 };               /* 15: packed, counted first; kept as they are when not smaller */
@@ -486,7 +486,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         q->t[t].mute = (uint8_t)(mu != 0);
         q->t[t].quant = (uint8_t)(qu > 100 ? 100 : qu);
         q->t[t].cur = (uint8_t)(cu < SEQ_NPAT ? cu : 0); q->t[t].next = SEQ_NONE;
-        for (int i = 0; i < SEQ_NPAT; i++) { q->t[t].pat[i].n = 0; q->t[t].pat[i].nlock = 0; q->t[t].pat[i].steps = 16; }
+        for (int i = 0; i < SEQ_NPAT; i++) { q->t[t].pat[i].n = 0; q->t[t].pat[i].nlock = 0; q->t[t].pat[i].steps = 16; q->t[t].pat[i].made = 0; }
     }
     count = r16(&r);
     for (uint32_t c = 0; c < count; c++) {
@@ -500,6 +500,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         seq_pat *p = &q->t[t].pat[i];
         PY();
         p->steps = (uint16_t)r16(&r); p->n = (uint16_t)r16(&r); p->nlock = (uint8_t)(ver >= 2 ? r8(&r) : 0u);
+        p->made = (uint8_t)(!p->n && !p->nlock && p->steps == 16);   /* (an entry for nothing: a clip made empty, LoVE) */
         uint32_t md = ver >= 15 ? r8(&r) : 0u, nb = ver >= 15 ? r16(&r) : 0u;
         if (md == 1u) {                               /* 15: packed (their bytes: nb, checked above) */
             rd sub = sub_of(&r, nb);

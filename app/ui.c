@@ -802,7 +802,7 @@ static void page_song(const ui_view *v)
 }
 
 /* ---------------------------------------------------------------- the menu (HOME held), SLOOP 2.8.5's */
-/* (LoVE, Loup) SAVE: the clips as the editor's session grid. A column a track (its name on top), a row a scene; a clip
+/* (LoVE, Loup) SAVE: the clips as the editor's session grid (keys: four white a track, the first four black the scenes). A column a track (its name on top), a row a scene; a clip
  * with notes a faint cell with ▶, the one playing full in its track's colour with its loop's progress dark along its foot,
  * the one waiting for the bar framed and blinking. The four scenes on the keys lit, the others faded (ALGORITHM scrolls);
  * under the grid the keyboard: four white keys a scene, in the tracks' colours, its number under them; the black key after
@@ -839,17 +839,16 @@ static void page_launch(const ui_view *v)
         }
     }
     if (!gfx_visible(0, KY, GFX_W, GFX_H - KY)) return;
-    for (int i = 0; i < 16; i++) {                       /* the white keys: each its track's colour at its foot */
-        uint16_t c = v->col[i % 4];
+    for (int i = 0; i < 16; i++) {                       /* the white keys: four a track, in its colour, each its scene's number */
         rect(i * 15, KY, 14, 56, G2);
-        rect(i * 15, KY + 50, 14, 6, c);
+        rect(i * 15, KY + 50, 14, 6, v->col[i / 4]);
+        *put_u(b, (uint32_t)(v->ln_top + i % 4) + 1u) = 0; tsc(i * 15 + 7, KY + 33, b, C_HI);
     }
-    for (int g = 0; g < 4; g++) { *put_u(b, (uint32_t)(v->ln_top + g) + 1u) = 0; tsc(g * 60 + 30, KY + 33, b, C_HI); }   /* (each four: its scene) */
     static const uint8_t AFTER[11] = { 0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14 };
     for (int j = 0; j < 11; j++) {                       /* the black keys */
         int a = AFTER[j], x = a * 15 + 9;
         rect(x - 1, KY, 12, 30, BG); rect(x, KY, 10, 29, G1);
-        if (a % 4 == 0) tri5(x + 3, KY + 16, WHITE);
+        if (j < 4) tri5(x + 3, KY + 16, WHITE);             /* (the first four: the scenes) */
     }
 }
 static void page_menu(const ui_view *v)
