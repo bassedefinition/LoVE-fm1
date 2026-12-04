@@ -436,7 +436,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapped, pages **303** (1/6), **MORE** (2/6) then **FILTER** (3/6); then VOICE, VOICE 2, SOUNDS:
+<kbd>EDIT</kbd> tapped, pages **303** (1/6: CUT, RES, ENV, DEC), **MORE** (2/6: ACCENT, WAVE, DRIVE, SLIDE), **FILTER** (3/6: FILTER, TRACK, FM, MUFFLE), **VOICE** (4/6: SUB, PW, VOICES, PRIO), **VOICE 2** (5/6: ACCDEC, SOFT, DECAY, TRIM), then SOUNDS. On 303 and FILTER the screen draws the filter curve (CUT, RES); on VOICE 2, the envelope (SOFT, DEC).
 
 | Setting | What it does |
 |---|---|
@@ -449,8 +449,18 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | DRIVE | drive after the filter |
 | SLIDE | the glide time between two tied notes |
 | **FILTER** | page 3/6, KNOB 1: the filter's character. **PUR** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
+| TRACK | the filter follows the keyboard: the higher the note, the more it opens |
+| FM | the oscillator modulates the cutoff: a sharper bite |
+| MUFFLE | a soft clip on the VCA that rounds and thickens |
+| SUB | a square one octave down |
+| PW | the square's width (heard with WAVE SQR) |
+| VOICES · PRIO | the voice mode and note priority |
+| ACCDEC | the decay of accented notes |
+| SOFT | a soft attack for unaccented notes |
+| DECAY | DEC's range: **303** (the original) or **WIDE** (30 ms to 3 s) |
+| TRIM | the track's level |
 
-**No dead knobs**: the 303 has its own envelope (DEC, page 303), so on ACID <kbd>ENV</kbd> tapped opens <kbd>EDIT</kbd>'s **303** page straight away, the **ENV** knob in front. Voice settings that do nothing on the 303 are hidden: the LFO to pitch and volume, GLIDE (the glide is SLIDE) and DETUNE.
+**No dead knobs**: the 303 has its own envelope (DEC, page 303), so on ACID <kbd>ENV</kbd> tapped opens <kbd>EDIT</kbd>'s **303** page straight away, the **ENV** knob in front. Voice settings that do nothing on the 303 are not on its pages: the LFO to pitch and volume, GLIDE and GLMOD (the glide is SLIDE), DETUNE; PAN and MUTE are on HOME. In **LFO DEST**, the 4th slot is empty on ACID.
 
 The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
@@ -1060,7 +1070,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.14**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.15**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 

@@ -436,7 +436,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapé, pages **303** (1/6), **MORE** (2/6) puis **FILTER** (3/6) ; ensuite VOICE, VOICE 2, SOUNDS :
+<kbd>EDIT</kbd> tapé, pages **303** (1/6 : CUT, RES, ENV, DEC), **MORE** (2/6 : ACCENT, WAVE, DRIVE, SLIDE), **FILTER** (3/6 : FILTER, TRACK, FM, MUFFLE), **VOICE** (4/6 : SUB, PW, VOICES, PRIO), **VOICE 2** (5/6 : ACCDEC, SOFT, DECAY, TRIM), puis SOUNDS. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur VOICE 2, l'enveloppe (SOFT, DEC).
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -449,8 +449,18 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | DRIVE | la saturation après le filtre |
 | SLIDE | le temps du glissé entre deux notes liées |
 | **FILTER** | page 3/6, KNOB 1 : le caractère du filtre. **PUR** (par défaut) : le filtre 303 propre ; **ANALOG** : la couleur d'un circuit analogique ; **ANALOG+** : plus marquée encore. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
+| TRACK | le filtre suit le clavier : plus la note est haute, plus il s'ouvre |
+| FM | l'oscillateur module la coupure : un grain plus mordant |
+| MUFFLE | un écrêtage doux du VCA, qui arrondit et épaissit |
+| SUB | un carré une octave en dessous |
+| PW | la largeur du carré (s'entend avec WAVE SQR) |
+| VOICES · PRIO | le mode de voix et la priorité des notes |
+| ACCDEC | la durée (decay) des notes accentuées |
+| SOFT | une attaque douce pour les notes sans accent |
+| DECAY | la plage de DEC : **303** (celle d'origine) ou **WIDE** (de 30 ms à 3 s) |
+| TRIM | le niveau de la piste |
 
-**Pas de potard mort** : la 303 a sa propre enveloppe (DEC, page 303), donc sur ACID <kbd>ENV</kbd> tapé ouvre directement la page **303** d'<kbd>EDIT</kbd>, le potard **ENV** en avant. Les réglages de voix qui n'agissent pas sur la 303 sont masqués : le LFO vers la hauteur et le volume, GLIDE (le glissé, c'est SLIDE) et DETUNE.
+**Pas de potard mort** : la 303 a sa propre enveloppe (DEC, page 303), donc sur ACID <kbd>ENV</kbd> tapé ouvre directement la page **303** d'<kbd>EDIT</kbd>, le potard **ENV** en avant. Les réglages de voix qui n'agissent pas sur la 303 ne sont pas sur ses pages : le LFO vers la hauteur et le volume, GLIDE et GLMOD (le glissé, c'est SLIDE), DETUNE ; PAN et MUTE sont sur HOME. Dans **LFO DEST**, la 4e case est vide sur ACID.
 
 Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
 
@@ -1060,7 +1070,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.14** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (dont COLOR : le thème **LOVE**, sur la charte, accent rose <b class="st ok">DISPONIBLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.15** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Les pages MIDI (<kbd>GLO</kbd>)
 
