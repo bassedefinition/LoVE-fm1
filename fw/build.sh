@@ -20,13 +20,14 @@ for f in engine/slice_scan.c app/pool.c app/fonts.c app/presets.c app/preset_dat
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Oz/') -c $f -o $O/o/$(basename $f .c).o
 done
 # (LoVE) the LXR engine (engine/lxr: the LXR firmware by Erica Synths, via Tack) with Tack's FM-1 flags: its shim
-# (fm1_prefix.h: double is float, literals too; shim/math.h: fastmath), the files as they are; in RAM with the audio
+# (fm1_prefix.h: double is float, literals too; shim/math.h: fastmath), the files as they are; in RAM with the audio.
+# Its MIDI, menu, preset and parameter files (a knob turned, a hit's values, a kit loaded: not the samples) the smallest.
 LX="-mcpu=ac791n -O2 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -include engine/lxr/shim/fm1_prefix.h -Iengine/lxr -Iengine/lxr/shim
     -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine -DNUM_PATTERN=16 -DREAL_FS=44100.f -Xclang -cl-single-precision-constant -Wno-everything
     -Werror=implicit-function-declaration -Werror=implicit-int"
 for f in $(ls engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c 2>/dev/null) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
          engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c; do
-  "$TC/clang" $LX -c $f -o $O/o/lxr_$(echo $f | tr / _ | sed 's/^engine_lxr_//; s/\.c$//').o
+  "$TC/clang" $LX $(case $f in */MIDI/*|*/menu/*|*/Preset/*|*/Parameters.c|*/lxr_core.c) echo -Oz;; esac) -c $f -o $O/o/lxr_$(echo $f | tr / _ | sed 's/^engine_lxr_//; s/\.c$//').o
 done
 "$TC/clang" -mcpu=ac791n -c hal/fm1/ramapp_start.S -o $O/o/start.o
 "$TC/clang" -mcpu=ac791n -c hal/fm1/cpu1_entry.S -o $O/o/cpu1_entry.o
@@ -56,7 +57,7 @@ import struct; b=open('$O/ram.bin','rb').read(); b+=bytes(-len(b)%4); print(hex(
 "$TC/clang" -mcpu=ac791n ${BOOT_DIAG:+-DBOOT_DIAG} -DPACKED -DPAYLOAD="\"$O/ram.pk\"" -DXCODE="\"$O/xcode.bin\"" -c fw/xip.S -o $O/xip.o
 "$TC/ld.lld" -T fw/xip.ld -o $O/app.elf $O/xip.o $O/unpack.o
 "$TC/llvm-objcopy" -O binary $O/app.elf $O/app.bin
-# the area: the firmware, then the sample bank at flash 0x62000 (LoVE; 0x60000 until 2026-12-03; 0x49400 in 3.4.2) (assets/samples.bin, tools/mksamples.py); the projects
+# the area: the firmware, then the sample bank at flash 0x63800 (fw/main.c SMP_BANK_AT; 0x62000 until 2026-12-04, 0x60000 until 2026-12-03; 0x49400 in 3.4.2) (assets/samples.bin, tools/mksamples.py); the projects
 # begin at 0x7A000 (app/store.h): the area, from 0x4000, must end before
 python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples.bin
 test $(wc -c < $O/fw.area) -le $((0x78000 - 0x4000)) || { echo "the area would run into your FM6 bank and SYN kits (0x78000, app/xbank.h)"; exit 1; }

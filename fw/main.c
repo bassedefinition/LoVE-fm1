@@ -5120,10 +5120,13 @@ COLD static int save_now(void)
         proj_feed();
     }
 }
+/* the sample bank's place in the area (tools/mkfw.py reads it here): its end on the area's (flash 0x78000), the
+ * firmware's room before it (LoVE 2026-12-04: 0x5F800, flash 0x63800; 0x5E000 before, 6 KB of 0xFF after the bank) */
+#define SMP_BANK_AT 0x5F800u
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
     /* the projects: SPI0 taken from the flash window (we run from RAM), the last project back */
-    smp_bank_set((const uint8_t *)(uintptr_t)(FLASH_WIN + 0x5E000u));   /* the sample bank (LoVE: flash 0x62000, 0x60000 before 2026-12-03; 0x49400 since 3.4.2; tools/mkfw.py BANK_AT), checked once */
+    smp_bank_set((const uint8_t *)(uintptr_t)(FLASH_WIN + SMP_BANK_AT));   /* the sample bank, checked once */
     BOOT_STEP(8);
     flash_ok = flash_open() == 0;
     if (flash_ok) {
