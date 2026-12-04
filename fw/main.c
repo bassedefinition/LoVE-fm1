@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.24"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.25"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -581,9 +581,8 @@ static psounds PS __attribute__((section(".lowbss")));          /* (ps_all fills
 static int preset_of[NTRK];
 COLD static void ps_all(void) { for (int t = 0; t < NTRK; t++) ps_fill(&PS, t, Q.t[t].cur, &S.trk[t].patch, base[t], preset_of[t]); }
 static void ps_keep(int t) { ps_take(&PS, t, PS.cur[t], &S.trk[t].patch, base[t], preset_of[t]); }   /* live -> its pattern */
-/* (4.0, SLOOP 2.8's sections, as Patrik and Sam asked) each track's current pattern as last saved: what you change
- * plays and is kept by the autosave, but the 8 patterns change only when you save (SAVE + a key held, SAVE twice, HOME +
- * key 5); a pattern played again (SAVE + its key) or left for another comes back as it was saved, its sound too */
+/* each track's current clip as when launched or last saved (LoVE, Loup: a clip left keeps its changes, as in Live;
+ * held + the F# on the right on LAUNCH: back to this) */
 static seq_pat keep[NTRK] __attribute__((section(".lowbss")));
 static int pat_used(int t, int w) { return Q.t[t].pat[w].n || Q.t[t].pat[w].nlock; }
 static void keep_take(int t) { Q.t[t].pat[Q.t[t].cur] = keep[t]; }   /* (the saved one back in place) */
@@ -602,7 +601,7 @@ static void ps_follow(void)                         /* (in the audio block: the 
     for (int t = 0; t < NTRK; t++) {
         int cur = Q.t[t].cur, was = PS.cur[t];
         if (cur == was || cur >= SEQ_NPAT) continue;
-        if (was < SEQ_NPAT) Q.t[t].pat[was] = keep[t];  /* (4.0) the pattern left: as last saved, its sound too */
+        if (was < SEQ_NPAT) ps_take(&PS, t, was, &S.trk[t].patch, base[t], preset_of[t]);   /* (LoVE, Loup: as in Live) the clip left: kept as it played, its sound too */
         keep[t] = Q.t[t].pat[cur];
         ps_give(&PS, t, cur, &S.trk[t].patch, base[t], &preset_of[t]);
         PS.cur[t] = (uint8_t)cur; Q.t[t].lock_step = -1;
@@ -3679,8 +3678,6 @@ COLD static void erase_pass(void)
 /* LAUNCH (SAVE tapped, or held) + a key 1-8: pressed, that pattern at the next bar, as it is (an empty one: a new
  * pattern, no notes, the sound playing); (LoVE, Loup: no hold, a long press saved over a clip) COPY then a key: the
  * pattern playing copied into it, notes and sound (undo: EDIT + OCT-), then the project written */
-static int leave_ok;
-static uint32_t leave_t0;
 static uint8_t ctap[SEQ_NPAT], ctap_n;                   /* (4.0) the pattern keys tapped in this SAVE hold: 2 or more, a chain */
 COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, -1 every track: the scene) */
 {
@@ -3697,23 +3694,16 @@ COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, 
         if (w != from) { p = put_s(p, " FROM "); p = put_u(p, (uint32_t)from + 1u); }
         p = put_s(p, " · SAVING"); *p = 0; say(b); return;
     }
-    /* (LoVE) a pattern changed and not saved: the first tap only says so; another tap within 3 s goes (and drops the changes) */
-    { int mod = 0; for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && pat_mod(t)) mod = 1;
-      if (mod && !(leave_ok && (uint32_t)(time_ticks() - leave_t0) < 3000000u * lsb)) {
-          leave_ok = 1; leave_t0 = time_ticks();
-          char c[40], *q = put_s(c, "P"); q = put_u(q, (uint32_t)from + 1u); q = put_s(q, " CHANGED: AGAIN TO LEAVE"); *q = 0; say_imp(c); return; }
-    }   /* (within those 3 s every key goes: a chain tapped after the question) */
-    /* tapped: that pattern, as saved, at the next bar (stopped: at once); the one playing: back as saved, now */
+    /* (LoVE, Loup: as in Live) tapped: that clip at the next bar (stopped: at once), as it was left, its changes kept */
     for (int t = 0; t < NTRK; t++) {
         if (one >= 0 && t != one) continue;
-        if (w == Q.t[t].cur) { keep_take(t); ps_give(&PS, t, w, &S.trk[t].patch, base[t], &preset_of[t]); Q.t[t].lock_step = -1; }
-        else if (!pat_used(t, w)) { if (!Q.t[t].pat[w].made) ps_take(&PS, t, w, &S.trk[t].patch, base[t], preset_of[t]); if (one >= 0) Q.t[t].pat[w].made = 1; }   /* a new one: the sound playing; (LoVE) a clip tapped: made */
+        if (w == Q.t[t].cur) continue;
+        if (!pat_used(t, w)) { if (!Q.t[t].pat[w].made) ps_take(&PS, t, w, &S.trk[t].patch, base[t], preset_of[t]); if (one >= 0) Q.t[t].pat[w].made = 1; }   /* a new one: the sound playing; (LoVE) a clip tapped: made */
         if (pat_used(t, w)) empty = 0;
     }
     chain_n = 0; chain_on = 0; Q.switch_now = 0; seq_queue(&Q, one, w);
     for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && Q.t[t].mute) { if (Q.playing) Q.t[t].cue = 2; else seq_mute(&Q, t, 0); }   /* (a stopped clip: back on the bar) */
-    if (w == from) p = put_s(p, " · AS SAVED");
-    else { if (empty) p = put_s(p, ": NEW"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
+    if (w != from) { if (empty) p = put_s(p, ": NEW"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
     *p = 0; say(b);
     if (one < 0 && ctap_n < SEQ_NPAT) ctap[ctap_n++] = (uint8_t)w;   /* (several tapped while SAVE is held: a chain, as SLOOP 2.8.5) */
     if (ctap_n >= 2) {
@@ -3723,6 +3713,14 @@ COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, 
         for (int i = 0; i < chain_n && q < c + 30; i++) { if (i) q = put_s(q, " "); q = put_u(q, chain[i] + 1u); }
         *q = 0; say(c);
     }
+}
+/* (Loup) a clip (or a scene) back as it was when launched or last saved, at once: held + the F# on the right */
+COLD static void back_as_saved(int row, int one)
+{
+    for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && Q.t[t].cur == row) {
+        keep_take(t); ps_give(&PS, t, row, &S.trk[t].patch, base[t], &preset_of[t]); Q.t[t].lock_step = -1;
+    }
+    say("AS SAVED");
 }
 /* (LoVE, Loup) LAUNCH's keys: key k -> its scene (row) and its track (one; -1 the whole scene); 0: not one of them */
 static int ln_key(int k, int *row, int *one)
@@ -3776,7 +3774,7 @@ COLD static void pat_page_knob(int kn, int d)
         }
         save_nocommit = 1; save_project(1); say("PATTERN ERASED");
     }
-    if (kn == 2 && go_again(2, "LOAD")) pat_go(sp_sel, 0, scope_one ? trk : -1);
+    if (kn == 2 && go_again(2, "LOAD")) { if (sp_sel == Q.t[trk].cur) back_as_saved(sp_sel, scope_one ? trk : -1); else pat_go(sp_sel, 0, scope_one ? trk : -1); }
     if (kn == 3 && go_again(3, "SAVE")) pat_go(sp_sel, 1, scope_one ? trk : -1);
 }
 /* (4.0) SAVE > TOOLS: CLRSQ the pattern emptied, INIT the sound as its engine starts, NEW a new project (each asked twice) */
@@ -3912,7 +3910,7 @@ COLD static void keys(void)
                 continue;
             }
             if (ln_hold >= 0 && k == white_key[14] + 1) {    /* (Loup) held + the F♯ on the right: back as saved, at once */
-                ln_used = 1; leave_ok = 1; leave_t0 = time_ticks(); pat_go(ln_srow, 0, ln_sone); continue;
+                ln_used = 1; back_as_saved(ln_srow, ln_sone); continue;
             }
             if (!ln_key(k, &row, &one)) continue;
             if (ln_hold >= 0) { if (k != ln_hold) { ln_used = 1; ln_copy(row, one); } continue; }

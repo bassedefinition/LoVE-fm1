@@ -2770,8 +2770,8 @@ static void ft_play(double step_ms, double rec_ms, int bars, int *bad, int *n_ev
  * then the white keys), the hits lighting their keys, HOME held: the menu, open when let go */
 /* 3.3.8: a save while it plays: the flash window off for an erase silences what is read from the flash (samples,
  * kits): a stutter. The next save's bank erased beforehand (stopped, untouched): a save then writes pages only */
-/* 4.0 (Patrik, Sam: SLOOP 2.8's sections): what plays is changed freely and kept by the autosave, but a pattern changes
- * only when saved; played again (SAVE + its key) or left for another, it comes back as it was saved, its sound too */
+/* (LoVE, Loup: as in Live) a clip keeps its changes when left for another; held + the F# on the right: back as it was
+ * when launched or last saved, its sound too */
 static void sc_sections(void)
 {
     boot_wait();
@@ -2781,7 +2781,6 @@ static void sc_sections(void)
     /* (LoVE, Loup) a long press launches, never saves: SAVE + 1 held 2 s, nothing written */
     press(B_SAVE); wait_ms(300); keydown(white_key[0]); wait_ms(2000); keyup(white_key[0]); release(B_SAVE); wait_ms(300);
     EXPECT(keep[t].n == 0 && save_key < 0, "SAVE + 1 held 2 s: saved (%d notes kept)", keep[t].n);
-    leave_ok = 0;                                                  /* (let go, it launched: its question forgotten) */
     /* saved: COPY, then 1 (the one playing) */
     copy_into(0); wait_saved(5000); wait_ms(300);
     EXPECT(keep[t].n == 2, "COPY + 1: the pattern as saved has %d notes (2)", keep[t].n);
@@ -2792,20 +2791,18 @@ static void sc_sections(void)
     /* the autosave keeps what plays (its saved version too): opened again, the same */
     save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
     EXPECT(Q.t[t].pat[0].n == 3 && keep[t].n == 2 && preset_of[t] != po, "opened again: %d notes playing (3), %d saved (2), sound %d", Q.t[t].pat[0].n, keep[t].n, preset_of[t]);
-    /* SAVE + 1 tapped (the one playing): back as saved, notes and sound (LoVE: P1* shown; the first tap asks, AGAIN goes) */
+    /* (Loup) held + the F# on the right: back as saved, notes and sound (P1* shown before) */
     tap(B_HOME); wait_ms(200);
     EXPECT(!strcmp(V.status, "P1*"), "the changed pattern: status '%s' (P1*)", V.status);
-    { uint32_t mk = msg_mark(); press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(200);
-      EXPECT(said_since(mk, "P1 CHANGED: AGAIN TO LEAVE") && Q.t[t].pat[0].n == 3, "SAVE + 1 tapped on a changed pattern: not asked (%d notes)", Q.t[t].pat[0].n); }
-    tapkey(white_key[0]); wait_ms(200); release(B_SAVE); wait_ms(300);
-    EXPECT(Q.t[t].pat[0].n == 2 && preset_of[t] == po, "SAVE + 1 tapped: %d notes (2), sound %d (%d)", Q.t[t].pat[0].n, preset_of[t], po);
+    { int ck = clip_key(t, 0); press(B_SAVE); wait_ms(200); keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200); release(B_SAVE); wait_ms(300); }
+    EXPECT(Q.t[t].pat[0].n == 2 && preset_of[t] == po, "held + F#: %d notes (2), sound %d (%d)", Q.t[t].pat[0].n, preset_of[t], po);
     shot("sections-back");
-    /* changed again, then another pattern played: the first comes back as saved when played again */
+    /* (Loup, as in Live) changed again, then another clip played: the first keeps its change */
     seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 64, 100);
     tap(B_PLAY); wait_ms(100);
-    press(B_SAVE); wait_ms(200); tapkey(clip_key(t, 1)); wait_ms(200); tapkey(clip_key(t, 1)); wait_ms(200); release(B_SAVE);
+    press(B_SAVE); wait_ms(200); tapkey(clip_key(t, 1)); wait_ms(200); release(B_SAVE);
     for (int i = 0; i < 400 && Q.t[t].cur != 1; i++) wait_ms(10);
-    EXPECT(Q.t[t].cur == 1 && Q.t[t].pat[0].n == 2, "pattern 2 played: pattern 1 has %d notes (2: as saved)", Q.t[t].pat[0].n);
+    EXPECT(Q.t[t].cur == 1 && Q.t[t].pat[0].n == 3, "clip 2 played: clip 1 has %d notes (3: as it was left)", Q.t[t].pat[0].n);
     /* copied into another pattern: COPY, 3 while 2 plays (3 empty: at once) */
     seq_add(&Q, t, 2 * SEQ_TPS, SEQ_TPS, 67, 100);
     copy_into(2); wait_saved(5000); wait_ms(200);
@@ -2815,7 +2812,7 @@ static void sc_sections(void)
     uint32_t m = msg_mark();
     int sk2 = scene_key(Q.t[t].cur);
     press(B_SAVE); wait_ms(200); keydown(sk2); wait_ms(100); tapkey(scene_key(0)); wait_ms(200);
-    EXPECT(said_since(m, "AGAIN: OVER 1") && Q.t[t].pat[0].n == 2, "scene 2 held, 1 tapped over a saved pattern: no AGAIN (%d notes)", Q.t[t].pat[0].n);
+    EXPECT(said_since(m, "AGAIN: OVER 1") && Q.t[t].pat[0].n == 3, "scene 2 held, 1 tapped over a written clip: no AGAIN (%d notes)", Q.t[t].pat[0].n);
     shot("sections-again");
     tapkey(scene_key(0)); wait_ms(200); keyup(sk2); wait_ms(100); release(B_SAVE); wait_saved(5000);
     EXPECT(Q.t[t].pat[0].n == 2 && Q.t[t].pat[0].ev[0].note == 67 && Q.t[t].pat[0].ev[1].note == 69,
@@ -2825,7 +2822,7 @@ static void sc_sections(void)
     EXPECT(sticky == PG_SONG2, "LAUNCH, SELECT right: not the SONG screen (%d)", sticky);
     tapkey(white_key[1]); wait_ms(200); EXPECT(Q.song_rec, "SONG screen, key 2: no SONG REC"); tapkey(white_key[1]); wait_ms(200);
     tap(B_HOME); wait_ms(200);
-    press(B_SAVE); wait_ms(200); tapkey(scene_key(0)); wait_ms(100); tapkey(scene_key(0)); wait_ms(100); tapkey(scene_key(2)); wait_ms(100); release(B_SAVE); wait_ms(200);   /* (pattern 2 changed: 1 asked, then 1 again) */
+    press(B_SAVE); wait_ms(200); tapkey(scene_key(0)); wait_ms(100); tapkey(scene_key(2)); wait_ms(100); release(B_SAVE); wait_ms(200);
     EXPECT(chain_on && chain_n == 2 && chain[0] == 0 && chain[1] == 2, "SAVE + 1, 3 tapped: no chain (%d, %d)", chain_on, chain_n);
     /* (LoVE, Loup) LAUNCH, hands free: SAVE tapped on TRACKS; a press, the scene on the bar; 15 CLIPS; 9 COPY */
     seq_add(&Q, POS[3], 0, SEQ_TPS, 0, 100); seq_copy(&Q, POS[3], 0, 3);
@@ -2859,6 +2856,16 @@ static void sc_sections(void)
       shot("launch-made");
       save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
       EXPECT(Q.t[h].pat[6].made && !Q.t[h].pat[5].made, "the clip made, empty: not kept by the project (%d %d)", Q.t[h].pat[6].made, Q.t[h].pat[5].made); }
+    { int d = POS[3];                                                 /* (Loup's case) PULSE: 1 a kick, copied to 2, a hat on 2, 1 played, 2 again: the hat there */
+      if (!Q.playing) tap(B_PLAY);
+      tapkey(clip_key(d, 0)); for (int i = 0; i < 400 && Q.t[d].cur != 0; i++) wait_ms(10);
+      Q.t[d].pat[0].n = 0; Q.t[d].pat[0].nlock = 0; seq_add(&Q, d, 0, SEQ_TPS, 0, 100);   /* (a kick alone, on the clip playing) */
+      int ck = clip_key(d, 0); keydown(ck); wait_ms(100); tapkey(clip_key(d, 1)); wait_ms(100); tapkey(clip_key(d, 1)); wait_ms(100); keyup(ck); wait_ms(200);
+      tapkey(clip_key(d, 1)); for (int i = 0; i < 400 && Q.t[d].cur != 1; i++) wait_ms(10);
+      seq_add(&Q, d, 2 * SEQ_TPS, SEQ_TPS, 2, 100);
+      tapkey(clip_key(d, 0)); for (int i = 0; i < 400 && Q.t[d].cur != 0; i++) wait_ms(10);
+      tapkey(clip_key(d, 1)); for (int i = 0; i < 400 && Q.t[d].cur != 1; i++) wait_ms(10);
+      EXPECT(Q.t[d].cur == 1 && Q.t[d].pat[1].n == 2 && Q.t[d].pat[0].n == 1, "PULSE 2 played again: %d hits (2: the kick, the hat), 1 has %d", Q.t[d].pat[1].n, Q.t[d].pat[0].n); }
     tap(B_PLAY); wait_ms(200);
 }
 static void sc_savestutter(void)
