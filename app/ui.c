@@ -453,11 +453,11 @@ static void stroke2(const uint8_t *h, int n, int x0, int yb, uint16_t c)
 static void graph_drums(const ui_view *v, uint16_t c)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
-    int n = v->drum_sel & 15, a = v->pad_lvl[n], b = v->pad_pan[n] < 0 ? 0 : v->pad_pan[n], yb = Y_GRAPH + 108;
+    int a = v->shape_a, b = v->shape_b, yb = Y_GRAPH + 108;
     uint8_t h[112];
     rect(8, yb + 2, 224, 1, C_LINE);
     if (a > 100) return;                                   /* (a sound without: the line alone) */
-    if (v->dpage == 10 || v->dpage == 6) {                 /* ENVELOPE: up in ATTACK, down in DECAY (by its root: short ones seen), CURVE bends */
+    if (v->shape_kind == 2) {                              /* ENVELOPE: up in ATTACK, down in DECAY (by its root: short ones seen), CURVE bends */
         int sq = 0; while ((sq + 1) * (sq + 1) <= b * 100) sq++;
         int at = 1 + a * 24 / 100, dc = 4 + sq * (104 - at) / 100, cu = v->shape_c / 34;
         for (int k = 0; k < 112; k++) {
@@ -506,7 +506,7 @@ static void page_frame(const ui_view *v)
             }
         break;
     case UI_KIT:                                         /* (LoVE, Loup) PULSE's MIXER: a fader a sound, its PAN below, the one chosen lit */
-        if (v->dpage == 9 || v->dpage == 10 || v->dpage == 4 || v->dpage == 6) { graph_drums(v, c); break; }
+        if (v->shape_kind) { graph_drums(v, c); break; }
         if (v->dpage != 8) { graph_big(v); break; }
         if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH))
             for (int i = 0; i < 16; i++) {
@@ -525,7 +525,7 @@ static void page_frame(const ui_view *v)
             tsc(120, Y_GRAPH + 76, "SEQ  TRACKS  GLO", C_DIM);
         }
         break;
-    default: graph_big(v); break;
+    default: if (v->shape_kind) graph_drums(v, c); else graph_big(v); break;
     }
     if (!v->toast && !v->saving && v->info && v->page == UI_GENERIC && ws(v->info) > 232) long_info(v->info);
     draw_foot(v);

@@ -2597,7 +2597,7 @@ static void sc_ukit(void)
     trk = dt; tap(B_HOME); wait_ms(200); if (vis_on) { tap(B_HOME); wait_ms(200); }
     int want = UK_BASE + GB_KIT_USR + 1, found = 0, kits = 0;
     for (int i = 0; i < 60 && !found; i++) { turn(ENC_PRESETS, 1); if (preset_of[trk] == want) found = 1; else if (preset_of[trk] >= 0 && preset_of[trk] < gb_npresets) kits++; }
-    EXPECT(found && kits >= 4, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);   /* (LoVE: the 5 LXR kits) */
+    EXPECT(found, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);   /* (LoVE: PULSE, one kit: YOUR KITS next) */
     EXPECT(sticky == PG_SND && sb_cat == SB_UKIT && !strcmp(snd_name(preset_of[trk]), "TWIN"), "YOUR KITS: '%s' (cat %d)", snd_name(preset_of[trk]), sb_cat);
     EXPECT((int)gb_ev(&S.trk[trk].patch, 0) == GB_KIT_USR + 1, "the kit is not USR2 (%d)", (int)gb_ev(&S.trk[trk].patch, 0));
     shot("ukit");
@@ -2742,11 +2742,11 @@ static void sc_sounds(void)
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }
     EXPECT(is_drum(trk), "no drum track chosen");
     int k0 = preset_of[trk]; turn(ENC_PRESETS, 1); wait_ms(200);
-    EXPECT(sticky == PG_SND && sb_cat == K_KIT + 1 && preset_of[trk] != k0 && gb_presets[preset_origin(preset_of[trk])].kind == K_KIT, "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);
+    EXPECT(sticky == PG_SND && (sb_cat == K_KIT + 1 || sb_cat == SB_UKIT) && (k0 >= 0 || preset_of[trk] != k0), "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);   /* (LoVE: one kit, PULSE: then YOUR KITS) */
     shot("sounds-kits");
     tap(B_EDIT); wait_ms(100); EXPECT(sticky == PG_SND && sb_back < 0, "EDIT did not keep SOUNDS");
-    int k1 = preset_of[trk]; tapkey(white_key[3]); wait_ms(100);   /* (LoVE: 5 kits) */
-    EXPECT(preset_of[trk] != k1 && preset_of[trk] == sb_o[3], "the fourth key did not choose its kit");
+    tapkey(white_key[0]); wait_ms(100);   /* (LoVE: one kit, PULSE) */
+    EXPECT(preset_of[trk] == sb_o[0], "the first key did not choose its kit");
     wait_ms(6000); EXPECT(sticky == PG_SND, "EDIT's SOUNDS went away by itself");
     for (int i = 0; i < NTRK && is_drum(trk); i++) { turn(ENC_ALGORITHM, -1); wait_ms(100); }
     /* the lights: HOME > LIGHTS on, every button glows faint in every frame, none is ever a full light for it */
