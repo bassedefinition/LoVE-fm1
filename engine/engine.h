@@ -298,7 +298,9 @@ typedef struct gb_sound {
     float dly_fb, dly_damp, dly_lp[2];
     int16_t *rev_line[8]; uint32_t rev_n[8], rev_pos[8];
     float rev_lp[8], rev_fb, rev_damp;
-    uint16_t dly_quiet, rev_quiet;                     /* blocks written all zero (fx.c: a silent effect is skipped) */
+    int16_t *rev_ap; uint16_t ap_pos[4];               /* the reverb's input allpasses (fx.c AP_N) */
+    uint16_t dly_quiet, rev_quiet;
+    uint8_t dly_pp;                                    /* the delay's PING-PONG (fx.c), saved with the project */                     /* blocks written all zero (fx.c: a silent effect is skipped) */
     /* the limiter */
     float lim_gain, lim_env;        /* lim_env (LoVE): how long the limiter has held the gain down, blocks (its release slows) */
     /* (LoVE) the master's finish: the lows in mono, the sends' low cut, GLUE (a bus compressor before the limiter) */
@@ -352,8 +354,9 @@ typedef struct gb_sound {
 } gb_sound;
 
 #define GB_DLY_FRAMES 32768          /* 0.74 s of stereo delay: 128 KB */
-#define GB_REV_SAMPLES 13600         /* the reverb's eight lines (fx.c REV_N, added up): 27 KB */
-#define GB_REV_LOW 7243              /* of them, lines 1..5: in the master bus's memory when there is one */
+#define GB_REV_SAMPLES 14716         /* the reverb's eight lines and its input's allpasses (fx.c REV_N AP_N, added up): 29 KB */
+#define GB_REV_AP 1116               /* the reverb's input allpasses (fx.c AP_N) */
+#define GB_REV_LOW 8359              /* of them, lines 1..5 and the allpasses: in the master bus's memory when there is one */
 #define GB_FX_MEM (GB_DLY_FRAMES * 2 + GB_REV_SAMPLES)     /* int16 values the caller gives snd_init (with a master
                                                                bus's memory, GB_FX_MEM - GB_REV_LOW are used) */
 #define GB_HIST 8192                 /* the past, for REWIND: 0.37 s, mono, at half the rate (16 KB) */

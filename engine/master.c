@@ -95,6 +95,7 @@ GB_SMALL void snd_panic(gb_sound *s)
     s->panic_quiet = 256;
     if (s->dly) memset(s->dly, 0, sizeof(int16_t) * GB_DLY_FRAMES * 2);
     for (int i = 0; i < 8; i++) if (s->rev_line[i]) memset(s->rev_line[i], 0, sizeof(int16_t) * s->rev_n[i]);
+    if (s->rev_ap) memset(s->rev_ap, 0, sizeof(int16_t) * GB_REV_AP);
     if (s->hist) memset(s->hist, 0, sizeof(int16_t) * GB_HIST);
     if (s->modl) memset(s->modl, 0, sizeof(int16_t) * 2 * GB_MODL);
     if (s->cho) memset(s->cho, 0, sizeof(int16_t) * GB_CHO);
