@@ -5229,7 +5229,10 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     if (c1 == 0 && cpu1_core_id() == 1u) two = 1;
     for (int k = 0; k < FM6_NBANK; k++) fb_nm[k][0] = 0;
     lp_names();
-    snd_init(&S, fxmem, pmem); S.mix_gain = 2.0f;   /* (3.4.2, issue #16: 6 dB up before the limiter) */
+    snd_init(&S, fxmem, pmem); S.mix_gain = 2.83f;  /* (3.4.2, issue #16: 6 dB up before the limiter; LoVE: 9 dB, measured:
+                                                     * a 4-track groove at the tracks' 70 % peaks at -3.9 dBFS, unlimited; all
+                                                     * at 100 %, 0.2 dB of limiting at most. The DAC stays 6 dB under the
+                                                     * limiter's ceiling (below): the analog stage cannot clip) */
     float rate = (float)AUDIO_RATE_NUM / (float)AUDIO_RATE_DEN;
     rate_hz = rate;
     sm_jump(&S.dly_time, rate * 60.0f / 120.0f * 0.75f); /* (a dotted eighth until the project's tempo; LoVE: SLOOP's demo song gone) */
