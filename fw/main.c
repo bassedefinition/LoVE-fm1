@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.22"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.23"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -1628,12 +1628,12 @@ COLD static void fill_view(ui_view *v)
             else put_s(v->sub, "HOLD + TAP: COPY")[0] = 0;
             for (int t = 0; t < NTRK; t++) {                 /* (each track: the clip waiting, the loop played) */
                 const seq_track *q = &Q.t[t]; int st = q->pat[q->cur].steps;
-                v->ln_next[POS[t]] = (uint8_t)(q->next < SEQ_NPAT && q->next != q->cur ? q->next : 255);
+                v->ln_next[POS[t]] = (uint8_t)(q->next < SEQ_NPAT && q->next != q->cur ? q->next : q->cue ? q->cur : 255);   /* (stopping or coming back: blinks) */
                 v->ln_prog[POS[t]] = (uint8_t)(Q.playing && st ? seq_step_of(&Q, t) % (uint32_t)st * 100u / (uint32_t)st : 0u);
             }
             for (int i = 0; i < SEQ_NPAT; i++) {
                 int tr = 0;
-                for (int t = 0; t < NTRK; t++) tr |= (pat_used(t, i) | (Q.t[t].cur == i && (Q.playing || pat_used(t, i))) << 4) << POS[t];
+                for (int t = 0; t < NTRK; t++) tr |= (pat_used(t, i) | (Q.t[t].cur == i && !Q.t[t].mute && (Q.playing || pat_used(t, i))) << 4) << POS[t];
                 tile(v, i, "", T_DIM, 0, ac); v->tile[i].trks = (uint8_t)tr;
                 if (chain_on) for (int c = 0; c < chain_n; c++) if (chain[c] == i) v->tile[i].flags |= TF_BAR;
             }
@@ -3598,7 +3598,7 @@ COLD static void leds(void)
             /* (LoVE, Loup) the keys as the grid: a clip playing full, waiting blinks, written lit, empty faint; the scenes' black keys faint */
             for (int w = 0; w < 16; w++) {
                 int r = ln_top + w / 4; const seq_track *q = &Q.t[w % 4];
-                panel_level(14 + white_key[w], q->cur == r && Q.playing ? 4 : q->next == r ? ((bl >> 1) & 1u ? 4 : 0) : pat_used(w % 4, r) ? 3 : 1);
+                panel_level(14 + white_key[w], q->cue && q->cur == r ? ((bl >> 1) & 1u ? 4 : 0) : q->cur == r && Q.playing && !q->mute ? 4 : q->next == r ? ((bl >> 1) & 1u ? 4 : 0) : pat_used(w % 4, r) ? 3 : 1);
                 if (!(w % 4)) panel_glow(15 + white_key[w]);
             }
         } else for (int w = 0; w < 16; w += 4) panel_glow(14 + white_key[w]);
@@ -3711,6 +3711,7 @@ COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, 
         if (pat_used(t, w)) empty = 0;
     }
     chain_n = 0; chain_on = 0; Q.switch_now = 0; seq_queue(&Q, one, w);
+    for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && Q.t[t].mute) { if (Q.playing) Q.t[t].cue = 2; else seq_mute(&Q, t, 0); }   /* (a stopped clip: back on the bar) */
     if (w == from) p = put_s(p, " · AS SAVED");
     else { if (empty) p = put_s(p, ": NEW, EMPTY"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
     *p = 0; say(b);
@@ -3831,7 +3832,15 @@ COLD static void keys(void)
         if (rel & (1u << k)) { roll[k].on = 0; key_off(k, latency_frames()); }
         if ((rel & (1u << k)) && k == ln_hold) {             /* (LoVE) LAUNCH: let go, nothing copied: launched */
             ln_hk = 0;
-            if (!ln_used && (L & (1u << BTN_SAVE))) pat_go(ln_srow, 0, ln_sone);
+            if (!ln_used && (L & (1u << BTN_SAVE))) {
+                seq_track *q = ln_sone >= 0 ? &Q.t[ln_sone] : 0;
+                if (q && Q.playing && ln_srow == q->cur && !q->mute && q->next == SEQ_NONE) {   /* (Loup, as in Live) the clip playing: stopped on the bar; again: not */
+                    q->cue = q->cue == 1 ? 0 : 1;
+                    char b[32], *p = put_s(b, TRK_NAME[ln_sone]); p = put_s(p, q->cue ? " STOPS ON THE BAR" : " PLAYS ON"); *p = 0; say(b);
+                } else if (q && ln_srow == q->cur && q->mute && q->next == SEQ_NONE) {   /* stopped: back, from its start, on the bar */
+                    if (Q.playing) q->cue = 2; else seq_mute(&Q, ln_sone, 0);
+                } else pat_go(ln_srow, 0, ln_sone);
+            }
         }
         /* CHORD+: a black key pressed or let go changes the chords held, under the fingers */
         if (((pr | rel) & (1u << k)) && harm_plus_of_key(k) && !is_drum(trk) && harm[trk].chord != CH_OFF && !(L & ~(1u << BTN_ARP))) {
@@ -3899,6 +3908,9 @@ COLD static void keys(void)
                     else { seq_song_record(&Q, 1); say("SONG REC ON THE BAR"); }
                 }
                 continue;
+            }
+            if (ln_hold >= 0 && k == white_key[14] + 1) {    /* (Loup) held + the F♯ on the right: back as saved, at once */
+                ln_used = 1; leave_ok = 1; leave_t0 = time_ticks(); pat_go(ln_srow, 0, ln_sone); continue;
             }
             if (!ln_key(k, &row, &one)) continue;
             if (ln_hold >= 0) { if (k != ln_hold) { ln_used = 1; ln_copy(row, one); } continue; }

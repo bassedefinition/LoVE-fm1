@@ -586,11 +586,12 @@ void seq_queue(seq_t *s, int trk, int pat)   /* (in RAM: the main loop's quick c
     if (trk < 0 && s->playing) {                     /* (3.3.7) every track: if one changes, all start together at the
                                                         change point (one already on it too): never out of step */
         int any = 0; for (int t = 0; t < SEQ_NTRK; t++) if (s->t[t].cur != pat) any = 1;
-        for (int t = 0; t < SEQ_NTRK; t++) s->t[t].next = any ? (uint8_t)pat : SEQ_NONE;
+        for (int t = 0; t < SEQ_NTRK; t++) { s->t[t].next = any ? (uint8_t)pat : SEQ_NONE; s->t[t].cue = 0; }
         return;
     }
     for (int t = 0; t < SEQ_NTRK; t++) {
         if (trk >= 0 && t != trk) continue;
+        s->t[t].cue = 0;
         if (!s->playing) { s->t[t].cur = (uint8_t)pat; s->t[t].next = SEQ_NONE; }
         else s->t[t].next = s->t[t].cur == pat ? SEQ_NONE : (uint8_t)pat;
     }
@@ -861,10 +862,11 @@ void seq_advance_by(seq_t *s, uint64_t inc)
         uint32_t x = local_of(k, a), lb = local_of(k, b);
         while (x < lb) {
             uint32_t y = lb;
-            if (k->next != SEQ_NONE) {
+            if (k->next != SEQ_NONE || k->cue) {
                 uint32_t c = change_point(s, t, x, a);
                 if (c < lb) {
                     if (c > x) play_range(s, t, x, c);
+                    if (k->cue) { k->mute = k->cue == 1; if (k->cue == 2) k->origin = c; k->cue = 0; if (k->next == SEQ_NONE) { x = c; continue; } }
                     k->cur = k->next; k->next = SEQ_NONE; k->origin = c;
                     if (s->switched) s->switched(s, t);          /* (3.4.2, #24) its sound before its first notes */
                     x = c;

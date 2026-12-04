@@ -60,6 +60,7 @@ typedef struct {
     struct { uint8_t on, note, vel; uint16_t len; uint32_t at; } rat[8];   /* the ratchets' hits still to come */
     int16_t lock_step;                   /* the step whose locks are applied, -1 none */
     uint8_t swing;                       /* the track's own swing, added to the global one (0..100) */
+    uint8_t cue;                         /* (LoVE) at the next change point: 1 muted (its clip stopped, as in Live), 2 back, from its start */
     uint8_t div;                         /* how long a step is (SEQ_DIV_*): the track's own clock */
     uint8_t gate;                        /* its notes' length, % as written (10..200, 100 = as written) */
 } seq_track;

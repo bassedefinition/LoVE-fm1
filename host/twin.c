@@ -2840,6 +2840,18 @@ static void sc_sections(void)
     { int d = POS[3], c = Q.t[d].cur, sk = scene_key(c); keydown(sk); wait_ms(300); EXPECT(ln_hold == sk, "LAUNCH, a scene held: not held"); shot("launch-copy");
       tapkey(scene_key(5)); wait_ms(200); keyup(sk); wait_ms(300);
       EXPECT(Q.t[d].pat[5].n == Q.t[d].pat[c].n && Q.t[d].pat[5].n && Q.t[d].next != 5 && Q.t[d].cur != 5, "LAUNCH, scene %d held, 6 tapped: PULSE not copied (%d notes) or launched", c + 1, Q.t[d].pat[5].n); }
+    { int d = POS[3], c = Q.t[d].cur;                                 /* (Loup) the clip playing tapped: stopped on the bar; again: back */
+      { uint32_t b0 = seq_bar(&Q); while (seq_bar(&Q) == b0) wait_ms(5); }   /* (just past a bar line: the next one is a bar away) */
+      tapkey(clip_key(d, c)); wait_ms(300); EXPECT(Q.t[d].cue == 1 && !Q.t[d].mute, "LAUNCH, PULSE's playing clip tapped: not stopping on the bar (cue %d, mute %d)", Q.t[d].cue, Q.t[d].mute);
+      for (int i = 0; i < 400 && !Q.t[d].mute; i++) wait_ms(10);
+      EXPECT(Q.t[d].mute && Q.t[d].cur == c, "LAUNCH, PULSE's clip: not stopped on the bar"); wait_ms(150); shot("launch-stopped");
+      tapkey(clip_key(d, c)); wait_ms(100); EXPECT(Q.t[d].cue == 2 || !Q.t[d].mute, "LAUNCH, PULSE's stopped clip tapped: not coming back (cue %d)", Q.t[d].cue);
+      for (int i = 0; i < 400 && Q.t[d].mute; i++) wait_ms(10);
+      EXPECT(!Q.t[d].mute && Q.t[d].cur == c, "LAUNCH, PULSE's clip: not back on the bar");
+      /* held + the F# on the right: back as saved, at once */
+      int ck = clip_key(d, c), n0 = keep[d].n; seq_add(&Q, d, 2 * SEQ_TPS, SEQ_TPS, 1, 100);
+      keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200);
+      EXPECT(Q.t[d].pat[c].n == n0 && !Q.t[d].mute && Q.t[d].cue == 0, "LAUNCH, PULSE's clip held + F#: not back as saved (%d notes, %d)", Q.t[d].pat[c].n, n0); }
     tap(B_PLAY); wait_ms(200);
 }
 static void sc_savestutter(void)
