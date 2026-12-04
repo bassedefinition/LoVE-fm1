@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.21"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.22"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -151,14 +151,16 @@ static void ay_mark(void)
 static int proj, flash_ok, saving, saving_shown, save_said, saving_snd, save_soon;   /* save_soon: SAVE + a key asked for one */
 static int save_nocommit;                       /* (4.0) the next save writes the patterns as they are (SAVE + another key) */
 static uint8_t save_at_stop;                    /* (3.4.3) a save waiting for the stop (1 the autosave's, 2 asked for) */
-static int pat_arm = -1; static uint32_t t_pat_arm;      /* (4.0) a save over another saved pattern asked: the key again */
+static int pat_arm = -1; static uint32_t t_pat_arm;      /* (LoVE: row * 5 + track + 1, 0 for the scene) */
+static int ln_top;                               /* (LoVE, Loup) LAUNCH: the first of the four scenes on the keys (ALGORITHM scrolls) */
+static int8_t ln_hk, ln_srow, ln_sone; static uint8_t ln_used;   /* LAUNCH: the key held + 1 (0 none: in .bss), its clip; something copied meanwhile */
+#define ln_hold (ln_hk - 1)
 static int sp_sel;                                       /* (4.0) SAVE > PATTERNS: the pattern KNOB 1 picked */
 static int pat_used(int t, int w);
 static uint32_t t_save_soon;   /* save_said: a save ended (1 kept, -1 failed): said once the window is back */
 /* (3.3.8) a save asked for, seen: SAVE + a pattern's key held fills that key's tile (pat_*: below); writing, the key
  * blinks; written, a big green SAVED for 2 s (saved_kind 1; 2 SAVE FAILED, red), SAVE lit, the key flashing twice */
 static int save_key = -1, saved_kind; static uint32_t t_saved;
-static int copy_on; static uint32_t t_copy;          /* (LoVE, Loup) LAUNCH: COPY (key 9) tapped, the next number is where */
 static const char *boot_msg;                 /* (what the first message says, if not the version) */
 /* 3.3.2: where the last run was when it stopped (a restart keeps the RAM: .noinit, never cleared; a power-off does
  * not, and its garbage fails the magic). The next start says it: "RESTART IN MIX/FX · ECHO · 3 MIN", the place
@@ -1471,8 +1473,7 @@ COLD static void fill_view(ui_view *v)
     } else if (layer < 0 && pg == PG_SONG2) {              /* SONG 2/2: the song's entries (as SLOOP's SONG screen) */
         v->page = UI_SONG; v->title_col = LV_ROSE;
         put_s(v->title, "SONG")[0] = 0;
-        p = put_s(v->sub, Q.song_rec ? "2/3 · SONG REC" : Q.song_play ? "2/3 · SONG" : "2/3 · LOOP");
-        p = put_s(p, scope_one ? " · THIS TRACK" : " · ALL"); *p = 0;
+        put_s(v->sub, Q.song_rec ? "RECORDING · 2: STOP" : Q.song_play ? "PLAYING · 1: LOOP" : "1: PLAY · 2: REC")[0] = 0;   /* (LoVE: its keys) */
         int n = Q.song_n;
         if (sg_cur >= n) sg_cur = n ? n - 1 : 0;
         int first = sg_cur > 2 ? sg_cur - 2 : 0, at = seq_song_at(&Q);
@@ -1614,9 +1615,9 @@ COLD static void fill_view(ui_view *v)
         } else if (layer == BTN_SAVE) {
             /* (LoVE, Loup) LAUNCH, as the editor's session grid (app/ui.c page_launch): a press launches; COPY then a number writes */
             uint16_t ac = TRK_COL[trk];
-            v->page = UI_LAUNCH; v->ln_one = (uint8_t)scope_one; v->ln_copy = (uint8_t)copy_on;
-            put_s(v->title, scope_one ? "CLIPS" : "SCENES")[0] = 0; v->title_col = ac;
-            if (copy_on) put_s(v->sub, "COPY · TAP WHERE")[0] = 0;
+            v->page = UI_LAUNCH; v->ln_top = (uint8_t)ln_top; v->ln_copy = (uint8_t)(ln_hold >= 0 ? ln_srow * 5 + ln_sone + 1 : 255);
+            put_s(v->title, "CLIPS")[0] = 0; v->title_col = ac;
+            if (ln_hold >= 0) put_s(v->sub, "TAP WHERE TO COPY")[0] = 0;
             else if (Q.song_rec) put_s(v->sub, "SONG REC · PLAY YOUR CLIPS")[0] = 0;
             else if (Q.song_play) { p = put_s(v->sub, "SONG · "); p = put_u(p, Q.song_len); p = put_s(p, " BARS"); *p = 0; }
             else if (chain_on) {
@@ -1624,7 +1625,7 @@ COLD static void fill_view(ui_view *v)
                 for (int i = 0; i < chain_n && p < v->sub + 30; i++) { if (i) p = put_s(p, "→"); p = put_u(p, chain[i] + 1u); }
                 *p = 0;
             }
-            else put_s(v->sub, scope_one ? "ONE TRACK" : "ALL TRACKS")[0] = 0;
+            else put_s(v->sub, "HOLD + TAP: COPY")[0] = 0;
             for (int t = 0; t < NTRK; t++) {                 /* (each track: the clip waiting, the loop played) */
                 const seq_track *q = &Q.t[t]; int st = q->pat[q->cur].steps;
                 v->ln_next[POS[t]] = (uint8_t)(q->next < SEQ_NPAT && q->next != q->cur ? q->next : 255);
@@ -1636,12 +1637,7 @@ COLD static void fill_view(ui_view *v)
                 tile(v, i, "", T_DIM, 0, ac); v->tile[i].trks = (uint8_t)tr;
                 if (chain_on) for (int c = 0; c < chain_n; c++) if (chain[c] == i) v->tile[i].flags |= TF_BAR;
             }
-            tile(v, 8, "COPY", copy_on ? T_WHITE : T_DIM, 0, 0);
-            tile(v, 12, "SONG", Q.song_play ? T_ON : T_DIM, 0, ac);
-            tile(v, 13, "REC", Q.song_rec ? T_RED : T_DIM, 0, 0);
-            tile(v, 14, scope_one ? "SCENES" : "CLIPS", T_DIM, 0, 0);
-            tile(v, 15, "LINES", T_DIM, 0, 0);
-            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm, "", T_FRAME, TF_BLINK, ac);
+            if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm / 5, "", T_FRAME, TF_BLINK, ac);
             for (int i = 0; i < 4; i++) v->knob[i].label = 0;
         } else if (layer == BTN_HOME && home_sec) {             /* the menu: a section's four settings */
             v->page = UI_MENU; v->dpage = (uint8_t)(home_sec - 1);   /* (4.0: drawn as SLOOP 2.8.5's menu) */
@@ -3599,10 +3595,12 @@ COLD static void leds(void)
         }
     } else if (L & ((1u << BTN_SAVE) | (1u << BTN_HOME) | (1u << BTN_EDIT))) {
         if (L & (1u << BTN_SAVE)) {                     /* (3.3.6) the 8 patterns, 1-4 and 5-8 each faint to full; the one playing blinks; 13-16 faint */
-            int cur = Q.t[trk].cur;                     /* (LoVE) playing: blinks; written: lit; empty: faint; COPY lit when on */
-            for (int w = 0; w < SEQ_NPAT && w < 8; w++) panel_level(14 + white_key[w], w == cur ? ((bl >> 1) & 1u ? 4 : 0) : pat_used(trk, w) ? 3 : 1);
-            if (copy_on) led_(14 + white_key[8], 1); else panel_glow(14 + white_key[8]);
-            for (int w = 12; w < 16; w++) panel_glow(14 + white_key[w]);
+            /* (LoVE, Loup) the keys as the grid: a clip playing full, waiting blinks, written lit, empty faint; the scenes' black keys faint */
+            for (int w = 0; w < 16; w++) {
+                int r = ln_top + w / 4; const seq_track *q = &Q.t[w % 4];
+                panel_level(14 + white_key[w], q->cur == r && Q.playing ? 4 : q->next == r ? ((bl >> 1) & 1u ? 4 : 0) : pat_used(w % 4, r) ? 3 : 1);
+                if (!(w % 4)) panel_glow(15 + white_key[w]);
+            }
         } else for (int w = 0; w < 16; w += 4) panel_glow(14 + white_key[w]);
     } else {
         uint32_t keys = (panel_keys() | ek_held);
@@ -3684,13 +3682,13 @@ COLD static void erase_pass(void)
 static int leave_ok;
 static uint32_t leave_t0;
 static uint8_t ctap[SEQ_NPAT], ctap_n;                   /* (4.0) the pattern keys tapped in this SAVE hold: 2 or more, a chain */
-COLD static void pat_go(int w, int held)
+COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, -1 every track: the scene) */
 {
-    int from = Q.t[trk].cur, empty = 1, into = 0;
-    char b[40], *p = put_s(b, scope_one ? "CLIP " : "SCENE "); p = put_u(p, (uint32_t)w + 1u);
+    int from = Q.t[one >= 0 ? one : trk].cur, empty = 1, into = 0;
+    char b[40], *p = one >= 0 ? put_s(put_s(b, TRK_NAME[one]), " ") : put_s(b, "SCENE "); p = put_u(p, (uint32_t)w + 1u);
     if (held) {                                       /* (4.0, as SLOOP 2.8.5's SAVE + 5-8) what plays saved into pattern w */
         for (int t = 0; t < NTRK; t++) {
-            if (scope_one && t != trk) continue;
+            if (one >= 0 && t != one) continue;
             if (w == Q.t[t].cur) commit_trk(t);       /* (the one playing: saved as it is) */
             else { seq_copy(&Q, t, Q.t[t].cur, w); ps_take(&PS, t, w, &S.trk[t].patch, base[t], preset_of[t]); into = 1; }
         }
@@ -3700,23 +3698,23 @@ COLD static void pat_go(int w, int held)
         p = put_s(p, " · SAVING"); *p = 0; say(b); return;
     }
     /* (LoVE) a pattern changed and not saved: the first tap only says so; another tap within 3 s goes (and drops the changes) */
-    { int mod = 0; for (int t = 0; t < NTRK; t++) if ((!scope_one || t == trk) && pat_mod(t)) mod = 1;
+    { int mod = 0; for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && pat_mod(t)) mod = 1;
       if (mod && !(leave_ok && (uint32_t)(time_ticks() - leave_t0) < 3000000u * lsb)) {
           leave_ok = 1; leave_t0 = time_ticks();
           char c[40], *q = put_s(c, "P"); q = put_u(q, (uint32_t)from + 1u); q = put_s(q, " CHANGED: AGAIN TO LEAVE"); *q = 0; say_imp(c); return; }
     }   /* (within those 3 s every key goes: a chain tapped after the question) */
     /* tapped: that pattern, as saved, at the next bar (stopped: at once); the one playing: back as saved, now */
     for (int t = 0; t < NTRK; t++) {
-        if (scope_one && t != trk) continue;
+        if (one >= 0 && t != one) continue;
         if (w == Q.t[t].cur) { keep_take(t); ps_give(&PS, t, w, &S.trk[t].patch, base[t], &preset_of[t]); Q.t[t].lock_step = -1; }
         else if (!pat_used(t, w)) ps_take(&PS, t, w, &S.trk[t].patch, base[t], preset_of[t]);   /* a new one: the sound playing */
         if (pat_used(t, w)) empty = 0;
     }
-    chain_n = 0; chain_on = 0; Q.switch_now = 0; seq_queue(&Q, scope_one ? trk : -1, w);
+    chain_n = 0; chain_on = 0; Q.switch_now = 0; seq_queue(&Q, one, w);
     if (w == from) p = put_s(p, " · AS SAVED");
     else { if (empty) p = put_s(p, ": NEW, EMPTY"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
     *p = 0; say(b);
-    if (ctap_n < SEQ_NPAT) ctap[ctap_n++] = (uint8_t)w;   /* (several tapped while SAVE is held: a chain, as SLOOP 2.8.5) */
+    if (one < 0 && ctap_n < SEQ_NPAT) ctap[ctap_n++] = (uint8_t)w;   /* (several tapped while SAVE is held: a chain, as SLOOP 2.8.5) */
     if (ctap_n >= 2) {
         chain_n = ctap_n; for (int i = 0; i < ctap_n; i++) chain[i] = ctap[i];
         chain_on = 1; chain_pos = 0; Q.switch_now = 1; seq_song_play(&Q, 0); seq_queue(&Q, scope_one ? trk : -1, chain[0]);
@@ -3725,12 +3723,34 @@ COLD static void pat_go(int w, int held)
         *q = 0; say(c);
     }
 }
-COLD static void pat_copy(int w)
+/* (LoVE, Loup) LAUNCH's keys: key k -> its scene (row) and its track (one; -1 the whole scene); 0: not one of them */
+static int ln_key(int k, int *row, int *one)
 {
-    int over = 0;                                     /* (4.0) over another written pattern: the key again within 3 s */
-    for (int t = 0; t < NTRK; t++) if ((!scope_one || t == trk) && w != Q.t[t].cur && pat_used(t, w)) over = 1;
-    if (over && pat_arm != w) { pat_arm = w; t_pat_arm = time_ticks(); char b[32], *p = put_s(b, "AGAIN: OVER "); p = put_u(p, (uint32_t)w + 1u); *p = 0; say_imp(b); return; }
-    pat_arm = -1; copy_on = 0; pat_go(w, 1);
+    int w = white_of[k], bw = w < 0 && k > 0 ? white_of[k - 1] : -1;
+    if (w < 0 && (bw < 0 || bw % 4)) return 0;
+    *row = ln_top + (w >= 0 ? w : bw) / 4; *one = w >= 0 ? w % 4 : -1;
+    return *row < SEQ_NPAT;
+}
+/* the clip (or scene) held copied into this one, notes and sound (over a written one: the key again within 3 s) */
+COLD static void ln_copy(int row, int one)
+{
+    int src = ln_srow;
+    if ((one < 0) != (ln_sone < 0) || (one >= 0 && one != ln_sone)) { say_bad(one >= 0 && ln_sone >= 0 ? "SAME TRACK ONLY" : "CLIP TO CLIP, SCENE TO SCENE"); return; }
+    if (row == src) return;
+    int over = 0, arm = row * 5 + one + 1;
+    for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && (pat_used(t, row) || row == Q.t[t].cur)) over = 1;
+    if (over && pat_arm != arm) { pat_arm = arm; t_pat_arm = time_ticks(); char b[32], *p = put_s(b, "AGAIN: OVER "); p = put_u(p, (uint32_t)row + 1u); *p = 0; say_imp(b); return; }
+    pat_arm = -1;
+    for (int t = 0; t < NTRK; t++) {
+        if (one >= 0 && t != one) continue;
+        int cur = Q.t[t].cur;
+        seq_copy(&Q, t, src, row);
+        if (src == cur) ps_take(&PS, t, row, &S.trk[t].patch, base[t], preset_of[t]); else ps_copy(&PS, t, src, row);
+        if (row == cur) { ps_give(&PS, t, row, &S.trk[t].patch, base[t], &preset_of[t]); commit_trk(t); }   /* (into the one playing: it plays so now) */
+    }
+    save_nocommit = 1; save_soon = 1; t_save_soon = time_ticks() - 1600001u * lsb; save_key = row; saved_kind = 0;
+    char b[40], *p = one >= 0 ? put_s(put_s(b, TRK_NAME[one]), " ") : put_s(b, "SCENE "); p = put_u(p, (uint32_t)src + 1u);
+    p = put_s(p, " → "); p = put_u(p, (uint32_t)row + 1u); *p = 0; say(b);
 }
 /* (4.0) SAVE > PATTERNS: KNOB 1 the pattern, KNOB 2 ERASE, KNOB 3 LOAD, KNOB 4 SAVE (each: a turn right, again within
  * 1.5 s: AGAIN: ...), as SLOOP 2.8.5's SECTION page */
@@ -3753,8 +3773,8 @@ COLD static void pat_page_knob(int kn, int d)
         }
         save_nocommit = 1; save_project(1); say("PATTERN ERASED");
     }
-    if (kn == 2 && go_again(2, "LOAD")) pat_go(sp_sel, 0);
-    if (kn == 3 && go_again(3, "SAVE")) pat_go(sp_sel, 1);
+    if (kn == 2 && go_again(2, "LOAD")) pat_go(sp_sel, 0, scope_one ? trk : -1);
+    if (kn == 3 && go_again(3, "SAVE")) pat_go(sp_sel, 1, scope_one ? trk : -1);
 }
 /* (4.0) SAVE > TOOLS: CLRSQ the pattern emptied, INIT the sound as its engine starts, NEW a new project (each asked twice) */
 COLD static void tools_knob(int kn, int d)
@@ -3795,7 +3815,6 @@ COLD static void keys(void)
     if (pr | rel) t_input = time_ticks();
     uint32_t L = lay();
     if (!L && (sticky == PG_SONG || sticky == PG_SONG2)) L = 1u << BTN_SAVE;     /* the SONG pages (SAVE tapped): their keys, hands free */
-    if (copy_on && (!(L & (1u << BTN_SAVE)) || (uint32_t)(time_ticks() - t_copy) > 8000000u * lsb)) copy_on = 0;   /* (COPY: 8 s, on this page) */
     for (int k = 0; k < 27; k++) {
         if ((rel & (1u << k)) && white_of[k] >= 0 && hold_more && page == hold_page) hold_more &= (uint16_t)~(1u << white_of[k]);
         if ((rel & (1u << k)) && hold_step >= 0 && white_of[k] >= 0 && page * 16 + white_of[k] == hold_step) {
@@ -3810,6 +3829,10 @@ COLD static void keys(void)
             snd_punch(&S, punch_key >= 0 ? punch_of_key(punch_key) : -1);
         }
         if (rel & (1u << k)) { roll[k].on = 0; key_off(k, latency_frames()); }
+        if ((rel & (1u << k)) && k == ln_hold) {             /* (LoVE) LAUNCH: let go, nothing copied: launched */
+            ln_hk = 0;
+            if (!ln_used && (L & (1u << BTN_SAVE))) pat_go(ln_srow, 0, ln_sone);
+        }
         /* CHORD+: a black key pressed or let go changes the chords held, under the fingers */
         if (((pr | rel) & (1u << k)) && harm_plus_of_key(k) && !is_drum(trk) && harm[trk].chord != CH_OFF && !(L & ~(1u << BTN_ARP))) {
             for (int j = 0; j < 27; j++) if (key_nn[j] && key_trk[j] == trk && white_of[j] >= 0) {
@@ -3862,24 +3885,24 @@ COLD static void keys(void)
         }
         if (L & (1u << BTN_SAVE)) {                          /* SONG */
             layer_used = 1;
-            if (w == 12 || k == 3) {
-                /* (3.4.2, issue #27) on the SONG pages: from the LINE shown (to hear an edit), then round to line 1 */
-                int from = (sticky == PG_SONG || sticky == PG_SONG2) ? sg_cur : 0;
-                seq_song_play_from(&Q, !Q.song_play, from);
-                if (Q.song_play) { if (!Q.song_n) say_bad("NO SONG: REC"); else if (Q.song_from) { char b[28]; *put_u(put_s(b, "SONG FROM LINE "), (uint32_t)from + 1u) = 0; say(b); } else say("SONG ON THE BAR"); } else say("LOOP");
+            /* (LoVE, Loup) the keys as the grid: four white keys a scene (DUST HALO ACID PULSE), the four scenes from ln_top;
+             * the black key after each four's first: that scene. Let go: launched; held, another tapped: copied there */
+            int row, one;
+            if (sticky == PG_SONG2 && !lay_on(BTN_SAVE)) {   /* (the SONG screen: 1 SONG / LOOP, 2 SONG REC) */
+                if (w == 0) {
+                    /* (3.4.2, issue #27) from the LINE shown (to hear an edit), then round to line 1 */
+                    seq_song_play_from(&Q, !Q.song_play, sg_cur);
+                    if (Q.song_play) { if (!Q.song_n) say_bad("NO SONG: REC"); else if (Q.song_from) { char b[28]; *put_u(put_s(b, "SONG FROM LINE "), (uint32_t)sg_cur + 1u) = 0; say(b); } else say("SONG ON THE BAR"); } else say("LOOP");
+                }
+                if (w == 1) {
+                    if (Q.song_rec) { seq_song_record(&Q, 0); say(Q.song_len ? "SONG KEPT" : "EMPTY SONG"); }
+                    else { seq_song_record(&Q, 1); say("SONG REC ON THE BAR"); }
+                }
                 continue;
             }
-            if (w == 13 || k == 1) {
-                if (Q.song_rec) { seq_song_record(&Q, 0); say(Q.song_len ? "SONG KEPT" : "EMPTY SONG"); }
-                else { seq_song_record(&Q, 1); say("SONG REC ON THE BAR"); }
-                continue;
-            }
-            if (w == 14 || k == 5) { scope_one = !scope_one; copy_on = 0; continue; }   /* (the title says which) */
-            if (w == 8) { copy_on = !copy_on; t_copy = time_ticks(); pat_arm = -1; continue; }
-            if (w == 15) { sticky = PG_SONG2; say("SONG"); continue; }   /* (4.0, as SLOOP 2.8.5: SAVE + 16 the SONG screen) */
-            if (w < 0 || w >= SEQ_NPAT) continue;
-            if (copy_on) { if (pat_arm >= 0 && (uint32_t)(time_ticks() - t_pat_arm) >= 3000000u * lsb) pat_arm = -1; pat_copy(w); continue; }
-            pat_go(w, 0);                                    /* (LoVE, Loup) a press: that pattern, at once on the bar */
+            if (!ln_key(k, &row, &one)) continue;
+            if (ln_hold >= 0) { if (k != ln_hold) { ln_used = 1; ln_copy(row, one); } continue; }
+            ln_hk = (int8_t)(k + 1); ln_used = 0; ln_srow = (int8_t)row; ln_sone = (int8_t)one;
             continue;
         }
         if (L & (1u << BTN_SEL)) {                           /* KEY: any key sets the key of the song */
@@ -4499,6 +4522,9 @@ COLD static void encoders(void)
             }
             continue;
         }
+        if (e == ENC_ALGORITHM && ((L & (1u << BTN_SAVE)) || (!L && sticky == PG_SONG))) {   /* (LoVE, Loup) LAUNCH: the grid scrolled */
+            ln_top = ln_top + d < 0 ? 0 : ln_top + d > SEQ_NPAT - 4 ? SEQ_NPAT - 4 : ln_top + d; if (L) layer_used = 1; continue;
+        }
         if (e == ENC_ALGORITHM) {
             /* (3.3.8) it stops at the first and the last track (two testers: going round made track 4 hard to reach live) */
             int np = POS[trk] + d; np = np < 0 ? 0 : np > NTRK - 1 ? NTRK - 1 : np;
@@ -4666,10 +4692,6 @@ COLD static void encoders(void)
         if ((L & (1u << BTN_SAVE)) || (!L && sticky == PG_SONG)) {  /* SONG: KNOB 1 the track's sound to all its patterns */
             if (L) layer_used = 1;
             if (e == ENC_SELECT) { if (!L && d > 0) sticky = PG_SONG2; else tempo(Q.bpm + (float)d); }
-            if (kn == 0 && d > 0 && copy_on) {                /* (LoVE: COPY on only, never a knob touched by chance) */
-                copy_on = 0; ps_keep(trk); for (int i = 0; i < SEQ_NPAT; i++) ps_copy(&PS, trk, PS.cur[trk], i);
-                char b[40], *p = put_s(b, "TRACK "); p = put_u(p, (uint32_t)POS[trk] + 1u); p = put_s(p, " SOUND → ITS 8 PATTERNS"); *p = 0; say(b);
-            }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }

@@ -264,7 +264,16 @@ static void digest(const char *name)
 }
 /* (4.0.6, Sam) the project saved: SAVE on TRACKS, LAUNCH (LoVE); SAVE again, PROJECT; KNOB 1: SAVE */
 /* (LoVE, Loup) LAUNCH: COPY (key 9), then the pattern's key: what plays copied into it (SAVE held meanwhile) */
-static void copy_into(int w) { press(B_SAVE); wait_ms(300); tapkey(white_key[8]); wait_ms(100); tapkey(white_key[w]); wait_ms(100); release(B_SAVE); }
+/* (LoVE, Loup) LAUNCH's keys: four white keys a scene (DUST HALO ACID PULSE) from ln_top, the black after each four's
+ * first that scene; let go: launched; held, another tapped: copied there */
+static int clip_key(int t, int r) { ln_top = r < 4 ? 0 : 4; return white_key[4 * (r - ln_top) + t]; }
+static int scene_key(int r) { ln_top = r < 4 ? 0 : 4; return white_key[4 * (r - ln_top)] + 1; }
+static void copy_into(int w)                    /* what plays (DUST's scene) copied into scene w; into itself: the project saved */
+{
+    int src = Q.t[POS[0]].cur;
+    if (w == src) { save_project(1); return; }
+    press(B_SAVE); wait_ms(300); int sk = scene_key(src); keydown(sk); wait_ms(100); tapkey(scene_key(w)); wait_ms(100); keyup(sk); wait_ms(100); release(B_SAVE);
+}
 static void proj_save_keys(void)
 {
     if (sticky != PG_PROJ) { if (sticky != PG_SONG && sticky != PG_SONG2) { tap(B_SAVE); wait_ms(80); } tap(B_SAVE); wait_ms(80); }
@@ -822,7 +831,7 @@ static void sc_import(void)
     EXPECT(!ev || pk > 0.01, "the imported project is silent (%.4f)", pk);
     wav_on("import-play"); wait_ms(8000); tw_wav_close();
     shot("import-playing");
-    for (int i = 0; i < 4; i++) { press(B_SAVE); wait_ms(200); tapkey(i); release(B_SAVE); wait_ms(2500); char nm[32]; snprintf(nm, sizeof nm, "import-pattern-%d", i + 1); shot(nm); }
+    for (int i = 0; i < 4; i++) { press(B_SAVE); wait_ms(200); tapkey(scene_key(i)); release(B_SAVE); wait_ms(2500); char nm[32]; snprintf(nm, sizeof nm, "import-pattern-%d", i + 1); shot(nm); }
     tap(B_PLAY); wait_ms(500);
     tap(B_EDIT); tap(B_EDIT); tap(B_EDIT); tap(B_EDIT); tap(B_EDIT); shot("import-user-sounds");
     tap(B_EDIT); shot("import-favs");
@@ -2270,9 +2279,9 @@ static void sc_film2(void)
         HIST.n_undo = HIST.n_redo = 0;
         seg_film_open(); tap(B_PLAY); mark("play");
         film_wait(6000);
-        trk = 3; press(B_SAVE); film_wait(600); mark("save-drums"); tapkey(white_key[1]); film_wait(900); release(B_SAVE); film_wait(4200);
-        trk = 0; press(B_SAVE); film_wait(500); mark("save-808"); tapkey(white_key[1]); film_wait(700); release(B_SAVE); film_wait(2600);
-        trk = 1; press(B_SAVE); film_wait(500); mark("save-bell"); tapkey(white_key[1]); film_wait(700); release(B_SAVE); film_wait(5000);
+        trk = 3; press(B_SAVE); film_wait(600); mark("save-drums"); tapkey(scene_key(1)); film_wait(900); release(B_SAVE); film_wait(4200);
+        trk = 0; press(B_SAVE); film_wait(500); mark("save-808"); tapkey(scene_key(1)); film_wait(700); release(B_SAVE); film_wait(2600);
+        trk = 1; press(B_SAVE); film_wait(500); mark("save-bell"); tapkey(scene_key(1)); film_wait(700); release(B_SAVE); film_wait(5000);
     } else if (!strcmp(seg, "steps128")) {
         /* drill, 142: an 808 line that slides across 128 steps (eight bars), the DRILL kit, dark strings */
         seg_reset(142, 0);
@@ -2772,6 +2781,7 @@ static void sc_sections(void)
     /* (LoVE, Loup) a long press launches, never saves: SAVE + 1 held 2 s, nothing written */
     press(B_SAVE); wait_ms(300); keydown(white_key[0]); wait_ms(2000); keyup(white_key[0]); release(B_SAVE); wait_ms(300);
     EXPECT(keep[t].n == 0 && save_key < 0, "SAVE + 1 held 2 s: saved (%d notes kept)", keep[t].n);
+    leave_ok = 0;                                                  /* (let go, it launched: its question forgotten) */
     /* saved: COPY, then 1 (the one playing) */
     copy_into(0); wait_saved(5000); wait_ms(300);
     EXPECT(keep[t].n == 2, "COPY + 1: the pattern as saved has %d notes (2)", keep[t].n);
@@ -2793,7 +2803,7 @@ static void sc_sections(void)
     /* changed again, then another pattern played: the first comes back as saved when played again */
     seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 64, 100);
     tap(B_PLAY); wait_ms(100);
-    press(B_SAVE); wait_ms(200); tapkey(white_key[1]); wait_ms(200); tapkey(white_key[1]); wait_ms(200); release(B_SAVE);
+    press(B_SAVE); wait_ms(200); tapkey(clip_key(t, 1)); wait_ms(200); tapkey(clip_key(t, 1)); wait_ms(200); release(B_SAVE);
     for (int i = 0; i < 400 && Q.t[t].cur != 1; i++) wait_ms(10);
     EXPECT(Q.t[t].cur == 1 && Q.t[t].pat[0].n == 2, "pattern 2 played: pattern 1 has %d notes (2: as saved)", Q.t[t].pat[0].n);
     /* copied into another pattern: COPY, 3 while 2 plays (3 empty: at once) */
@@ -2803,29 +2813,33 @@ static void sc_sections(void)
     /* over a saved pattern: COPY, 1: AGAIN; the key again within 3 s: copied */
     seq_add(&Q, t, 6 * SEQ_TPS, SEQ_TPS, 69, 100);
     uint32_t m = msg_mark();
-    press(B_SAVE); wait_ms(200); tapkey(white_key[8]); wait_ms(100); tapkey(white_key[0]); wait_ms(200);
-    EXPECT(said_since(m, "AGAIN: OVER 1") && Q.t[t].pat[0].n == 2, "COPY + 1 over a saved pattern: no AGAIN (%d notes)", Q.t[t].pat[0].n);
+    int sk2 = scene_key(Q.t[t].cur);
+    press(B_SAVE); wait_ms(200); keydown(sk2); wait_ms(100); tapkey(scene_key(0)); wait_ms(200);
+    EXPECT(said_since(m, "AGAIN: OVER 1") && Q.t[t].pat[0].n == 2, "scene 2 held, 1 tapped over a saved pattern: no AGAIN (%d notes)", Q.t[t].pat[0].n);
     shot("sections-again");
-    tapkey(white_key[0]); wait_ms(200); release(B_SAVE); wait_saved(5000);
+    tapkey(scene_key(0)); wait_ms(200); keyup(sk2); wait_ms(100); release(B_SAVE); wait_saved(5000);
     EXPECT(Q.t[t].pat[0].n == 2 && Q.t[t].pat[0].ev[0].note == 67 && Q.t[t].pat[0].ev[1].note == 69,
            "the key again: pattern 1 is not what played (%d notes, %d)", Q.t[t].pat[0].n, Q.t[t].pat[0].ev[0].note);
-    /* SAVE + 16: the SONG screen; two keys tapped while SAVE is held: a chain */
-    press(B_SAVE); wait_ms(200); tapkey(white_key[15]); wait_ms(100); release(B_SAVE); wait_ms(200);
-    EXPECT(sticky == PG_SONG2, "SAVE + 16: not the SONG screen (%d)", sticky);
+    /* LAUNCH, SELECT right: the SONG screen; two keys tapped while SAVE is held: a chain */
+    tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
+    EXPECT(sticky == PG_SONG2, "LAUNCH, SELECT right: not the SONG screen (%d)", sticky);
+    tapkey(white_key[1]); wait_ms(200); EXPECT(Q.song_rec, "SONG screen, key 2: no SONG REC"); tapkey(white_key[1]); wait_ms(200);
     tap(B_HOME); wait_ms(200);
-    press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[2]); wait_ms(100); release(B_SAVE); wait_ms(200);   /* (pattern 2 changed: 1 asked, then 1 again) */
+    press(B_SAVE); wait_ms(200); tapkey(scene_key(0)); wait_ms(100); tapkey(scene_key(0)); wait_ms(100); tapkey(scene_key(2)); wait_ms(100); release(B_SAVE); wait_ms(200);   /* (pattern 2 changed: 1 asked, then 1 again) */
     EXPECT(chain_on && chain_n == 2 && chain[0] == 0 && chain[1] == 2, "SAVE + 1, 3 tapped: no chain (%d, %d)", chain_on, chain_n);
     /* (LoVE, Loup) LAUNCH, hands free: SAVE tapped on TRACKS; a press, the scene on the bar; 15 CLIPS; 9 COPY */
     seq_add(&Q, POS[3], 0, SEQ_TPS, 0, 100); seq_copy(&Q, POS[3], 0, 3);
     tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(300);
     EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky);
-    tapkey(white_key[3]); wait_ms(300); shot("launch-scenes");
-    EXPECT(Q.t[t].next == 3 || Q.t[t].cur == 3, "LAUNCH + 4: not queued (next %d)", Q.t[t].next);
-    tapkey(white_key[14]); wait_ms(300); EXPECT(scope_one, "LAUNCH + 15: not CLIPS"); shot("launch-clips");
-    { int t0 = trk; turn(ENC_ALGORITHM, 1); wait_ms(200); EXPECT(trk != t0 && sticky == PG_SONG && V.page == UI_LAUNCH, "LAUNCH, ALGORITHM: the column not moved (%d)", trk);
-      turn(ENC_ALGORITHM, -1); wait_ms(200); }
-    tapkey(white_key[8]); wait_ms(300); EXPECT(copy_on, "LAUNCH + 9: not COPY"); shot("launch-copy");
-    tapkey(white_key[8]); wait_ms(100); tapkey(white_key[14]); wait_ms(100);
+    tapkey(scene_key(3)); wait_ms(300); shot("launch-scenes");
+    EXPECT(Q.t[t].next == 3 || Q.t[t].cur == 3, "LAUNCH, scene 4: not queued (next %d)", Q.t[t].next);
+    { int c3 = Q.t[POS[2]].cur; tapkey(clip_key(POS[2], 2)); wait_ms(300);
+      EXPECT((Q.t[POS[2]].next == 2 || Q.t[POS[2]].cur == 2) && (Q.t[t].next == 3 || Q.t[t].cur == 3), "LAUNCH, ACID's clip 3: not queued alone (ACID %d, was %d)", Q.t[POS[2]].next, c3); }
+    { int t0 = trk; turn(ENC_ALGORITHM, 2); wait_ms(200); EXPECT(ln_top == 2 && trk == t0 && sticky == PG_SONG && V.page == UI_LAUNCH, "LAUNCH, ALGORITHM: not scrolled (%d)", ln_top);
+      shot("launch-scroll"); turn(ENC_ALGORITHM, -2); wait_ms(200); }
+    { int d = POS[3], c = Q.t[d].cur, sk = scene_key(c); keydown(sk); wait_ms(300); EXPECT(ln_hold == sk, "LAUNCH, a scene held: not held"); shot("launch-copy");
+      tapkey(scene_key(5)); wait_ms(200); keyup(sk); wait_ms(300);
+      EXPECT(Q.t[d].pat[5].n == Q.t[d].pat[c].n && Q.t[d].pat[5].n && Q.t[d].next != 5 && Q.t[d].cur != 5, "LAUNCH, scene %d held, 6 tapped: PULSE not copied (%d notes) or launched", c + 1, Q.t[d].pat[5].n); }
     tap(B_PLAY); wait_ms(200);
 }
 static void sc_savestutter(void)

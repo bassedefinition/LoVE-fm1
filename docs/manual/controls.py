@@ -108,10 +108,10 @@ BUTTONS = [
         ("USER", ["SLOT", "LOAD", "ERASE", "SAVE"], "vos sons : une case, charger, effacer, sauver", "your sounds: a slot, load, erase, save", None),
         ("PATTERNS", ["PAT", "ERASE", "LOAD", "SAVE"], "un pattern : effacer, recharger, sauver", "a pattern: erase, reload, save", None),
         ("TOOLS", ["CLRSQ", "INIT", "", "NEW"], "vider la séquence, son initial, projet neuf", "clear the sequence, initial sound, new project", None)],
-         home=("LAUNCH → PROJECT", "sur TRACKS (ou les pages de PULSE) : l'écran de lancement, grille pistes × scènes comme l'éditeur, mains libres (1–8 une scène ou un clip à la mesure, un appui ; le clip qui joue plein avec sa progression, celui qui attend clignote ; 9 COPY puis 1–8 : ce qui joue copié là ; 13 SONG, 14 REC, 15 SCENES/CLIPS, 16 LINES ; en CLIPS, ALGORITHM change la colonne) ; tapé encore : PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD",
-               "on TRACKS (or PULSE's pages): the launch screen, a tracks × scenes grid as in the editor, hands free (1–8 a scene or a clip on the bar, one press; the clip playing full with its progress, the one waiting blinks; 9 COPY then 1–8: what plays copied there; 13 SONG, 14 REC, 15 SCENES/CLIPS, 16 LINES; in CLIPS, the track knob moves the column); tapped again: PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD"),
-         hold=("LAUNCH", "les mêmes touches tant que SAVE est tenu ; plusieurs touches 1–8 : une chaîne",
-               "the same keys while SAVE is held; several keys 1–8: a chain")),
+         home=("LAUNCH → PROJECT", "sur TRACKS (ou les pages de PULSE) : l'écran de lancement, grille pistes × scènes comme l'éditeur, mains libres : le clavier est la grille, 4 touches blanches = une scène (DUST HALO ACID PULSE), relâchée, elle lance ce clip à la mesure ; la touche noire après la 1re de chaque groupe lance la scène entière ; tenir un clip (ou une scène) et taper un autre : copié là ; SELECT à droite : l'écran SONG (1 SONG, 2 SONG REC) ; ALGORITHM fait défiler les 8 scènes (4 sur le clavier) ; le clip qui joue plein avec sa progression, celui qui attend clignote); tapé encore : PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD",
+               "on TRACKS (or PULSE's pages): the launch screen, a tracks × scenes grid as in the editor, hands free: the keyboard is the grid, 4 white keys = one scene (DUST HALO ACID PULSE), let go, it launches that clip on the bar; the black key after each group's first launches the whole scene; hold a clip (or a scene) and tap another: copied there; SELECT right: the SONG screen (1 SONG, 2 SONG REC); ALGORITHM scrolls the 8 scenes (4 on the keys); the clip playing full with its progress, the one waiting blinks); tapped again: PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD"),
+         hold=("LAUNCH", "les mêmes touches tant que SAVE est tenu ; plusieurs scènes (touches noires) : une chaîne",
+               "the same keys while SAVE is held; several scenes (black keys): a chain")),
 ]
 
 OTHERS = {

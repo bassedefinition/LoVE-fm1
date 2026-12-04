@@ -18,7 +18,7 @@
 /* ---------------------------------------------------------------- the colours */
 /* SLOOP 2.8.5's: the screen in five steps of one colour (MONO by default) on black, white the accent, its greys for the
  * tiles and the dials, the tracks' colours in three strengths */
-ui_palette ui_pal = { LV_N0, LV_N1, LV_N2, LV_N1, LV_N4, LV_N3 };   /* (LoVE: the charte's neutrals, app/charte.h) */
+ui_palette ui_pal = { RGB(0, 0, 0), LV_N1, LV_N2, LV_N1, LV_N4, LV_N3 };   /* (LoVE: the charte's neutrals, app/charte.h; the background pure black, Loup 2026-12-04) */
 static const uint16_t P[5] = {   /* (LoVE: the charte's neutrals; SLOOP's colour themes gone 2026-12-04) */
     LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 };
 #define BG      ui_pal.bg
@@ -802,50 +802,54 @@ static void page_song(const ui_view *v)
 }
 
 /* ---------------------------------------------------------------- the menu (HOME held), SLOOP 2.8.5's */
-/* (LoVE, Loup) SAVE: the clips as the editor's session grid. A column a track (its name on top), a row a scene (the key
- * that launches it on the left); a clip with notes a faint cell with ▶, the one playing full in its track's colour with its
- * loop's progress dark along its foot, the one waiting for the bar framed and blinking. CLIPS: the keys are the track's
- * column (framed white, the others faded); SCENES: the rows (▶ by each number). Under the grid, keys 9 to 16 */
+/* (LoVE, Loup) SAVE: the clips as the editor's session grid. A column a track (its name on top), a row a scene; a clip
+ * with notes a faint cell with ▶, the one playing full in its track's colour with its loop's progress dark along its foot,
+ * the one waiting for the bar framed and blinking. The four scenes on the keys lit, the others faded (ALGORITHM scrolls);
+ * under the grid the keyboard: four white keys a scene, in the tracks' colours, its number under them; the black key after
+ * each four's first ▶ that scene. A clip held (to copy it): framed white */
 static void tri5(int x, int y, uint16_t c) { for (int i = 0; i < 4; i++) rect(x + i, y + i, 1, 9 - 2 * i, c); }
 static void page_launch(const ui_view *v)
 {
-    enum { X0 = 28, CW = 53, Y0 = 60, RH = 17 };
+    enum { X0 = 28, CW = 53, Y0 = 60, RH = 15, KY = 184 };
     layer_title(v);
-    if (gfx_visible(0, 41, GFX_W, 18)) for (int t = 0; t < 4; t++) {
-        int x = X0 + t * CW, sel = t == v->trk;
-        uint16_t c = v->col[t];
-        tsc(x + 25, 40, v->kind[t] ? v->kind[t] : "", v->ln_one && !sel ? G3 : sel ? litc(c) : c);
-        if (sel) rect(x, 56, 50, 2, v->ln_one ? WHITE : c);
+    if (gfx_visible(0, 40, GFX_W, 18)) for (int t = 0; t < 4; t++) {
+        int x = X0 + t * CW;
+        tsc(x + 25, 40, v->kind[t] ? v->kind[t] : "", t == v->trk ? litc(v->col[t]) : v->col[t]);
     }
     char b[8];
     for (int r = 0; r < 8; r++) {
-        int y = Y0 + r * RH;
+        int y = Y0 + r * RH, in = r >= v->ln_top && r < v->ln_top + 4;
         if (!gfx_visible(0, y, GFX_W, RH)) continue;
         const ui_tile *t = &v->tile[r];
         int ask = (t->flags & TF_BLINK) && t->style == T_FRAME, q = 0;
         for (int j = 0; j < 4; j++) q |= v->ln_next[j] == r;
-        uint16_t nc = ask ? (v->blink ? WHITE : G3) : v->ln_one ? G3 : q && !v->blink ? G3 : C_HI;
-        if (!v->ln_one) tri5(4, y + 3, nc);
-        if (t->flags & TF_BAR) rect(0, y + 2, 2, RH - 6, LV_ROSE);   /* (in the chain) */
-        *put_u(b, (uint32_t)r + 1u) = 0; tsc(18, y - 1, b, nc);
+        uint16_t nc = ask ? (v->blink ? WHITE : G3) : !in ? G2 : q && !v->blink ? G3 : C_HI;
+        if (in) tri5(4, y + 2, nc);
+        if (t->flags & TF_BAR) rect(0, y + 1, 2, RH - 4, LV_ROSE);   /* (in the chain) */
+        *put_u(b, (uint32_t)r + 1u) = 0; tsc(18, y - 2, b, nc);
         for (int j = 0; j < 4; j++) {
-            int x = X0 + j * CW, has = (t->trks >> j) & 1, play = (t->trks >> (4 + j)) & 1, fade = v->ln_one && j != v->trk;
+            int x = X0 + j * CW, has = (t->trks >> j) & 1, play = (t->trks >> (4 + j)) & 1;
             uint16_t c = v->mute[j] ? G4 : j == v->trk ? litc(v->col[j]) : v->col[j];
-            if (fade) c = gfx_mix(BG, c, 12);
-            rect(x, y, 50, RH - 2, play ? c : has ? gfx_mix(BG, c, fade ? 10 : 6) : G1);
-            if (has || play) tri5(x + 5, y + 3, play ? RGB(0, 0, 0) : c);
+            if (!in) c = gfx_mix(BG, c, 14);
+            rect(x, y, 50, RH - 2, play ? c : has ? gfx_mix(BG, c, in ? 6 : 10) : in ? G1 : gfx_mix(BG, G1, 16));
+            if (has || play) tri5(x + 5, y + 2, play ? RGB(0, 0, 0) : c);
             if (play) rect(x, y + RH - 5, 50 * v->ln_prog[j] / 100, 3, gfx_mix(c, RGB(0, 0, 0), 20));
             if (v->ln_next[j] == r && v->blink) { frame1(x, y, 50, RH - 2, c); frame1(x + 1, y + 1, 48, RH - 4, c); }
-            if (play && v->ln_copy) frame1(x, y, 50, RH - 2, WHITE);
+            if (v->ln_copy / 5 == r && (v->ln_copy % 5 == 0 || v->ln_copy % 5 == j + 1)) { frame1(x, y, 50, RH - 2, WHITE); frame1(x + 1, y + 1, 48, RH - 4, WHITE); }
         }
     }
-    for (int i = 8, n = 0; i < 16; i++) {                 /* keys 9 to 16: three a line, each at its place */
-        const ui_tile *t = &v->tile[i];
-        if (t->style == T_NONE || !t->text[0]) continue;
-        int x = 4 + n % 3 * 80, y = 200 + n / 3 * 20; n++;
-        if (!gfx_visible(x, y, 80, 20)) continue;
-        uint16_t c = t->style == T_WHITE ? WHITE : t->style == T_RED ? TE_RED : t->style == T_ON ? tcol(v) : C_AMB;
-        *put_u(b, (uint32_t)i + 1u) = 0; ts(ts(x, y, b, G3) + 4, y, t->text, c);
+    if (!gfx_visible(0, KY, GFX_W, GFX_H - KY)) return;
+    for (int i = 0; i < 16; i++) {                       /* the white keys: each its track's colour at its foot */
+        uint16_t c = v->col[i % 4];
+        rect(i * 15, KY, 14, 56, G2);
+        rect(i * 15, KY + 50, 14, 6, c);
+    }
+    for (int g = 0; g < 4; g++) { *put_u(b, (uint32_t)(v->ln_top + g) + 1u) = 0; tsc(g * 60 + 30, KY + 33, b, C_HI); }   /* (each four: its scene) */
+    static const uint8_t AFTER[11] = { 0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14 };
+    for (int j = 0; j < 11; j++) {                       /* the black keys */
+        int a = AFTER[j], x = a * 15 + 9;
+        rect(x - 1, KY, 12, 30, BG); rect(x, KY, 10, 29, G1);
+        if (a % 4 == 0) tri5(x + 3, KY + 16, WHITE);
     }
 }
 static void page_menu(const ui_view *v)
