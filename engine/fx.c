@@ -15,6 +15,24 @@ GB_INLINE int16_t to16(float x)
 }
 GB_INLINE float from16(int16_t v) { return (float)v * (1.0f / 32767.0f); }
 
+/* Silence is skipped. An effect whose input is zero and whose lines hold only zeros (every cell written as 0 in
+ * the last full turn of its lines) gives zero and writes zeros: the block is not computed, only its clocks move.
+ * The same numbers to the bit, at the cost of a test per sample of the input (LoVE: 8.6 % of a core when idle). */
+#if defined(__clang__)
+#define FX_ONCE _Pragma("clang loop unroll(disable)")
+#else
+#define FX_ONCE
+#endif
+#define DLY_QUIET ((GB_DLY_FRAMES + GB_BLOCK - 1) / GB_BLOCK)
+#define REV_QUIET ((2297 + GB_BLOCK - 1) / GB_BLOCK)
+GB_HOT __attribute__((noinline)) static int fx_silent(const float *a, const float *b)
+{
+    uint32_t m = 0;
+    FX_ONCE
+    for (int n = 0; n < GB_BLOCK; n++) { uint32_t x, y; memcpy(&x, &a[n], 4); memcpy(&y, &b[n], 4); m |= (x | y) << 1; }   /* (-0 is 0) */
+    return m == 0;
+}
+
 GB_SMALL void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low)
 {
     s->dly = mem; s->dly_len = GB_DLY_FRAMES; s->dly_pos = 0;
@@ -29,6 +47,7 @@ GB_SMALL void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low)
         memset(s->rev_line[i], 0, sizeof(int16_t) * REV_N[i]);
     }
     s->rev_fb = 0.82f; s->rev_damp = 0.35f;
+    s->dly_quiet = s->rev_quiet = 0;
 }
 
 /* The delay. Its length is a power of two, so the read index wraps with a mask (no test per sample); the time is
@@ -45,6 +64,16 @@ GB_HOT __attribute__((noinline)) static void delay_block(gb_sound *s, const floa
     if (s->pk.lend == 2) { sm_end(&s->dly_time, st); return; }   /* its memory lent to a punch-in */
     int lend = s->pk.lend == 1;                                  /* lent from the next block: this one fades out */
     float fb = gb_clampf(s->dly_fb, 0.0f, 0.95f), dmp1 = 1.0f - gb_clampf(s->dly_damp, 0.0f, 0.95f);
+    int quiet = 0;
+    if (lend) s->dly_quiet = 0;
+    else if (fx_silent(dl, dr)) {
+        float z = 0.0f, lq0 = s->dly_lp[0], lq1 = s->dly_lp[1];   /* (its filters settled: they hold through the block) */
+        if (s->dly_quiet >= DLY_QUIET && lq0 + (z + GB_BIAS - lq0) * dmp1 == lq0 && lq1 + (z + GB_BIAS - lq1) * dmp1 == lq1) {
+            sm_end(&s->dly_time, st); s->dly_pos = (s->dly_pos + GB_BLOCK) & (GB_DLY_FRAMES - 1u);
+            return;
+        }
+        quiet = 1;
+    }
     fb = gb_maxf(fb, 0.7f * s->throw_dly.cur);                    /* the echo throw: 70 % at least */
     if (s->pk.fx == PK_ECHO) fb = gb_maxf(fb, 0.55f * s->pk.mix);
     int16_t *d = s->dly;
@@ -73,12 +102,14 @@ GB_HOT __attribute__((noinline)) static void delay_block(gb_sound *s, const floa
         lp0 += (yl[n] + GB_BIAS - lp0) * dmp1; lp1 += (yr[n] + GB_BIAS - lp1) * dmp1;
         yl[n] = lp0; yr[n] = lp1;
     }
+    int32_t nz = 0;
     GB_UNROLL2
     for (int n = 0; n < GB_BLOCK; n++) {                        /* 3. in, crossed: left's echo feeds the right */
-        d[2 * pos] = to16(dl[n] + yr[n] * fb);
-        d[2 * pos + 1] = to16(dr[n] + yl[n] * fb);
+        int16_t a = to16(dl[n] + yr[n] * fb), b = to16(dr[n] + yl[n] * fb);
+        d[2 * pos] = a; d[2 * pos + 1] = b; nz |= a | b;
         pos = (pos + 1u) & mask;
     }
+    s->dly_quiet = quiet && nz == 0 ? (uint16_t)(s->dly_quiet + (s->dly_quiet < DLY_QUIET)) : 0;
     sm_end(&s->dly_time, st);
     s->dly_lp[0] = lp0; s->dly_lp[1] = lp1; s->dly_pos = pos;
 }
@@ -102,22 +133,36 @@ GB_HOT __attribute__((noinline)) static void rev_read(const int16_t *line, uint3
     *lpp = gb_flush(lp);                                       /* (no bias here: the lines' filters are heard, and what is
                                                                   heard reaches the master's filter: a trace of it kept that one busy) */
 }
-GB_HOT __attribute__((noinline)) static uint32_t rev_write(int16_t *line, uint32_t pos, uint32_t len, const float *y, const float *sum, const float *in, float g)
+GB_HOT __attribute__((noinline)) static uint32_t rev_write(int16_t *line, uint32_t pos, uint32_t len, const float *y, const float *sum, const float *in, float g, int32_t *nzp)
 {
-    int n = 0;
+    int n = 0; int32_t nz = 0;
     while (n < GB_BLOCK) {
         int run = (int)(len - pos) < GB_BLOCK - n ? (int)(len - pos) : GB_BLOCK - n;
         int16_t *dst = line + pos;
         GB_UNROLL4
-        for (int j = 0; j < run; j++) dst[j] = to16((y[n + j] - sum[n + j]) * g + in[n + j]);
+        for (int j = 0; j < run; j++) { int16_t v = to16((y[n + j] - sum[n + j]) * g + in[n + j]); dst[j] = v; nz |= v; }
         n += run; pos += (uint32_t)run; if (pos >= len) pos = 0;
     }
+    *nzp |= nz;
     return pos;
+}
+/* lines and filters at 0 with nothing coming in: so is this block (its positions still move) */
+GB_HOT __attribute__((noinline)) static int rev_idle(gb_sound *s)
+{
+    float a = 0.0f;
+    FX_ONCE
+    for (int i = 0; i < 8; i++) a += gb_absf(s->rev_lp[i]);
+    if (a != 0.0f) return 0;
+    FX_ONCE
+    for (int i = 0; i < 8; i++) { uint32_t p = s->rev_pos[i] + GB_BLOCK; s->rev_pos[i] = p >= s->rev_n[i] ? p - s->rev_n[i] : p; }
+    return 1;
 }
 GB_HOT __attribute__((noinline)) static void reverb_block(gb_sound *s, const float *rl, const float *rr, float *ol, float *or_)
 {
     float g = gb_clampf(s->rev_fb, 0.0f, 0.97f), k = 1.0f - gb_clampf(s->rev_damp, 0.0f, 0.95f);
     if (s->freeze) { g = 0.995f; k = 0.85f; }                   /* FREEZE: held (a little damping: it never rings) */
+    int quiet = fx_silent(rl, rr);
+    if (quiet && s->rev_quiet >= REV_QUIET && rev_idle(s)) return;
     float sum[GB_BLOCK], inp[GB_BLOCK], inm[GB_BLOCK];
     for (int i = 0; i < 8; i++) rev_read(s->rev_line[i], s->rev_pos[i], s->rev_n[i], &s->rev_lp[i], k, rev_y[i]);
     float ev[GB_BLOCK], od[GB_BLOCK];                         /* the even and the odd lines' sums */
@@ -132,8 +177,10 @@ GB_HOT __attribute__((noinline)) static void reverb_block(gb_sound *s, const flo
         inp[n] = in; inm[n] = -in;
         ol[n] += ev[n] * 0.5f; or_[n] += od[n] * 0.5f;
     }
+    int32_t nz = 0;
     for (int i = 0; i < 8; i++)
-        s->rev_pos[i] = rev_write(s->rev_line[i], s->rev_pos[i], s->rev_n[i], rev_y[i], sum, i & 1 ? inm : inp, g);
+        s->rev_pos[i] = rev_write(s->rev_line[i], s->rev_pos[i], s->rev_n[i], rev_y[i], sum, i & 1 ? inm : inp, g, &nz);
+    s->rev_quiet = quiet && nz == 0 ? (uint16_t)(s->rev_quiet + (s->rev_quiet < REV_QUIET)) : 0;
 }
 
 GB_HOT void fx_render(gb_sound *s, const float *dl, const float *dr, const float *rl, const float *rr, float *ol, float *or_)
