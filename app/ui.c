@@ -117,7 +117,6 @@ static void sincos_(float a, float *sn, float *cs)       /* a in radians, to abo
     *cs = m == 0 ? c0 : m == 1 ? -s0 : m == 2 ? -c0 : s0;
     *sn = m == 0 ? s0 : m == 1 ? c0 : m == 2 ? -s0 : -c0;
 }
-static void line(int x0, int y0, int x1, int y1, uint16_t c) { gfx_line(x0 * 16 + 8, y0 * 16 + 8, x1 * 16 + 8, y1 * 16 + 8, c); }
 static void disc(int cx, int cy, int r, uint16_t c)
 {
     if (!gfx_visible(cx - r, cy - r, 2 * r + 1, 2 * r + 1)) return;
@@ -267,32 +266,16 @@ static void column(const ui_view *v, int c)
 }
 static void columns(const ui_view *v)
 {
-    for (int i = 1; i < 4; i++) rect(i * 60 - 1, H_HEAD + 4, 1, Y_SEP_END - H_HEAD - 4, C_LINE);
+    for (int i = 1; i < 4; i++)                                   /* (design-lead: none beside a knob with nothing) */
+        if (v->knob[i - 1].label && v->knob[i - 1].label[0] && v->knob[i].label && v->knob[i].label[0]) rect(i * 60 - 1, H_HEAD + 4, 1, Y_SEP_END - H_HEAD - 4, C_LINE);
     for (int c = 0; c < 4; c++) column(v, c);
 }
-/* the four values large, 2 x 2 as the knobs (one alone: in the middle), the one turned in white */
-/* (LoVE, Loup: the four values twice, small above and big here, told nothing more) the page's body: the knob
- * turned these 2 s as a big dial, its place in its range, the value inside; else the heart in the track's colour,
- * beating with the tempo while it plays */
+/* (LoVE, Loup: never a value twice; design-lead) a page with no picture: the heart in the track's colour, beating
+ * with the tempo while it plays (the knob turned is the white one above) */
 static void graph_big(const ui_view *v)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
-    int f = v->focus_k < 4 && v->knob[v->focus_k].label && v->knob[v->focus_k].label[0] ? v->focus_k : -1;
     int cy = Y_GRAPH + 60;
-    if (f >= 0) {
-        const ui_knob *k = &v->knob[f];
-        char b[24];
-        uint16_t kc = tcol(v);
-        if (k->bar >= 0) {                           /* (LoVE) its place as 16 blocks, 8 bits as the heart: rectangles only (the
-                                                       round dial's lines cost the sound while HALO played) */
-            int on = (k->bar * 16 + 50) / 100;
-            for (int i = 0; i < 16; i++) rect(24 + 12 * i, cy + 34, 10, 10, i < on ? kc : gfx_mix(BG, kc, 6u));
-        }
-        cut(b, k->value, 12, 92);
-        if (wl(b) <= 92) tl(120 - wl(b) / 2, cy - 20, b, WHITE); else ts(120 - ws(b) / 2, cy - 10, b, WHITE);
-        cut(b, k->label, 8, 92); ts(120 - ws(b) / 2, cy + 14, b, kc);
-        return;
-    }
     if (v->chop_n) {                                 /* (LoVE) SLICE: the sample cut, the 16 slices on the pads lit, pad 1's brighter */
         int n = v->chop_n, y = cy - 34;
         for (int j = 0; j < n; j++) {
@@ -324,46 +307,6 @@ static void graph_big(const ui_view *v)
         int d = v->pulse ? 50 : 58, q = v->pulse ? 4 : 6; uint16_t sc = gfx_mix(BG, c, v->pulse ? 20u : 32u);
         static const int8_t DX[4] = { -1, 1, -1, 1 }, DY[4] = { -1, -1, 1, 1 };
         for (int k = 0; k < 4; k++) rect(120 + DX[k] * d - q / 2, cy - 4 + DY[k] * d * 3 / 5 - q / 2, q, q, sc);
-    }
-}
-/* the envelope as SLOOP 2.8.5 draws it: attack straight, decay and release falling as the voice does */
-static void graph_adsr(const ui_view *v, uint16_t c)
-{
-    int oy = Y_GRAPH + G_OY;
-    if (!gfx_visible(0, oy, GFX_W, 100)) return;
-    int a = 4 + v->prm[SP_ATK] * 50 / 100, d = 6 + v->prm[SP_DEC] * 50 / 100, r = 6 + v->prm[SP_REL] * 60 / 100;
-    int top = 8, bot = 90, sus = v->prm[SP_SUS] * 10, x0 = 6, x1 = x0 + a, x3 = 232 - r;
-#define EGY(l) (oy + bot - (l) * (bot - top) / 1000)
-    line(x0, oy + bot, x1, oy + top, c);
-    int px = x1, py = oy + top; float e = 1.0f, k = 1.0f - 4.6f / (float)d;
-    for (int i = 1; i <= d; i++) { e *= k; int l = sus + (int)((float)(1000 - sus) * e); line(px, py, x1 + i, EGY(l), c); px = x1 + i; py = EGY(l); }
-    line(px, py, x3, EGY(sus), c); px = x3; py = EGY(sus);
-    e = 1.0f; k = 1.0f - 4.6f / (float)r;
-    for (int i = 1; i <= r; i++) { e *= k; int l = (int)((float)sus * e); line(px, py, x3 + i, EGY(l), c); px = x3 + i; py = EGY(l); }
-    rect(0, oy + bot + 1, 240, 1, C_LINE);
-#undef EGY
-}
-static void graph_lfo(const ui_view *v, uint16_t c)
-{
-    int oy = Y_GRAPH + G_OY;
-    if (!gfx_visible(0, oy, GFX_W, 100)) return;
-    int wv = (v->prm[SP_LWAVE] * 4 + 50) / 100, py = 50;
-    uint32_t r = 0x2545F491u; float sh = 0.0f; int cyc = -1;
-    rect(0, oy + 50, 240, 1, C_LINE);
-    for (int x = 0; x < 240; x++) {
-        float t = (float)x * (2.0f / 240.0f), ph = t - (float)(int)t, l;
-        switch (wv) {
-        case 0: { float sn, cs; sincos_(ph * 6.2831853f, &sn, &cs); l = sn; break; }
-        case 1: l = ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph; break;
-        case 2: l = 1.0f - 2.0f * ph; break;
-        case 3: l = ph < 0.5f ? 1.0f : -1.0f; break;
-        default:
-            if ((int)(t * 6.0f) != cyc) { cyc = (int)(t * 6.0f); r ^= r << 13; r ^= r >> 17; r ^= r << 5; sh = (float)(int32_t)r * (1.0f / 2147483648.0f); }
-            l = sh; break;
-        }
-        int y = 50 - (int)(l * 38.0f);
-        if (x) line(x - 1, oy + py, x, oy + y, c);
-        py = y;
     }
 }
 /* four bars, as the knobs (FX's sends) */
@@ -402,7 +345,7 @@ static void draw_foot(const ui_view *v)
         int sx = 6 + i * 14 + i / 4 * 4;
         if (f & UC_OUT) continue;
         if (f & UC_NOTE) rect(sx, Y_FOOT + 2, 2, 9, tcol(v));
-        else rect(sx, Y_FOOT + 10, 1, 1, C_DIM);
+        else rect(sx, Y_FOOT + 9, 2, 2, C_DIM);
         if (f & UC_PLAY) rect(sx - 1, Y_FOOT + 13, 3, 3, WHITE);
     }
     const char *en = v->kind[v->trk] ? v->kind[v->trk] : "";
@@ -479,6 +422,43 @@ static void graph_drums(const ui_view *v, uint16_t c)
             if (ad < 6 && ty != 4 && ty != 5) g += b * (6 - ad) * 32 / 600;  /* RESO: up to 32 px at the cutoff */
             h[k] = (uint8_t)(g < 0 ? 0 : g > 92 ? 92 : g);
         }
+    }
+    stroke2(h, 112, 8, yb, c);
+}
+/* (LoVE, design-lead) the synths' ADSR and LFO drawn as the drums' pictures: 112 columns, one 2 px stroke over a faint fill */
+static void graph_adsr(const ui_view *v, uint16_t c)
+{
+    if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
+    int yb = Y_GRAPH + 108, at = 2 + v->prm[SP_ATK] * 26 / 100, dc = 3 + v->prm[SP_DEC] * 26 / 100, rl = 3 + v->prm[SP_REL] * 28 / 100;
+    int sus = v->prm[SP_SUS] * 256 / 100, rs = 112 - rl, l = 0;
+    uint8_t h[112];
+    rect(8, yb + 2, 224, 1, C_LINE);
+    for (int k = 0; k < 112; k++) {                        /* (attack straight; decay and release fall as the voice does) */
+        if (k < at) l = 256 * (k + 1) / at;
+        else if (k < at + dc) l = sus + (256 - sus) * (at + dc - k - 1) * (at + dc - k - 1) / (dc * dc);
+        else if (k < rs) l = sus;
+        else l = sus * (112 - k - 1) * (112 - k - 1) / (rl * rl);
+        h[k] = (uint8_t)(l * 92 / 256);
+    }
+    stroke2(h, 112, 8, yb, c);
+}
+static void graph_lfo(const ui_view *v, uint16_t c)
+{
+    if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
+    int yb = Y_GRAPH + 108, wv = (v->prm[SP_LWAVE] * 4 + 50) / 100, l = 0;
+    uint32_t r = 0x2545F491u;
+    uint8_t h[112];
+    rect(8, yb + 2, 224, 1, C_LINE);
+    for (int k = 0; k < 112; k++) {                        /* two cycles; l -64..64 */
+        int ph = k * 256 / 56 & 255;
+        switch (wv) {
+        case 0: { float sn, cs; sincos_((float)ph * (6.2831853f / 256.0f), &sn, &cs); l = (int)(sn * 64.0f); break; }
+        case 1: l = ph < 128 ? ph - 64 : 191 - ph; break;
+        case 2: l = 64 - ph / 2; break;
+        case 3: l = ph < 128 ? 64 : -64; break;
+        default: if (!(k % 19)) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; l = (int)(r >> 25) - 64; } break;
+        }
+        h[k] = (uint8_t)(46 + l * 40 / 64);
     }
     stroke2(h, 112, 8, yb, c);
 }

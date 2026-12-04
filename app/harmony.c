@@ -2,7 +2,7 @@
  * The key, scales and chords (harmony.h). Written for this project, after the behaviour SLOOP's guide describes. */
 #include "harmony.h"
 
-const char *const harm_scale_name[SCALE_N] = { "CHR", "MAJ", "MIN", "DOR", "MIX", "PEN", "MPEN", "HARM", "PHRY", "LYD",
+const char *const harm_scale_name[SCALE_N] = { "CHROM", "MAJ", "MIN", "DOR", "MIX", "PENTA", "MPENTA", "HARM", "PHRY", "LYD",
                                                "LOC", "MEL", "BLUES", "WHOLE", "DIMHW", "DIMWH" };
 const char *const harm_keys_name[KEYS_N] = { "OFF", "SNAP", "WHITE" };
 const char *const harm_chord_name[CH_N] = { "OFF", "TRIAD", "7TH", "9TH", "SUS4", "POWER" };

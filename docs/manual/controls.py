@@ -16,7 +16,7 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
     ("TONE", ["CUT", "", "DRIVE", ""], "DUST en SAMPLE : le filtre, la saturation", "DUST as SAMPLE: filter, drive", ("DUST",)),
     ("SLICES", ["SOURCE", "SLICES", "START", "PITCH"], "DUST en SLICE : la source, les tranches, le départ, la hauteur ; l'écran dessine les tranches, celles des 16 pads allumées",
      "DUST as SLICE: source, slices, start, pitch; the screen draws the slices, the 16 on the pads lit", ("DUST",)),
-    ("PLAY", ["MODE", "REVERSE", "DECAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
+    ("PLAY", ["MODE", "BACK", "DECAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
     ("PAD", ["SOUND", "BRIGHT", "MOTION", "WIDTH"], "HALO : le son DX7, sa brillance, son mouvement (enveloppes plus lentes ou plus vives), sa largeur",
      "HALO: the DX7 sound, its brightness, its motion (slower or quicker envelopes), its width", ("HALO",)),
     ("TONE", ["GRIT", "VELO", "", ""], "HALO : le grain (feedback), la réponse au toucher", "HALO: grit (feedback), touch response", ("HALO",)),
@@ -33,11 +33,11 @@ BUTTONS = [
                "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
                "Held + white key 1 OPEN, 3 NEW, 5 SAVE. A layer held + HOME tapped: LOCK")),
     dict(key="EDIT", count=True, engine=True, pages=[
-        ("FILTER", ["FILTER", "TRACK", "FM", "MUFFLE"], "ACID seulement : le filtre (PUR, ANALOG, ANALOG+), son suivi du clavier, la FM de l'oscillateur sur la coupure, l'écrêtage doux du VCA (Devilfish)",
-         "ACID only: the filter (PUR, ANALOG, ANALOG+), its key tracking, the oscillator's FM on the cutoff, the VCA's soft clip (Devilfish)", ("ACID",)),
-        ("VOICE", ["VOICES", "GLIDE", "GLMOD", "PRIO"], "POLY, MONO, LEGATO ; le glide ; la priorité",
+        ("FILTER", ["FILTER", "TRACK", "FM", "MUFFLE"], "ACID seulement : le filtre (PURE, ANALOG, ANALOG+), son suivi du clavier, la FM de l'oscillateur sur la coupure, l'écrêtage doux du VCA (Devilfish)",
+         "ACID only: the filter (PURE, ANALOG, ANALOG+), its key tracking, the oscillator's FM on the cutoff, the VCA's soft clip (Devilfish)", ("ACID",)),
+        ("VOICE", ["VOICES", "GLIDE", "MODE", "NOTE"], "POLY, MONO, LEGATO ; le glide ; la priorité",
          "POLY, MONO, LEGATO; glide; priority", ("DUST", "HALO")),
-        ("VOICE", ["SUB", "PW", "VOICES", "PRIO"], "ACID : sous-oscillateur carré −1 octave, largeur du carré (WAVE SQR), MONO ou LEGATO, priorité",
+        ("VOICE", ["SUB", "PW", "VOICES", "NOTE"], "ACID : sous-oscillateur carré −1 octave, largeur du carré (WAVE SQR), MONO ou LEGATO, priorité",
          "ACID: square sub-oscillator −1 octave, square width (WAVE SQR), MONO or LEGATO, priority", ("ACID",)),
         ("VOICE 2", ["TRIM", "DETUNE", "PAN", "MUTE"], "le niveau du son, le désaccord, le panoramique, le mute",
          "the sound's level, detune, pan, mute", ("DUST", "HALO")),
@@ -78,7 +78,7 @@ BUTTONS = [
         ("LFO DEST", ["PITCH", "FILTER", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)]),
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
-        ("SEL 2", ["TRANSP", "STRUM", "VLEAD", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
+        ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),

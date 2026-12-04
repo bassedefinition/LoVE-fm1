@@ -3282,7 +3282,7 @@ static void sc_acidflt(void)
     for (int i = 0; i < 8 && kn < 0; i++) { tap(B_EDIT); wait_ms(200); kn = knob_named("FILTER"); }
     EXPECT(kn >= 0, "ACID: no FILTER on EDIT's pages");
     if (kn < 0) return;
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 0 && !strcmp(V.knob[kn].value, "PUR"), "ACID's FILTER not PUR at first (%d '%s')", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 0 && !strcmp(V.knob[kn].value, "PURE"), "ACID's FILTER not PURE at first (%d '%s')", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
     turn(ENC_KNOB1 + kn, 1); wait_ms(150);
     EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 1 && !strcmp(V.knob[kn].value, "ANALOG"), "FILTER +1: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
     turn(ENC_KNOB1 + kn, 1); wait_ms(150); shot("acid-filter");

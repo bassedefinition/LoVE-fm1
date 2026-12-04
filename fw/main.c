@@ -288,15 +288,15 @@ static const pdesc SP_UI[SP_N] = {
     [SP_LFADE] = { "FADE", PF_TIME, 0, 0 }, [SP_LPIT] = { "PITCH", PF_BI, 0, 0 }, [SP_LFLT] = { "FILTER", PF_BI, 0, 0 },
     [SP_LSHP] = { "SHP", PF_BI, 0, 0 }, [SP_LAMP] = { "AMP", PF_PCT, 0, 0 }, [SP_LSYNC] = { "SYNC", PF_LIST, 11, N_LSYNC },
     [SP_LTRIG] = { "TRIG", PF_LIST, 2, N_TRIG }, [SP_LPOL] = { "POL", PF_LIST, 2, N_POL }, [SP_ESYNC] = { "SYNC", PF_LIST, 2, N_ONOFF },
-    [SP_VOICE] = { "VOICES", PF_LIST, 4, N_VOICE }, [SP_GLIDE] = { "GLIDE", PF_TIME, 0, 0 }, [SP_GLMODE] = { "GLMOD", PF_LIST, 2, N_GLMODE },
-    [SP_PRIO] = { "PRIO", PF_LIST, 3, N_PRIO }, [SP_ALLOC] = { "ALLOC", PF_NUM, 0, 0 }, [SP_DETUNE] = { "DETUNE", PF_NUM, 0, 0 },
+    [SP_VOICE] = { "VOICES", PF_LIST, 4, N_VOICE }, [SP_GLIDE] = { "GLIDE", PF_TIME, 0, 0 }, [SP_GLMODE] = { "MODE", PF_LIST, 2, N_GLMODE },
+    [SP_PRIO] = { "NOTE", PF_LIST, 3, N_PRIO }, [SP_ALLOC] = { "ALLOC", PF_NUM, 0, 0 }, [SP_DETUNE] = { "DETUNE", PF_NUM, 0, 0 },
     [SP_FTYPE] = { "TYPE", PF_LIST, 3, N_FTYPE }, [SP_DIST] = { "DST", PF_PCT, 0, 0 },
     [SP_ITYPE] = { "TYPE", PF_LIST, 9, N_ITYPE }, [SP_IA] = { "A", PF_PCT, 0, 0 }, [SP_IB] = { "B", PF_PCT, 0, 0 },
     [SP_IC] = { "C", PF_PCT, 0, 0 }, [SP_IMIX] = { "MIX", PF_PCT, 0, 0 }, [SP_SLCR] = { "SLCR", PF_LIST, 3, N_SLCR },
     [SP_SLPAT] = { "PAT", PF_NUM, 0, 0 }, [SP_SLRATE] = { "RATE", PF_LIST, 6, N_SLDIV }, [SP_SLDEPTH] = { "DEPTH", PF_PCT, 0, 0 },
 };
 static int trk;                                                        /* (the track chosen: below) */
-static const char *const N_ACIDF[3] = { "PUR", "ANALOG", "ANALOG+" };
+static const char *const N_ACIDF[3] = { "PURE", "ANALOG", "ANALOG+" };
 static const pdesc ACID_FLT = { "FILTER", PF_LIST, 3, N_ACIDF };
 #define ACID_NOENV(pg) ((S.trk[trk].patch.engine == ENG_ACID && ((pg) == PG_ENV || (pg) == PG_ENVDEST)) || (S.trk[trk].patch.engine == ENG_FM6 && (pg) == PG_ENV))   /* (LoVE) the 303, HALO: their own envelopes */   /* (LoVE) the 303: its own envelopes */
 COLD static const pdesc *pdesc_of(int engine, int k)
@@ -988,7 +988,9 @@ COLD static void pg_title(char *b, int pg)
         if (!pg_shown(l[i]) || l[i] == PG_SONG2 || (is_drum(trk) && dpg(l[i]) >= 0)) continue;
         m++; if (l[i] == pg) k = m;
     }
-    if (k && m > 1) { *p++ = ' '; p = put_u(p, (uint32_t)k); *p++ = '/'; p = put_u(p, (uint32_t)m); }
+    if (k && m > 1) {
+        if (p - b > 2 && p[-2] == ' ' && p[-1] >= '2' && p[-1] <= '9') p -= 2;   /* (design-lead: "LFO 2/3", not "LFO 2 2/3") */
+        *p++ = ' '; p = put_u(p, (uint32_t)k); *p++ = '/'; p = put_u(p, (uint32_t)m); }
     *p = 0;
 }
 /* a page's four values (SP_*, -1 none) */
@@ -1690,7 +1692,7 @@ COLD static void fill_view(ui_view *v)
                 knob(v, 0, "CHORD", harm_chord_name[h->chord], h->chord * 20, 0);
                 knob(v, 1, "SCALE", harm_scale_name[h->scale], h->scale * 100 / (SCALE_N - 1), 0);
                 knob(v, 2, "KEYS", harm_keys_name[h->keys], h->keys * 50, 0);
-                *put_i(b, h->transpose) = 0; knob(v, 3, "TRANSP", b, 50 + h->transpose * 50 / 24, 0);
+                *put_i(b, h->transpose) = 0; knob(v, 3, "PITCH", b, 50 + h->transpose * 50 / 24, 0);
             }
         } else if (layer == BTN_ARP) {                           /* ROLL */
             put_s(v->title, "ROLL")[0] = 0; v->title_col = LV_ROSE;
@@ -1717,7 +1719,7 @@ COLD static void fill_view(ui_view *v)
             }
             knob(v, 0, "SHIFT", "< >", -1, 0);                 /* (4.0, as SLOOP 2.8.5) */
             knob_n(v, 1, "LENGTH", k->pat[k->cur].steps, -1);
-            if (!is_drum(trk)) knob(v, 2, "TRANSP", "< >", -1, 0);
+            if (!is_drum(trk)) knob(v, 2, "PITCH", "< >", -1, 0);
             for (int i = 0; i < 4; i++) v->knob[i].dial = 0;
         }
     } else {
@@ -1883,11 +1885,11 @@ COLD static void fill_view(ui_view *v)
             v->page = UI_GENERIC;
             if (is_drum(trk)) for (int i = 0; i < 4; i++) v->knob[i].label = 0;
             else {
-                *put_i(b, harm[trk].transpose) = 0; knob(v, 0, "TRANSP", b, 50 + harm[trk].transpose * 50 / 24, 0);
+                *put_i(b, harm[trk].transpose) = 0; knob(v, 0, "PITCH", b, 50 + harm[trk].transpose * 50 / 24, 0);
                 /* (3.4.2, issue #30) < 0: from the highest note down, as 2.8.5; the spread in ms, always the same way */
                 *put_i(b, strum[trk] * 120 / 100) = 0;
                 knob(v, 1, "STRUM", strum[trk] ? b : "OFF", 50 + strum[trk] / 2, 0);
-                knob(v, 2, "VLEAD", vlead[trk] ? "ON" : "OFF", vlead[trk] * 100, 0);
+                knob(v, 2, "SMOOTH", vlead[trk] ? "ON" : "OFF", vlead[trk] * 100, 0);
                 v->knob[3].label = 0;
             }
         } else if (pg == PG_TEX1 || pg == PG_TEX2) {          /* TEXTURE: the bed under the mix */
@@ -2030,6 +2032,9 @@ COLD static void fill_view(ui_view *v)
                 int env = pg == PG_VOICE2;
                 v->shape_kind = (uint8_t)(env ? 2 : 1); v->shape_c = (uint8_t)(env ? 68 : 0);   /* (the 303 falls exponentially) */
                 v->shape_a = (uint8_t)(base[trk][env ? SP_A_SOFT : SP_E0] * 100.0f + 0.5f); v->shape_b = (uint8_t)(base[trk][env ? SP_E3 : SP_E1] * 100.0f + 0.5f);
+            }
+            if (pg == PG_FILTER && q->engine == ENG_SAMPLE) {   /* (design-lead) DUST's TONE: its low-pass drawn at CUT */
+                v->shape_kind = 1; v->shape_c = 0; v->shape_b = 0; v->shape_a = (uint8_t)(base[trk][SP_E4] * 100.0f + 0.5f);
             }
             if (pg == PG_OSC && q->engine == ENG_SLICE) {   /* (LoVE, Loup: the sampler obscure) its slices drawn, those on the pads lit */
                 int src = gb_ev(q, 0), div = gb_ev(q, 1);

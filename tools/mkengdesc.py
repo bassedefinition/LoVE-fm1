@@ -49,7 +49,7 @@ for ours, si in ENG:
     rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], pages[0], pages[1], ', '.join(ps), cut, res))
 # SLICE: not in SLOOP 2.8.5's release (no facts there): ours, as engine/slice.c describes it
 rows.append('    [ENG_SLICE] = { "SLICE", { "SLICES", "PLAY" }, { { "SOURCE", PF_LIST, 25, %s }, { "SLICES", PF_LIST, 5, %s }, { "START", PF_NUM, 0, 0 }, '
-            '{ "PITCH", PF_SEMI, 0, 0 }, { "MODE", PF_LIST, 3, %s }, { "REVERSE", PF_LIST, 2, %s }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
+            '{ "PITCH", PF_SEMI, 0, 0 }, { "MODE", PF_LIST, 3, %s }, { "BACK", PF_LIST, 2, %s }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
             % (lst(['BREAK'] + USR), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
 # ACID (LoVE): the 303 (engine/acid.c)
 rows.append('    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, '
