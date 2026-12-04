@@ -182,6 +182,8 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 On the settings pages, the four values stay small along the top of the screen. In the middle, the knob you just turned shows for 2 s, large: its value, its name and, beneath, a row of 16 blocks showing its place in its range. **One colour per screen**, the track's: gauges, dials and knob names take it; values are light grey, and the knob you turn goes white. When no knob moves, the track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat, bigger on the bar's first beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
 
+Everything sits on one grid: the track number is centred in its box (the battery just below), each knob name lines up with its value, and the PULSE grid is centred on the screen.
+
 ## Messages
 
 - **What just changed** (a mode, a value, a sound's name) is written in the page's title line, underlined, for 1.5 s.
@@ -816,6 +818,10 @@ One column per track.
 - **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) and **INSERT 2** 5/7, its mix;
 - **DLY** 6/7 (TIME, FDBK, COLR, MIX) and **REV/CHO** 7/7 (SIZE, DAMP, CRT, CDP), shared by the tracks.
 
+**Ping-pong delay** <b class="st ok">AVAILABLE</b>: on **DLY**, turn TIME past **1/4.**: the same times come back, now in ping-pong, and the label reads **PING**. Each echo bounces from one side to the other. Turn back down for the plain delay; the time is kept. Off in new projects and in older ones; saved with the project.
+
+**The reverb** is more diffuse: the sound blooms into a cloud instead of close-spaced echoes, with no flutter. **The output** is 3 dB louder than before 0.9 B5.17; turn your volume down a little the first time.
+
 The master bus is under <kbd>GLO</kbd> > **MASTER** 2/12: VINYL, DUCK, FILT, ROLL.
 
 ## The 27 punch-ins <b class="st ok">AVAILABLE</b>
@@ -1070,7 +1076,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.15**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (with COLOR: the **LOVE** theme, on the charte, pink accent <b class="st ok">AVAILABLE</b>), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.17**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 

@@ -19,11 +19,11 @@ OUT = os.path.join(ROOT, "build", "manual")
 
 LANG = {
     "fr": dict(file="LoVE-manuel-FR.pdf", title="Manuel", sub="Groovebox live à 4 pistes pour la M-VAVE FM-1,<br>jouée au MiniLab 3",
-               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.15 · ÉDITION 3 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
+               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.17 · ÉDITION 4 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
                fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0",
                nobank="*La liste arrive avec la banque (PR en attente).*"),
     "en": dict(file="LoVE-manual-EN.pdf", title="Manual", sub="A 4-track live groovebox for the M-VAVE FM-1,<br>played from the MiniLab 3",
-               toc="Contents", ed="LoVE 0.9 · BETA 5.15 · EDITION 3 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
+               toc="Contents", ed="LoVE 0.9 · BETA 5.17 · EDITION 4 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
                fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
                nobank="*The list comes with the bank (pull request pending).*"),
 }
