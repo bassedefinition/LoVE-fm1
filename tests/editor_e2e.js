@@ -306,7 +306,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(mk.gains.every(g => g <= 0 && g >= -24) && mk.gains.some(g => g === 0) && mk.gains.some(g => g < 0), 'KIT FROM SAMPLES: MATCH LEVELS (' + mk.gains.join(' ') + ')');
   check(mk.over1 && !mk.over1b, 'KIT FROM SAMPLES: FIT THE SLOT to a small room');
   check(mk.split && mk.n3 === 7 && mk.name3 === 'E2E KIT', 'KIT FROM SAMPLES: the 7 pads in U4, longer than SLOOP\'s slot (' + mk.n3 + ')');
-  check(mk.pre === 3000 + 5 + 3 && mk.kit === 5 + 3, 'KIT FROM SAMPLES: the drum track on U4 (' + mk.pre + ', kit ' + mk.kit + ')');
+  check(mk.kit === 0, 'KIT FROM SAMPLES: INTO PULSE, the drum track back on the PULSE kit, its cells SAMPLE U4 (kit ' + mk.kit + ')');   /* (LoVE, project 27: live 19, a Drum Rack) */
   check(mk.zn === 2 && mk.zback[0] === '01 KICK.wav' && mk.zback[2] === '03 SNARE.wav', 'KIT FROM SAMPLES: a ZIP out and back on its pads');
   await shot('mkkit');
   /* (LoVE) PROJECTS: the library in the browser: the FM-1's project kept twice (two tempos), the first sent back (its

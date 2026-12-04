@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.17"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.18"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -236,7 +236,7 @@ static const uint8_t DKP[5][4] = { { GB_DK_MODEL, GB_DK_PITCH, GB_DK_WAVE, GB_DK
 static const uint8_t DOV[2][3] = { { GB_DK_TONE, GB_DK_RESO, GB_DK_TYPE }, { GB_DK_ATTACK, GB_DK_DECAY, GB_DK_CURVE } };
 static int dk_pct(const gb_patch *p, int i, int f)
 {
-    int lo = drum_knob_min(f), hi = drum_knob_max(f);
+    int lo = drum_knob_min(f), hi = drum_knob_max(p, i, f);
     return !drum_knob_name(p, i, f) ? 255 : hi > lo ? (drum_knob_get(p, i, f) - lo) * 100 / (hi - lo) : 0;
 }
 static void dk_shape(ui_view *v, const gb_patch *p, int n, int env)   /* the picture of sound n's filter or envelope */
@@ -1830,7 +1830,7 @@ COLD static void fill_view(ui_view *v)
             knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
             *put_i(b, dp->dtune[n]) = 0; knob(v, 1, "TUNE", b, (dp->dtune[n] + 8) * 100 / 15, 0);
             if (drum_is_pulse(dp)) { int x = drum_knob_get(dp, n, GB_DK_DECAY);   /* (LoVE, PULSE) the sound's own DECAY */
-                *put_i(b, x) = 0; knob(v, 2, "DEC", b, x * 100 / drum_knob_max(GB_DK_DECAY), 0); }
+                *put_i(b, x) = 0; knob(v, 2, "DEC", b, x * 100 / drum_knob_max(dp, n, GB_DK_DECAY), 0); }
             else { int st = GB_DDEC(dp->ddec[n]); *put_i(b, st) = 0; knob(v, 2, "DEC", b, (st + 4) * 100 / 7, 0); }   /* (your kit: its steps) */
             { int dl = gb_dlev(dp->ddec[n]); char *e = put_i(b, dl); *e++ = 'D'; *e++ = 'B'; *e = 0;   /* (3.4.2, #25) the sound's own level */
               knob(v, 3, "LEVEL", b, (dl - GB_DLEV_MIN) * 100 / (GB_DLEV_MAX - GB_DLEV_MIN), 0); }
@@ -1867,7 +1867,7 @@ COLD static void fill_view(ui_view *v)
             int n = last_note & 15, j = dpg(pg) - 3; const gb_patch *dp = &S.trk[trk].patch;
             v->drum_sel = (uint8_t)n;
             for (int k = 0; k < 4; k++) {                    /* (project 24: SOURCE SHAPE MOTION, then AMP MIX: GB_DK_*) */
-                int f = DKP[j][k], x = drum_knob_get(dp, n, f), lo = drum_knob_min(f), hi = drum_knob_max(f);
+                int f = DKP[j][k], x = drum_knob_get(dp, n, f), lo = drum_knob_min(f), hi = drum_knob_max(dp, n, f);
                 const char *nm = drum_knob_name(dp, n, f), *tx;
                 if (!nm) { knob(v, k, "--", "--", 0, 0); continue; }
                 char tb[8];
@@ -3479,6 +3479,9 @@ COLD static void ed_request(void)
                  } } break;
         case 11: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* a drum pad's TUNE, DECAY */
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; int tu = (int8_t)b, de = (int8_t)c; p->dtune[a] = (int8_t)(tu < -8 ? -8 : tu > 7 ? 7 : tu); p->ddec[a] = gb_dpack(de, gb_dlev(p->ddec[a])); } } break;   /* (3.4.2: its level kept) */
+        case 19: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* (LoVE) a PULSE cell's knob f (b) to c */
+                 if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; if (!drum_is_pulse(p)) { gb_patch_set(p, SP_E0, GB_KIT_LXR); base[dt][SP_E0] = p->p[SP_E0]; }
+                     drum_knob_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
         case 13: { int bp = a | b << 8; if (bp >= 300 && bp <= 3000) seq_set_bpm(&Q, (float)bp * 0.1f); if (c <= 100) Q.swing = (uint8_t)c; } break;
         case 14: if (a <= 100) S.dust = (float)a * 0.01f; if (b <= 100) S.duck = (float)b * 0.01f; if (c <= 200) sm_set(&S.mfilt, ((float)c - 100.0f) * 0.01f); break;

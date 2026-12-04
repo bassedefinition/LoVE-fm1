@@ -914,7 +914,7 @@ static void pulse_test(void)
             if (f == GB_DK_RESO || f == GB_DK_TYPE) st[n++] = (dm_set){ GB_DK_TONE, 50 };
             if (f == GB_DK_BEND) st[n++] = (dm_set){ GB_DK_PUNCH, 110 };
             dm_run2(l, st, n, 1.0f); dm_run2(l, st, n, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
-            int g = drum_knob_get(&q, l, f), lo = drum_knob_min(f), hi = drum_knob_max(f);
+            int g = drum_knob_get(&q, l, f), lo = drum_knob_min(f), hi = drum_knob_max(&q, l, f);
             st[n] = (dm_set){ f, g - lo > hi - g ? lo : hi };
             dm_run2(l, st, n + 1, 1.0f); double dd = dm_diff(ref, dm_buf[0]);
             printf("  sound %2d %-7s %3d -> %3d: %.3f\n", l, nm, g, st[n].v, dd);
@@ -1080,6 +1080,30 @@ static void usr_test(void)
     double k0 = play_rms(ENG_DRUM, GB_KIT_USR + 1, 3, 2, 200);  /* (the snare: none in the slot) */
     printf("  SAMPLE %.4f, kit: kick %.4f, snare %.6f\n", a, k, k0);
     CHECK(a > 0.01 && k > 0.01 && k0 < 1e-6, "the user slot: SAMPLE %.4f kick %.4f snare %.6f", a, k, k0);
+    {   /* (LoVE, project 27) a PULSE cell on MODEL SAMPLE: the slot's zone at its key (KICK: GM 36), else its first
+         * (SNARE); TONE down dulls it, DRIVE makes it louder; the cell's PITCH +12 an octave up (half as long) */
+        double r[6];
+        for (int c = 0; c < 6; c++) {
+            reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+            gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM);
+            int l = c == 1 ? 2 : 0; uint8_t *dv = p->dv[l];
+            drum_knob_turn(p, l, GB_DK_MODEL, DRUM_M_SAMPLE - dv[0]); drum_knob_turn(p, l, GB_DK_RATIO, 1);
+            if (c == 2) dv[1 + LLXR_TONE] = 30;
+            if (c == 3) dv[1 + LLXR_DRIVE] = 127;
+            if (c == 4) dv[1 + LLXR_LOFI] = 127;
+            if (c == 5) dv[1 + LLXR_DEC] = 40;
+            snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, l, 0.3f);
+            double e = 0; for (int bk = 0; bk < 200; bk++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) e += (double)snd_last_l[n] * snd_last_l[n]; }
+            r[c] = sqrt(e / (200.0 * GB_BLOCK));
+        }
+        printf("  PULSE SAMPLE cell: kick %.4f snare %.4f, TONE 30 %.4f, DRIVE %.4f, LOFI %.4f, DECAY 40 %.4f\n", r[0], r[1], r[2], r[3], r[4], r[5]);
+        gb_patch q2; gb_patch_default(&q2, ENG_DRUM); drum_knob_turn(&q2, 1, GB_DK_MODEL, DRUM_M_SAMPLE); drum_knob_turn(&q2, 1, GB_DK_RATIO, 30);
+        char tb[8];
+        CHECK(r[0] > 0.01 && r[1] > 0.01 && r[2] < r[0] * 0.8 && r[3] > r[0] * 1.1 && fabs(r[4] - r[0]) > r[0] * 0.01 && r[5] < r[0] * 0.8
+              && q2.dv[1][0] == DRUM_M_SAMPLE && q2.dv[1][1 + LLXR_RATIO] == 23 && !strcmp(drum_knob_text(&q2, 1, GB_DK_RATIO, tb), "U24")
+              && !strcmp(drum_knob_name(&q2, 1, GB_DK_RATIO), "SAMPLE") && !drum_knob_name(&q2, 1, GB_DK_PUNCH) && !strcmp(drum_knob_name(&q2, 1, GB_DK_LOFI), "LOFI"),
+              "PULSE's SAMPLE cell: %.4f %.4f %.4f %.4f %.4f %.4f", r[0], r[1], r[2], r[3], r[4], r[5]);
+    }
     smp_user_scan(1, 0, 0);
 }
 

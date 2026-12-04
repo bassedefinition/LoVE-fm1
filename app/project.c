@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 26u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 27u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -30,7 +30,8 @@
                                                    * (older: their offsets on the init kit's values, drum_dv_from_old);
                                                    * 25 (LoVE): ACID's Devilfish extras (engine.h SP_A_*), no bytes of their
                                                    * own: older, an ACID sound's are set to the 303's (gb_acid_def);
-                                                   * 26 (LoVE): the delay's PING-PONG (older: off) */
+                                                   * 26 (LoVE): the delay's PING-PONG (older: off);
+                                                   * 27 (LoVE): PULSE's MODEL SAMPLE (a slot in a cell), no bytes of its own */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -193,7 +194,7 @@ static void dv_get(rd *r, uint8_t (*dv)[GB_DV_N])
 {
     uint32_t m = r16(r);
     for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DV_N; k++) {
-        int v = r8(r), hi = k ? llxr_row_max(k - 1) : LLXR_NMODEL - 1;
+        int v = r8(r), hi = k ? llxr_row_max(k - 1) : DRUM_NMODEL - 1;
         if (dv) dv[l][k] = (uint8_t)(v > hi ? hi : v);
     }
 }

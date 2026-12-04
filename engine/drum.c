@@ -100,23 +100,37 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     int ds = gb_ev(p, 2) + GB_DDEC(p->ddec[lane]); ds = ds < -4 ? -4 : ds > 3 ? 3 : ds;
     float vel = v->vel, lg = vel * (lane < 2 ? GB_DRUM_GAIN * GB_KICK_GAIN : GB_DRUM_GAIN);   /* (3.4.0) the hit's gain */
     { int dl = gb_dlev(p->ddec[lane]); if (dl) lg *= gb_db((float)dl); }   /* (3.4.2, #25) the sound's own level */
-    if (kit < GB_KIT_USR) {                                 /* (LoVE) PULSE: the sound's own model and values */
+    const uint8_t *dv = p->dv[lane];
+    int sm = kit < GB_KIT_USR;                              /* (LoVE, project 27) a PULSE cell on SAMPLE: a slot of yours */
+    if (sm && dv[0] != DRUM_M_SAMPLE) {                     /* (LoVE) PULSE: the sound's own model and values */
         int dl = gb_dlev(p->ddec[lane]);
-        lxr_start(v, lane, tune, gb_ev(p, 2), p->dv[lane], dy[GB_DY_PAN], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return;
+        lxr_start(v, lane, tune, gb_ev(p, 2), dv, dy[GB_DY_PAN], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f)); return;
     }
     if (dy[GB_DY_PAN]) pan_to(v, 0.5f + (float)dy[GB_DY_PAN] * (1.0f / 127.0f));   /* (LoVE) your kit's sound's PAN */
     memset(&v->s.dsmp, 0, sizeof v->s.dsmp);                 /* a user slot's kit */
     v->s.dsmp.smp = 1; v->s.dsmp.ended = 1;
     int zi = -1, gm = GM[lane];
-    if (kit >= GB_NKITS || !gb_flash_ok || !smp_bank_ok()) return;
-    zi = usr_zone(kit - GB_KIT_USR, gm);
+    int k = sm ? dv[1 + LLXR_RATIO] : kit - GB_KIT_USR;
+    if (k >= GB_NKITS - GB_KIT_USR || !gb_flash_ok || !smp_bank_ok()) return;
+    zi = usr_zone(k, gm);
+    if (sm) {
+        if (zi < 0 && smp_user_nz(k) > 0) zi = (int)(SMP_USR | (uint32_t)k << 5);   /* (one sound in the slot: that one) */
+        if (zi >= 0) gm = smp_zone_of((uint32_t)zi)->root16 >> 4;   /* (as recorded, then PITCH) */
+        tune += dv[1 + LLXR_PITCH] - 64;
+        int dc = dv[1 + LLXR_DEC];                          /* DECAY: below its top a fade to -60 dB, 5 ms .. 1.3 s */
+        v->s.dsmp.dkf = dc < LLXR_DEC_MAX ? kdec(dc) : 1.0f;
+        int tn = dv[1 + LLXR_TONE], lo = dv[1 + LLXR_LOFI];
+        v->s.dsmp.lpk = tn < 127 ? gb_clampf(gb_cut_hz((float)tn) * (6.2831853f / GB_SR), 0.0f, 1.0f) : 1.0f;
+        v->s.dsmp.drv = (float)dv[1 + LLXR_DRIVE] * (8.0f / 127.0f);
+        v->s.dsmp.hn = (uint8_t)(lo ? 1 + (lo >> 3) : 0);
+    }
     if (zi < 0) return;
     const smp_zone *z = smp_zone_of((uint32_t)zi);
     float semi = gb_clampf((float)(gm + tune) - (float)z->root16 * (1.0f / 16.0f), -96.0f, 127.0f);
     v->s.dsmp.zone = (uint16_t)zi; v->s.dsmp.ended = 0;
     v->s.dsmp.step = gb_minf(gb_exp2f(semi * (1.0f / 12.0f)) * (float)z->rate * (1.0f / 65536.0f), 8.0f);   /* (3.3.6: the zone's rate is 65536 x its rate / 44.1 kHz, as SAMPLE reads it; was / 44100: 1.49 x too fast) */
     v->s.dsmp.denv = 1.0f;
-    v->s.dsmp.dkf = ds < 0 ? kdec(DK_SMP[ds + 4]) : 1.0f;
+    if (!sm) v->s.dsmp.dkf = ds < 0 ? kdec(DK_SMP[ds + 4]) : 1.0f;
     v->s.dsmp.gain = lg * 2.43f;   /* (3.4.0: as loud as SLOOP's synthesised kits, K-weighted (tests/level_tool.c drums); was 1.35, their peaks) */
 }
 /* the choke: a closed hat (or the pedal) ends the open hat on the same track: (LoVE, PULSE) a HAT sound ends an OPEN
@@ -153,9 +167,14 @@ static int model_trig(int model, int lane)            /* the init kit's sound a 
     int t = LXR_TRIG[lane & 15];
     return model == LLXR_M_DRUM ? (t < 3 ? t : 0) : T[model];
 }
+_Static_assert(DRUM_M_SAMPLE == LLXR_NMODEL, "SAMPLE after LXR's models");
 void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model)
 {
-    model = model < 0 ? 0 : model >= LLXR_NMODEL ? LLXR_NMODEL - 1 : model;
+    model = model < 0 ? 0 : model >= DRUM_NMODEL ? DRUM_NMODEL - 1 : model;
+    if (model == DRUM_M_SAMPLE) {                        /* (project 27) U1, as recorded, open, clean, to its end */
+        memset(dv, 0, GB_DV_N); dv[0] = DRUM_M_SAMPLE;
+        dv[1 + LLXR_PITCH] = 64; dv[1 + LLXR_TONE] = 127; dv[1 + LLXR_DEC] = LLXR_DEC_MAX; return;
+    }
     const uint8_t *r = INIT_ROWS[model_trig(model, lane)];
     dv[0] = (uint8_t)model;
     for (int k = 0; k < LLXR_NROW; k++) dv[1 + k] = r[k];
@@ -177,9 +196,10 @@ void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const 
 static int dk_row(int f) { return f >= GB_DK_PITCH && f <= GB_DK_LOFI ? f - 1 : f == GB_DK_BEND ? LLXR_BEND : f == GB_DK_DECAY ? LLXR_DEC : -1; }
 static int dk_dy(int f) { return f == GB_DK_PAN ? GB_DY_PAN : f == GB_DK_CHOKE ? GB_DY_CHOKE : f == GB_DK_VELO ? GB_DY_VELO : -1; }
 int drum_knob_min(int f) { return dk_dy(f) >= 0 ? (f == GB_DK_CHOKE ? 0 : GB_DY_MIN) : 0; }
-int drum_knob_max(int f)
+int drum_knob_max(const gb_patch *p, int lane, int f)
 {
-    if (f == GB_DK_MODEL) return LLXR_NMODEL - 1;
+    if (f == GB_DK_MODEL) return DRUM_NMODEL - 1;
+    if (f == GB_DK_RATIO && p->dv[lane & 15][0] == DRUM_M_SAMPLE) return GB_NKITS - GB_KIT_USR - 1;   /* (the slot) */
     if (f == GB_DK_CHOKE) return GB_DY_NCHOKE - 1;
     if (dk_dy(f) >= 0) return GB_DY_MAX;
     return dk_row(f) >= 0 ? llxr_row_max(dk_row(f)) : 0;
@@ -195,7 +215,7 @@ void drum_knob_turn(gb_patch *p, int lane, int f, int d)
 {
     if (f < 0 || f >= GB_DK_N || !drum_knob_name(p, lane, f)) return;
     lane &= 15;
-    int lo = drum_knob_min(f), hi = drum_knob_max(f), v = drum_knob_get(p, lane, f);
+    int lo = drum_knob_min(f), hi = drum_knob_max(p, lane, f), v = drum_knob_get(p, lane, f);
     int st = f == GB_DK_PAN || f == GB_DK_VELO ? 2 : 1;   /* (PAN VELO: 2 a detent, as before; the rest 1) */
     v += d * st; v = v < lo ? lo : v > hi ? hi : v;
     if (f == GB_DK_MODEL) { if (v != p->dv[lane][0]) drum_dv_model(p->dv[lane], lane, v); }   /* (a new model: its own values) */
@@ -211,6 +231,8 @@ const char *drum_knob_name(const gb_patch *p, int lane, int f)
     if (!drum_is_pulse(p)) return 0;
     int m = p->dv[lane & 15][0];
     if (f == GB_DK_MODEL) return N[f];
+    if (m == DRUM_M_SAMPLE)                                  /* (project 27) PITCH SAMPLE, TONE DRIVE, LOFI, DECAY */
+        return f == GB_DK_RATIO ? "SAMPLE" : f == GB_DK_PITCH || f == GB_DK_TONE || f == GB_DK_DRIVE || f == GB_DK_LOFI || f == GB_DK_DECAY ? N[f] : 0;
     if (!llxr_row_has(m, dk_row(f))) return 0;
     if (f == GB_DK_RATIO) return m == LLXR_M_DRUM ? "FM RAT" : m == LLXR_M_SNARE || m == LLXR_M_CLAP ? "COLOUR" : "METAL";
     if (f == GB_DK_GRIT) return m == LLXR_M_DRUM ? "FM" : m == LLXR_M_SNARE || m == LLXR_M_CLAP ? "NOISE" : "RING";
@@ -218,13 +240,22 @@ const char *drum_knob_name(const gb_patch *p, int lane, int f)
 }
 const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8])
 {
-    static const char *const MOD[LLXR_NMODEL] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN HAT", "CYMBAL" };
+    static const char *const MOD[DRUM_NMODEL] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN HAT", "CYMBAL", "SAMPLE" };
     static const char *const WAV[6] = { "SINE", "TRI", "SAW", "SQUARE", "NOISE", "PWM" };
     static const char *const TYP[7] = { "LP", "HP", "BP", "BP2", "NOTCH", "PEAK", "LP2" };
     static const char *const CHK[GB_DY_NCHOKE] = { "KIT", "A", "B", "C" };
     int v = drum_knob_get(p, lane, f);
     switch (f) {
-    case GB_DK_MODEL: return MOD[v < LLXR_NMODEL ? v : 0];
+    case GB_DK_MODEL: return MOD[v < DRUM_NMODEL ? v : 0];
+    case GB_DK_PITCH:                                        /* (SAMPLE) semitones from as recorded */
+        if (p->dv[lane & 15][0] != DRUM_M_SAMPLE) return 0;
+        v -= 64; buf[0] = v < 0 ? '-' : '+'; v = v < 0 ? -v : v;
+        if (v >= 10) { buf[1] = (char)('0' + v / 10); buf[2] = (char)('0' + v % 10); buf[3] = 0; } else { buf[1] = (char)('0' + v); buf[2] = 0; }
+        return buf;
+    case GB_DK_RATIO:                                        /* (SAMPLE) the slot: U1 .. U24 */
+        if (p->dv[lane & 15][0] != DRUM_M_SAMPLE) return 0;
+        v++; buf[0] = 'U'; if (v >= 10) { buf[1] = (char)('0' + v / 10); buf[2] = (char)('0' + v % 10); buf[3] = 0; } else { buf[1] = (char)('0' + v); buf[2] = 0; }
+        return buf;
     case GB_DK_WAVE: return WAV[v < 6 ? v : 0];
     case GB_DK_TYPE: return TYP[v < 7 ? v : 0];
     case GB_DK_CHOKE: return CHK[v < GB_DY_NCHOKE ? v : 0];
@@ -255,6 +286,7 @@ GB_HOT static int smp_kit_render(gb_voice *v, float *out)
     uint32_t pos = v->s.dsmp.pos;
     float fr = v->s.dsmp.frac, s0 = v->s.dsmp.s0, s1 = v->s.dsmp.s1, st = v->s.dsmp.step;
     float denv = v->s.dsmp.denv, dkf = v->s.dsmp.dkf, g = v->s.dsmp.gain;
+    float lpk = v->s.dsmp.lpk, lp = v->s.dsmp.lp, drv = v->s.dsmp.drv, hv = v->s.dsmp.hv; int hold = v->s.dsmp.hold, hn = v->s.dsmp.hn;
     for (int i = 0; i < GB_BLOCK; i++) {
         if (end) break;
         fr += st;
@@ -272,11 +304,17 @@ GB_HOT static int smp_kit_render(gb_voice *v, float *out)
         }
         if (end) break;
         float s = (s0 + (s1 - s0) * fr) * g;
+        if (lpk > 0.0f) {                                        /* (LoVE) a PULSE SAMPLE cell: LOFI, TONE, DRIVE */
+            if (hn) { if (!hold) { hv = (float)(int)(s * (float)(64 / hn) + (s < 0.0f ? -0.5f : 0.5f)) / (float)(64 / hn); hold = hn; } hold--; s = hv; }   /* (rate, bits) */
+            lp += (s - lp) * lpk; s = lp;
+            if (drv > 0.0f) s = s * (1.0f + drv) / (1.0f + drv * gb_absf(s));
+        }
         if (dkf < 1.0f) { s *= denv; denv *= dkf; if (denv < 2.5e-4f) end = 1; }
         out[i] = s;
     }
     v->s.dsmp.pos = pos; v->s.dsmp.pred = (int16_t)pr; v->s.dsmp.idx = (uint8_t)ix; v->s.dsmp.frac = fr; v->s.dsmp.s0 = s0; v->s.dsmp.s1 = s1;
     v->s.dsmp.denv = denv; v->s.dsmp.ended = (uint8_t)end;
+    v->s.dsmp.lp = lp; v->s.dsmp.hv = hv; v->s.dsmp.hold = (uint8_t)hold;
     return !end;
 }
 

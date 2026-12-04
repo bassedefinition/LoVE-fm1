@@ -162,6 +162,7 @@ typedef struct gb_voice {
             uint16_t zone; int16_t pred;
             uint32_t pos;
             float frac, s0, s1, step, denv, dkf, gain;
+            float lpk, lp, drv, hv; uint8_t hold, hn;   /* (LoVE) a PULSE SAMPLE cell's TONE DRIVE LOFI */
         } dsmp;
         struct { uint32_t pos; float frac, s0, s1, lp; int16_t pred; uint16_t zone; uint8_t idx, ended, primed; } smp;
         struct {                        /* SLICE (slice.c): a slice of the material, forwards or backwards */
@@ -411,11 +412,16 @@ const char *drum_knob_name(const gb_patch *p, int lane, int f);
 int drum_knob_get(const gb_patch *p, int lane, int f);
 void drum_knob_turn(gb_patch *p, int lane, int f, int d);
 int drum_knob_min(int f);
-int drum_knob_max(int f);
+int drum_knob_max(const gb_patch *p, int lane, int f);
 const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8]);
 int drum_is_pulse(const gb_patch *p);                    /* the kit is PULSE (not one of your sample kits) */
 void drum_dv_default(uint8_t dv[GB_DV_N], int lane);     /* a key's sound as the init kit plays it */
 void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model);   /* a sound to another model, its values that model's */
+/* (LoVE, project 27) PULSE's 7th MODEL, SAMPLE: a sound of your slots (U1..U24) in the cell, as in a Drum Rack. Its dv
+ * rows: PITCH (64: as recorded, a semitone a step), RATIO (the slot), TONE DRIVE LOFI, DECAY (LLXR_DEC_MAX: to its end).
+ * The slot's zone at the cell's key, else its first (one sound) */
+#define DRUM_M_SAMPLE 6
+#define DRUM_NMODEL 7
 /* (project 24) an older project's sound into PULSE's: its kit's shape offsets (TONE RESO DRIVE PUNCH; SWP T SNAP
  * ATTACK CURVE GRIT, 0 none) on the init kit's values, its decay steps and fine decay into its DECAY */
 void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine);

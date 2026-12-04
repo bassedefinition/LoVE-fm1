@@ -2693,19 +2693,19 @@ async function restoreAll(f) {
  * A pad is a zone at its lane's GM note (engine/drum.c usr_zone), 22.05 kHz IMA ADPCM, as SLOOP 2.8 writes them. */
 words({
   tab_mkkit: 'Kit from samples', mkTitle: 'A drum kit from your samples',
-  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, SEND, then THE PULSE TRACK ON IT (on the FM-1: SOUNDS > YOUR KITS). The closed hat cuts the open one. SAVE AS ZIP keeps the 16 WAVs.',
+  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, then INTO PULSE: the kit goes into the slot and each pad with a sound becomes a SAMPLE cell of the PULSE kit (MODEL SAMPLE, as in a Drum Rack); the other cells keep their engines. SEND only writes the slot. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
-  mkSend: 'Send to {x}', mkUse: 'The PULSE track on {x}', mkUsed: '{s} s of {t} s', mkOver: 'too long',
-  mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'The PULSE track plays {x}.',
+  mkSend: 'Send to {x}', mkUse: 'Into PULSE (from {x})', mkUsed: '{s} s of {t} s', mkOver: 'too long',
+  mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'PULSE plays {x} on: {p}.',
   mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
   tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons',
-  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, ENVOIE, puis LA PISTE PULSE DESSUS (sur le FM-1 : SOUNDS > YOUR KITS). Le charley fermé coupe l\'ouvert. ENREGISTRER EN ZIP garde les 16 WAV.',
+  mkHelp: '1. Dépose un WAV sur un pad, ou CHOISIR DES FICHIERS (ou un ZIP) : les fichiers vont sur les pads d\'après leur nom (kick, bd, snare, hh, open, crash... ; un 2e kick sur KICK 2). Clique une forme d\'onde pour l\'entendre. PITCH le joue plus vite ou plus lentement, GAIN le baisse, LENGTH le coupe (avec un court fondu). ÉGALISER LES NIVEAUX règle chaque GAIN pour que le kit s\'entende égal, puis ajuste à l\'oreille.\n2. Où il va : une des 24 cases (la première vide est choisie), aussi longue que le kit : jusqu\'à 288 Ko, environ 26 s. Trop long ? Raccourcis les sons longs ou appuie sur AJUSTER À LA CASE.\n3. Nomme-le, puis DANS PULSE : le kit va dans la case U et chaque pad qui a un son devient une case SAMPLE du kit PULSE (MODEL SAMPLE, comme un Drum Rack) ; les autres cases gardent leur moteur. ENVOYER écrit seulement la case U. ENREGISTRER EN ZIP garde les 16 WAV.',
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
-  mkSend: 'Envoyer dans {x}', mkUse: 'La batterie sur {x}', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
-  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'La piste PULSE joue {x}.',
+  mkSend: 'Envoyer dans {x}', mkUse: 'Dans PULSE (depuis {x})', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
+  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'PULSE joue {x} sur : {p}.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
 const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */
@@ -2873,10 +2873,20 @@ async function kSend() {
   } catch (e) { fail(e); } finally { liveBusy--; if (KD.ui) KD.ui.prog.textContent = ''; }
   await kReadSlots(); drawMkKit();
 }
+/* (LoVE, project 27) a Drum Rack: the kit into its slot, then each pad with a sound a SAMPLE cell of the PULSE kit on
+ * that slot (fw/main.c live 19: a cell's knob GB_DK_MODEL 0 to SAMPLE 6, GB_DK_RATIO 3 the slot); the other cells as they are */
 async function kUse() {
-  const v = UK_BASE + KIT_USR + KD.dest;
-  try { await retryBusy(() => live(10, DRUM_T, v & 255, v >> 8), 80); await sleep(150);
-    log(L('mkUsing').replace('{x}', kDest()), 'ok'); } catch (e) { fail(e); }
+  const lanes = KD.pads.map((p, l) => (p ? l : -1)).filter(l => l >= 0);
+  if (!lanes.length) { log(L('mkNone'), 'bad'); return; }
+  if (kOver()) { log(L('mkOver'), 'bad'); return; }
+  if (!confirm(L('mkSure').replace('{x}', kDest()))) return;
+  liveBusy++;
+  try {
+    await kWriteSlot(KD.dest, lanes);
+    for (const l of lanes) { await retryBusy(() => live(19, l, 0, 6), 80); await retryBusy(() => live(19, l, 3, KD.dest), 80); }
+    log(L('mkUsing').replace('{x}', kDest()).replace('{p}', lanes.map(l => KN[l]).join(', ')), 'ok');
+  } catch (e) { fail(e); } finally { liveBusy--; if (KD.ui) KD.ui.prog.textContent = ''; }
+  await kReadSlots(); drawMkKit();
 }
 async function kZip() {
   const files = [];
@@ -2941,12 +2951,12 @@ function drawMkKit() {
   r3.append(el('span', 'dim', L('mkName')), nm); c.appendChild(r3);
   /* 3: send it */
   c.appendChild(el('h3', '', L('mkStep3')));
-  const r4 = el('div', 'tools'), sb = button(L('mkSend').replace('{x}', kDest()), kSend, 'pri'), ub = button(L('mkUse').replace('{x}', kDest()), kUse);
-  sb.disabled = !KD.pads.some(Boolean) || over; ub.disabled = !(KD.slots && KD.slots[KD.dest] && KD.slots[KD.dest].nz);
+  const r4 = el('div', 'tools'), sb = button(L('mkSend').replace('{x}', kDest()), kSend), ub = button(L('mkUse').replace('{x}', kDest()), kUse, 'pri');
+  sb.disabled = ub.disabled = !KD.pads.some(Boolean) || over;
   u.prog = el('span', 'dim'); r4.append(sb, ub, u.prog); c.appendChild(r4);
   c.addEventListener('dragover', e => e.preventDefault());
   c.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) kAdd([...e.dataTransfer.files]); });
-  u.meter = meter; u.mt = mt; u.fb = fb; u.sb = sb; u.room = room;
+  u.meter = meter; u.mt = mt; u.fb = fb; u.sb = sb; u.ub = ub; u.room = room;
   if (!KD.slots && info) kReadSlots(true).then(() => { if (KD.slots) drawMkKit(); });
 }
 /* the meter while a slider moves (the page drawn again only when it is let go) */
@@ -2955,7 +2965,7 @@ function kInfo() {
   const bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
   u.meter.value = Math.min(bytes, u.meter.max); u.mt.className = over ? 'bad' : 'dim';
   u.mt.textContent = (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (u.room * 2 / KR).toFixed(1));
-  u.fb.disabled = !over; u.sb.disabled = !KD.pads.some(Boolean) || over;
+  u.fb.disabled = !over; u.sb.disabled = u.ub.disabled = !KD.pads.some(Boolean) || over;
 }
 
 /* Your FM6 bank (B1-B27: DX7 voices), app/xbank.h, ED_BANK (LoVE: SLOOP 3's SYN kits gone); your
