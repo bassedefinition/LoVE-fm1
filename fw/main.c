@@ -2815,9 +2815,9 @@ COLD static void midi_control(int ch, int t, int cc, int val)
         if (is_drum(t) || d.param >= SP_N) return;
         base[t][d.param] = k->patch.p[d.param] = x; edited(t); break;
     case CC_BRIGHT: case CC_RES: {                   /* the engine's cutoff (else the track's filter), its resonance */
-        int e = is_drum(t) ? -1 : d.what == CC_BRIGHT ? gb_edesc[k->patch.engine].cut : gb_edesc[k->patch.engine].res;
+        int e = is_drum(t) || ch > 15 ? -1 : d.what == CC_BRIGHT ? gb_edesc[k->patch.engine].cut : gb_edesc[k->patch.engine].res;
         if (e >= 0) { base[t][e] = k->patch.p[e] = x; edited(t); }
-        else if (d.what == CC_BRIGHT) sm_set(&k->filt, x * 2.0f - 1.0f);   /* 64 off, below a low-pass, above a high-pass */
+        else if (d.what == CC_BRIGHT) sm_set(&k->filt, (float)(val - 64) * (1.0f / 64.0f));   /* 64 off (0, the filter skipped), below a low-pass, above a high-pass */
         break; }
     case CC_LEVEL: sm_set(&k->level, x); break;
     case CC_PAN: sm_set(&k->pan, x); break;
@@ -2836,6 +2836,18 @@ COLD static void midi_control(int ch, int t, int cc, int val)
         break;
     default: break;
     }
+}
+/* (LoVE, Loup) a controller's mixer, any channel (MiniLab 3: faders, top knobs, bottom knobs): CC 20-23 the 4 tracks'
+ * levels; CC 24-27 their low cut, CC 28-31 their high cut, on the track's one filter (the last moved; channel 16+: that
+ * filter, not the engine's); ACID's: its RES, its CUTOFF */
+COLD static int mix_cc(int c, int v)
+{
+    int t = (c - 20) & 3, ch = 0;
+    if ((unsigned)(c - 20) >= 12) return 0;
+    if (c < 24) c = 7;
+    else if (t == 2) c = c < 28 ? 71 : 74;
+    else { v = (v + (c < 28 ? 128 : 1)) >> 1; c = 74; ch = 16; }   /* (64: off) */
+    midi_control(ch, t, c, v); return 1;
 }
 static void apply_preset(int t, int np);
 COLD static void ed_apply(int a, int k)               /* a track's sound from the editor: a preset, a bank's, a pad, yours, a kit */
@@ -2975,7 +2987,7 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     if (m_rmch && ch == m_rmch - 1 && ty == 0xB0 && m->d1 >= 102 && m->d1 < 116) { remote_cc(m->d1 - 102, m->d2); return; }
     if (m_fxch && ch == m_fxch - 1 && (ty == 0x90 || ty == 0x80)) { midi_fx(m->d1, ty == 0x90 && m->d2); return; }
     if (ty == 0xB0 && m->d1 == 0) { ch_bank[ch] = m->d2; return; }
-    if (ty == 0xB0 && MC.in != MIDI_IN_OFF && ml_cc(m->d1, m->d2)) return;   /* (a learned CC: the player's, any channel) */
+    if (ty == 0xB0 && MC.in != MIDI_IN_OFF && (ml_cc(m->d1, m->d2) || mix_cc(m->d1, m->d2))) return;   /* (a learned CC: the player's, any channel; the mixer's) */
     /* (LoVE, Loup: "the sampler, an MPC side, on the pads") the pads of a controller (channel 10, notes 36-51: the MiniLab's
      * two banks) play the SAMPLE track's slices, 1-16, while SAMPLE is the track selected and on SLICE; else the drums */
     if (ch == 9 && (ty == 0x90 || ty == 0x80) && m->d1 >= 36 && m->d1 < 52 && MC.in == MIDI_IN_TRACKS) {

@@ -957,6 +957,17 @@ static void sc_midi2(void)
     EXPECT(l1 && l11, "CC 1 or CC 11 not learnt");
     EXPECT(fabsf(lv - 90 / 127.0f) < 0.01f && fabsf(rv - 70 / 127.0f) < 0.01f && fabsf(lp - 33 / 127.0f) < 0.01f, "the learnt CCs, or the pressure, did nothing");
     for (int i = 0; i < ML_N; i++) ml_tab[i] = 0;
+    /* (LoVE, Loup) the MiniLab's mixer, any channel: CC 20-23 the levels, 24-27 the low cuts, 28-31 the high cuts (the
+     * track's one filter, 64 off); ACID's knobs its RES and CUTOFF */
+    { midi_send(0xB5, 21, 40); midi_send(0xB0, 24, 127); midi_send(0xB0, 25, 127); midi_send(0xB0, 29, 0); wait_ms(150);
+      float lv2 = S.trk[1].level.tgt, hp = S.trk[0].filt.tgt, lp = S.trk[1].filt.tgt;
+      midi_send(0xB0, 24, 0); midi_send(0xB0, 29, 127); wait_ms(150); float off0 = S.trk[0].filt.tgt, off1 = S.trk[1].filt.tgt;
+      int ec = gb_edesc[S.trk[2].patch.engine].cut, er = gb_edesc[S.trk[2].patch.engine].res;
+      midi_send(0xB0, 30, 100); midi_send(0xB0, 26, 30); wait_ms(150);
+      float ac = ec >= 0 ? S.trk[2].patch.p[ec] : -1, ar = er >= 0 ? S.trk[2].patch.p[er] : -1;
+      printf("[%8.3f]    mixer CCs: level %.2f, low cut %.2f, high cut %.2f, off %.2f %.2f, ACID cutoff %.2f res %.2f, its filter %.2f\n", tw_s(), lv2, hp, lp, off0, off1, ac, ar, S.trk[2].filt.tgt);
+      EXPECT(fabsf(lv2 - 40 / 127.0f) < 0.01f && hp > 0.98f && lp < -0.99f && off0 == 0.0f && off1 == 0.0f, "the mixer CCs: levels or cuts wrong");
+      EXPECT(fabsf(ac - 100 / 127.0f) < 0.01f && fabsf(ar - 30 / 127.0f) < 0.01f && S.trk[2].filt.tgt == 0.0f, "the mixer CCs: ACID's cutoff/res wrong"); }
     /* the sequencer's notes out: each track on its own channel */
     { static uint8_t pk[4096][4]; for (int t = 0; t < NTRK; t++) { Q.t[t].pat[Q.t[t].cur].n = 0; seq_step_toggle(&Q, t, 0, is_drum(t) ? 0 : 48, 100); seq_step_toggle(&Q, t, 8, is_drum(t) ? 2 : 55, 100); }
       MC.out = MIDI_OUT_SEQ; tw_usb_take_out(pk, 4096); tap(B_PLAY); wait_ms(2500); tap(B_PLAY); wait_ms(300);
