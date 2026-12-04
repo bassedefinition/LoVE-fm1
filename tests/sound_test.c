@@ -1273,10 +1273,75 @@ static void texture_test(void)
     CHECK(!bad && a < 1e-9, "TEXTURE: levels %.1f .. %.1f dB, stopped %.3g", lo, hi, a);
 }
 
+/* (LoVE, project 25) ACID's Devilfish extras: at their ACID values the 303 as before (gb_patch_default), each one heard,
+ * each in the direction it says, all at their ends bounded */
+#define AX_N (8 * 70 * GB_BLOCK)
+static float ax_buf[AX_N];
+static float acid_phrase(const int *set, int nset, float *pk)
+{
+    static int calls; int t = 1 + calls++ % 3;          /* (a third track takes the 303 not heard the longest: a fresh one) */
+    reset(); sm_jump(&S.master, 1.0f);
+    gb_patch *p = &S.trk[t].patch; gb_patch_default(p, ENG_ACID);
+    sm_jump(&S.trk[t].level, 1.0f); sm_jump(&S.trk[t].send_rev, 0.0f); sm_jump(&S.trk[t].send_dly, 0.0f);
+    for (int i = 0; i < nset; i++) gb_patch_set(p, set[2 * i], set[2 * i + 1]);
+    float e = 0.0f; int n = 0; *pk = 0.0f;
+    for (int st = 0; st < 8; st++) {
+        int note = st & 1 ? 48 : 36;
+        if (st == 3) snd_slide(&S, t, 1);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), t, note, st % 4 == 0 ? 1.5f : 0.8f);
+        for (int b = 0; b < 70; b++) {
+            if (b == 40 && st != 2) snd_note_off(&S, GB_OWNER(OWN_KEY, 0), t, note);
+            snd_render(&S, out);
+            for (int k = 0; k < GB_BLOCK; k++) { float x = snd_last_l[k] + snd_last_r[k]; if (x != x) return -1.0f; ax_buf[n++] = x; e += x * x; if (fabsf(x) > *pk) *pk = fabsf(x); }
+        }
+        snd_slide(&S, t, 0);
+        if (st == 2) snd_note_off(&S, GB_OWNER(OWN_KEY, 0), t, note);
+    }
+    return e;
+}
+static void acid_extras_test(void)
+{
+    printf("(LoVE, 25) ACID's Devilfish extras\n");
+    static float ref[AX_N];
+    float pk0, e0 = acid_phrase(0, 0, &pk0);
+    memcpy(ref, ax_buf, sizeof ref);
+    gb_patch d; gb_patch_default(&d, ENG_ACID);
+    CHECK(gb_pv(d.p, SP_A_SOFT) == 0 && gb_pv(d.p, SP_A_ACCDEC) == 7 && gb_pv(d.p, SP_A_PW) == 64 && gb_pv(d.p, SP_A_SUB) == 0 && gb_pv(d.p, SP_A_WIDE) == 0,
+          "ACID's extras: not as the 303 by default");
+    static const struct { const char *n; int k, v; } X[] = {
+        { "SUB", SP_A_SUB, 100 }, { "TRACK", SP_A_TRACK, 127 }, { "MUFFLER", SP_A_MUFFLE, 110 }, { "SOFT ATK", SP_A_SOFT, 110 },
+        { "ACC DEC", SP_A_ACCDEC, 120 }, { "PW", SP_A_PW, 10 }, { "FM", SP_A_FM, 110 }, { "DEC WIDE", SP_A_WIDE, 1 },
+    };
+    for (int i = 0; i < 8; i++) {
+        int set[4] = { X[i].k, X[i].v, SP_E5, X[i].k == SP_A_PW ? 1 : 0 }; float pk;
+        float e = acid_phrase(set, 2, &pk), d2 = 0.0f;
+        for (int n = 0; n < AX_N; n++) d2 += (ax_buf[n] - ref[n]) * (ax_buf[n] - ref[n]);
+        float rel = sqrtf(d2 / e0);
+        printf("  %-8s: %.3f of the sound changed, its energy x %.2f, peak %.3f (%.3f)\n", X[i].n, rel, e / e0, pk, pk0);
+        CHECK(e > 0.0f && pk < 4.0f, "ACID %s: not bounded (peak %g)", X[i].n, pk);
+        CHECK(rel > 0.05f, "ACID %s: not heard (%.3f)", X[i].n, rel);
+    }
+    /* their directions: SOFT ATK softens a plain note's first ms; WIDE at DEC 0 is shorter; MUFFLER lowers the peaks */
+    { int set[2] = { SP_A_SOFT, 127 }; float pk; acid_phrase(set, 1, &pk);
+      float a = 0.0f, b = 0.0f; int n1 = 70 * GB_BLOCK;   /* (note 2: not accented) */
+      for (int n = 0; n < 88; n++) { a += fabsf(ax_buf[n1 + n]); b += fabsf(ref[n1 + n]); }
+      CHECK(a < 0.5f * b, "SOFT ATK: a plain note's first 2 ms %g (%g before)", a, b); }
+    { int s1[4] = { SP_E3, 0, SP_A_WIDE, 1 }, s0[2] = { SP_E3, 0 }; float pk, ew = acid_phrase(s1, 2, &pk), en = acid_phrase(s0, 1, &pk);
+      CHECK(ew < en, "DEC WIDE at DEC 0: not shorter (%g, %g)", ew, en); }
+    { int set[2] = { SP_A_MUFFLE, 127 }; float pk; acid_phrase(set, 1, &pk); CHECK(pk < pk0, "MUFFLER: the peaks %g (%g)", pk, pk0); }
+    /* all at their ends, the filter wide open and screaming: bounded */
+    { int set[] = { SP_A_SUB, 127, SP_A_TRACK, 127, SP_A_MUFFLE, 127, SP_A_SOFT, 127, SP_A_ACCDEC, 127, SP_A_PW, 0, SP_A_FM, 127, SP_A_WIDE, 1,
+                    SP_E0, 127, SP_E1, 127, SP_E2, 127, SP_E4, 127, SP_E5, 1, SP_E6, 127 };
+      float pk, e = acid_phrase(set, (int)(sizeof set / sizeof set[0]) / 2, &pk);
+      printf("  all at their ends: peak %.3f\n", pk);
+      CHECK(e > 0.0f && pk < 4.0f, "ACID, every extra at its end: not bounded (peak %g)", pk);
+      set[11] = 127; e = acid_phrase(set, (int)(sizeof set / sizeof set[0]) / 2, &pk);
+      CHECK(e > 0.0f && pk < 4.0f, "ACID, PW 127: not bounded (peak %g)", pk); }
+}
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

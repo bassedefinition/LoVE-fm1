@@ -46,8 +46,8 @@ build/ui_shots: tests/ui_shots.c app/ui.c app/ui.h app/gfx.c app/gfx.h app/fonts
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/ui_shots.c app/ui.c app/gfx.c app/vis.c app/fonts.c engine/common.c -lm
 fonts:                  # the screen's fonts again (app/fonts.c, from Barlow Condensed Bold: tools/mkfont.py)
 	python3 tools/mkfont.py app/fonts.c
-build/store_test: tests/store_test.c tests/v23_drums.h app/store.c app/store.h app/project.c app/project.h app/psound.c app/psound.h app/xbank.c app/xbank.h seq/seq.c $(ENGINE)
-	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/store_test.c app/store.c app/project.c app/psound.c app/xbank.c seq/seq.c $(ENGINE) -lm
+build/store_test: tests/store_test.c tests/v23_drums.h app/store.c app/store.h app/project.c app/project.h app/psound.c app/psound.h app/xbank.c app/xbank.h app/usersnd.c app/usersnd.h app/presets.c app/preset_data.c seq/seq.c $(ENGINE)
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/store_test.c app/store.c app/project.c app/psound.c app/xbank.c app/usersnd.c app/presets.c app/preset_data.c seq/seq.c $(ENGINE) -lm
 seq/grids_map.h: tools/gen_grids.py assets/grids/resources.cc
 	python3 tools/gen_grids.py $@
 build/gen_test: tests/gen_test.c seq/gen.c seq/gen.h seq/grids_map.h seq/seq.c seq/seq.h app/harmony.c app/harmony.h

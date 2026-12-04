@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 24u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 25u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -27,7 +27,9 @@
                                                    * 23 (LoVE): each drum sound's MOTION and MIX (dy), as 18 (older: 0);
                                                    * 24 (LoVE): PULSE, one kit: each drum sound's MODEL and values (dv),
                                                    * absolute; 18's and 22's sections empty, 23's dy PAN CHOKE VELO only
-                                                   * (older: their offsets on the init kit's values, drum_dv_from_old) */
+                                                   * (older: their offsets on the init kit's values, drum_dv_from_old);
+                                                   * 25 (LoVE): ACID's Devilfish extras (engine.h SP_A_*), no bytes of their
+                                                   * own: older, an ACID sound's are set to the 303's (gb_acid_def) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -671,6 +673,11 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
             uint8_t *d = &x->ps->d[i].dv[l][1 + LLXR_DEC];
             *d = (uint8_t)llxr_decay(*d, GB_DDEC(x->ps->d[i].ddec[l]), fine[SEQ_NTRK + i][l]);
         }
+    }
+    if (ver < 25) {                                   /* older: ACID's unused ATK DEC SUS ... as the 303 played them */
+        for (int t = 0; t < PRJ_NTRK && t < GB_NTRACK; t++) if (s->trk[t].patch.engine == ENG_ACID)
+            for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0) gb_patch_set(&s->trk[t].patch, k, gb_acid_def(k));
+        if (x && x->ps) ps_acid_old(x->ps);
     }
     if (ver < 3 && x) {                               /* older: the effects as they were, no preset known */
         x->dly_div = 0xFF;

@@ -15,6 +15,10 @@
 #endif
 
 #define FSO (BASS303_SR * (float)BASS303_OS)    /* oversampled rate */
+#ifndef BASS303_MORPH_OSC
+#define BASS303_MORPH_OSC 0                     /* (LoVE) the morph oscillator (WAVE 2): ACID plays SAW and SQR only (its WAVE
+                                                 * 0..1); out, its code's room in the RAM goes to the Devilfish extras */
+#endif
 
 /* ---- experimental morph oscillator ----------------------------------------------------- */
 /* Cubic four-box BLEP/BLAMP and precise gains from tests/host/waveform_prototype.c.
@@ -201,6 +205,13 @@ static const x0x_param_t params[BASS303_NPARAMS] = {
     { "Slide", 127, 21, 0 },         /* 2 .. 360 ms (Devilfish); 21 = 61 ms, stock is 60 */
     { "AccDec", 127, 7, 0 },         /* 30 .. 3000 ms (Devilfish); 7 = 194 ms, stock is 200 */
     { "Morph", 127, 64, 0 },        /* Sharkfin / Trapezoid / Notch-Trapezoid */
+    { "DecWid", 1, 0, 0 },           /* (LoVE) DECAY's range: 0 the 303's (200 .. 2000 ms), 1 Devilfish's (30 .. 3000 ms) */
+    { "SoftAt", 127, 0, 0 },         /* (LoVE) the notes not accented: an attack of 0.3 .. 30 ms (Devilfish); 0 = the 303's */
+    { "Sub", 127, 0, 0 },            /* (LoVE) a square an octave down, into the filter */
+    { "Track", 127, 0, 0 },          /* (LoVE) the cutoff follows the note, 0 .. 100 % (around C3) */
+    { "PW", 127, 64, 0 },            /* (LoVE) the square's width; 64 = the 303's */
+    { "Muffle", 127, 0, 0 },         /* (LoVE) the VCA's soft clip (Devilfish MUFFLER) */
+    { "FM", 127, 0, 0 },             /* (LoVE) the oscillator into the cutoff (Devilfish filter FM) */
 };
 
 int bass303_nparams(void) { return BASS303_NPARAMS; }
@@ -319,6 +330,17 @@ B303_SMALL static void rat_coeffs(bass303_t *b)
     b->r_corr_b1 = fm_expf(-FM_TWO_PI / BASS303_SR * 1119360.558f / (dist * 2306.231003f + 1.0f));
 }
 
+/* 303 square = -tanh(F * (2p - 1) + O), F = dB2amp(36.9), O = 4.37 (fillWithSquare303,
+ * after its 180 degree circular shift; LoVE: O moved by PW). Mean over a cycle, for the DC the mip-map drops:
+ * -(ln cosh(F + O) - ln cosh(F - O)) / 2F; ln cosh(y) = y - ln 2 + ln(1 + e^-2y), y > 0, where e^-2y is below a
+ * float's step (F - O >= 11 over PW's range): -((F + O) - (F - O)) / 2F, as Open303's own to the last bit. The hard
+ * edge's height tanh(F + O) + tanh(F - O): 2. */
+B303_SMALL static void sq_shape(bass303_t *b)
+{
+    const float F = 69.98419960f, O = b->sq_o;
+    b->sq_dc = O == 4.37f ? b->sq_dc0 : -((F + O) - (F - O)) / (2.0f * F);   /* (the 303's: bass303_init's, exactly) */
+    b->sq_h = O == 4.37f ? b->sq_h0 : 2.0f;
+}
 void bass303_set(bass303_t *b, int i, int v) { bass303_setf(b, i, (float)v); }
 B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
 {
@@ -348,7 +370,32 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
         b->reso = (1.0f - fm_expf(-3.0f * n)) * (1.0f / 0.950212932f);
         break;
     case BASS303_DECAY:                                        /* applied at the next note */
-        b->decay_c = rc_coeff(200.0f * fm_exp2f(n * 3.321928095f), BASS303_SR);
+        b->decay_c = b->dec_wide ? rc_coeff(30.0f * fm_exp2f(n * 6.643856190f), BASS303_SR)   /* (LoVE, WIDE: 30 .. 3000 ms) */
+                                 : rc_coeff(200.0f * fm_exp2f(n * 3.321928095f), BASS303_SR);
+        break;
+    case BASS303_DECWIDE:
+        if (v != b->dec_wide) { b->dec_wide = v; bass303_setf(b, BASS303_DECAY, (float)b->pot[BASS303_DECAY]); }
+        break;
+    case BASS303_SOFTATK:                                      /* 0.3 * 100^n ms: 0.3 .. 30 */
+        b->atk_on = v > 0;
+        powers(b->atk_pw, rc_coeff(0.3f * fm_exp2f(n * 6.643856190f), BASS303_SR));
+        break;
+    case BASS303_SUB:
+        b->sub_g = n;
+        break;
+    case BASS303_TRACK:
+        b->trk = n;
+        break;
+    case BASS303_PW:
+        b->sq_o = 4.37f + (float)(v - 64) * (55.0f / 64.0f);   /* (the falling edge from 8 % to 86 % of the cycle) */
+        sq_shape(b);
+        break;
+    case BASS303_MUFFLE:                                       /* tanh(g x) / g^0.8, g 1 .. 8 (18 dB): the peaks squashed, the rest a little up */
+        b->muf_g = v ? fm_db2lin(18.0f * n) : 0.0f;
+        b->muf_i = v ? fm_db2lin(-14.4f * n) : 0.0f;          /* (g^-0.8) */
+        break;
+    case BASS303_FM:
+        b->fm = 0.9f * n;
         break;
     case BASS303_ACCDEC:
         b->accdec_c = rc_coeff(30.0f + 2970.0f * n, BASS303_SR);
@@ -357,7 +404,7 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
         b->accent = n;
         break;
     case BASS303_WAVE:
-        b->wave = v;
+        b->wave = BASS303_MORPH_OSC || v < BASS303_WAVE_MORPH ? v : BASS303_WAVE_SQUARE;
         break;
     case BASS303_MORPH:
         bass303_set_morph(b, v);
@@ -479,13 +526,15 @@ void bass303_init(bass303_t *b)
 
     /* 303 square = -tanh(F * (2p - 1) + O), F = dB2amp(36.9), O = 4.37 (fillWithSquare303,
      * after its 180 degree circular shift). Mean over a cycle, for the DC the mip-map drops:
-     * -(ln cosh(F + O) - ln cosh(F - O)) / 2F; ln cosh(y) = y - ln 2 + ln(1 + e^-2y), y > 0. */
+     * -(ln cosh(F + O) - ln cosh(F - O)) / 2F; ln cosh(y) = y - ln 2 + ln(1 + e^-2y), y > 0. (LoVE: PW at 64; sq_shape) */
     F = fm_db2lin(36.9f);
     O = 4.37f;
     ln_cosh_p = (F + O) + fm_logf(1.0f + fm_expf(-2.0f * (F + O)));
     ln_cosh_m = (F - O) + fm_logf(1.0f + fm_expf(-2.0f * (F - O)));
-    b->sq_dc = -(ln_cosh_p - ln_cosh_m) / (2.0f * F);
-    b->sq_h = fm_tanhf(F + O) + fm_tanhf(F - O);    /* height of the hard edge at p = 0 */
+    b->sq_dc0 = -(ln_cosh_p - ln_cosh_m) / (2.0f * F);
+    b->sq_h0 = fm_tanhf(F + O) + fm_tanhf(F - O);  /* height of the hard edge at p = 0 */
+    b->sub_s = 1.0f;
+    b->atk_y = 1.0f;
 
     /* drive.h prepare() */
     bq_low_shelf(&b->s_pre, 400.0f, 6.0f, BASS303_SR);
@@ -693,6 +742,17 @@ static void drive_block(bass303_t *b, float *out, int n)
 
 static const float recip[5] = { 0.0f, 1.0f, 0.5f, 0.333333343f, 0.25f };
 
+/* (LoVE) the extras' sums, apart (noinline): each costs a call only while its knob is up, and the RAM keeps run small */
+#define B303_APART __attribute__((noinline))
+B303_APART static float muffle(float x, float g, float gi) { return fm_tanhf(x * g) * gi; }
+B303_APART static float track(float trk, float hz) { return fm_exp2f(trk * fm_log2f(hz * (1.0f / 130.8128f))); }   /* (around C3) */
+/* the TB_303 coefficients for x = fc / fso * sqrt(.5) (as the control step's), *k times RESO */
+B303_APART static float fm_coeffs(float x, float reso, float *k)
+{
+    *k = (x * (x * (x * (x * (x * (x + 7198.6997f) - 5837.7917f) - 476.47308f) + 614.95611f) + 213.87126f) + 16.998792f) * reso;
+    return (0.00045522346f + 6.1922189f * x) / (1.0f + 12.358354f * x + 4.4156345f * (x * x));
+}
+
 static void run(bass303_t *b, float *out, int n)
 {
     int i, j, m;
@@ -714,16 +774,22 @@ static void run(bass303_t *b, float *out, int n)
     const float sq_dc = b->sq_dc, sq_h2 = 0.5f * b->sq_h;
     const float out_gain = b->amp_scaler;
     const int square = b->wave;
+    /* (LoVE) the extras: SUB's level, the square's offset (PW), FM, MUFFLER, SOFT ATK, TRACK */
+    const float sub_g = b->sub_g, sq_o = b->sq_o, fmd = b->fm, muf_g = b->muf_g, muf_i = b->muf_i;
+    const int soft = b->atk_on && acc <= 0.0f;
+    const float fx_lo = 200.0f * (0.707106781f / fso), fx_hi = 20000.0f * (0.707106781f / fso);   /* (FM: the cutoff's range) */
+    float sub_s = b->sub_s;
     /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
     const float an = b->analog, an_d = 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
     float os[BASS303_OS];
     bass303_morph_mix_t mix;
-    if (square == BASS303_WAVE_MORPH) morph_prepare(&mix, b->morph);
+    const int morph = BASS303_MORPH_OSC && square == BASS303_WAVE_MORPH;
+    if (morph) morph_prepare(&mix, b->morph);
 
     for (i = 0; i < n; i += m) {
-        float e0, fc, fx, n_b0, n_k, n_g2, n_inc, n_a, rm, d_inc, d_b0, d_k, d_g2, d_a;
+        float fxc, e0, fc, fx, n_b0, n_k, n_g2, n_inc, n_a, rm, d_inc, d_b0, d_k, d_g2, d_a;
         m = n - i < BASS303_CTRL ? n - i : BASS303_CTRL;
-        if (square == BASS303_WAVE_MORPH && b->morph != (float)b->morph_target) {
+        if (morph && b->morph != (float)b->morph_target) {
             morph_advance(b, m);
             morph_prepare(&mix, b->morph);
         }
@@ -747,6 +813,11 @@ static void run(bass303_t *b, float *out, int n)
         }
         n_inc = b->slew_y * (1.0f / fso);
         n_a = b->amp_y + amp_boost * b->env_y;
+        if (soft) {                                            /* (LoVE) SOFT ATK: y -> 1, from 0 at a trigger */
+            if (b->trig) b->atk_y = 0.0f;
+            b->atk_y = 1.0f - (1.0f - b->atk_y) * b->atk_pw[m];
+            n_a *= b->atk_y;
+        } else b->atk_y = 1.0f;
         if (b->snap) { b->cut_s = cutoff; b->sc_s = scaler; b->off_s = offset; b->reso_s = r; }
         else {                                                 /* (LoVE) the knobs glide (the cutoff in octaves) */
             float c = b->sm_pw[m];
@@ -761,6 +832,7 @@ static void run(bass303_t *b, float *out, int n)
             if (fm_fabsf(b->cut_s - cutoff) < 1e-3f) b->cut_s = cutoff;
         }
         fc = b->cut_s * fm_exp2f(b->sc_s * (b->rc1_y - b->off_s) + acc * b->rc2_y);   /* n1 = n2 = 1 */
+        if (b->trk > 0.0f) fc *= track(b->trk, b->slew_y);   /* (LoVE) TRACK */
         fc = fm_clampf(fc, 200.0f, 20000.0f);
         /* TeeBeeFilter::calculateCoefficientsApprox4, TB_303 branch only (the a1 polynomial
          * it computes first is overwritten there, so it is skipped) */
@@ -784,9 +856,11 @@ static void run(bass303_t *b, float *out, int n)
                 inc = n_inc;
                 a = n_a;
                 d_inc = d_a = 0.0f;
+                if (soft) { a = 0.0f; d_a = n_a * rm; }   /* (LoVE) SOFT ATK: from silence */
             }
         }
         b->trig = 0;
+        fxc = fx;                                              /* (LoVE, FM: the cutoff it moves) */
 
         for (j = 0; j < m; j++) {
             float s, t, ym, amp;
@@ -808,7 +882,7 @@ static void run(bass303_t *b, float *out, int n)
             {
                 int q;
                 for (q = 0; q < nos; q++) {
-                    if (square == BASS303_WAVE_MORPH) {
+                    if (morph) {
                         s = morph_eval(&mix, phase, inc);
                     } else if (!square) {
                         t = phase + 0.5f;                       /* Saw303: rises -1..1, jump at p = .5 */
@@ -818,26 +892,38 @@ static void run(bass303_t *b, float *out, int n)
                     } else {
                         /* Square303 (shaped saw, minus its mean, polyBLEP on the hard rising edge
                          * at p = 0), times 0.5 as BlendOscillator scales it, inverted */
-                        s = 0.5f * (fm_tanhf(69.98419960f * (phase + phase - 1.0f) + 4.37f)
+                        s = 0.5f * (fm_tanhf(69.98419960f * (phase + phase - 1.0f) + sq_o)
                                     + sq_dc - sq_h2 * blep(phase, inc));
                     }
+                    if (sub_g > 0.0f)            /* (LoVE) SUB: its step where the oscillator wraps, polyBLEP'd */
+                        s += sub_g * (sub_s + (phase < 0.5f ? sub_s : -sub_s) * blep(phase, inc));
                     phase += inc;
-                    if (phase >= 1.0f)
+                    if (phase >= 1.0f) {
                         phase -= 1.0f;
+                        sub_s = -sub_s;
+                    }
 
                     ym = hp1_b0 * (s - hp1x) + hp1_a1 * hp1y;
                     hp1x = s;
                     hp1y = ym;
 
-                    t = k * y4;                                 /* feedback through the highpass */
+                    float fb0 = f_b0, kk = k;
+                    if (fmd > 0.0f) {            /* (LoVE) FM: the cutoff moved by the oscillator, the filter's coefficients
+                                                  * computed for it (as the control step does: a mismatched feedback
+                                                  * would ring up at a high RESO) */
+                        float x = 1.0f + fmd * s;        /* (s with SUB: -2 .. 2) */
+                        x = fm_clampf(fxc * (x > 0.05f ? x : 0.05f), fx_lo, fx_hi);
+                        fb0 = fm_coeffs(x, b->reso_s, &kk);
+                    }
+                    t = kk * y4;                                /* feedback through the highpass */
                     fby = fb_b0 * (t - fbx) + fb_a1 * fby;
                     fbx = t;
                     t = ym - fby;
                     if (an > 0.0f && (t > 1e-4f || t < -1e-4f)) t = fm_tanhf(t * an_d) * an_i;   /* (LoVE) ANALOG: the ladder's input squeezed (below 1e-4 the curve is the line) */
-                    y1 += 2.0f * f_b0 * (t - y1 + y2);
-                    y2 += f_b0 * (y1 - 2.0f * y2 + y3);
-                    y3 += f_b0 * (y2 - 2.0f * y3 + y4);
-                    y4 += f_b0 * (y3 - 2.0f * y4);
+                    y1 += 2.0f * fb0 * (t - y1 + y2);
+                    y2 += fb0 * (y1 - 2.0f * y2 + y3);
+                    y3 += fb0 * (y2 - 2.0f * y3 + y4);
+                    y4 += fb0 * (y3 - 2.0f * y4);
                     os[q] = g2 * y4;
                 }
             }
@@ -861,11 +947,15 @@ static void run(bass303_t *b, float *out, int n)
             b->nt.x1 = s;
             b->nt.y2 = b->nt.y1;
             b->nt.y1 = t;
-            out[i + j] = t * amp;
+            t *= amp;
+            if (muf_g > 0.0f)                    /* (LoVE) MUFFLER: the VCA's soft clip */
+                t = muffle(t, muf_g, muf_i);
+            out[i + j] = t;
         }
     }
 
     b->phase = phase;
+    b->sub_s = sub_s;
     b->c_inc = inc;
     b->c_b0 = f_b0;
     b->c_k = k;

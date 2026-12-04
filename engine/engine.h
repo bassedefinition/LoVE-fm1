@@ -65,8 +65,22 @@ enum {
     SP_FTYPE, SP_DIST,                                            /* ANALOG's filter LP BP HP; the track's DIST */
     SP_ITYPE, SP_IA, SP_IB, SP_IC, SP_IMIX,                       /* the track's INSERT */
     SP_SLCR, SP_SLPAT, SP_SLRATE, SP_SLDEPTH,                     /* the track's SLICER */
+    SP_X0, SP_X1, SP_X2,                                          /* (LoVE, project 25) an engine's own extras (0..127, 0; 0 in
+                                                                   * every older file): ACID's SUB TRACK MUFFLER */
     SP_N
 };
+/* (LoVE, project 25) ACID's Devilfish extras: 3 slots of their own, and 5 the 303 left unused (it has no ADSR, no
+ * LFO > AMP, no ENV SYNC: those knobs were hidden on it). Each at its ACID value (gb_acid_def) plays Open303 as before;
+ * an older project's, a user sound's from before, are set to it on load (gb_acid_old). All 0..127 but WIDE (0..1). */
+#define SP_A_SUB     SP_X0          /* a square an octave down, into the filter (0 = none) */
+#define SP_A_TRACK   SP_X1          /* the cutoff follows the note, 0 .. 100 % around C3 */
+#define SP_A_MUFFLE  SP_X2          /* MUFFLER: the VCA's soft clip */
+#define SP_A_SOFT    SP_ATK         /* SOFT ATK: the notes not accented rise in 0.3 .. 30 ms (0 = the 303's click) */
+#define SP_A_ACCDEC  SP_DEC         /* ACC DEC: the accented notes' decay, 30 .. 3000 ms (7 = 194 ms, the 303's) */
+#define SP_A_PW      SP_SUS         /* PW: the square's width (64 = the 303's) */
+#define SP_A_FM      SP_LAMP        /* FM: the oscillator into the cutoff */
+#define SP_A_WIDE    SP_ESYNC       /* DEC WIDE: DEC's range 30 ms .. 3 s (Devilfish) instead of 200 ms .. 2 s */
+int gb_acid_def(int k);             /* an ACID extra's value as before (-1: k is none) */
 #define GB_NPARAM 48                /* SP_N and room */
 _Static_assert(SP_N <= GB_NPARAM, "the sound's parameters fit");
 typedef struct { int16_t min, max, def; } gb_pd;   /* a parameter's range and default, in SLOOP's units */

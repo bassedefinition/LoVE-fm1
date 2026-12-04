@@ -21,7 +21,8 @@ typedef struct {
 void ps_take(psounds *ps, int t, int pat, const gb_patch *live, const float *own, int preset);   /* live -> pattern */
 void ps_give(const psounds *ps, int t, int pat, gb_patch *live, float *own, int *preset);       /* pattern -> live */
 void ps_fill(psounds *ps, int t, int cur, const gb_patch *live, const float *own, int preset);   /* every pattern: live */
-int ps_same(const psounds *ps, int t, int a, int b);   /* two patterns of a track: the same sound */
+int ps_same(const psounds *ps, int t, int a, int b);
+void ps_acid_old(psounds *ps);                     /* (project 25) an older file's ACID sounds: their extras as the 303's */   /* two patterns of a track: the same sound */
 void ps_copy(psounds *ps, int t, int from, int to);
 /* bytes: a pattern's sound in a project file (PS_BYTES, then 34 more on the drum track); 0 on a short read */
 int ps_write(const psounds *ps, int t, int pat, uint8_t *out);

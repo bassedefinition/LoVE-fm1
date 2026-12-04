@@ -4,6 +4,7 @@
 #include "../app/store.h"
 #include "../app/project.h"
 #include "../app/xbank.h"
+#include "../app/usersnd.h"
 #include "../engine/lxr/love_lxr.h"
 #include "v23_drums.h"
 #include <stdio.h>
@@ -462,11 +463,45 @@ static void v23_tests(void)
     CHECK(n > 0 && project_load(&Q3, &S3, &X3, b2, (uint32_t)n) == 0 && !memcmp(S3.trk[PS_DRUM].patch.dv, p->dv, sizeof p->dv)
           && !memcmp(S3.trk[PS_DRUM].patch.dy, p->dy, sizeof p->dy) && !memcmp(P3.d[1].dv, P.d[1].dv, sizeof P.d[1].dv), "saved again as 24: not the same");
 }
+/* (25) ACID's Devilfish extras: an older project's ACID sounds play as the 303 did (their unused ATK DEC SUS ... set to
+ * the 303's), the other engines' kept; a project of 25 keeps them */
+static void acid25_tests(void)
+{
+    printf("project: ACID's extras (25), older files as the 303 played them\n");
+    static seq_hist h1, h2; static psounds P1, P2; static project_extra Xa, Xb; static uint8_t b[1 << 18];
+    seq_init(&Q1, 44100, 120.0f, &h1); snd_init(&S1, fx1, 0); Xa.ps = &P1; Xb.ps = &P2;
+    gb_patch_default(&S1.trk[1].patch, ENG_ACID); gb_patch_default(&S1.trk[2].patch, ENG_FM6);
+    gb_patch *a = &S1.trk[1].patch;
+    gb_patch_set(a, SP_ATK, 10); gb_patch_set(a, SP_DEC, 64); gb_patch_set(a, SP_SUS, 127); gb_patch_set(a, SP_LAMP, 30); gb_patch_set(a, SP_ESYNC, 1); gb_patch_set(a, SP_X1, 50);
+    gb_patch_set(&S1.trk[2].patch, SP_ATK, 33);
+    for (int t = 0; t < SEQ_NTRK; t++) ps_fill(&P1, t, 0, &S1.trk[t].patch, S1.trk[t].patch.p, 5);
+    P1.s[1][3].p[SP_E0] = 10; P1.s[2][3].p[SP_E0] = 10;   /* (patterns 4 of their own: kept apart) */
+    int n = project_save(&Q1, &S1, &Xa, b, sizeof b);
+    seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
+    CHECK(n > 0 && project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0, "a project of 25 did not load");
+    CHECK(gb_pv(S2.trk[1].patch.p, SP_A_SOFT) == 10 && gb_pv(S2.trk[1].patch.p, SP_A_PW) == 127 && gb_pv(S2.trk[1].patch.p, SP_A_TRACK) == 50, "25: ACID's extras not kept");
+    b[4] = 24;                                        /* (the same bytes as 24 wrote them: 25 has none of its own) */
+    snd_init(&S2, fx2, 0);
+    CHECK(project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0, "a project of 24 did not load");
+    const float *q = S2.trk[1].patch.p; int ok = 1;
+    for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0 && gb_pv(q, k) != gb_acid_def(k)) { ok = 0; printf("  ACID %d: %d (%d)\n", k, gb_pv(q, k), gb_acid_def(k)); }
+    CHECK(ok, "24: an ACID sound's extras not as the 303's");
+    CHECK(gb_pv(S2.trk[2].patch.p, SP_ATK) == 33, "24: FM6's ATK changed (%d)", gb_pv(S2.trk[2].patch.p, SP_ATK));
+    { int pok = Xb.ps_mask[1] == 8 && Xb.ps_mask[2] == 8; for (int i = 0; i < SEQ_NPAT; i++) if ((Xb.ps_mask[1] >> i) & 1) for (int k = 0; k < SP_N; k++) { int d = gb_acid_def(k); if (d >= 0 && P2.s[1][i].p[k] != (uint8_t)(gb_nv(d, gb_sp[k].min, gb_sp[k].max) * 255.0f + 0.5f)) pok = 0; }
+      CHECK(pok && P2.s[2][3].p[SP_ATK] == P1.s[2][3].p[SP_ATK], "24: the patterns' ACID sounds not as the 303's, or FM6's changed"); }
+    /* a user sound: kept with its mark (25), as the 303's without (before) */
+    { static uint8_t bank[US_LEN]; us_sound u, v; memset(bank, 0, sizeof bank);
+      us_take(&S1, 1, S1.trk[1].patch.p, "ACIDX", &u); us_put(bank, 0, &u);
+      CHECK(us_get(bank, 0, &v) && v.p[SP_A_SOFT] == u.p[SP_A_SOFT] && v.p[SP_X1] == u.p[SP_X1], "a user ACID sound's extras not kept");
+      bank[8 + US_REC - 4] = 0;
+      CHECK(us_get(bank, 0, &v) && v.p[SP_A_SOFT] == 0 && v.p[SP_A_ACCDEC] == (uint8_t)(gb_nv(7, 0, 127) * 255.0f + 0.5f) && v.p[SP_X1] == 0,
+            "a user ACID sound from before: not as the 303's"); }
+}
 int main(void)
 {
     xbank_tests();
     store_tests(); region_tests(); project_tests(); pack_tests(); max_tests();
-    raw_tests(); v23_tests();
+    raw_tests(); v23_tests(); acid25_tests();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

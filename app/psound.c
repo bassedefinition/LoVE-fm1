@@ -97,3 +97,12 @@ int ps_read(psounds *ps, int t, int pat, const uint8_t *in, uint32_t len, int ol
     }
     return n;
 }
+/* (project 25) an older file's ACID sounds: their extras as the 303 played them (engine.h gb_acid_def) */
+void ps_acid_old(psounds *ps)
+{
+    for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
+        psound *s = &ps->s[t][i];
+        if (s->engine != ENG_ACID) continue;
+        for (int k = 0; k < SP_N; k++) { int v = gb_acid_def(k); if (v >= 0) s->p[k] = q8(gb_nv(v, gb_sp[k].min, gb_sp[k].max)); }
+    }
+}

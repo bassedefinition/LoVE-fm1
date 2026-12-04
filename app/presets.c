@@ -50,6 +50,7 @@ void preset_apply(gb_sound *s, int trk, int i)
     if (x->engine != ENG_DRUM) {
         gb_patch_set(p, SP_ATK, x->env[0]); gb_patch_set(p, SP_DEC, x->env[1]); gb_patch_set(p, SP_SUS, x->env[2]); gb_patch_set(p, SP_REL, x->env[3]);
         gb_patch_set(p, SP_EFLT, x->fenv); gb_patch_set(p, SP_VOICE, x->mono ? VM_MONO : VM_POLY);
+        if (x->engine == ENG_ACID) for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0) gb_patch_set(p, k, gb_acid_def(k));   /* (project 25: its ATK DEC SUS are the 303's extras now) */
         gb_patch_set(p, SP_DIST, x->fx[0]);
         for (int j = 0; j + 1 < 8 && (uint8_t)x->x[j] != 0xFF; j += 2) if (x->x[j] < SP_N) gb_patch_set(p, x->x[j], x->x[j + 1]);
         p->protect = (uint8_t)(x->kind == K_BASSE);
