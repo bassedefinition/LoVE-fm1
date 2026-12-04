@@ -298,6 +298,7 @@ typedef struct gb_sound {
     float dly_fb, dly_damp, dly_lp[2];
     int16_t *rev_line[8]; uint32_t rev_n[8], rev_pos[8];
     float rev_lp[8], rev_fb, rev_damp;
+    uint16_t dly_quiet, rev_quiet;                     /* blocks written all zero (fx.c: a silent effect is skipped) */
     /* the limiter */
     float lim_gain, lim_env;        /* lim_env (LoVE): how long the limiter has held the gain down, blocks (its release slows) */
     /* (LoVE) the master's finish: the lows in mono, the sends' low cut, GLUE (a bus compressor before the limiter) */
