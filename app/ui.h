@@ -41,7 +41,7 @@ enum { T_EMPTY, T_ON, T_DIM, T_FRAME, T_WHITE, T_RED, T_NONE, T_GAUGE };   /* (3
 enum { TF_PLAY = 1, TF_DOT = 2, TF_FILL = 4, TF_NOFILL = 8, TF_BAR = 16, TF_BLINK = 32, TF_LEVEL = 64, TF_WRAP = 128 };   /* LEVEL: a fader along its foot; WRAP: a name, on two lines if one is too short (SOUNDS) */
 
 typedef struct { const char *label; char value[10]; int8_t bar; uint8_t hot, dial; } ui_knob;   /* bar 0..100, -1 none */
-typedef struct { char text[11]; uint8_t style, flags; uint16_t col; uint8_t lvl; } ui_tile;   /* lvl: TF_LEVEL, 0..100 */
+typedef struct { char text[11]; uint8_t style, flags; uint16_t col; uint8_t lvl, trks; } ui_tile;   /* lvl: TF_LEVEL, 0..100; trks (LAUNCH, a scene): bit t the track has notes there, bit 4+t it plays it */
 /* a note of the NOTES page: where (quarter steps in the 16 shown), how long, its pitch, NR_* */
 typedef struct { uint8_t x, len, pitch, flags; } ui_note;
 enum { NR_SEL = 1, NR_ACC = 2, NR_SLIDE = 4, NR_SOFT = 8, NR_GHOST = 16 };

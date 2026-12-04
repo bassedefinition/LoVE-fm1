@@ -728,6 +728,8 @@ static void tiles(const ui_view *v)
         rect(x, y, 56, 32, bg);
         if (t->style == T_GAUGE) rect(x, y, 56 * t->lvl / 100, 32, col);
         if (t->flags & TF_LEVEL) { rect(x + 4, y + 26, 48, 3, G2); rect(x + 4, y + 26, 48 * t->lvl / 100, 3, t->style == T_ON ? RGB(0, 0, 0) : col); }
+        if (t->trks) for (int j = 0; j < 4; j++)       /* (LoVE) a scene: each track at its foot, playing in its colour, written dim */
+            rect(x + 4 + 12 * j, y + 25, 11, 3, (t->trks >> (4 + j)) & 1 ? v->col[j] : (t->trks >> j) & 1 ? dimc(v->col[j]) : G2);
         if (top) rect(x, y, 56, 3, top);
         char b[24], b2[24], tn[24];
         const char *s = t->text;
@@ -736,7 +738,7 @@ static void tiles(const ui_view *v)
         int one = ws(s) <= (spc ? 52 : 56);         /* (one line while it fits at the font's own width: Barlow is narrow
                                                             already, and narrowed further it blurs; else on two lines) */
         pend = 0;
-        if (one || !s[1]) tsc(x + 28, y + 7 + ((t->flags & TF_LEVEL) ? -3 : 0), cut(b, s, 23, 56), fg);
+        if (one || !s[1]) tsc(x + 28, y + 7 + ((t->flags & TF_LEVEL) || t->trks ? -3 : 0), cut(b, s, 23, 56), fg);
         else {                                           /* on two lines: at the last space when both halves fit (SOFT
                                                             PAD), else (LoVE: GRANDPIANO, FMRHODES18) at a space - . / or
                                                             a digit near the middle, else at the middle */

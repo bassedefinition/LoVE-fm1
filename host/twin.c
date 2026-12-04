@@ -262,17 +262,19 @@ static void digest(const char *name)
     fprintf(f, "\n");
     fclose(f);
 }
-/* (4.0.6, Sam) the project saved: SAVE on TRACKS, the SONG screen; SAVE again, PROJECT (its 3rd page); KNOB 1: SAVE */
+/* (4.0.6, Sam) the project saved: SAVE on TRACKS, LAUNCH (LoVE); SAVE again, PROJECT; KNOB 1: SAVE */
+/* (LoVE, Loup) LAUNCH: COPY (key 9), then the pattern's key: what plays copied into it (SAVE held meanwhile) */
+static void copy_into(int w) { press(B_SAVE); wait_ms(300); tapkey(white_key[8]); wait_ms(100); tapkey(white_key[w]); wait_ms(100); release(B_SAVE); }
 static void proj_save_keys(void)
 {
-    if (sticky != PG_PROJ) { if (sticky != PG_SONG2) { tap(B_SAVE); wait_ms(80); } tap(B_SAVE); wait_ms(80); }
+    if (sticky != PG_PROJ) { if (sticky != PG_SONG && sticky != PG_SONG2) { tap(B_SAVE); wait_ms(80); } tap(B_SAVE); wait_ms(80); }
     turn(ENC_KNOB1, 1);
 }
 static void save_and_wait(void)
 {
     /* (4.0, as SLOOP 2.8.5: SAVE on TRACKS the SONG screen, SAVE there saves) */
     if (vis_on) { tap(B_HOME); wait_ms(80); }
-    else if (sticky != PG_TRACKS && sticky != PG_SONG2) { tap(B_HOME); wait_ms(80); if (vis_on) { tap(B_HOME); wait_ms(80); } }
+    else if (sticky != PG_TRACKS && sticky != PG_SONG && sticky != PG_SONG2) { tap(B_HOME); wait_ms(80); if (vis_on) { tap(B_HOME); wait_ms(80); } }
     uint32_t m = msg_mark(); proj_save_keys();
     EXPECT(wait_msg(m, "SAVED", 4000), "SAVE > PROJECT > SAVE: no PROJECT SAVED");
     wait_saved(4000); wait_ms(300);
@@ -456,11 +458,11 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         EXPECT(seq_count(&Q, trk) == n3, "the erase not undone (%d of %d)", seq_count(&Q, trk), n3);
         tap(B_PLAY); wait_ms(300);
     }
-    /* 3.3.6: SAVE held: the 8 patterns' keys lit, 1-4 and 5-8 each faint to full; the one playing blinks; 13-16 faint */
+    /* 3.3.6: SAVE held: the 8 patterns' keys lit (LoVE: written lit, empty faint); the one playing blinks; 13-16 faint */
     {
         press(B_SAVE); wait_ms(300);
         int cur = Q.t[trk].cur, grad = 1, blink_on = 0, blink_off = 0, cmd = 1;
-        for (int w = 0; w < 8; w++) if (w != cur && tw_lvl[14 + white_key[w]] != 1 + (w & 3)) grad = 0;
+        for (int w = 0; w < 8; w++) if (w != cur && tw_lvl[14 + white_key[w]] != (pat_used(trk, w) ? 3 : 1)) grad = 0;
         for (int w = 12; w < 16; w++) if (!tw_glow[14 + white_key[w]]) cmd = 0;
         for (int i = 0; i < 100; i++) { wait_ms(10); if (tw_lvl[14 + white_key[cur]] == 4) blink_on++; else blink_off++; }
         release(B_SAVE); wait_ms(300);
@@ -1567,7 +1569,7 @@ static void note(int t, int step, int n, int vel, int len16)
 static void sc_saveproj(void)
 {
     boot_wait(); wait_ms(800);
-    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG2, "SAVE on TRACKS: not SONG (%d)", sticky);
+    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky); shot("launch");
     tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_PROJ, "SAVE again: not PROJECT (%d)", sticky); shot("project");
     turn(ENC_KNOB1, 1); for (int i = 0; i < 400 && !(proj_used && !saving); i++) wait_ms(10); wait_ms(300);
     EXPECT(proj_used && !saving, "PROJECT > SAVE: nothing saved (used %d, saving %d)", proj_used, saving);
@@ -1575,7 +1577,7 @@ static void sc_saveproj(void)
     turn(ENC_KNOB2, 1); wait_ms(200); EXPECT(Q.bpm > 125.0f, "PROJECT > NEW: done at the first turn");
     wait_ms(500); turn(ENC_KNOB2, 1); wait_ms(400);
     EXPECT(Q.bpm < 125.0f, "PROJECT > NEW asked again: not a new project (%.0f BPM)", Q.bpm);
-    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG2, "SAVE on PROJECT: not SONG again (%d)", sticky);
+    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE on PROJECT: not LAUNCH again (%d)", sticky);
     /* (4.0.7, Sam: "page 3, back to page 2: another menu") the three pages only, with SELECT: 3 -> 2 -> 1 and back */
     tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_PROJ, "SAVE: not PROJECT (%d)", sticky);
     turn(ENC_SELECT, -1); wait_ms(200); EXPECT(sticky == PG_SONG2, "PROJECT, SELECT left: not SONG 2/3 (%d)", sticky);
@@ -1583,7 +1585,7 @@ static void sc_saveproj(void)
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_SONG2, "SONG 1/3, SELECT right: not SONG 2/3 (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "SONG 2/3, SELECT right: not PROJECT (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "PROJECT, SELECT right: left it (%d)", sticky);
-    for (int i = 0; i < 4; i++) { tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_PROJ || sticky == PG_SONG2, "SAVE taps: out of the 3 pages (%d)", sticky); }
+    for (int i = 0; i < 4; i++) { tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_PROJ || sticky == PG_SONG, "SAVE taps: out of LAUNCH / PROJECT (%d)", sticky); }
 }
 /* (3.4.5, Sam: "the crash on a big track with the PUNCH page and the FX") punch2's hands on the fullest project
  * (fill_max: every track 128 notes, 128 steps), on the drums' grid and the other pages, the tracks changed under them */
@@ -2826,9 +2828,12 @@ static void sc_sections(void)
     new_project(0); wait_ms(200);
     int t = POS[0]; trk = t; tap(B_HOME); wait_ms(200);
     seq_add(&Q, t, 0, SEQ_TPS, 60, 100); seq_add(&Q, t, 4 * SEQ_TPS, SEQ_TPS, 62, 100);
-    /* saved: SAVE + 1 held (the one playing) */
-    press(B_SAVE); wait_ms(300); keydown(white_key[0]); wait_ms(1700); keyup(white_key[0]); release(B_SAVE); wait_saved(5000); wait_ms(300);
-    EXPECT(keep[t].n == 2, "SAVE + 1 held: the pattern as saved has %d notes (2)", keep[t].n);
+    /* (LoVE, Loup) a long press launches, never saves: SAVE + 1 held 2 s, nothing written */
+    press(B_SAVE); wait_ms(300); keydown(white_key[0]); wait_ms(2000); keyup(white_key[0]); release(B_SAVE); wait_ms(300);
+    EXPECT(keep[t].n == 0 && save_key < 0, "SAVE + 1 held 2 s: saved (%d notes kept)", keep[t].n);
+    /* saved: COPY, then 1 (the one playing) */
+    copy_into(0); wait_saved(5000); wait_ms(300);
+    EXPECT(keep[t].n == 2, "COPY + 1: the pattern as saved has %d notes (2)", keep[t].n);
     /* changed, not saved: a note more, another sound */
     seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 64, 100);
     int po = preset_of[t]; turn(ENC_PRESETS, 3); wait_ms(200);
@@ -2850,15 +2855,15 @@ static void sc_sections(void)
     press(B_SAVE); wait_ms(200); tapkey(white_key[1]); wait_ms(200); tapkey(white_key[1]); wait_ms(200); release(B_SAVE);
     for (int i = 0; i < 400 && Q.t[t].cur != 1; i++) wait_ms(10);
     EXPECT(Q.t[t].cur == 1 && Q.t[t].pat[0].n == 2, "pattern 2 played: pattern 1 has %d notes (2: as saved)", Q.t[t].pat[0].n);
-    /* saved into another pattern: SAVE + 3 held while 2 plays (3 empty: at once) */
+    /* copied into another pattern: COPY, 3 while 2 plays (3 empty: at once) */
     seq_add(&Q, t, 2 * SEQ_TPS, SEQ_TPS, 67, 100);
-    press(B_SAVE); wait_ms(200); keydown(white_key[2]); wait_ms(1700); keyup(white_key[2]); release(B_SAVE); wait_saved(5000); wait_ms(200);
-    EXPECT(Q.t[t].pat[2].n == 1 && Q.t[t].cur == 1, "SAVE + 3 held: pattern 3 has %d notes (1), playing %d", Q.t[t].pat[2].n, Q.t[t].cur + 1);
-    /* over a saved pattern: held, AGAIN; the key again within 3 s: saved */
+    copy_into(2); wait_saved(5000); wait_ms(200);
+    EXPECT(Q.t[t].pat[2].n == 1 && Q.t[t].cur == 1, "COPY + 3: pattern 3 has %d notes (1), playing %d", Q.t[t].pat[2].n, Q.t[t].cur + 1);
+    /* over a saved pattern: COPY, 1: AGAIN; the key again within 3 s: copied */
     seq_add(&Q, t, 6 * SEQ_TPS, SEQ_TPS, 69, 100);
     uint32_t m = msg_mark();
-    press(B_SAVE); wait_ms(200); keydown(white_key[0]); wait_ms(1700); keyup(white_key[0]); wait_ms(200);
-    EXPECT(said_since(m, "AGAIN: SAVE INTO 1") && Q.t[t].pat[0].n == 2, "SAVE + 1 held over a saved pattern: no AGAIN (%d notes)", Q.t[t].pat[0].n);
+    press(B_SAVE); wait_ms(200); tapkey(white_key[8]); wait_ms(100); tapkey(white_key[0]); wait_ms(200);
+    EXPECT(said_since(m, "AGAIN: OVER 1") && Q.t[t].pat[0].n == 2, "COPY + 1 over a saved pattern: no AGAIN (%d notes)", Q.t[t].pat[0].n);
     shot("sections-again");
     tapkey(white_key[0]); wait_ms(200); release(B_SAVE); wait_saved(5000);
     EXPECT(Q.t[t].pat[0].n == 2 && Q.t[t].pat[0].ev[0].note == 67 && Q.t[t].pat[0].ev[1].note == 69,
@@ -2869,6 +2874,15 @@ static void sc_sections(void)
     tap(B_HOME); wait_ms(200);
     press(B_SAVE); wait_ms(200); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[0]); wait_ms(100); tapkey(white_key[2]); wait_ms(100); release(B_SAVE); wait_ms(200);   /* (pattern 2 changed: 1 asked, then 1 again) */
     EXPECT(chain_on && chain_n == 2 && chain[0] == 0 && chain[1] == 2, "SAVE + 1, 3 tapped: no chain (%d, %d)", chain_on, chain_n);
+    /* (LoVE, Loup) LAUNCH, hands free: SAVE tapped on TRACKS; a press, the scene on the bar; 15 CLIPS; 9 COPY */
+    seq_add(&Q, POS[3], 0, SEQ_TPS, 0, 100); seq_copy(&Q, POS[3], 0, 3);
+    tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(300);
+    EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky);
+    tapkey(white_key[3]); wait_ms(300); shot("launch-scenes");
+    EXPECT(Q.t[t].next == 3 || Q.t[t].cur == 3, "LAUNCH + 4: not queued (next %d)", Q.t[t].next);
+    tapkey(white_key[14]); wait_ms(300); EXPECT(scope_one, "LAUNCH + 15: not CLIPS"); shot("launch-clips");
+    tapkey(white_key[8]); wait_ms(300); EXPECT(copy_on, "LAUNCH + 9: not COPY"); shot("launch-copy");
+    tapkey(white_key[8]); wait_ms(100); tapkey(white_key[14]); wait_ms(100);
     tap(B_PLAY); wait_ms(200);
 }
 static void sc_savestutter(void)
@@ -2931,7 +2945,7 @@ static void sc_savepat(void)
     for (int k = 0; k < 8; k++) {
         seq_step_toggle(&Q, 3, k, 0, 100); wait_ms(100);              /* (a change: the save writes) */
         uint32_t d0 = dark_halves;
-        press(B_SAVE); wait_ms(300); keydown(white_key[k]); wait_ms(1700); keyup(white_key[k]); wait_ms(100); release(B_SAVE);
+        copy_into(k);
         wait_ms(300); wait_saved(8000); wait_ms(500);
         uint32_t d = dark_halves - d0; total += d;
         { uint32_t a = 0, n = 0; store_proj_find(&a, &n, 0); printf("[%8.3f]    pattern %d saved while playing: %u halves with the flash off (%.0f ms); the copy at %05X, %u bytes\n", tw_s(), k + 1, d, d * 1.451, a, n); }
@@ -2949,7 +2963,7 @@ static void sc_savepat(void)
         uint32_t t2 = 0;
         for (int k = 0; k < 8; k++) {
             seq_step_toggle(&Q, 3, k, 0, 100); wait_ms(100); uint32_t d1 = dark_halves;
-            press(B_SAVE); wait_ms(300); keydown(white_key[k]); wait_ms(1700); keyup(white_key[k]); wait_ms(100); release(B_SAVE);
+            copy_into(k);
             wait_ms(300); wait_saved(8000); wait_ms(300); t2 += dark_halves - d1;
         }
         printf("[%8.3f]    round %d: 8 more saves while playing: %u halves with the flash off\n", tw_s(), round, t2);

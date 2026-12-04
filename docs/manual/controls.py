@@ -108,10 +108,10 @@ BUTTONS = [
         ("USER", ["SLOT", "LOAD", "ERASE", "SAVE"], "vos sons : une case, charger, effacer, sauver", "your sounds: a slot, load, erase, save", None),
         ("PATTERNS", ["PAT", "ERASE", "LOAD", "SAVE"], "un pattern : effacer, recharger, sauver", "a pattern: erase, reload, save", None),
         ("TOOLS", ["CLRSQ", "INIT", "", "NEW"], "vider la séquence, son initial, projet neuf", "clear the sequence, initial sound, new project", None)],
-         home=("SONG → PROJECT", "sur TRACKS (ou les pages de PULSE) : l'écran SONG ; tapé encore : PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD",
-               "on TRACKS (or PULSE's pages): the SONG screen; tapped again: PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD"),
-         hold=("SONG", "touches 1–8 : les patterns (tapée : le suivant ; tenue 1,5 s : sauvegardé) ; 13 LOOP/SONG, 14 SONG REC, 15 TRACK/ALL",
-               "keys 1–8: the patterns (tapped: next up; held 1.5 s: saved); 13 LOOP/SONG, 14 SONG REC, 15 TRACK/ALL")),
+         home=("LAUNCH → PROJECT", "sur TRACKS (ou les pages de PULSE) : l'écran de lancement, mains libres (1–8 une scène ou un clip à la mesure, un appui ; 9 COPY puis 1–8 : ce qui joue copié là ; 13 LOOP/SONG, 14 SONG REC, 15 SCENES/CLIPS, 16 LINES) ; tapé encore : PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD",
+               "on TRACKS (or PULSE's pages): the launch screen, hands free (1–8 a scene or a clip on the bar, one press; 9 COPY then 1–8: what plays copied there; 13 LOOP/SONG, 14 SONG REC, 15 SCENES/CLIPS, 16 LINES); tapped again: PROJECT, KNOB 1 SAVE, 2 NEW, 3 LOAD"),
+         hold=("LAUNCH", "les mêmes touches tant que SAVE est tenu ; plusieurs touches 1–8 : une chaîne",
+               "the same keys while SAVE is held; several keys 1–8: a chain")),
 ]
 
 OTHERS = {

@@ -253,8 +253,8 @@ Les taps se comptent depuis la première page du bouton. Un bouton déjà utilis
 | Programmer la batterie | piste PULSE, <kbd>SEQ</kbd> : noires = le son, blanches = les pas | **GRID** |
 | Mixer la batterie son par son | piste PULSE, <kbd>ARP</kbd> : KNOB 1 SOUND, 2 LEVEL, 3 PAN, 4 MUTE (tapé encore : FILTERS, ENVELOPES) | **MIXER** |
 | Sculpter un son de batterie | piste PULSE, <kbd>SEQ</kbd> tapé quatre fois (puis FILTER, HIT, AMP, MIX) | **SOURCE** |
-| Lancer un clip ou une scène | <kbd>SAVE</kbd> tenu + touche 1–8 tapée (15 : une piste ou toutes) | **SONG (couche)** |
-| Sauver ce qui joue dans un pattern | <kbd>SAVE</kbd> tenu + touche tenue 1,5 s | **SAVED** |
+| Lancer un clip ou une scène | <kbd>HOME</kbd>, <kbd>SAVE</kbd>, puis une touche 1–8 (15 : une piste ou toutes) | **SCENES / CLIPS** |
+| Copier ce qui joue dans un pattern | même écran : touche **9 COPY**, puis la touche du pattern | **SAVED** |
 | Sauver le projet | <kbd>HOME</kbd>, puis <kbd>SAVE</kbd> deux fois, KNOB 1 | **PROJECT** |
 | Régler l'entrée MIDI | <kbd>GLO</kbd> tapé dix fois : KNOB 1 IN | **MIDI 10/12** |
 | Allumer la correction du haut-parleur | <kbd>HOME</kbd> tenu 0,7 s, <kbd>SELECT</kbd> jusqu'à AUDIO | **MENU · AUDIO** |
@@ -608,17 +608,17 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 
 Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps. **Chaque clip garde son propre son** : il revient quand le clip démarre.
 
-### Sur la FM-1 : la couche SAVE
+### Sur la FM-1 : l'écran de lancement
 
-<p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd> <b>tenu</b> <i>tant qu'il est tenu ; titre SONG à l'écran</i></p>
+<p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd>, puis <kbd>SAVE</kbd> <b>tapé</b> <i>les mains libres ; titre SCENES (ou le nom de la piste) à l'écran. SAVE tenu donne les mêmes touches.</i></p>
 
 <div class="diagram">
-<svg viewBox="0 0 640 268" role="img" aria-label="La couche SAVE de la FM-1 : SAVE tenu, touches 1 à 8 les patterns, 13 à 16 le morceau et la portée">
+<svg viewBox="0 0 640 268" role="img" aria-label="L'écran de lancement de la FM-1 : SAVE tapé, touches 1 à 8 les clips, 9 COPY, 13 à 16 le morceau et la portée">
 <rect x="0" y="0" width="640" height="268" rx="10" fill="#1B1B20"/>
 <rect x="20" y="16" width="84" height="40" rx="8" fill="#FF4FB0"/>
 <text x="62" y="42" text-anchor="middle" class="d-t" style="fill:#0A0A0C">SAVE</text>
-<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① TENEZ SAVE</text>
-<text x="116" y="50" class="d-s">l'écran montre la couche des patterns (titre SONG)</text>
+<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① TAPEZ SAVE (DEPUIS HOME)</text>
+<text x="116" y="50" class="d-s">l'écran de lancement reste ouvert (titre SCENES)</text>
 <path d="M20 84 v-8 h302 v8" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="172" y="70" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">② PATTERNS 1–8 : LES CLIPS</text>
 <rect x="20" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
@@ -654,7 +654,9 @@ Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scèn
 <text x="304.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P8</text>
 <text x="304.0" y="162" text-anchor="middle" class="d-k">8</text>
 <rect x="324" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<text x="342.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">9</text>
+<rect x="324" y="92" width="36" height="22" rx="3" fill="#F2F1EC" stroke="#0A0A0C" stroke-width="1.5"/>
+<text x="342.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">COPY</text>
+<text x="342.0" y="162" text-anchor="middle" class="d-k">9</text>
 <rect x="362" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
 <text x="380.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">10</text>
 <rect x="400" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
@@ -678,27 +680,27 @@ Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scèn
 <line x1="570.0" y1="172" x2="570.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
 <line x1="608.0" y1="172" x2="608.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
 <text x="552" y="202" text-anchor="middle" class="d-s">13 LOOP/SONG · 14 SONG REC</text>
-<text x="552" y="218" text-anchor="middle" class="d-s">15 <tspan style="fill:#FF4FB0;font-weight:700">ALL/TRACK</tspan> · 16 SONG</text>
-<text x="620" y="256" text-anchor="end" class="d-s2">ALL : les 4 pistes (une scène) · TRACK : la piste choisie</text>
-<text x="20" y="202" class="d-s"><tspan style="fill:#fff;font-weight:700">tapée :</tspan> ce pattern part à la mesure suivante (à l'arrêt : tout de suite)</text>
-<text x="20" y="218" class="d-s"><tspan style="fill:#fff;font-weight:700">plusieurs tapées :</tspan> une chaîne, jouée dans l'ordre</text>
-<text x="20" y="234" class="d-s"><tspan style="fill:#fff;font-weight:700">tenue 1,5 s :</tspan> ce qui joue est sauvé dans ce pattern</text>
+<text x="552" y="218" text-anchor="middle" class="d-s">15 <tspan style="fill:#FF4FB0;font-weight:700">SCENES/CLIPS</tspan> · 16 LINES</text>
+<text x="620" y="256" text-anchor="end" class="d-s2">SCENES : les 4 pistes · CLIPS : la piste choisie</text>
+<text x="20" y="202" class="d-s"><tspan style="fill:#fff;font-weight:700">un appui :</tspan> ce pattern part à la mesure suivante (à l'arrêt : tout de suite)</text>
+<text x="20" y="218" class="d-s"><tspan style="fill:#fff;font-weight:700">SAVE tenu, plusieurs :</tspan> une chaîne, jouée dans l'ordre</text>
+<text x="20" y="234" class="d-s"><tspan style="fill:#fff;font-weight:700">9 COPY puis une touche :</tspan> ce qui joue est copié dans ce pattern</text>
 </svg>
-<p class="cap">Les touches blanches de la FM-1, SAVE tenu. Seules les touches en couleur agissent.</p>
+<p class="cap">Les touches blanches de la FM-1, écran de lancement ouvert. Un appui long lance, il n'écrase jamais rien.</p>
 </div>
 
 | Je veux… | Geste |
 |---|---|
-| **lancer une scène** (les 4 pistes) | <kbd>SAVE</kbd> tenu + touche **1–8** tapée (portée **ALL**, le réglage de départ) |
-| **lancer un clip d'une seule piste** | choisir la piste (<kbd>ALGORITHM</kbd>), <kbd>SAVE</kbd> tenu + **15** (→ **TRACK**), puis + touche **1–8** |
+| **lancer une scène** (les 4 pistes) | écran de lancement + touche **1–8** (titre **SCENES**, le réglage de départ) |
+| **lancer un clip d'une seule piste** | choisir la piste (<kbd>ALGORITHM</kbd>), touche **15 CLIPS** (le titre devient le nom de la piste), puis touche **1–8** |
 | **enchaîner des clips** | <kbd>SAVE</kbd> tenu + plusieurs touches 1–8 tapées à la suite : une **chaîne** (CHAIN 1→3→2) |
-| **revenir au clip tel que sauvé** | <kbd>SAVE</kbd> tenu + la touche du pattern qui joue |
-| **garder ce qui joue dans un clip** | <kbd>SAVE</kbd> tenu + touche 1–8 **tenue 1,5 s** (la case se remplit, puis **✓ SAVED**) |
-| **donner le son de la piste à ses 8 clips** | <kbd>SAVE</kbd> tenu + <kbd>KNOB 1</kbd> tourné à droite (TRACK n SOUND → ITS 8 PATTERNS) |
+| **revenir au clip tel que sauvé** | la touche du pattern qui joue |
+| **garder ce qui joue dans un clip** | touche **9 COPY** (elle s'allume), puis la touche **1–8** ; un pattern déjà écrit demande **AGAIN** : la touche encore |
+| **donner le son de la piste à ses 8 clips** | touche **9 COPY**, puis <kbd>KNOB 1</kbd> tourné à droite |
 | **couper une piste** | <kbd>GLO</kbd> tenu + touche **1–4** (la couche MIX) |
-| **jouer le morceau** | <kbd>SAVE</kbd> tenu + **13** (LOOP ↔ SONG) ; **14** l'enregistre en direct ; **16** ouvre l'écran SONG |
+| **jouer le morceau** | touche **13** (LOOP ↔ SONG) ; **14** l'enregistre en direct ; **16 LINES** ouvre les lignes du morceau |
 
-**À l'écran**, SAVE tenu : le pattern qui joue est plein, dans la couleur de la piste ; celui qui attend **clignote en rose** ; un pattern écrit est grisé, un vide est sombre. Un point marque un pattern qui a un autre son que celui qui joue.
+**À l'écran**, tout dans la couleur de la piste : en **CLIPS**, le pattern qui joue est plein ; en **SCENES**, il est encadré et une barrette en bas de chaque case montre les 4 pistes (allumée : elle joue ce pattern ; sombre : elle y a des notes). Celui qui attend la mesure **clignote**. Un pattern écrit est gris, un vide est sombre ; un point marque un pattern qui a un autre son. Sur les touches : celle qui joue clignote, les patterns écrits sont allumés, les vides faibles.
 
 ### Dans l'éditeur web : la grille Clips
 

@@ -253,8 +253,8 @@ Taps are counted from the button's first page. A button already used starts from
 | Program the drums | PULSE track, <kbd>SEQ</kbd>: black keys = the sound, white = the steps | **GRID** |
 | Mix the drums sound by sound | PULSE track, <kbd>ARP</kbd>: KNOB 1 SOUND, 2 LEVEL, 3 PAN, 4 MUTE (tapped again: FILTERS, ENVELOPES) | **MIXER** |
 | Shape a drum sound | PULSE track, <kbd>SEQ</kbd> tapped four times (then FILTER, HIT, AMP, MIX) | **SOURCE** |
-| Launch a clip or a scene | <kbd>SAVE</kbd> held + key 1–8 tapped (15: one track or all) | **SONG (layer)** |
-| Save what plays into a pattern | <kbd>SAVE</kbd> held + key held 1.5 s | **SAVED** |
+| Launch a clip or a scene | <kbd>HOME</kbd>, <kbd>SAVE</kbd>, then a key 1–8 (15: one track or all) | **SCENES / CLIPS** |
+| Copy what plays into a pattern | same screen: key **9 COPY**, then the pattern's key | **SAVED** |
 | Save the project | <kbd>HOME</kbd>, then <kbd>SAVE</kbd> twice, KNOB 1 | **PROJECT** |
 | Set the MIDI input | <kbd>GLO</kbd> tapped ten times: KNOB 1 IN | **MIDI 10/12** |
 | Switch on the speaker correction | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to AUDIO | **MENU · AUDIO** |
@@ -608,17 +608,17 @@ Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **l
 
 A **clip** is **one track's pattern**: each track has 8. A **scene** is **the same row on all 4 tracks** (pattern 3 everywhere, for example). A launched clip starts **on the next bar**, never in the middle of a beat. **Each clip keeps its own sound**: it comes back when the clip starts.
 
-### On the FM-1: the SAVE layer
+### On the FM-1: the launch screen
 
-<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd> <b>held</b> <i>while held; title SONG on screen</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd>, then <kbd>SAVE</kbd> <b>tapped</b> <i>hands free; title SCENES (or the track's name) on screen. SAVE held gives the same keys.</i></p>
 
 <div class="diagram">
-<svg viewBox="0 0 640 268" role="img" aria-label="The FM-1's SAVE layer: SAVE held, keys 1 to 8 the patterns, 13 to 16 the song and the scope">
+<svg viewBox="0 0 640 268" role="img" aria-label="The FM-1's launch screen: SAVE tapped, keys 1 to 8 the clips, 9 COPY, 13 to 16 the song and the scope">
 <rect x="0" y="0" width="640" height="268" rx="10" fill="#1B1B20"/>
 <rect x="20" y="16" width="84" height="40" rx="8" fill="#FF4FB0"/>
 <text x="62" y="42" text-anchor="middle" class="d-t" style="fill:#0A0A0C">SAVE</text>
-<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① HOLD SAVE</text>
-<text x="116" y="50" class="d-s">the screen shows the patterns layer (title SONG)</text>
+<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① TAP SAVE (FROM HOME)</text>
+<text x="116" y="50" class="d-s">the launch screen stays open (title SCENES)</text>
 <path d="M20 84 v-8 h302 v8" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="172" y="70" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">② PATTERNS 1–8: THE CLIPS</text>
 <rect x="20" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
@@ -654,7 +654,9 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 <text x="304.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P8</text>
 <text x="304.0" y="162" text-anchor="middle" class="d-k">8</text>
 <rect x="324" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<text x="342.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">9</text>
+<rect x="324" y="92" width="36" height="22" rx="3" fill="#F2F1EC" stroke="#0A0A0C" stroke-width="1.5"/>
+<text x="342.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">COPY</text>
+<text x="342.0" y="162" text-anchor="middle" class="d-k">9</text>
 <rect x="362" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
 <text x="380.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">10</text>
 <rect x="400" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
@@ -678,27 +680,27 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 <line x1="570.0" y1="172" x2="570.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
 <line x1="608.0" y1="172" x2="608.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
 <text x="552" y="202" text-anchor="middle" class="d-s">13 LOOP/SONG · 14 SONG REC</text>
-<text x="552" y="218" text-anchor="middle" class="d-s">15 <tspan style="fill:#FF4FB0;font-weight:700">ALL/TRACK</tspan> · 16 SONG</text>
-<text x="620" y="256" text-anchor="end" class="d-s2">ALL: the 4 tracks (a scene) · TRACK: the chosen track</text>
-<text x="20" y="202" class="d-s"><tspan style="fill:#fff;font-weight:700">tapped:</tspan> that pattern starts on the next bar (stopped: at once)</text>
-<text x="20" y="218" class="d-s"><tspan style="fill:#fff;font-weight:700">several tapped:</tspan> a chain, played in order</text>
-<text x="20" y="234" class="d-s"><tspan style="fill:#fff;font-weight:700">held 1.5 s:</tspan> what plays is saved into that pattern</text>
+<text x="552" y="218" text-anchor="middle" class="d-s">15 <tspan style="fill:#FF4FB0;font-weight:700">SCENES/CLIPS</tspan> · 16 LINES</text>
+<text x="620" y="256" text-anchor="end" class="d-s2">SCENES: the 4 tracks · CLIPS: the chosen track</text>
+<text x="20" y="202" class="d-s"><tspan style="fill:#fff;font-weight:700">one press:</tspan> that pattern starts on the next bar (stopped: at once)</text>
+<text x="20" y="218" class="d-s"><tspan style="fill:#fff;font-weight:700">SAVE held, several:</tspan> a chain, played in order</text>
+<text x="20" y="234" class="d-s"><tspan style="fill:#fff;font-weight:700">9 COPY then a key:</tspan> what plays is copied into that pattern</text>
 </svg>
-<p class="cap">The FM-1's white keys, SAVE held. Only the coloured keys act.</p>
+<p class="cap">The FM-1's white keys, the launch screen open. A long press launches, it never overwrites.</p>
 </div>
 
 | I want to… | Gesture |
 |---|---|
-| **launch a scene** (all 4 tracks) | <kbd>SAVE</kbd> held + key **1–8** tapped (scope **ALL**, the default) |
-| **launch one track's clip** | pick the track (<kbd>ALGORITHM</kbd>), <kbd>SAVE</kbd> held + **15** (→ **TRACK**), then + key **1–8** |
+| **launch a scene** (all 4 tracks) | launch screen + key **1–8** (title **SCENES**, the default) |
+| **launch one track's clip** | pick the track (<kbd>ALGORITHM</kbd>), key **15 CLIPS** (the title becomes the track's name), then key **1–8** |
 | **chain clips** | <kbd>SAVE</kbd> held + several keys 1–8 tapped in a row: a **chain** (CHAIN 1→3→2) |
-| **go back to the clip as saved** | <kbd>SAVE</kbd> held + the playing pattern's key |
-| **keep what plays in a clip** | <kbd>SAVE</kbd> held + key 1–8 **held 1.5 s** (the tile fills, then **✓ SAVED**) |
-| **give the track's sound to its 8 clips** | <kbd>SAVE</kbd> held + <kbd>KNOB 1</kbd> turned right (TRACK n SOUND → ITS 8 PATTERNS) |
+| **go back to the clip as saved** | the playing pattern's key |
+| **keep what plays in a clip** | key **9 COPY** (it lights), then key **1–8**; a written pattern asks **AGAIN**: the key again |
+| **give the track's sound to its 8 clips** | key **9 COPY**, then <kbd>KNOB 1</kbd> turned right |
 | **mute a track** | <kbd>GLO</kbd> held + key **1–4** (the MIX layer) |
-| **play the song** | <kbd>SAVE</kbd> held + **13** (LOOP ↔ SONG); **14** records it live; **16** opens the SONG screen |
+| **play the song** | key **13** (LOOP ↔ SONG); **14** records it live; **16 LINES** opens the song's lines |
 
-**On screen**, SAVE held: the playing pattern is full, in the track's colour; the one waiting **blinks pink**; a written pattern is grey, an empty one dark. A dot marks a pattern with another sound than the one playing.
+**On screen**, all in the track's colour: in **CLIPS** the playing pattern is full; in **SCENES** it is framed and a strip at each tile's foot shows the 4 tracks (lit: it plays that pattern; dark: it has notes there). The one waiting for the bar **blinks**. A written pattern is grey, an empty one dark; a dot marks a pattern with another sound. On the keys: the playing one blinks, written patterns lit, empty ones faint.
 
 ### In the web editor: the Clips grid
 
