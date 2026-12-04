@@ -15,7 +15,8 @@ button,select,input{font:inherit;color:inherit}
 #tbar{display:flex;gap:4px;align-items:center}#tbar .btn.on{background:var(--ok);color:#000}#t_rec.on{background:var(--bad)}#t_bpm{cursor:ns-resize;user-select:none}
 #stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .chip{background:var(--panel2);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--dim)}.chip b{color:var(--ink)}
-#devmsg{min-width:180px;font-weight:600;color:var(--ok)}#devmsg.badm{color:var(--bad)}
+/* (a message of the FM-1 floats over the page: in the bar it wrapped it to two lines, and the roll jumped under the mouse) */
+#devmsg{position:fixed;top:58px;right:16px;z-index:50;max-width:calc(100vw - 32px);padding:6px 12px;border-radius:8px;background:var(--bg2);border:1px solid var(--line);font-weight:600;color:var(--ok);pointer-events:none}#devmsg:empty{display:none}#devmsg.badm{color:var(--bad)}
 .grow{flex:1}
 #app{flex:1;display:flex;min-height:0}
 /* the tabs */
