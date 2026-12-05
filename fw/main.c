@@ -17,9 +17,9 @@
  *   GLO    tap: GLOBAL (tempo, swing, click, level), again: TEXTURE 2/6 and 3/6, MIDI 4/6 (IN, OUT, SYNC, CLK),
  *          5/6 (the drums' notes, REMOTE, FX CH, BEND; USB, what came) and REC 6/6 (a track changed while recording: REC stops or goes on; START) · GLO + F#3: MIDI LEARN · hold: MIX (1-4 mute, 6-9 solo, the tracks in order; 11 fill,
  *          12 fill bar, 16 tap tempo; KNOB 1-4 the levels)
- *   SAVE   tap (on TRACKS): LAUNCH, its keys free (1-8 a scene or a clip at the next bar, one press; 9 COPY, then a number:
- *          what plays copied there; 13 LOOP / SONG, 14 SONG REC, 15 SCENES / CLIPS, 16 the song's lines) · again: PROJECT ·
- *          hold: the same keys (two numbers tapped in one hold: a chain)
+ *   SAVE   tap (on TRACKS): LAUNCH, the clip grid (whites: 4 clips a track, the first 4 blacks: the scenes; tapped: at the
+ *          bar, the one playing: stops; held + another: copied there; held + the right F#: back as saved; ALGORITHM
+ *          scrolls; SELECT right: SONG) · again: PROJECT
  *   EDIT   tap: the engine's pages (OSC, FILTER, VOICE, PLUS: POLY / MONO / LEGATO, GLIDE, PRIO; USER SOUNDS: your 32;
  *          FAVS: your 16 favourites, first in PRESETS; drums: the kit, its sounds)
  *          · hold: ERASE (a key: its note; KNOB 1 shift, KNOB 2 length x2 / half, KNOB 3 transpose; OCT- undo,
@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.25"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.26"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -101,18 +101,16 @@ static seq_t Q __attribute__((section(".lowbss")));
 static seq_hist HIST __attribute__((section(".lowbss")));         /* (seq_init clears what is read) */
 static int16_t pmem[GB_PUNCH_MEM] __attribute__((section(".lowbss")));   /* the master bus's lines (master_init clears) */
 static float base[NTRK][GB_NPARAM];          /* each sound's own values (a step's locks change the live ones) */
-static int scope_one;                       /* SAVE + key: 0 every track, 1 the current track alone */
 static int sg_cur;                          /* SONG 2/2: the entry the knobs edit */
 /* RESCUE: OCT- alone held at power-on, before anything is read from the flash (as SLOOP's USB RESCUE): PLAY starts
  * with an empty project, nothing of the flash read but the settings (a project that would not open stays as it is,
  * and opens again from HOME); REC the chip's USB download mode (M-Flasher). The installer is m-bootloader's MIDI
  * MODE: PLAY held at power-on */
 static int rescue, safe_start, safe_hold;           /* safe_hold: a safe start with every place used: no save until one is opened */
-/* the quick chain: SAVE held and several pattern keys one after the other: they play in turn, each to its end */
-static uint8_t chain[SEQ_NPAT], chain_n, chain_pos, chain_on;   /* (4.0: a chain: pattern keys tapped in one SAVE hold) */
 static uint8_t sbuf[STORE_MAX] __attribute__((aligned(4), section(".bootbss")));   /* the project as bytes */
 COLD static int sbuf_held(void);     /* (3.1.1) the editor's transfer is in sbuf: nothing else may write it */
 COLD static void sbuf_used(void);    /* (3.1.1) sbuf rewritten: the editor's read of a file starts again */
+COLD static void song_key(int w);
 COLD static uint32_t proj_measure(uint32_t *crc);   /* (3.3.5) the project's length and CRC */
 COLD static void quiet_begin(void); COLD static void quiet_end(void);   /* (3.4.3) a load: the sound silent meanwhile */
 static void audio_yield(void);                     /* (3.4.3) the sound's half made now if it is due (below) */
@@ -1612,18 +1610,13 @@ COLD static void fill_view(ui_view *v)
             int ds = (int)(mk->send_dly.tgt * 100.0f + 0.5f), rs = (int)(mk->send_rev.tgt * 100.0f + 0.5f);
             knob_n(v, 2, LB[2], ds, ds); knob_n(v, 3, LB[3], rs, rs);
         } else if (layer == BTN_SAVE) {
-            /* (LoVE, Loup) LAUNCH, as the editor's session grid (app/ui.c page_launch): a press launches; COPY then a number writes */
+            /* (LoVE, Loup) LAUNCH, as the editor's session grid (app/ui.c page_launch) */
             uint16_t ac = TRK_COL[trk];
             v->page = UI_LAUNCH; v->ln_top = (uint8_t)ln_top; v->ln_copy = (uint8_t)(ln_hold >= 0 ? ln_srow * 5 + ln_sone + 1 : 255);
             put_s(v->title, "CLIPS")[0] = 0; v->title_col = ac;
             if (ln_hold >= 0) put_s(v->sub, "TAP WHERE TO COPY")[0] = 0;
             else if (Q.song_rec) put_s(v->sub, "SONG REC · PLAY YOUR CLIPS")[0] = 0;
             else if (Q.song_play) { p = put_s(v->sub, "SONG · "); p = put_u(p, Q.song_len); p = put_s(p, " BARS"); *p = 0; }
-            else if (chain_on) {
-                p = put_s(v->sub, "CHAIN ");
-                for (int i = 0; i < chain_n && p < v->sub + 30; i++) { if (i) p = put_s(p, "→"); p = put_u(p, chain[i] + 1u); }
-                *p = 0;
-            }
             else put_s(v->sub, "HOLD + TAP: COPY")[0] = 0;
             for (int t = 0; t < NTRK; t++) {                 /* (each track: the clip waiting, the loop played) */
                 const seq_track *q = &Q.t[t]; int st = q->pat[q->cur].steps;
@@ -1634,7 +1627,6 @@ COLD static void fill_view(ui_view *v)
                 int tr = 0;
                 for (int t = 0; t < NTRK; t++) { int has = pat_used(t, i) || Q.t[t].pat[i].made; tr |= (has | (Q.t[t].cur == i && !Q.t[t].mute && (Q.playing || has)) << 4) << POS[t]; }
                 tile(v, i, "", T_DIM, 0, ac); v->tile[i].trks = (uint8_t)tr;
-                if (chain_on) for (int c = 0; c < chain_n; c++) if (chain[c] == i) v->tile[i].flags |= TF_BAR;
             }
             if (pat_arm >= 0 && (uint32_t)(now - t_pat_arm) < 3000000u * lsb) tile(v, pat_arm / 5, "", T_FRAME, TF_BLINK, ac);
             for (int i = 0; i < 4; i++) v->knob[i].label = 0;
@@ -3427,6 +3419,7 @@ COLD static void ed_request(void)
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; if (!drum_is_pulse(p)) { gb_patch_set(p, SP_E0, GB_KIT_LXR); base[dt][SP_E0] = p->p[SP_E0]; }
                      dk_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
         case 20: if (a <= UKIT_N) { if (b == 1 && a) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
+        case 21: song_key(a); break;                                                                       /* (LoVE) SONG / SONG REC */
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
         case 13: { int bp = a | b << 8; if (bp >= 300 && bp <= 3000) seq_set_bpm(&Q, (float)bp * 0.1f); if (c <= 100) Q.swing = (uint8_t)c; } break;
         case 14: if (a <= 100) S.dust = (float)a * 0.01f; if (b <= 100) S.duck = (float)b * 0.01f; if (c <= 200) sm_set(&S.mfilt, ((float)c - 100.0f) * 0.01f); break;
@@ -3678,7 +3671,6 @@ COLD static void erase_pass(void)
 /* LAUNCH (SAVE tapped, or held) + a key 1-8: pressed, that pattern at the next bar, as it is (an empty one: a new
  * pattern, no notes, the sound playing); (LoVE, Loup: no hold, a long press saved over a clip) COPY then a key: the
  * pattern playing copied into it, notes and sound (undo: EDIT + OCT-), then the project written */
-static uint8_t ctap[SEQ_NPAT], ctap_n;                   /* (4.0) the pattern keys tapped in this SAVE hold: 2 or more, a chain */
 COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, -1 every track: the scene) */
 {
     int from = Q.t[one >= 0 ? one : trk].cur, empty = 1, into = 0;
@@ -3701,17 +3693,22 @@ COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, 
         if (!pat_used(t, w)) { if (!Q.t[t].pat[w].made) ps_take(&PS, t, w, &S.trk[t].patch, base[t], preset_of[t]); if (one >= 0) Q.t[t].pat[w].made = 1; }   /* a new one: the sound playing; (LoVE) a clip tapped: made */
         if (pat_used(t, w)) empty = 0;
     }
-    chain_n = 0; chain_on = 0; Q.switch_now = 0; seq_queue(&Q, one, w);
+    seq_queue(&Q, one, w);
     for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && Q.t[t].mute) { if (Q.playing) Q.t[t].cue = 2; else seq_mute(&Q, t, 0); }   /* (a stopped clip: back on the bar) */
     if (w != from) { if (empty) p = put_s(p, ": NEW"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
     *p = 0; say(b);
-    if (one < 0 && ctap_n < SEQ_NPAT) ctap[ctap_n++] = (uint8_t)w;   /* (several tapped while SAVE is held: a chain, as SLOOP 2.8.5) */
-    if (ctap_n >= 2) {
-        chain_n = ctap_n; for (int i = 0; i < ctap_n; i++) chain[i] = ctap[i];
-        chain_on = 1; chain_pos = 0; Q.switch_now = 1; seq_song_play(&Q, 0); seq_queue(&Q, scope_one ? trk : -1, chain[0]);
-        char c[40], *q = put_s(c, "CHAIN ");
-        for (int i = 0; i < chain_n && q < c + 30; i++) { if (i) q = put_s(q, " "); q = put_u(q, chain[i] + 1u); }
-        *q = 0; say(c);
+}
+/* (LoVE) the SONG screen's keys, the editor's SONG buttons too: 0 SONG / LOOP, 1 SONG REC */
+COLD static void song_key(int w)
+{
+    if (w == 0) {
+        /* (3.4.2, issue #27) from the LINE shown (to hear an edit), then round to line 1 */
+        seq_song_play_from(&Q, !Q.song_play, sg_cur);
+        if (Q.song_play) { if (!Q.song_n) say_bad("NO SONG: REC"); else if (Q.song_from) { char b[28]; *put_u(put_s(b, "SONG FROM LINE "), (uint32_t)sg_cur + 1u) = 0; say(b); } else say("SONG ON THE BAR"); } else say("LOOP");
+    }
+    if (w == 1) {
+        if (Q.song_rec) { seq_song_record(&Q, 0); say(Q.song_len ? "SONG KEPT" : "EMPTY SONG"); }
+        else { seq_song_record(&Q, 1); say("SONG REC ON THE BAR"); }
     }
 }
 /* (Loup) a clip (or a scene) back as it was when launched or last saved, at once: held + the F# on the right */
@@ -3768,14 +3765,13 @@ COLD static void pat_page_knob(int kn, int d)
     if (kn < 1 || d <= 0) return;
     if (kn == 1 && go_again(1, "ERASE")) {
         for (int t = 0; t < NTRK; t++) {
-            if (scope_one && t != trk) continue;
             seq_pat *pp = sp_sel == Q.t[t].cur ? &keep[t] : &Q.t[t].pat[sp_sel];   /* (the one playing: its saved one; it plays on) */
             pp->n = 0; pp->nlock = 0;
         }
         save_nocommit = 1; save_project(1); say("PATTERN ERASED");
     }
-    if (kn == 2 && go_again(2, "LOAD")) { if (sp_sel == Q.t[trk].cur) back_as_saved(sp_sel, scope_one ? trk : -1); else pat_go(sp_sel, 0, scope_one ? trk : -1); }
-    if (kn == 3 && go_again(3, "SAVE")) pat_go(sp_sel, 1, scope_one ? trk : -1);
+    if (kn == 2 && go_again(2, "LOAD")) { if (sp_sel == Q.t[trk].cur) back_as_saved(sp_sel, -1); else pat_go(sp_sel, 0, -1); }
+    if (kn == 3 && go_again(3, "SAVE")) pat_go(sp_sel, 1, -1);
 }
 /* (4.0) SAVE > TOOLS: CLRSQ the pattern emptied, INIT the sound as its engine starts, NEW a new project (each asked twice) */
 COLD static void tools_knob(int kn, int d)
@@ -3898,16 +3894,7 @@ COLD static void keys(void)
              * the black key after each four's first: that scene. Let go: launched; held, another tapped: copied there */
             int row, one;
             if (sticky == PG_SONG2 && !lay_on(BTN_SAVE)) {   /* (the SONG screen: 1 SONG / LOOP, 2 SONG REC) */
-                if (w == 0) {
-                    /* (3.4.2, issue #27) from the LINE shown (to hear an edit), then round to line 1 */
-                    seq_song_play_from(&Q, !Q.song_play, sg_cur);
-                    if (Q.song_play) { if (!Q.song_n) say_bad("NO SONG: REC"); else if (Q.song_from) { char b[28]; *put_u(put_s(b, "SONG FROM LINE "), (uint32_t)sg_cur + 1u) = 0; say(b); } else say("SONG ON THE BAR"); } else say("LOOP");
-                }
-                if (w == 1) {
-                    if (Q.song_rec) { seq_song_record(&Q, 0); say(Q.song_len ? "SONG KEPT" : "EMPTY SONG"); }
-                    else { seq_song_record(&Q, 1); say("SONG REC ON THE BAR"); }
-                }
-                continue;
+                song_key(w); continue;
             }
             if (ln_hold >= 0 && k == white_key[14] + 1) {    /* (Loup) held + the F♯ on the right: back as saved, at once */
                 ln_used = 1; back_as_saved(ln_srow, ln_sone); continue;
@@ -4054,7 +4041,6 @@ COLD static void buttons(void)
     }
     if (!lay_on(BTN_EDIT) && hold_step < 0 && sticky != PG_NOTES) Q.batch = 0;   /* (an ERASE hold: one undo; NOTES: a note) */
     if (!lay_on(BTN_GLO) && Q.fill) seq_fill(&Q, 0);
-    if (!lay_on(BTN_SAVE)) ctap_n = 0;                               /* (4.0) the chain's taps: one SAVE hold */
     /* (3.4.2, issue #18, as 2.8.5) FX let go before the key: the punch-in goes on until the key is let go */
     if (!lay_on(BTN_FX) && punch_key >= 0 && !(((panel_keys() | ek_held) >> punch_key) & 1u)) { punch_key = -1; snd_punch(&S, -1); }
     /* the throws: FX + OCT- every reverb send full, FX + OCT+ every delay send (and its repeats), while held */
@@ -4697,7 +4683,7 @@ COLD static void encoders(void)
             } else if (!Q.song_n) say_bad("KNOB 4: ADD LINES");
             else if (kn == 1) {
                 int pp = Q.song[sg_cur].pat[trk] + d; pp = pp < 0 ? 0 : pp > SEQ_NPAT - 1 ? SEQ_NPAT - 1 : pp;
-                seq_song_set_pat(&Q, sg_cur, scope_one ? trk : -1, pp);
+                seq_song_set_pat(&Q, sg_cur, -1, pp);
             } else seq_song_set_len(&Q, sg_cur, seq_song_len_of(&Q, sg_cur) + d);
             continue;
         }
@@ -5054,7 +5040,6 @@ COLD __attribute__((noinline)) static void ui_round(void)
         int e = ext_on(time_ticks());
         if (e != ext_was) { ext_was = e; if (MC.sync == MIDI_SYNC_EXT) { char b[32], *p = put_s(b, e ? "MIDI CLOCK · " : "MIDI CLOCK LOST"); if (e) { p = put_u(p, (uint32_t)(Q.bpm + 0.5f)); p = put_s(p, " BPM"); } *p = 0; say(b); } }
     }
-    if (chain_on && Q.song_play) { chain_on = 0; Q.switch_now = 0; }
     uint32_t now = time_ticks();
     if (ft_on) {                                    /* the free take: what it would make; closed after 24 s */
         if (ft_us() > 24000000u) ft_close();
@@ -5442,10 +5427,6 @@ int app_main(uint32_t arg)
              * leaves them any (the screen stood still, the buttons did nothing: the FM-1 seemed frozen). Past
              * 60 ms without them, they have their turn anyway: a gap in the sound, but the hands keep control */
             if ((uint32_t)(time_ticks() - t_ui) < 60000u * lsb) continue;
-        }
-        if (chain_on && chain_n >= 2 && Q.playing && !Q.song_play) {   /* (the quick chain: in RAM, a save does not stop it) */
-            int rt = scope_one ? trk : 0; Q.lead = (uint8_t)rt;          /* (3.3.7: its pattern's end is the change point) */
-            if (Q.t[rt].next == SEQ_NONE) { chain_pos = (uint8_t)((chain_pos + 1u) % chain_n); seq_queue(&Q, scope_one ? trk : -1, chain[chain_pos]); }
         }
         if (saving && (store_erasing() || (uint32_t)(time_ticks() - t_half) < half_ticks - 1300u * lsb)) {   /* a save: one flash operation at a time, never a wait; (3.3.8) a page only with 1.3 ms left before the next half */
             crumb_at(W_SAVE);

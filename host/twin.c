@@ -2817,13 +2817,11 @@ static void sc_sections(void)
     tapkey(scene_key(0)); wait_ms(200); keyup(sk2); wait_ms(100); release(B_SAVE); wait_saved(5000);
     EXPECT(Q.t[t].pat[0].n == 2 && Q.t[t].pat[0].ev[0].note == 67 && Q.t[t].pat[0].ev[1].note == 69,
            "the key again: pattern 1 is not what played (%d notes, %d)", Q.t[t].pat[0].n, Q.t[t].pat[0].ev[0].note);
-    /* LAUNCH, SELECT right: the SONG screen; two keys tapped while SAVE is held: a chain */
+    /* LAUNCH, SELECT right: the SONG screen */
     tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sticky == PG_SONG2, "LAUNCH, SELECT right: not the SONG screen (%d)", sticky);
     tapkey(white_key[1]); wait_ms(200); EXPECT(Q.song_rec, "SONG screen, key 2: no SONG REC"); tapkey(white_key[1]); wait_ms(200);
     tap(B_HOME); wait_ms(200);
-    press(B_SAVE); wait_ms(200); tapkey(scene_key(0)); wait_ms(100); tapkey(scene_key(2)); wait_ms(100); release(B_SAVE); wait_ms(200);
-    EXPECT(chain_on && chain_n == 2 && chain[0] == 0 && chain[1] == 2, "SAVE + 1, 3 tapped: no chain (%d, %d)", chain_on, chain_n);
     /* (LoVE, Loup) LAUNCH, hands free: SAVE tapped on TRACKS; a press, the scene on the bar; 15 CLIPS; 9 COPY */
     seq_add(&Q, POS[3], 0, SEQ_TPS, 0, 100); seq_copy(&Q, POS[3], 0, 3);
     tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(300);

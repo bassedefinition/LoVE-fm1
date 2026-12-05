@@ -453,7 +453,7 @@ function drawSong() {
   const P = $('tab_song'); P.innerHTML = '';
   const c = card(P, L('song'), '', L('songHelp'), 'wide');
   const r = el('div', 'tools'); SONG.lenIn = el('input', 'num'); SONG.lenIn.type = 'number'; SONG.lenIn.min = 0; SONG.lenIn.max = 9999; SONG.lenIn.onchange = () => SONG.len = clamp(+SONG.lenIn.value | 0, 0, 65535);
-  SONG.bPlay = button(L('songMode'), () => layerKey(BTN.SAVE, WHITE_KEY[12]).then(songRead).catch(fail)); SONG.bRec = button(L('songRec'), () => layerKey(BTN.SAVE, WHITE_KEY[13]).then(songRead).catch(fail), 'red');
+  SONG.bPlay = button(L('songMode'), () => act(21, 0).then(songRead).catch(fail)); SONG.bRec = button(L('songRec'), () => act(21, 1).then(songRead).catch(fail), 'red');
   r.append(button(L('songRead'), songRead), button(L('songSend'), songSend, 'pri'), el('span', 'dim', L('songLen')), SONG.lenIn,
     button(L('addLine'), () => { const l = SONG.e[SONG.e.length - 1]; SONG.e.push(l ? { bar: l.bar + 4, mute: l.mute, pat: l.pat.slice() } : { bar: 0, mute: 0, pat: [0, 0, 0, 0, 0] }); SONG.len = Math.max(SONG.len, SONG.e[SONG.e.length - 1].bar + 4); drawSongTable(); }), SONG.bPlay, SONG.bRec);
   c.appendChild(r); SONG.tb = el('table', 'tb'); c.appendChild(SONG.tb); drawSongTable();
