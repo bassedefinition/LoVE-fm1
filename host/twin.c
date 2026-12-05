@@ -274,9 +274,19 @@ static void copy_into(int w)                    /* what plays (DUST's scene) cop
     if (w == src) { save_project(1); return; }
     press(B_SAVE); wait_ms(300); int sk = scene_key(src); keydown(sk); wait_ms(100); tapkey(scene_key(w)); wait_ms(100); keyup(sk); wait_ms(100); release(B_SAVE);
 }
+static void open_pg(int b, int pg)        /* (LoVE 5.27) a button: its first page; SELECT: the others */
+{
+    tap(b); wait_ms(150);
+    for (int i = 0; i < 14 && sticky != pg; i++) { turn(ENC_SELECT, 1); wait_ms(80); }
+}
+static void proj_key(int w)                 /* (LoVE 5.27) HOME's OPEN NEW SAVE keys gone: SAVE > PROJECT's knobs */
+{
+    if (sticky != PG_PROJ) { tap(B_SAVE); wait_ms(80); turn(ENC_SELECT, 2); wait_ms(80); }
+    turn(w == HK_SAVE ? ENC_KNOB1 : w == HK_NEW ? ENC_KNOB2 : ENC_KNOB3, 1);
+}
 static void proj_save_keys(void)
 {
-    if (sticky != PG_PROJ) { if (sticky != PG_SONG && sticky != PG_SONG2) { tap(B_SAVE); wait_ms(80); } tap(B_SAVE); wait_ms(80); }
+    if (sticky != PG_PROJ) { tap(B_SAVE); wait_ms(80); turn(ENC_SELECT, 1); wait_ms(60); turn(ENC_SELECT, 1); wait_ms(80); }   /* (LoVE 5.27: SAVE = LAUNCH; SELECT: SONG, PROJECT) */
     turn(ENC_KNOB1, 1);
 }
 static void save_and_wait(void)
@@ -498,7 +508,7 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
           turn(ENC_KNOB1, 2); wait_ms(150);
           EXPECT(Q.bpm != bpm0, "GLOBAL: KNOB 1 not the tempo"); turn(ENC_KNOB1, -2); wait_ms(150); }
         tap(B_HOME); wait_ms(200);
-        for (int i = 0; i < 12 && sticky != PG_GREC; i++) { tap(B_GLO); wait_ms(150); }
+        open_pg(B_GLO, PG_GREC);
         EXPECT(sticky == PG_GREC, "GLO: no REC 6/6 page (%d)", sticky);
         shot("glo-rec");
         turn(ENC_KNOB1, 1); wait_ms(200);
@@ -1007,20 +1017,10 @@ static void sc_rescue(void)
     tapkey(5); wait_ms(30000);
     uint32_t at1, n1 = 0, c1 = 0; int still = store_proj_find(&at1, &n1, &c1) == 0;
     EXPECT(still && n1 == n0 && c1 == c0, "SAFE START: the project was overwritten (%u -> %u bytes)", n0, n1);
-    press(B_HOME); tapkey(white_key[HK_SAVE]); release(B_HOME); wait_ms(3000);
+    proj_save_keys(); wait_ms(3000);                       /* (LoVE 5.27: SAVE > PROJECT; HOME's OPEN NEW SAVE keys gone) */
     store_proj_find(&at1, &n1, &c1);
     EXPECT(n1 == n0 && c1 == c0 && said_since(0, "AGAIN TO SAVE OVER IT"), "SAFE START: SAVE once wrote over the project");
-    /* 3.3.6: HOME held: OPEN NEW SAVE on white keys 1, 3, 5 (a key between), lit; the one asked again blinks; OPEN: back */
-    press(B_HOME); wait_ms(300);
-    int lit = tw_led[14 + white_key[HK_OPEN]] && tw_led[14 + white_key[HK_NEW]] && tw_led[14 + white_key[HK_SAVE]], other = 0;
-    for (int w = 0; w < 16; w++) if (w != HK_OPEN && w != HK_NEW && w != HK_SAVE) other += tw_led[14 + white_key[w]];
-    EXPECT(HK_OPEN == 0 && HK_NEW == 2 && HK_SAVE == 4, "OPEN NEW SAVE not on white keys 1, 3, 5");
-    EXPECT(lit && !other, "HOME held: OPEN NEW SAVE not lit alone (%d, %d others)", lit, other);
-    wait_ms(600); shot("home-keys");
-    uint32_t m = msg_mark(); tapkey(white_key[HK_SAVE]); int on = 0, off = 0;   /* (a safe start: SAVE asks again) */
-    for (int i = 0; i < 100; i++) { wait_ms(10); if (tw_led[14 + white_key[HK_SAVE]]) on++; else off++; }
-    EXPECT(on > 10 && off > 10 && said_since(m, "AGAIN TO SAVE OVER IT"), "SAVE asked again: its key does not blink (%d on, %d off)", on, off);
-    tapkey(white_key[HK_OPEN]); wait_ms(500); release(B_HOME); wait_ms(1500);   /* (OPEN instead: the saved one back) */
+    turn(ENC_KNOB3, 1); wait_ms(1500);                     /* (LOAD instead: the saved one back) */
     EXPECT(!project_empty() && !safe_hold, "OPEN: the saved project not back");
 }
 /* OCT- and OCT+ held at power-on: the calibration, every button then every knob; then it plays, it is kept */
@@ -1058,13 +1058,13 @@ static void sc_settings(void)
     EXPECT(!menu_on, "HOME: the menu not closed");
     /* a sound of yours: track 1's into place 3 (4.0, as SLOOP 2.8.5: SAVE > USER, KNOB 1 the place, KNOB 4 SAVE) */
     tap(B_EDIT); wait_ms(150); tap(B_SAVE); wait_ms(150);
-    EXPECT(sticky == PG_PRESETS, "SAVE tapped on a page: not SAVE > PRESETS (%d)", sticky);
-    tap(B_SAVE); wait_ms(300); shot("user-sounds");
-    EXPECT(sticky == PG_USER, "SAVE again: not USER (%d)", sticky);
+    EXPECT(sticky == PG_SONG, "SAVE tapped on a page: not LAUNCH (%d)", sticky);   /* (LoVE 5.27) */
+    turn(ENC_SELECT, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(300); shot("user-sounds");
+    EXPECT(sticky == PG_USER, "SELECT right x 3: not USER (%d)", sticky);
     turn(ENC_KNOB1, 2); turn(ENC_KNOB4, 1); wait_ms(1500);
     printf("[%8.3f]    your sounds: place 3 %s (%s)\n", tw_s(), us_used(2) ? "used" : "empty", us_name(2));
     EXPECT(us_used(2), "USER SOUNDS: SAVE did not keep the sound in place 3");
-    turn(ENC_SELECT, -1); wait_ms(300); shot("favs");   /* (SAVE > PRESETS: KNOB 4 FAV) */
+    tap(B_HOME); wait_ms(200); sticky = PG_SND; sb_back = -1; sb_was = 1; wait_ms(300); shot("favs");   /* (LoVE 5.27: FAV is SOUNDS' KNOB 4) */
     turn(ENC_KNOB4, 1); wait_ms(2500); wait_saved(4000);  /* FAV: the track's sound a favourite (kept a moment later) */
     EXPECT(us_fav[0] == US_BASE + 2, "FAV did not add the track's sound (%d)", us_fav[0]);
     tap(B_HOME); wait_ms(300);
@@ -1211,7 +1211,7 @@ static void sc_fx(void)
     }
     EXPECT(!tw_wild, "the effects went beyond full scale");
     /* (LoVE) DLY: TIME past 1/4. turns PING-PONG on (PING), back down off; the time kept */
-    for (int i = 0; i < 12 && sticky != PG_FX2; i++) { tap(B_FX); wait_ms(200); }
+    open_pg(B_FX, PG_FX2);
     EXPECT(sticky == PG_FX2 && !S.dly_pp, "DLY: page %d, ping-pong %d", sticky, S.dly_pp);
     turn(ENC_KNOB1, 30); wait_ms(1500); shot("dly-ping");
     EXPECT(S.dly_pp && dly_div == NDIV - 1 && !tw_wild, "DLY: ping-pong %d, time %d", S.dly_pp, dly_div);
@@ -1250,7 +1250,7 @@ static void sc_vis(void)
     /* SAVE on the SONG pages (3.1.6): tapped, the song saved and the page kept, as SLOOP 2.8.5's SONG screen */
     /* (LoVE PR #107) SAVE tapped on TRACKS: LAUNCH; SAVE on it: PROJECT */
     tap(B_SAVE); wait_ms(700); EXPECT(sticky == PG_SONG, "SAVE tapped: not LAUNCH (%d)", sticky);
-    tap(B_SAVE); wait_ms(300); EXPECT(sticky == PG_PROJ, "SAVE on SONG: not PROJECT (page %d)", sticky);   /* (4.0.6) */
+    turn(ENC_SELECT, 2); wait_ms(300); EXPECT(sticky == PG_PROJ, "LAUNCH, SELECT right x 2: not PROJECT (page %d)", sticky);   /* (LoVE 5.27) */
     m = msg_mark(); turn(ENC_KNOB1, 1); EXPECT(wait_msg(m, "SAVED", 4000) && sticky == PG_PROJ, "PROJECT > SAVE: not saved (page %d)", sticky); wait_saved(3000);
     tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS, "HOME from the SONG pages: not TRACKS");
 }
@@ -1440,7 +1440,7 @@ static void sc_crumb(void)
     { int n = (int)strlen(crash_msg); printf("[%8.3f]    crumb: \"%s\" (%d bytes)\n", tw_s(), crash_msg, n);
       EXPECT(n < (int)sizeof crash_msg - 1 && strstr(crash_msg, " · R01"), "the longest report cut: \"%s\"", crash_msg); }
     /* (3.4.4) HOME > SYSTEM shows it, until a power-off */
-    { int was = sticky; splash_on = 0; sticky = PG_TRACKS; wait_ms(100); for (int i = 0; i < 3; i++) { tap(B_GLO); wait_ms(200); } EXPECT(sticky == PG_SYS, "GLO three times: page %d, not SYSTEM", sticky); sticky = PG_SYS; wait_ms(300); EXPECT(W.info == crash_msg, "SYSTEM does not show the last stop (page %d info %s toast %s)", W.page, W.info ? W.info : "-", W.toast ? W.toast : "-"); wait_ms(400); shot("system-crash"); sticky = was; wait_ms(100); }
+    { int was = sticky; splash_on = 0; sticky = PG_TRACKS; wait_ms(100); open_pg(B_GLO, PG_SYS); EXPECT(sticky == PG_SYS, "GLO: page %d, not SYNC", sticky); sticky = PG_SYS; wait_ms(300); EXPECT(W.info == crash_msg, "SYSTEM does not show the last stop (page %d info %s toast %s)", W.page, W.info ? W.info : "-", W.toast ? W.toast : "-"); wait_ms(400); shot("system-crash"); sticky = was; wait_ms(100); }
     crumb.load = 1000u; crumb.voices = 100u;
     crumb.magic ^= 1u; crumb_report();
     EXPECT(crash_msg[0] == 0, "a crumb without its magic was reported: \"%s\"", crash_msg);
@@ -1539,7 +1539,8 @@ static void sc_saveproj(void)
 {
     boot_wait(); wait_ms(800);
     tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky); shot("launch");
-    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_PROJ, "SAVE again: not PROJECT (%d)", sticky); shot("project");
+    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE again: not LAUNCH, its first page (%d)", sticky);   /* (LoVE 5.27, Loup) */
+    turn(ENC_SELECT, 1); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "LAUNCH, SELECT right x 2: not PROJECT (%d)", sticky); shot("project");
     turn(ENC_KNOB1, 1); for (int i = 0; i < 400 && !(proj_used && !saving); i++) wait_ms(10); wait_ms(300);
     EXPECT(proj_used && !saving, "PROJECT > SAVE: nothing saved (used %d, saving %d)", proj_used, saving);
     tempo(130.0f); wait_ms(100);
@@ -1547,14 +1548,13 @@ static void sc_saveproj(void)
     wait_ms(500); turn(ENC_KNOB2, 1); wait_ms(400);
     EXPECT(Q.bpm < 125.0f, "PROJECT > NEW asked again: not a new project (%.0f BPM)", Q.bpm);
     tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE on PROJECT: not LAUNCH again (%d)", sticky);
-    /* (4.0.7, Sam: "page 3, back to page 2: another menu") the three pages only, with SELECT: 3 -> 2 -> 1 and back */
-    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_PROJ, "SAVE: not PROJECT (%d)", sticky);
+    turn(ENC_SELECT, 2); wait_ms(200); EXPECT(sticky == PG_PROJ, "SELECT: not PROJECT (%d)", sticky);
     turn(ENC_SELECT, -1); wait_ms(200); EXPECT(sticky == PG_SONG2, "PROJECT, SELECT left: not SONG 2/3 (%d)", sticky);
     turn(ENC_SELECT, -1); wait_ms(200); EXPECT(sticky == PG_SONG, "SONG 2/3, SELECT left: not SONG 1/3 (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_SONG2, "SONG 1/3, SELECT right: not SONG 2/3 (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "SONG 2/3, SELECT right: not PROJECT (%d)", sticky);
-    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "PROJECT, SELECT right: left it (%d)", sticky);
-    for (int i = 0; i < 4; i++) { tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_PROJ || sticky == PG_SONG, "SAVE taps: out of LAUNCH / PROJECT (%d)", sticky); }
+    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_USER, "PROJECT, SELECT right: not USER (%d)", sticky);
+    tap(B_EDIT); wait_ms(200); for (int i = 0; i < 4; i++) { tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE taps: not LAUNCH (%d)", sticky); }
 }
 /* (3.4.5, Sam: "the crash on a big track with the PUNCH page and the FX") punch2's hands on the fullest project
  * (fill_max: every track 128 notes, 128 steps), on the drums' grid and the other pages, the tracks changed under them */
@@ -1603,7 +1603,7 @@ static void sc_punchsnd(void)
     for (int pass = 0; pass < 4; pass++) {
         tap(B_HOME); wait_ms(150);
         if (pass == 0) { turn(ENC_PRESETS, 1); wait_ms(200); }
-        else if (pass == 1) { tap(B_EDIT); for (int i = 0; i < 6 && sticky != PG_SND; i++) { tap(B_EDIT); wait_ms(100); } }
+        else if (pass == 1) { turn(ENC_PRESETS, 1); wait_ms(100); turn(ENC_KNOB2, 1); wait_ms(100); }   /* (LoVE 5.27: SOUNDS kept by a knob) */
         else if (pass == 2) { tap(B_EDIT); wait_ms(100); tap(B_SAVE); wait_ms(150); }
         else { trk = 3; tempo(40.0f); turn(ENC_PRESETS, 1); wait_ms(200); }   /* (the slowest tempo: 1/4 the longest) */
         if (pass & 1) { tap(B_PLAY); wait_ms(300); }
@@ -1663,7 +1663,7 @@ static void sc_savecrackle(void)
     }
     printf("[%8.3f]    3 pattern saves while playing: %u halves late\n", tw_s(), tw_underruns - u0);
     uint32_t u1 = tw_underruns;
-    press(B_HOME); tapkey(white_key[HK_SAVE]); release(B_HOME); wait_ms(300); wait_saved(8000); wait_ms(300);
+    proj_key(HK_SAVE); wait_ms(300); wait_saved(8000); wait_ms(300);
     printf("[%8.3f]    HOME + SAVE while playing: %u halves late\n", tw_s(), tw_underruns - u1);
     uint32_t u2 = tw_underruns;
     for (int p = 0; p < 40; p++) { tap(p % 3 == 0 ? B_EDIT : p % 3 == 1 ? B_FX : B_SEQ); wait_ms(120); turn(ENC_SELECT, 1); wait_ms(80); turn(ENC_KNOB1 + p % 4, p & 1 ? 1 : -1); wait_ms(80); }
@@ -1671,14 +1671,14 @@ static void sc_savecrackle(void)
     printf("[%8.3f]    40 pages and knobs while playing: %u halves late\n", tw_s(), tw_underruns - u2);
     uint32_t u3 = tw_underruns;
     fill_max(); wait_ms(100);                                           /* (the largest project, its save while it plays) */
-    press(B_HOME); tapkey(white_key[HK_SAVE]); release(B_HOME); wait_ms(300); wait_saved(30000); wait_ms(300);
+    proj_key(HK_SAVE); wait_ms(300); wait_saved(30000); wait_ms(300);
     printf("[%8.3f]    the largest project saved while playing: %u halves late\n", tw_s(), tw_underruns - u3);
     uint32_t u4 = tw_underruns;
-    press(B_HOME); tapkey(white_key[HK_OPEN]); release(B_HOME); wait_ms(200); press(B_HOME); tapkey(white_key[HK_OPEN]); release(B_HOME); wait_ms(1500);
+    proj_key(HK_OPEN); wait_ms(200); proj_key(HK_OPEN); wait_ms(1500);
     printf("[%8.3f]    HOME + OPEN (the largest project) while playing: %u halves late\n", tw_s(), tw_underruns - u4);
     uint32_t u5 = tw_underruns;
     tap(B_PLAY); wait_ms(1000);
-    press(B_HOME); tapkey(white_key[HK_NEW]); release(B_HOME); wait_ms(200); press(B_HOME); tapkey(white_key[HK_NEW]); release(B_HOME); wait_ms(1500);
+    proj_key(HK_NEW); wait_ms(200); proj_key(HK_NEW); wait_ms(1500);
     printf("[%8.3f]    HOME + NEW while playing: %u halves late\n", tw_s(), tw_underruns - u5);
     if (Q.playing) { tap(B_PLAY); wait_ms(500); }
     /* a save while it plays that would have to erase (the bank prepared while stopped, full): it waits for the stop,
@@ -1688,7 +1688,7 @@ static void sc_savecrackle(void)
     uint32_t d0 = dark_halves, m = msg_mark(); int waited = 0;
     for (int k = 0; k < 30 && !waited; k++) {
         seq_step_toggle(&Q, 3, k % 16, 0, 100); wait_ms(100);
-        press(B_HOME); tapkey(white_key[HK_SAVE]); release(B_HOME); wait_ms(300); wait_saved(8000); wait_ms(200);
+        proj_key(HK_SAVE); wait_ms(300); wait_saved(8000); wait_ms(200);
         waited = said_since(m, "SAVED WHEN YOU STOP");
     }
     uint32_t dd = dark_halves - d0;
@@ -2641,9 +2641,8 @@ static void sc_sounds(void)
     }
     /* EDIT 6/6: the keys choose. The DX7 category: its tiles are the voices, by name; a key: that voice, heard */
     tap(B_HOME); wait_ms(200);
-    for (int i = 0; i < 8 && sticky != PG_SND; i++) tap(B_EDIT);   /* (4.0.1: the last of EDIT's pages, as SLOOP 3) */
-    wait_ms(200);
-    EXPECT(sticky == PG_SND && sb_back < 0, "EDIT: no SOUNDS (page %d)", sticky);
+    turn(ENC_PRESETS, 1); wait_ms(200); turn(ENC_KNOB2, 0); tw_enc[ENC_KNOB2] += 1; wait_ms(200);   /* (LoVE 5.27: PRESETS, then a knob: it stays) */
+    EXPECT(sticky == PG_SND && sb_back < 0, "PRESETS + a knob: SOUNDS not kept (page %d)", sticky);
     EXPECT(sb_goto(SB_BANK), "no DX7 category");
     wait_ms(200); shot("sounds-dx7");
     EXPECT(!strncmp(W.tile[2].text, "TWIN VC 3", 9), "DX7 tile 3: '%s'", W.tile[2].text);
@@ -2687,8 +2686,7 @@ static void sc_sounds(void)
     { int cats = 0, last = -1, c0 = ui_cuts; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); wait_ms(60); if (sb_cat == SB_FAV && i) break; }
       EXPECT(ui_cuts == c0, "(LoVE) every sound's name whole on its tile: %d cut, the last '%s'", ui_cuts - c0, ui_cut_last);
       printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FM6's 6 kinds, YOURS, DX7) */
-    EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); turn(ENC_SELECT, -1); EXPECT(sticky == PG_VOICE2, "SELECT left of SOUNDS: page %d", sticky);
-    turn(ENC_SELECT, 1); EXPECT(sticky == PG_SND, "SELECT right of VOICE 2: page %d", sticky);
+    EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); EXPECT(sticky == PG_SND, "SELECT through SOUNDS: left it (page %d)", sticky);   /* (LoVE 5.27: SOUNDS no more on EDIT) */
     /* (LoVE) the DX7 pads: a category a bank, 32 each; a key: that pad, read from the flash, heard */
     { EXPECT(sb_goto(SB_LP0), "no PADS HISTO category"); wait_ms(200); shot("sounds-pads");
       EXPECT(sb_n == 32 && sb_o[0] == LP_BASE && W.tile[0].text && !strncmp(W.tile[0].text, lp_nm[0], 8), "PADS HISTO: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "-");
@@ -2714,10 +2712,10 @@ static void sc_sounds(void)
     int k0 = preset_of[trk]; turn(ENC_PRESETS, 1); wait_ms(200);
     EXPECT(sticky == PG_SND && (sb_cat == K_KIT + 1 || sb_cat == SB_UKIT) && (k0 >= 0 || preset_of[trk] != k0), "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);   /* (LoVE: one kit, PULSE: then YOUR KITS) */
     shot("sounds-kits");
-    tap(B_EDIT); wait_ms(100); EXPECT(sticky == PG_SND && sb_back < 0, "EDIT did not keep SOUNDS");
+    turn(ENC_KNOB2, 1); turn(ENC_KNOB2, -1); wait_ms(100); EXPECT(sticky == PG_SND && sb_back < 0, "a knob did not keep SOUNDS");   /* (LoVE 5.27) */
     tapkey(white_key[0]); wait_ms(100);   /* (LoVE: one kit, PULSE) */
     EXPECT(preset_of[trk] == sb_o[0], "the first key did not choose its kit");
-    wait_ms(6000); EXPECT(sticky == PG_SND, "EDIT's SOUNDS went away by itself");
+    wait_ms(6000); EXPECT(sticky == PG_SND, "SOUNDS kept went away by itself");
     for (int i = 0; i < NTRK && is_drum(trk); i++) { turn(ENC_ALGORITHM, -1); wait_ms(100); }
     /* the lights: HOME > LIGHTS on, every button glows faint in every frame, none is ever a full light for it */
     tap(B_HOME); wait_ms(200);
@@ -2972,14 +2970,14 @@ static void sc_dmixer(void)                                        /* (LoVE, Lou
     EXPECT((p->dmute >> n) & 1u, "MUTE: not muted");
     EXPECT(V.knob[3].label && !strcmp(V.knob[3].label, "MUTE") && V.pad_lvl[n] < V.pad_lvl[0], "the MIXER's view");
     wait_ms(2500); shot("dmixer");
-    tap(B_ARP); wait_ms(300);
-    EXPECT(sticky == PG_DFLTS && V.dpage == 9 && V.knob[1].label && !strcmp(V.knob[1].label, "TONE"), "ARP x 2: not FILTERS (page %d)", sticky);
+    tap(B_LFO); wait_ms(300);                           /* (LoVE 5.27, Loup: LFO on PULSE, FILTERS; ENV, ENVELOPES) */
+    EXPECT(sticky == PG_DFLTS && V.dpage == 9 && V.knob[1].label && !strcmp(V.knob[1].label, "TONE"), "LFO: not FILTERS (page %d)", sticky);
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
     turn(ENC_KNOB2, -6); wait_ms(100);
     EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 6, "FILTERS: TONE %d (%d)", drum_knob_get(p, n, GB_DK_TONE), t0 - 6);
     turn(ENC_KNOB2, -50); turn(ENC_KNOB3, 80); wait_ms(2500); shot("dfilters");   /* (a cutoff lower, a resonance: its shape) */
-    tap(B_ARP); wait_ms(300);
-    EXPECT(sticky == PG_DENVS && V.dpage == 10 && V.knob[2].label && !strcmp(V.knob[2].label, "DECAY"), "ARP x 3: not ENVELOPES (page %d)", sticky);
+    tap(B_ENV); wait_ms(300);
+    EXPECT(sticky == PG_DENVS && V.dpage == 10 && V.knob[2].label && !strcmp(V.knob[2].label, "DECAY"), "ENV: not ENVELOPES (page %d)", sticky);
     int a0 = drum_knob_get(p, n, GB_DK_ATTACK);
     turn(ENC_KNOB2, 4); wait_ms(100);
     EXPECT(drum_knob_get(p, n, GB_DK_ATTACK) == a0 + 4, "ENVELOPES: ATTACK %d (%d)", drum_knob_get(p, n, GB_DK_ATTACK), a0 + 4);
@@ -2997,7 +2995,7 @@ static void sc_shape(void)
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);                                       /* (the grid: a black key picks SNARE) */
-    for (int i = 0; i < 3; i++) { tap(B_EDIT); wait_ms(200); }
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 2); wait_ms(200);   /* (LoVE 5.27: EDIT = KIT; SELECT: SOUND, SOURCE) */
     EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not the 1st sound page (page %d, view %d %d)", sticky, V.page, V.dpage);
     gb_patch *p = &S.trk[dt].patch;
     int n = V.drum_sel, pi0 = drum_knob_get(p, n, GB_DK_PITCH), k0 = drum_knob_get(p, 0, GB_DK_PITCH);
@@ -3006,22 +3004,22 @@ static void sc_shape(void)
            drum_knob_get(p, n, GB_DK_PITCH), pi0 + 3, drum_knob_get(p, 0, GB_DK_PITCH), k0);
     EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "MODEL") && V.knob[1].label && !strcmp(V.knob[1].label, "PITCH"), "the 1st page's knobs' names");
     shot("shape");
-    tap(B_EDIT); wait_ms(200);
+    turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sticky == PG_DFILT && V.dpage == 4 && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "EDIT: not the 2nd page (page %d, view %d)", sticky, V.dpage);
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
     turn(ENC_KNOB1, -4); wait_ms(100);
     shot("filter");
-    tap(B_EDIT); wait_ms(200);
+    turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sticky == PG_DMOTION && V.dpage == 5 && V.knob[0].label && !strcmp(V.knob[0].label, "PUNCH"), "EDIT: not the 3rd page (page %d)", sticky);
     int u0 = drum_knob_get(p, n, GB_DK_PUNCH);
     turn(ENC_KNOB1, 3); wait_ms(100);
     EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 4 && drum_knob_get(p, n, GB_DK_PUNCH) == u0 + 3, "TONE %d (%d), PUNCH %d (%d)",
            drum_knob_get(p, n, GB_DK_TONE), t0 - 4, drum_knob_get(p, n, GB_DK_PUNCH), u0 + 3);
     shot("hit");
-    tap(B_EDIT); wait_ms(200);
+    turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sticky == PG_DAMP && V.dpage == 6, "EDIT: not AMP (page %d)", sticky);
     shot("amp");
-    tap(B_EDIT); wait_ms(200);
+    turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sticky == PG_DMIX && V.dpage == 7 && V.knob[0].label && !strcmp(V.knob[0].label, "PAN"), "EDIT: not MIX (page %d)", sticky);
     shot("mix");
     gb_patch keep = *p;
@@ -3030,7 +3028,7 @@ static void sc_shape(void)
     load_project(0); wait_ms(300);
     EXPECT(!memcmp(S.trk[dt].patch.dv, keep.dv, sizeof keep.dv), "the project opened again: the sound's values not kept");
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_STEPS, "EDIT on the last page: not back to the grid (page %d)", sticky);
+    EXPECT(sticky == PG_KIT, "EDIT again: not its first page, KIT (page %d)", sticky);   /* (LoVE 5.27, Loup) */
 }
 /* (LoVE, project 27) a PULSE cell on MODEL SAMPLE (Drum Rack): the SNARE's SOURCE page, MODEL to SAMPLE, the slot U5;
  * its knobs PITCH SAMPLE, then FILTER: TONE DRIVE only */
@@ -3042,7 +3040,7 @@ static void sc_dsample(void)
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);
-    for (int i = 0; i < 3; i++) { tap(B_EDIT); wait_ms(200); }
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 2); wait_ms(200);   /* (LoVE 5.27: EDIT = KIT; SELECT: SOUND, SOURCE) */
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
     turn(ENC_KNOB1, 9); wait_ms(100); turn(ENC_KNOB4, 4); wait_ms(100);
     EXPECT(p->dv[n][0] == DRUM_M_SAMPLE && drum_knob_get(p, n, GB_DK_RATIO) == 4, "SAMPLE U5: model %d slot %d", p->dv[n][0], drum_knob_get(p, n, GB_DK_RATIO));
@@ -3062,7 +3060,7 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);
-    for (int i = 0; i < 3; i++) { tap(B_EDIT); wait_ms(200); }
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 2); wait_ms(200);   /* (LoVE 5.27: EDIT = KIT; SELECT: SOUND, SOURCE) */
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
     EXPECT(pkit == 0, "a new project not on INIT (%d)", pkit);
     turn(ENC_KNOB1, 9); wait_ms(100);
@@ -3229,11 +3227,11 @@ static void sc_drums285(void)
     {
         tap(B_HOME); wait_ms(200);
         int s0 = Q.t[trk].swing; float p0 = S.trk[trk].pan.tgt;
-        turn(ENC_KNOB4, 5); wait_ms(200);
-        EXPECT(sticky == PG_TRACKS && Q.t[trk].swing == s0 && S.trk[trk].pan.tgt > p0 && V.knob[3].label && !strcmp(V.knob[3].label, "PAN"), "TRACKS KNOB 4: track swing %d -> %d, pan %.2f -> %.2f", s0, Q.t[trk].swing, p0, S.trk[trk].pan.tgt);
+        turn(ENC_KNOB2, 5); wait_ms(200);                  /* (LoVE 5.27: LEVEL PAN MUTE SOLO) */
+        EXPECT(sticky == PG_TRACKS && Q.t[trk].swing == s0 && S.trk[trk].pan.tgt > p0 && V.knob[1].label && !strcmp(V.knob[1].label, "PAN"), "TRACKS KNOB 2: track swing %d -> %d, pan %.2f -> %.2f", s0, Q.t[trk].swing, p0, S.trk[trk].pan.tgt);
         shot("tracks-pan");
-        turn(ENC_KNOB4, -5); wait_ms(100);
-        tap(B_SEQ); wait_ms(150); tap(B_SEQ); wait_ms(150);   /* SEQ > PATTERN: KNOB 3 SWG */
+        turn(ENC_KNOB2, -5); wait_ms(100);
+        tap(B_SEQ); wait_ms(150); turn(ENC_SELECT, 1); wait_ms(150);   /* SEQ > PATTERN: KNOB 3 SWG */
         EXPECT(sticky == PG_PAT || is_drum(trk), "SEQ twice: not PATTERN (%d)", sticky);
         if (sticky == PG_PAT) { turn(ENC_KNOB3, 5); wait_ms(150); EXPECT(Q.t[trk].swing > s0, "PATTERN KNOB 3: the track's swing %d -> %d", s0, Q.t[trk].swing); shot("pattern-swg"); turn(ENC_KNOB3, -5); }
         tap(B_HOME); wait_ms(150);
@@ -3317,7 +3315,7 @@ static void sc_duck(void)
     boot_wait();
     new_project(0); wait_ms(200);
     trk = 1; tap(B_HOME); wait_ms(200);
-    for (int i = 0; i < 12 && sticky != PG_DUCK; i++) { tap(B_GLO); wait_ms(200); }
+    open_pg(B_GLO, PG_DUCK);
     EXPECT(sticky == PG_DUCK && V.page_name[0] && !strncmp(V.page_name, "DUCK", 4), "GLO: no DUCK page (%d '%s')", sticky, V.page_name);
     shot("duck");
     turn(ENC_KNOB1 + 1, -60); turn(ENC_KNOB1 + 3, 1); wait_ms(200);
@@ -3338,7 +3336,8 @@ static void sc_acidflt(void)
     new_project(0); wait_ms(200);
     trk = 2; tap(B_HOME); wait_ms(200);
     int kn = -1;
-    for (int i = 0; i < 8 && kn < 0; i++) { tap(B_EDIT); wait_ms(200); kn = knob_named("FILTER"); }
+    tap(B_EDIT); wait_ms(200); kn = knob_named("FILTER");
+    for (int i = 0; i < 8 && kn < 0; i++) { turn(ENC_SELECT, 1); wait_ms(200); kn = knob_named("FILTER"); }
     EXPECT(kn >= 0, "ACID: no FILTER on EDIT's pages");
     if (kn < 0) return;
     EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 0 && !strcmp(V.knob[kn].value, "PURE"), "ACID's FILTER not PURE at first (%d '%s')", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
@@ -3360,7 +3359,7 @@ static void sc_glue(void)
     boot_wait();
     new_project(0); wait_ms(200);
     trk = 1; tap(B_HOME); wait_ms(200);
-    for (int i = 0; i < 12 && sticky != PG_GLUE; i++) { tap(B_GLO); wait_ms(200); }
+    open_pg(B_GLO, PG_GLUE);
     EXPECT(sticky == PG_GLUE && !strncmp(V.page_name, "GLUE", 4), "GLO: no GLUE page (%d '%s')", sticky, V.page_name);
     EXPECT(S.glue == 0.0f && S.glue_excl == 0, "a new project: GLUE %.2f, out 0x%x", S.glue, (unsigned)S.glue_excl);
     turn(ENC_KNOB1, 80); turn(ENC_KNOB1 + 1, -2); turn(ENC_KNOB1 + 2, -1); wait_ms(200);
@@ -3384,7 +3383,7 @@ static void sc_colour(void)
     boot_wait();
     new_project(0); wait_ms(200);
     trk = 2; tap(B_HOME); wait_ms(200);
-    for (int i = 0; i < 12 && sticky != PG_COLOR; i++) { tap(B_GLO); wait_ms(200); }
+    open_pg(B_GLO, PG_COLOR);
     EXPECT(sticky == PG_COLOR && !strncmp(V.page_name, "COLOUR", 6), "GLO: no COLOUR page (%d '%s')", sticky, V.page_name);
     EXPECT(S.tilt == 0.0f && S.lowsh == 0.0f && S.odrive == 0.0f, "a new project: colour %.2f %.2f %.2f", S.tilt, S.lowsh, S.odrive);
     turn(ENC_KNOB1, -30); turn(ENC_KNOB1 + 1, 25); turn(ENC_KNOB1 + 2, 60); turn(ENC_KNOB1 + 2, -200); turn(ENC_KNOB1 + 2, 60); wait_ms(200);
