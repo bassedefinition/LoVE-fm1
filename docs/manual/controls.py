@@ -11,11 +11,11 @@ import html
 SYNTH = ("DUST", "HALO", "ACID")
 
 EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
-    ("SAMPLE", ["MODE", "SAMPLE", "TUNE", "LOOP"], "DUST en SAMPLE (MODE) : un son joué sur tout le clavier, chaque touche à sa hauteur ; le son (SUB KEYS CHORD PAD VOX, tes cases U1-U24), la hauteur, la boucle ; MODE vers KIT pour un son par touche",
-     "DUST as SAMPLE (MODE): one sound on every key, each key its pitch; the sound (SUB KEYS CHORD PAD VOX, your slots U1-U24), pitch, loop; MODE to KIT for a sound a key", ("DUST",)),
+    ("SAMPLE", ["MODE", "SAMPLE", "TUNE", "LOOP"], "DUST en SAMPLE (MODE) : un son joué sur tout le clavier, chaque touche à sa hauteur ; l'écran dessine sa forme d'onde, sa boucle éclairée ; le son (SUB KEYS CHORD PAD VOX, tes cases U1-U24), la hauteur, la boucle ; MODE vers KIT pour un son par touche",
+     "DUST as SAMPLE (MODE): one sound on every key, each key its pitch; the screen draws its waveform, its loop lit; the sound (SUB KEYS CHORD PAD VOX, your slots U1-U24), pitch, loop; MODE to KIT for a sound a key", ("DUST",)),
     ("TONE", ["CUT", "BITS", "DRIVE", ""], "DUST en SAMPLE : le filtre, le grain, la saturation", "DUST as SAMPLE: filter, grain, drive", ("DUST",)),
-    ("KIT", ["MODE", "SOURCE", "PITCH", "SLICES"], "DUST en KIT (MODE), façon Drum Rack : un son entier par touche blanche, l'écran montre les 16 cases et allume celle jouée ; la source (KIT d'usine : OPERA MEOW GUN HEY, batterie, LASER RISE DROP…, tes cases U1-U24 remplies case par case dans l'éditeur, ou un break découpé en SLICES), la hauteur, le découpage d'un break",
-     "DUST as KIT (MODE), like a Drum Rack: a whole sound on each white key, the screen shows the 16 cells and lights the one played; source (factory KIT: OPERA MEOW GUN HEY, drums, LASER RISE DROP…, your slots U1-U24 filled cell by cell in the editor, or a break cut in SLICES), pitch, a break's cut", ("DUST",)),
+    ("KIT", ["MODE", "SOURCE", "PITCH", "VOLUME"], "DUST en KIT (MODE), façon Drum Rack : un son entier par touche blanche, l'écran montre les 16 cases (leur volume en trait), allume celle jouée ; VOLUME = celui de la dernière case jouée ; la source (KIT d'usine : OPERA MEOW GUN HEY, batterie, LASER RISE DROP…, tes cases U1-U24 remplies case par case dans l'éditeur, ou un break découpé en SLICES), la hauteur ; un break à toi s'affiche en forme d'onde avec ses coupes",
+     "DUST as KIT (MODE), like a Drum Rack: a whole sound on each white key, the screen shows the 16 cells (their volume as a line) and lights the one played; VOLUME = the last played cell's; source (factory KIT: OPERA MEOW GUN HEY, drums, LASER RISE DROP…, your slots U1-U24 filled cell by cell in the editor, or a break cut in SLICES), pitch; a break of yours is drawn as its waveform with its cuts", ("DUST",)),
     ("PLAY", ["TRIG", "BACK", "DECAY", "TONE"], "DUST en KIT : comment le son de la touche joue (ONE : en entier)", "DUST as KIT: how a key's sound plays (ONE: whole)", ("DUST",)),
     ("PAD", ["SOUND", "BRIGHT", "GRIT", "WIDTH"], "HALO : le son DX7, sa brillance, son grain (feedback), sa largeur",
      "HALO: the DX7 sound, its brightness, its grit (feedback), its width", ("HALO",)),
@@ -41,8 +41,8 @@ BUTTONS = [
          "ACID: square sub-oscillator −1 octave, square width (WAVE SQR; DETUNE on REESE), MONO or LEGATO, priority", ("ACID",)),
         ("VOICE 2", ["TRIM", "DETUNE", "", ""], "le niveau du son, le désaccord (pan et mute : sur HOME)",
          "the sound's level, detune (pan and mute: on HOME)", ("DUST", "HALO")),
-        ("VOICE 2", ["TRIM", "DETUNE", "START", ""], "DUST en KIT : le niveau, le désaccord, la case sur la 1re touche",
-         "DUST as KIT: level, detune, the cell on the first key", ("DUST",)),
+        ("VOICE 2", ["TRIM", "DETUNE", "START", "SLICES"], "DUST en KIT : le niveau, le désaccord, la case sur la 1re touche ; SLICES seulement sur un break à toi (le nombre de tranches)",
+         "DUST as KIT: level, detune, the cell on the first key; SLICES only on a break of yours (how many slices)", ("DUST",)),
 ],
          drums=("KIT → SOUND → SOURCE", "sur PULSE, EDIT ouvre le kit, le son, sa source (FILTER et HIT : SEL ; AMP et MIX : ARP)",
                 "on PULSE, EDIT opens the kit, the sound, its source (FILTER and HIT: SEL; AMP and MIX: ARP)"),

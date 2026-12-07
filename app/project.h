@@ -31,6 +31,7 @@ typedef struct {
     uint8_t keep_got[SEQ_NTRK], pscur_got[SEQ_NTRK]; /* (load) read from the file (else: the pattern, the sound as they are) */
     uint8_t (*ukit)[16][GB_DV_N];                    /* format 28: PULSE's kits of yours (PRJ_NUKIT; 0: none kept, none read) */
     uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours) */
+    uint8_t kvol[16];                                /* format 29 (5.37): DUST's KIT, each sound's volume 0..100 (older: 100) */
 } project_extra;
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap);   /* its length, or -1 */
 /* 3.3.5: the file's bytes [lo, lo + n) into buf (a part: a page, a chunk), its whole length returned, its CRC (32,

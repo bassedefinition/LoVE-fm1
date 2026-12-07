@@ -390,6 +390,8 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
     turn(ENC_KNOB1, 1); wait_ms(300); shot("slice-edit-1");
     EXPECT(S.trk[0].patch.engine == ENG_SLICE && preset_of[0] == preset_named("KIT 16"), "MODE: not KIT, KIT 16");
     tapkey(4); wait_ms(300); shot("kit-played");
+    turn(ENC_KNOB4, -20); wait_ms(300); shot("kit-volume");
+    EXPECT(kvol[2] < 100 && kvol[0] == 100, "KIT: the played cell's VOLUME not turned (%d)", kvol[2]);
     tap(B_EDIT); wait_ms(300); shot("slice-edit-2");
     turn(ENC_KNOB1, -1); wait_ms(300);
     EXPECT(S.trk[0].patch.engine == ENG_SAMPLE && preset_of[0] == preset_named("SOFT KEYS"), "MODE: not back to SAMPLE");
