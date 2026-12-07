@@ -118,7 +118,7 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 
 <b class="st ok">AVAILABLE</b> LoVE has its own start: the pink heart grows in and beats once, the word **LoVE** fades in (the V in pink), and the four tracks' colours show beneath. A button, key or knob stops the animation.
 
-On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS: LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain.
+On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks' mixer (LEVEL, PAN, MUTE, SOLO): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain.
 
 # Getting started {: .ch-love }
 
@@ -126,7 +126,7 @@ On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS: LoVE no long
 
 On the FM-1, every button has two lives:
 
-- **tapped**, it opens its **pages** (tapped again: the next page; <kbd>SELECT</kbd> turned walks them too; at the bottom right of the screen, the page and its place, for example **GLUE 4/12**). The four knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
+- **tapped**, it opens its **pages** (tapped again: its first page; <kbd>SELECT</kbd> turned walks them; at the bottom right of the screen, the page and its place, for example **GLUE 4/11**). The four knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
 - **held**, it opens its **layer**: the 16 white keys become 16 tiles on the screen (four rows of four) and the knobs its four settings. A layer held + <kbd>HOME</kbd> tapped: the layer stays open (**LOCK**), both hands free.
 
 ## The four navigation controls
@@ -134,9 +134,10 @@ On the FM-1, every button has two lives:
 | Button | Role |
 |---|---|
 | <kbd>ALGORITHM</kbd> (turned) | picks the **track** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). It stops at track 1 and track 4 |
-| <kbd>PRESETS</kbd> (turned) | changes the track's **sound** and opens **SOUNDS** (the sounds by category) |
-| <kbd>SELECT</kbd> (turned) | the next or previous page of the button tapped |
-| <kbd>HOME</kbd> | tapped: the **TRACKS** screen (the four tracks); held 0.7 s: the menu |
+| <kbd>PRESETS</kbd> (turned) | changes the track's **sound** and opens **SOUNDS** (the sounds by category), the only way into that list |
+| <kbd>SELECT</kbd> (turned) | the next or previous page of the button tapped (one button = one domain, each page has one way in) |
+| <kbd>HOME</kbd> | tapped: the **TRACKS** screen (the four tracks' mixer); held 0.7 s: the menu |
+| <kbd>SAVE</kbd> | tapped, from any page: the clip **launch** screen |
 
 The chapter *The map of the controls* shows every page of every button.
 
@@ -146,7 +147,7 @@ The chapter *The map of the controls* shows every page of every button.
 2. <kbd>SEQ</kbd> tapped: PULSE's grid (**GRID**). The **black keys** pick the sound (KICK, SNARE…), the **white keys** are the 16 steps. Put four kicks on 1, 5, 9, 13.
 3. <kbd>PLAY</kbd>. Add a snare on 5 and 13, hats on the even steps.
 4. <kbd>ALGORITHM</kbd> to **ACID**. <kbd>REC</kbd> tapped: play a line on the keys, it records over the loop. <kbd>REC</kbd> to stop.
-5. <kbd>EDIT</kbd> tapped to the **303** page (1/6), turn <kbd>KNOB 1</kbd> (CUT) and <kbd>KNOB 3</kbd> (ENV): that is the 303.
+5. <kbd>EDIT</kbd> tapped: the **303** page (1/5), turn <kbd>KNOB 1</kbd> (CUT) and <kbd>KNOB 3</kbd> (ENV): that is the 303.
 6. <kbd>ALGORITHM</kbd> to **HALO**, <kbd>PRESETS</kbd>: pick a DX7 pad in **PADS HISTO**, lay down a chord.
 
 The project saves itself (stopped, after 2.5 s without a touch).
@@ -203,60 +204,60 @@ This chapter says **which physical button leads to which page**. The chapters af
 
 ## Reading the map
 
-- A button **tapped** reopens the page you left it on; **tapped again**, it moves to the next page and wraps to the first after the last. **Right after changing track**, the tapped button reopens the same page on the new track instead of moving on (NOTES stays NOTES, for example). <kbd>SELECT</kbd> **turned** goes back or forward one page.
-- **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 4/12**. The numbers on this map are the same.
-- A page only shows on the tracks that have it: **FILTER** only exists on ACID, and on PULSE <kbd>EDIT</kbd> and <kbd>SEQ</kbd> open the drum pages. So on ACID <kbd>EDIT</kbd> has 6 pages; on DUST and HALO, 5.
+- **One button = one domain**: each page has one way in. A button **tapped** reopens the page you left it on; **tapped again**, it goes back to its **first page**. <kbd>SELECT</kbd> **turned** goes forward or back one page. **Right after changing track**, the tapped button reopens the same page on the new track (NOTES stays NOTES, for example).
+- **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 4/11**. The numbers on this map are the same.
+- A page only shows on the tracks that have it: **FILTER** only exists on ACID, and PULSE has its own pages under <kbd>EDIT</kbd>, <kbd>SEQ</kbd>, <kbd>ENV</kbd>, <kbd>LFO</kbd> and <kbd>ARP</kbd>. So on ACID <kbd>EDIT</kbd> has 5 pages; on DUST and HALO, 4. The sounds' list (**SOUNDS**) only opens from <kbd>PRESETS</kbd>.
 - On every page, <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values along the top of the screen, left to right, in the map's order.
 - A button **held** opens its **layer** (pink box on the map): it lasts as long as the button is held.
 
 ## Diving into the menus: the reflexes
 
 1. **Track first.** <kbd>EDIT</kbd>, <kbd>ENV</kbd>, <kbd>LFO</kbd>, <kbd>FX</kbd>, <kbd>SEL</kbd>, <kbd>ARP</kbd> and <kbd>SEQ</kbd> set **the chosen track**: turn <kbd>ALGORITHM</kbd> before you dive. The title's colour tells you which. <kbd>GLO</kbd> sets the whole song, whatever the track.
-2. **Read the landmark.** Bottom right: the page and its place (**GLUE 4/12**). That is how deep you are in the button.
-3. **One tap = one page further.** The button reopens the page you left it on: finding a setting again is often a single tap. <kbd>SELECT</kbd> turned goes back if you went too far.
+2. **Read the landmark.** Bottom right: the page and its place (**GLUE 4/11**). That is how deep you are in the button.
+3. **One tap = back to the start.** The button reopens the page you left it on; tapped again, its first page. <kbd>SELECT</kbd> turned reaches the others.
 4. **Holding = a layer, for as long as the move.** It goes when you let go. To keep it open: hold, tap <kbd>HOME</kbd> (**LOCK**); any other button closes it.
-5. **Lost? <kbd>HOME</kbd>.** Tapped: the TRACKS screen, the starting point. Held 0.7 s: the machine's menu (screen, lights, audio); <kbd>HOME</kbd> closes it.
+5. **Lost? <kbd>HOME</kbd>.** Tapped: the TRACKS screen, the starting point. <kbd>SAVE</kbd> tapped: the clip launcher, wherever you are. Held 0.7 s: the machine's menu (screen, lights, audio); <kbd>HOME</kbd> closes it.
 6. **Nothing is final.** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the last three writes.
 
 <div class="tip" markdown="1">
-**On PULSE**, <kbd>EDIT</kbd> and <kbd>SEQ</kbd> both lead to the drum pages: GRID → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX. <kbd>SEQ</kbd> then goes on to PATTERN and SONG. A knob a voice lacks shows **--**.
+**On PULSE**, each button has its domain: <kbd>EDIT</kbd> the sound (KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX), <kbd>SEQ</kbd> the notes (GRID → PATTERN), <kbd>ENV</kbd> the 16 sounds' envelopes (ENVELOPES → ENV), <kbd>LFO</kbd> their filters (FILTERS), <kbd>ARP</kbd> their mixer (MIXER, a key tapped mutes its sound). A knob a voice lacks shows **--**.
 </div>
 
 ## I want to…: 30 ways
 
-Taps are counted from the button's first page. A button already used starts from the page you left it on: trust the landmark, in the right-hand column (bottom right of the screen, or a layer's title).
+<kbd>SELECT</kbd> notches are counted from the button's first page (the button tapped again goes back there). Trust the landmark, in the right-hand column (bottom right of the screen, or a layer's title).
 
 | I want to… | Moves | On screen |
 |---|---|---|
 | Change track | <kbd>ALGORITHM</kbd> turned | **the track's name, in its colour** |
-| Change sound | <kbd>PRESETS</kbd> turned; the full list: <kbd>EDIT</kbd> tapped to its last page | **SOUNDS** |
-| Open up the 303's filter | ACID track, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/6** |
-| Change the ACID filter's character | ACID track, <kbd>EDIT</kbd> tapped three times, KNOB 1 | **FILTER 3/6** |
-| Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/5** |
-| Cut a break into slices | DUST track on SLICE, <kbd>EDIT</kbd>, KNOB 2 SLICES | **SLICES 1/5** |
+| Change sound | <kbd>PRESETS</kbd> turned (the full list opens) | **SOUNDS** |
+| Open up the 303's filter | ACID track, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/5** |
+| Change the ACID filter's character | ACID track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **FILTER 3/5** |
+| Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/4** |
+| Cut a break into slices | DUST track on SLICE, <kbd>EDIT</kbd>, KNOB 2 SLICES | **SLICES 1/4** |
 | Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO: <kbd>EDIT</kbd>, KNOB 3 MOTION; on ACID: page 303) | **ENV 1/2** |
-| Modulate with the LFO | <kbd>LFO</kbd>: its speed; tapped twice more: its depths | **LFO 1/3 · LFO DEST 3/3** |
+| Modulate with the LFO | <kbd>LFO</kbd>: its speed; <kbd>SELECT</kbd> two notches: its depths | **LFO 1/3 · LFO DEST 3/3** |
 | Send the track to reverb | <kbd>FX</kbd>: KNOB 4 REV | **FX 1/7** |
-| Add drive to the track | <kbd>FX</kbd> tapped four times: KNOB 1 TYPE | **INSERT 4/7** |
-| Chop the track in rhythm | <kbd>FX</kbd> tapped three times | **SLICER 3/7** |
+| Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> three notches: KNOB 1 TYPE | **INSERT 4/7** |
+| Chop the track in rhythm | <kbd>FX</kbd>, <kbd>SELECT</kbd> two notches | **SLICER 3/7** |
 | Throw an effect on the whole mix | <kbd>FX</kbd> held + a key, while it is held | **PUNCH** |
-| Set the tempo | <kbd>GLO</kbd>: KNOB 1 BPM | **GLOBAL 1/12** |
-| Mute or solo a track | <kbd>GLO</kbd> held: keys 1–4 mute, 6–9 solo | **MIX** |
-| Pump under the kick | <kbd>GLO</kbd> tapped three times | **DUCK 3/12** |
-| Glue the mix | <kbd>GLO</kbd> tapped four times: KNOB 1 GLUE | **GLUE 4/12** |
-| Colour the master | <kbd>GLO</kbd> tapped five times: TILT, LOW, DRIVE | **COLOUR 5/12** |
+| Set the tempo | <kbd>GLO</kbd>: KNOB 1 BPM | **GLOBAL 1/11** |
+| Mute or solo a track | <kbd>HOME</kbd>: KNOB 3 MUTE, 4 SOLO (or <kbd>GLO</kbd> held: keys 1–4 mute, 6–9 solo) | **TRACKS** |
+| Pump under the kick | <kbd>GLO</kbd>, <kbd>SELECT</kbd> two notches | **DUCK 3/11** |
+| Glue the mix | <kbd>GLO</kbd>, <kbd>SELECT</kbd> three notches: KNOB 1 GLUE | **GLUE 4/11** |
+| Colour the master | <kbd>GLO</kbd>, <kbd>SELECT</kbd> four notches: TILT, LOW, DRIVE | **COLOUR 5/11** |
 | Pick the scale and key | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCALE | **SEL 1/2** |
 | Play chords from one key | <kbd>SEL</kbd> held: a chord per white key | **KEY** |
 | Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
-| Change the pattern's length | <kbd>SEQ</kbd> tapped twice: KNOB 1 LEN | **PATTERN 2/2** |
+| Change the pattern's length | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 LEN | **PATTERN 2/2** |
 | Program the drums | PULSE track, <kbd>SEQ</kbd>: black keys = the sound, white = the steps | **GRID** |
-| Mix the drums sound by sound | PULSE track, <kbd>ARP</kbd>: KNOB 1 SOUND, 2 LEVEL, 3 PAN, 4 MUTE (tapped again: FILTERS, ENVELOPES) | **MIXER** |
-| Shape a drum sound | PULSE track, <kbd>SEQ</kbd> tapped four times (then FILTER, HIT, AMP, MIX) | **SOURCE** |
-| Launch a clip or a scene | <kbd>HOME</kbd>, <kbd>SAVE</kbd>, then a key 1–8 (15: one track or all) | **SCENES / CLIPS** |
+| Mix the drums sound by sound | PULSE track, <kbd>ARP</kbd>: KNOB 1 SOUND, 2 LEVEL, 3 PAN, 4 MUTE; a key tapped mutes its sound | **MIXER** |
+| Shape a drum sound | PULSE track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches (then FILTER, HIT, AMP, MIX) | **SOURCE 3/7** |
+| Launch a clip or a scene | <kbd>SAVE</kbd> tapped, then a key 1–8 (15: one track or all) | **SCENES / CLIPS** |
 | Copy what plays into a pattern | same screen: key **9 COPY**, then the pattern's key | **SAVED** |
-| Save the project | <kbd>HOME</kbd>, then <kbd>SAVE</kbd> twice, KNOB 1 | **PROJECT** |
-| Set the MIDI input | <kbd>GLO</kbd> tapped ten times: KNOB 1 IN | **MIDI 10/12** |
+| Save the project | <kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **PROJECT** |
+| Set the MIDI input | <kbd>GLO</kbd>, <kbd>SELECT</kbd> seven notches: KNOB 1 IN | **MIDI 8/11** |
 | Switch on the speaker correction | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to AUDIO | **MENU · AUDIO** |
 | Undo | <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (three levels) | **UNDONE** |
 
@@ -293,7 +294,7 @@ The DUST track plays **your sounds**. It has two engines, chosen with the sound 
 
 @@PATH EDIT|SAMPLE@@
 
-<kbd>EDIT</kbd> tapped, page **SAMPLE** (1/5) then **TONE** (2/5):
+<kbd>EDIT</kbd> tapped, page **SAMPLE** (1/4) then **TONE** (2/4):
 
 | Setting | What it does |
 |---|---|
@@ -317,7 +318,7 @@ In MIDI on channel 1, note 60 is slice 1. The sequencer plays the slices in the 
 
 @@PATH EDIT|SLICES@@
 
-<kbd>EDIT</kbd> tapped, page **SLICES** (1/5: SOURCE, SLICES, START, PITCH) then **PLAY** (2/5: MODE, BACK, DECAY, TONE). On **SLICES**, the screen draws the sample and its slices: the 16 played by the pads are lit, pad 1's brighter, with **PAD 1 = SLICE n**; turn START and you see them move.
+<kbd>EDIT</kbd> tapped, page **SLICES** (1/4: SOURCE, SLICES, START, PITCH) then **PLAY** (2/4: MODE, BACK, DECAY, TONE). On **SLICES**, the screen draws the sample and its slices: the 16 played by the pads are lit, pad 1's brighter, with **PAD 1 = SLICE n**; turn START and you see them move.
 
 | Setting | What it does |
 |---|---|
@@ -360,9 +361,9 @@ The HALO track is **six-operator FM** (the FM6 engine), compatible with DX7 voic
 
 ## The 96 DX7 pads <b class="st ok">AVAILABLE</b>
 
-<p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned, or <kbd>EDIT</kbd> tapped to <b>SOUNDS</b> <i>5/5</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned: <b>SOUNDS</b> <i>the only way in</i></p>
 
-<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. The keys pick, <kbd>PRESETS</kbd> scrolls; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites.
+<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. The keys pick, <kbd>PRESETS</kbd> scrolls; a KNOB turned keeps the list open; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites.
 
 The pads sit in three categories of 32:
 
@@ -376,13 +377,13 @@ The pads sit in three categories of 32:
 
 Every pad was played and measured: a chord held 4 s, then released. Each has its **trim** so it sounds as loud as the others. The full list is in the appendix.
 
-**Other ways to pick a pad**: the **SOUND** setting (<kbd>EDIT</kbd> page **PAD** 1/5, KNOB 1: P1 to P128); in MIDI, **Bank Select 9, 10 or 11** (12 for KEYS) then a Program Change 0–31 on channel 2.
+**Other ways to pick a pad**: the **SOUND** setting (<kbd>EDIT</kbd> page **PAD** 1/4, KNOB 1: P1 to P128); in MIDI, **Bank Select 9, 10 or 11** (12 for KEYS) then a Program Change 0–31 on channel 2.
 
 ## The FM settings <b class="st ok">AVAILABLE</b>
 
 @@PATH EDIT|PAD@@
 
-HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD** (1/5: SOUND, BRIGHT, MOTION, WIDTH) then **TONE** (2/5: GRIT, VELO):
+HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD** (1/4: SOUND, BRIGHT, MOTION, WIDTH) then **TONE** (2/4: GRIT, VELO):
 
 | Setting | What it does |
 |---|---|
@@ -395,7 +396,7 @@ HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD*
 
 The algorithm and the operators' ratios come from the chosen voice; they are no longer on the pages (a project that changed them keeps them).
 
-<kbd>EDIT</kbd> tapped again, as on DUST: **VOICE** 3/5 (VOICES: POLY / MONO / LEGATO, GLIDE, MODE, NOTE), **VOICE 2** 4/5 (TRIM, DETUNE, PAN, MUTE), **SOUNDS** 5/5. The LFO is under <kbd>LFO</kbd>.
+<kbd>SELECT</kbd> turned, as on DUST: **VOICE** 3/4 (VOICES: POLY / MONO / LEGATO, GLIDE, MODE, NOTE), **VOICE 2** 4/4 (TRIM, DETUNE; pan and mute are on <kbd>HOME</kbd>). The LFO is under <kbd>LFO</kbd>.
 
 **No dead knobs**: HALO plays its operators' envelopes, so on HALO <kbd>ENV</kbd> tapped opens <kbd>EDIT</kbd>'s **PAD** page straight away, the **MOTION** knob in front; **ENV DEST** keeps PITCH only, and the LFO to volume (AMP) is hidden.
 
@@ -409,7 +410,7 @@ In the web editor, **FM6 bank** tab: **Load DX7 voices (.syx)**. If the bank is 
 
 - <kbd>SEL</kbd> tapped, page **SEL** 1/2: the key (ROOT), the scale (SCALE: CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP: wrong notes pulled into the scale, WHITE: the white keys play the scale) and **CHORD** (one key plays a chord). Page **SEL 2** 2/2: **PITCH** (transpose), **STRUM** (the chord's notes one after the other, up to 120 ms; below 0, from the top down) and **SMOOTH** (voice leading: the next chord moves as little as it can).
 - <kbd>SEL</kbd> held: chords on the white keys, the **CHORD+** (7th, sus4, 9th, inversion…) on the black ones.
-- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> opens the kit at a glance: MIXER, FILTERS, ENVELOPES (PULSE chapter).
+- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> opens the 16 sounds' mixer (PULSE chapter).
 
 ## OMNI mode <b class="st plan">PLANNED</b>
 
@@ -438,7 +439,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapped, pages **303** (1/6: CUT, RES, ENV, DEC), **MORE** (2/6: ACCENT, WAVE, DRIVE, SLIDE), **FILTER** (3/6: FILTER, TRACK, FM, MUFFLE), **VOICE** (4/6: SUB, PW, VOICES, NOTE), **VOICE 2** (5/6: ACCDEC, SOFT, DECAY, TRIM), then SOUNDS. On 303 and FILTER the screen draws the filter curve (CUT, RES); on VOICE 2, the envelope (SOFT, DEC).
+<kbd>EDIT</kbd> tapped, pages **303** (1/5: CUT, RES, ENV, DEC), **MORE** (2/5: ACCENT, WAVE, DRIVE, SLIDE), **FILTER** (3/5: FILTER, TRACK, FM, MUFFLE), **VOICE** (4/5: SUB, PW, VOICES, NOTE), **VOICE 2** (5/5: ACCDEC, SOFT, DECAY, TRIM). On 303 and FILTER the screen draws the filter curve (CUT, RES); on VOICE 2, the envelope (SOFT, DEC).
 
 | Setting | What it does |
 |---|---|
@@ -450,7 +451,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | WAVE | **SAW** or **SQR** (square) |
 | DRIVE | drive after the filter |
 | SLIDE | the glide time between two tied notes |
-| **FILTER** | page 3/6, KNOB 1: the filter's character. **PURE** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
+| **FILTER** | page 3/5, KNOB 1: the filter's character. **PURE** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
 | TRACK | the filter follows the keyboard: the higher the note, the more it opens |
 | FM | the oscillator modulates the cutoff: a sharper bite |
 | MUFFLE | a soft clip on the VCA that rounds and thickens |
@@ -519,9 +520,9 @@ Kits are **kept with the project**; **NEW** keeps them too (a new project starts
 
 ## The drum pages <b class="st ok">AVAILABLE</b>
 
-<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd> or <kbd>EDIT</kbd> tapped: <b>GRID → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX</b> <i>then, with SEQ, PATTERN and SONG</i></p>
+<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd>: <b>GRID → PATTERN</b>; <kbd>EDIT</kbd>: <b>KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX</b></p>
 
-Each tap moves to the next page:
+<kbd>SELECT</kbd> turned moves from page to page:
 
 | Page | What it sets |
 |---|---|
@@ -534,17 +535,17 @@ Each tap moves to the next page:
 | **AMP** | **ATTACK**, **CURVE** (the decay's shape, linear to exponential), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (velocity sensitivity), **CHOKE** (KIT: the hats as before; A, B, C: sounds of one group cut each other), **GRIT**, shown as **FM** (DRUM), **NOISE** (SNARE, CLAP) or **RING** (hats, cymbal) |
 
-On **FILTER** and **AMP**, the screen draws the chosen sound: its filter curve, or its envelope (rise, fall, curve), in one clean line. The bottom of the screen names the track and the sound (**PULSE SNARE**). On PULSE, <kbd>LFO</kbd> and <kbd>SEL</kbd> have no page (**NO LFO ON PULSE**, **NO SEL ON PULSE**) and <kbd>ENV</kbd> goes straight to its page. The sound's length (**DEC**) stays on the SOUND page. A knob the model has no use for shows **--**; on a **USR** kit, only PAN, VELO and CHOKE act.
+On **FILTER** and **AMP**, the screen draws the chosen sound: its filter curve, or its envelope (rise, fall, curve), in one clean line. The bottom of the screen names the track and the sound (**PULSE SNARE**). On PULSE, <kbd>SEL</kbd> has no page (**NO SEL ON PULSE**). The sound's length (**DEC**) stays on the SOUND page. A knob the model has no use for shows **--**; on a **USR** kit, only PAN, VELO and CHOKE act.
 
-**The kit at a glance** <b class="st ok">AVAILABLE</b>: on PULSE, <kbd>ARP</kbd> shows the 16 sounds at once, on three pages; each tap moves to the next.
+**The 16 sounds at once** <b class="st ok">AVAILABLE</b>: on PULSE, three buttons show the whole kit, each its own domain.
 
-| Page | What it shows | KNOB 1 · 2 · 3 · 4 |
+| Button · page | What it shows | KNOB 1 · 2 · 3 · 4 |
 |---|---|---|
-| **MIXER** | 16 faders, one per sound | SOUND · LEVEL (dB) · PAN · MUTE |
-| **FILTERS** | the chosen sound's filter curve: TYPE its shape, TONE the cutoff, RESO a bump at the cutoff | SOUND · TONE · RESO · TYPE |
-| **ENVELOPES** | the chosen sound's envelope: the rise (ATTACK), the fall (DECAY), CURVE bending it | SOUND · ATTACK · DECAY · CURVE |
+| <kbd>ARP</kbd> · **MIXER** | 16 faders, one per sound | SOUND · LEVEL (dB) · PAN · MUTE |
+| <kbd>LFO</kbd> · **FILTERS** | the chosen sound's filter curve: TYPE its shape, TONE the cutoff, RESO a bump at the cutoff | SOUND · TONE · RESO · TYPE |
+| <kbd>ENV</kbd> · **ENVELOPES** | the chosen sound's envelope: the rise (ATTACK), the fall (DECAY), CURVE bending it (<kbd>SELECT</kbd>: the ENV page) | SOUND · ATTACK · DECAY · CURVE |
 
-**Muting a sound**: <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
+**Muting a sound**: on **MIXER** (<kbd>ARP</kbd>), a key tapped mutes its sound or brings it back, in one tap. Or <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
 
 **Soft or hard hits**: <kbd>OCT-</kbd> / <kbd>OCT+</kbd> held while you play.
 
@@ -565,8 +566,8 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 @@PATH SEQ|NOTES@@
 
 - **Step by step**: <kbd>SEQ</kbd> held, a key per step. A step held: KNOB note, velocity, ratchet, nudge; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
-- **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
-- **PATTERN**: <kbd>SEQ</kbd> tapped again, page 2/2 (on PULSE, after MIX): LEN (length), DIV (speed), SWING, GATE.
+- **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE. **Erasing a note**: <kbd>EDIT</kbd> held + its key (<kbd>EDIT</kbd> tapped alone no longer erases).
+- **PATTERN**: <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch, page 2/2 (on PULSE too, after GRID): LEN (length), DIV (speed), SWING, GATE.
 
 ## The web editor's piano roll <b class="st ok">AVAILABLE</b>
 
@@ -619,14 +620,14 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 
 ### On the FM-1: the launch screen
 
-<p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd>, then <kbd>SAVE</kbd> <b>tapped</b> <i>hands free; title SCENES (or the track's name) on screen. SAVE held gives the same keys.</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd> <b>tapped</b>, from any page <i>hands free; title SCENES (or the track's name) on screen. SAVE held gives the same keys.</i></p>
 
 <div class="diagram">
 <svg viewBox="0 0 640 268" role="img" aria-label="The FM-1's launch screen: SAVE tapped, keys 1 to 8 the clips, 9 COPY, 13 to 16 the song and the scope">
 <rect x="0" y="0" width="640" height="268" rx="10" fill="#1B1B20"/>
 <rect x="20" y="16" width="84" height="40" rx="8" fill="#FF4FB0"/>
 <text x="62" y="42" text-anchor="middle" class="d-t" style="fill:#0A0A0C">SAVE</text>
-<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① TAP SAVE (FROM HOME)</text>
+<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① TAP SAVE (FROM ANYWHERE)</text>
 <text x="116" y="50" class="d-s">the launch screen stays open (title SCENES)</text>
 <path d="M20 84 v-8 h302 v8" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="172" y="70" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">② PATTERNS 1–8: THE CLIPS</text>
@@ -794,7 +795,7 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 
 ### The song
 
-**SONG**: <kbd>SAVE</kbd> tapped on the **TRACKS** screen (or <kbd>SEQ</kbd> tapped after PATTERN). The song records live (<kbd>SAVE</kbd> held + 14 SONG REC) or is written line by line (SONG 2/3: LINE, PAT, BARS).
+**SONG**: <kbd>SAVE</kbd> tapped (the launcher), then <kbd>SELECT</kbd> one notch. The song records live (<kbd>SAVE</kbd> held + 14 SONG REC) or is written line by line (SONG: LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
 **What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved. While the playing pattern has unsaved changes, the screen shows a star after its number (**P1\***). The first tap that would leave it (or put it back as saved) only shows **P1 CHANGED: AGAIN TO LEAVE**; another tap within 3 s goes, and the changes are lost. To keep them, hold the key (save). <b class="st ok">AVAILABLE</b>
@@ -803,6 +804,8 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 # Mixing and effects {: .ch-love }
 
 ## The MIX page <b class="st ok">AVAILABLE</b>
+
+**The mixer is <kbd>HOME</kbd>**: the **TRACKS** screen, KNOB 1 **LEVEL**, 2 **PAN**, 3 **MUTE**, 4 **SOLO** of the chosen track (<kbd>ALGORITHM</kbd>). Swing is on <kbd>GLO</kbd> > GLOBAL (or PATTERN), the step count on PATTERN. The MIX layer stays for live play:
 
 <p class="path"><span class="pl">GET THERE</span><kbd>GLO</kbd> <b>held</b> <i>the MIX layer, while GLO is held</i></p>
 
@@ -833,7 +836,7 @@ One column per track.
 
 **The reverb** is more diffuse: the sound blooms into a cloud instead of close-spaced echoes, with no flutter. **The output** is 3 dB louder than before 0.9 B5.17; turn your volume down a little the first time.
 
-The master bus is under <kbd>GLO</kbd> > **MASTER** 2/12: VINYL, DUCK, FILT, ROLL.
+The master bus is under <kbd>GLO</kbd> > **MASTER** 2/11: VINYL, DUCK, FILT, ROLL.
 
 ## The 27 punch-ins <b class="st ok">AVAILABLE</b>
 
@@ -849,19 +852,19 @@ In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **VIN
 
 @@PATH GLO|DUCK@@
 
-**DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** 3/12 (right after MASTER). KNOB 1 to 3 set how much DUST, HALO and ACID pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
+**DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** 3/11 (right after MASTER). KNOB 1 to 3 set how much DUST, HALO and ACID pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
 
 @@PATH GLO|GLUE@@
 
-**GLUE** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **GLUE** 4/12 (right after DUCK), a bus compressor that welds the four tracks together. KNOB 1 **GLUE**: the amount, from 0 (off) to 100. KNOB 2 **TRACK**: the track to set (DUST, HALO, ACID or PULSE). KNOB 3 **GLUED**: IN, the track goes through the glue; OUT, it is not compressed but still drives the compressor (PULSE set OUT makes the rest breathe while the drums stay unsquashed). KNOB 4 **GR DB**: what GLUE and the limiter take off, in dB, live. On the **TRACKS** page a small GR bar shows once reduction passes 0.5 dB. Kept with the project; an older project opens with GLUE off.
+**GLUE** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **GLUE** 4/11 (right after DUCK), a bus compressor that welds the four tracks together. KNOB 1 **GLUE**: the amount, from 0 (off) to 100. KNOB 2 **TRACK**: the track to set (DUST, HALO, ACID or PULSE). KNOB 3 **GLUED**: IN, the track goes through the glue; OUT, it is not compressed but still drives the compressor (PULSE set OUT makes the rest breathe while the drums stay unsquashed). KNOB 4 **GR DB**: what GLUE and the limiter take off, in dB, live. On the **TRACKS** page a small GR bar shows once reduction passes 0.5 dB. Kept with the project; an older project opens with GLUE off.
 
 @@PATH GLO|COLOUR@@
 
-**COLOUR** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **COLOUR** 5/12 (right after GLUE), the master's colour. KNOB 1 **TILT** (−100 to +100): leans the sound towards the lows (below 0) or the highs (above). KNOB 2 **LOW** (−100 to +100): takes away or adds bottom end. KNOB 3 **DRIVE** (0 to 100): drive on the whole mix. KNOB 4 **GR DB**: what the limiter takes off, in dB, live (DRIVE pushes it).
+**COLOUR** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **COLOUR** 5/11 (right after GLUE), the master's colour. KNOB 1 **TILT** (−100 to +100): leans the sound towards the lows (below 0) or the highs (above). KNOB 2 **LOW** (−100 to +100): takes away or adds bottom end. KNOB 3 **DRIVE** (0 to 100): drive on the whole mix. KNOB 4 **GR DB**: what the limiter takes off, in dB, live (DRIVE pushes it).
 
 @@PATH GLO|TEXTURE@@
 
-**TEXTURE** (<kbd>GLO</kbd>, pages **TEXTURE** 8/12: SRC, LEVEL, TONE, MOVE; **TEXTURE 2** 9/12: RATE, WHEN, DUCK): a bed of sound under the mix.
+**TEXTURE** (<kbd>GLO</kbd>, pages **TEXTURE** 6/11: SRC, LEVEL, TONE, MOVE; **TEXTURE 2** 7/11: RATE, WHEN, DUCK): a bed of sound under the mix.
 
 <div class="tip" markdown="1">
 **On the FM-1's small speaker**: <kbd>HOME</kbd> held, <kbd>SELECT</kbd> to AUDIO, **SPEAKER LOWCUT ON**. Without it the drums sound very weak on the speaker. On headphones or speakers, leave it OFF.
@@ -871,10 +874,9 @@ In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **VIN
 
 - **One project** lives on the FM-1, guaranteed to fit even when full (4 tracks × 8 patterns of 128 steps, each pattern with its sound, notes and locks, the song).
 - **Autosave**: stopped, after 2.5 s without a touch, at most every 20 s, in flash, safe from a power cut. It never interrupts the sound.
-<p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> tapped (TRACKS), <kbd>SAVE</kbd> tapped twice: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
-- **Saving by hand**: on the TRACKS screen, <kbd>SAVE</kbd> (the SONG screen), <kbd>SAVE</kbd> again (PROJECT), then KNOB 1; or <kbd>HOME</kbd> held + white key 5.
-- <kbd>HOME</kbd> held + white key 1 **OPEN** (the saved project), 3 **NEW** (an empty project). NEW and OPEN ask for confirmation when something would be lost.
+- **Saving by hand**: page **PROJECT**, KNOB 1 **SAVE**; KNOB 2 **NEW** (an empty project), KNOB 3 **LOAD** (the saved project). NEW and LOAD ask for confirmation when something would be lost. The menu (<kbd>HOME</kbd> held) has a PROJECT section too. The <kbd>HOME</kbd> held + key shortcuts are gone.
 
 ## The project manager (web editor) <b class="st ok">AVAILABLE</b>
 
@@ -1100,20 +1102,20 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.20**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **PROJECT**, **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.27**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## The MIDI pages (<kbd>GLO</kbd>)
 
 @@PATH GLO|MIDI@@
 
-Three <kbd>GLO</kbd> pages: **SYSTEM** 6/12 (OUT, SYNC, IN, CPU), **MIDI** 10/12 (IN, GOT, OUT, BEND), **MIDI 2** 11/12 (FX CH, DR MAP, REMOTE, CLOCK).
+Three <kbd>GLO</kbd> pages: **MIDI** 8/11 (IN, GOT, OUT, BEND), **MIDI 2** 9/11 (FX CH, DR MAP, REMOTE, CLOCK), **SYNC** 10/11 (SYNC, CPU).
 
-SYSTEM's **CPU** knob always shows, USB plugged in or not: the **mean/worst** load since power-on (for example 41/63%). If an overload stops the processor's second core, LoVE restarts it by itself; while it is off, the value ends in **1C** (for example 45/80% 1C).
+SYNC's **CPU** knob always shows, USB plugged in or not: the **mean/worst** load since power-on (for example 41/63%). If an overload stops the processor's second core, LoVE restarts it by itself; while it is off, the value ends in **1C** (for example 45/80% 1C).
 
 | Setting | Where | Choices |
 |---|---|---|
 | MIDI IN | MIDI · K1 | **TRACKS** (channel = track, default), **SEL** (everything to the chosen track), OFF |
-| SYNC | SYSTEM · K2 | **INT** (our own tempo) or **EXT** (the clock received, USB or TRS, with START / STOP) |
+| SYNC | SYNC · K1 | **INT** (our own tempo) or **EXT** (the clock received, USB or TRS, with START / STOP) |
 | OUT | MIDI · K3 | OFF, **KEYS** (what the keys play), **SEQ** (the sequencer too); DUST HALO ACID on 1–3, drums on 10 |
 | CLOCK | MIDI 2 · K4 | the clock over USB (only with SYNC INT) |
 | DR MAP | MIDI 2 · K2 | the drum notes: **GM** or **PADS** (36–51) |
@@ -1131,7 +1133,7 @@ The FM-1 is also a **USB sound card** (44.1 or 48 kHz): record your live set str
 | <kbd>PLAY</kbd> | **m-bootloader**'s menu (BOOT APP, DOWNLOAD MODE, MIDI MODE to reinstall) |
 | <kbd>OCT-</kbd> + <kbd>OCT+</kbd> | the buttons' and knobs' calibration |
 
-If LoVE ever restarts by itself, **GLO > SYSTEM** shows the full report until power-off: write it down.
+If LoVE ever restarts by itself, **GLO > SYNC** shows the full report until power-off: write it down.
 
 ## Known issues
 
