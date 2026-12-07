@@ -3,7 +3,7 @@
  * port of Robin Schmidt's Open303, MIT, with schwung-303's drive), taken as it is; this file puts it behind
  * SLOOP's engine interface.
  *   E0 CUT    E1 RES    E2 ENV (env mod)    E3 DEC (decay)      : the 303's four knobs, on the MiniLab's encoders
- *   E4 ACC (accent)     E5 WAVE (SAW, SQR)  E6 DRIV (soft drive) E7 SLID (slide time, Devilfish: 2 .. 360 ms)
+ *   E4 ACC (accent)     E5 WAVE (SAW, REESE, 808, SQR)  E6 DRIV (soft drive) E7 SLID (slide time, Devilfish: 2 .. 360 ms)
  * Mono: one 303 a track (two at most at once). Its own envelopes (the 303's decay and accent; no ADSR). A note played
  * while another is held (LEGATO, the default, or the sequencer's SLIDE) slides to it without a new attack, as a 303.
  * (project 25) the Devilfish extras, on values the 303 left unused (engine.h SP_A_*): DEC WIDE, ACC DEC, SOFT ATK,
@@ -22,7 +22,7 @@ static uint8_t acid_trk[ACID_N] = { 0xFF, 0xFF }, acid_note[ACID_N];
 static uint32_t acid_age[ACID_N];
 
 static const gb_pd ED[8] = { { 0, 127, 64 }, { 0, 127, 80 }, { 0, 127, 64 }, { 0, 127, 50 },
-                             { 0, 127, 64 }, { 0, 1, 0 }, { 0, 127, 0 }, { 0, 127, 21 } };
+                             { 0, 127, 64 }, { 0, 3, 0 }, { 0, 127, 0 }, { 0, 127, 21 } };
 #define SLOT(v) ((v)->s.raw[0])
 
 static int slot_for(int t)
@@ -36,6 +36,8 @@ static int slot_for(int t)
 /* (LoVE) the pots between their steps: the track's glided knobs (gb_track.ks) and the cutoff's ENV / LFO, not
  * rounded to the pot's 1/127 (a stair as a knob turned, as an LFO swept); each set only when it moved */
 static float acid_pf[ACID_N][8];
+/* (LoVE, Loup 2026-12-07) WAVE: SAW REESE 808 SQR (SQR last: the 0..1 that SQR was stays SQR in older projects) */
+static const uint8_t WAVES[4] = { BASS303_WAVE_SAW, BASS303_WAVE_REESE, BASS303_WAVE_SINE, BASS303_WAVE_SQUARE };
 static void pot(bass303_t *b, float *last, int i, float v) { if (*last != v) { *last = v; bass303_setf(b, i, v); } }
 static void pots(bass303_t *b, float *pf, const float *e, float cut)
 {
@@ -44,7 +46,7 @@ static void pots(bass303_t *b, float *pf, const float *e, float cut)
     pot(b, &pf[2], BASS303_ENVMOD, e[2]);
     pot(b, &pf[3], BASS303_DECAY, e[3]);
     pot(b, &pf[4], BASS303_ACCENT, e[4]);
-    pot(b, &pf[5], BASS303_WAVE, e[5]);
+    { int w = (int)(e[5] + 0.5f); pot(b, &pf[5], BASS303_WAVE, (float)WAVES[w < 0 ? 0 : w > 3 ? 3 : w]); }
     pot(b, &pf[6], BASS303_DRIVE, e[6]);
     pot(b, &pf[7], BASS303_SLIDE, e[7]);
 }
@@ -92,7 +94,7 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
     }
     bass303_render(b, out, GB_BLOCK);
     acid_age[i] = gb_blocks;
-    return b->gate || b->amp_y > 1e-5f;
+    return b->gate || b->amp_y > 1e-4f;   /* (-80 dB: 808's tail ends there) */
 }
 static void acid_release(gb_voice *v, const gb_patch *p)
 {
