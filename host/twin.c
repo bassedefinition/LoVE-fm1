@@ -2971,6 +2971,12 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
       keydown(k); wait_ms(50); keyup(k); wait_ms(100);
       EXPECT(Q.t[POS[1]].mute && V.btile[1].style == T_EMPTY, "MUTE: the 2nd black key, HALO not muted"); }
     wait_ms(2000); shot("mute");
+    tap(B_FX); wait_ms(300);                                       /* (5.29, Loup) FX tapped: PUNCH, the keys without FX held */
+    EXPECT(sticky == PG_PUNCH && V.page == UI_PUNCH, "FX: not PUNCH (page %d, view %d)", sticky, V.page);
+    keydown(white_key[0]); wait_ms(200);
+    EXPECT(punch_key == white_key[0], "PUNCH page: a key held, no punch-in (%d)", punch_key);
+    keyup(white_key[0]); wait_ms(200);
+    EXPECT(punch_key < 0, "PUNCH page: the key let go, the punch-in still on (%d)", punch_key);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 5); wait_ms(200);
     EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: KIT SOUND SOURCE, not on SOURCE (%d)", sticky);
