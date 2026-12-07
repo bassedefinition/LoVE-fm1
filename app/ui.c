@@ -19,26 +19,33 @@
 /* SLOOP 2.8.5's: the screen in five steps of one colour (MONO by default) on black, white the accent, its greys for the
  * tiles and the dials, the tracks' colours in three strengths */
 ui_palette ui_pal = { RGB(0, 0, 0), LV_N1, LV_N2, LV_N1, LV_N4, LV_N3 };   /* (LoVE: the charte's neutrals, app/charte.h; the background pure black, Loup 2026-12-04) */
-static const uint16_t P[5] = {   /* (LoVE: the charte's neutrals; SLOOP's colour themes gone 2026-12-04) */
-    LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 };
+/* (LoVE, Loup 2026-12-07: less white and grey) the neutrals are tinted with the screen's track: pastels of its colour,
+ * the same steps of light as the charte's N1..N4 (ui_tint, once a frame); pure white only for the knob being turned */
+static uint16_t P[5] = { LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 }, GG[5], INK = LV_WHITE;
 #define BG      ui_pal.bg
 #define C_LINE  P[0]                       /* rules, separators */
 #define C_DIM   P[1]                       /* inactive, empty steps, units */
 #define C_GRAY  P[2]                       /* labels */
 #define C_AMB   P[3]                       /* secondary text */
 #define C_HI    P[4]                       /* values, curves */
-#define WHITE   RGB(255, 255, 255)
+#define HOT     RGB(255, 255, 255)         /* the knob being turned */
+#define WHITE   INK                        /* (LoVE) titles, what is chosen: a white with a breath of the track */
 #define TE_RED  LV_REC           /* recording, erasing */
 #define GREEN   LV_WHITE
-static uint16_t G(int k)                   /* the greys of the tiles: 1 tiles, 2 empty steps, 3 labels, 4 secondary */
+/* the tiles' steps: 1 tiles, 2 empty steps, 3 labels, 4 secondary */
+#define G1 GG[1]
+#define G2 GG[2]
+#define G3 GG[3]
+#define G4 GG[4]
+static void ui_tint(uint16_t c)
 {
+    static uint16_t was = 1; if (c == was) return; was = c;
+    uint16_t pl = gfx_mix(HOT, c, 15u);           /* the pastel: about half the colour, half white */
     static const uint8_t A[5] = { 0, 3, 7, 15, 25 };
-    return gfx_mix(BG, WHITE, A[k]);
+    for (int k = 0; k < 5; k++) GG[k] = gfx_mix(BG, pl, A[k]);
+    P[0] = gfx_mix(BG, pl, 4u); P[1] = gfx_mix(BG, pl, 8u); P[2] = gfx_mix(BG, pl, 17u); P[3] = gfx_mix(BG, pl, 23u);
+    P[4] = gfx_mix(HOT, c, 10u); INK = gfx_mix(HOT, c, 5u);
 }
-#define G1 G(1)
-#define G2 G(2)
-#define G3 G(3)
-#define G4 G(4)
 /* the knobs' colours, SLOOP 2.8.5's (the colours of tracks 1 .. 4) */
 const uint16_t ui_knob_col[4] = LV_TRACKS;
 static uint16_t scale565(uint16_t c, int num, int den)
@@ -143,7 +150,7 @@ static void dials(const ui_view *v, int y0, const char *msg, int bad)
         if (kn->dial && kn->bar >= 0) dial3(cx, y0 + 12, 11, 4, kn->bar, tcol(v), hot(v, k) ? LV_ROSE : WHITE);   /* (4.0.1: SLOOP 3's dials) */
         else gfx_rframe(cx - 11, y0 + 1, 22, 22, 11, 2, gfx_mix(BG, tcol(v), 12));
         tsc(cx, y0 + 22, cut(b, kn->label, 12, 58), G3);
-        tsc(cx, y0 + 37, cut(b, kn->value, 12, 58), hot(v, k) ? WHITE : G4);
+        tsc(cx, y0 + 37, cut(b, kn->value, 12, 58), hot(v, k) ? HOT : G4);
     }
 }
 static void play_icon(int x, int y, int playing)
@@ -239,7 +246,7 @@ static void column(const ui_view *v, int c)
     int x0 = c * 60 + 4;
     char b[24];
     if (!k->label || !k->label[0] || !gfx_visible(x0, Y_LABEL, 56, Y_SEP_END - Y_LABEL)) return;
-    uint16_t vc = hot(v, c) ? WHITE : C_HI;
+    uint16_t vc = hot(v, c) ? HOT : C_HI;
     if (k->value[0] == '-' && k->value[1] == '-') vc = C_DIM;
     ts(x0, Y_LABEL, cut(b, k->label, 6, 54), C_GRAY);
     if (wm(k->value) <= 53) tm(x0, Y_VALUE - 1, k->value, vc);   /* (4.0.1: the value larger where it fits) */
@@ -281,20 +288,10 @@ static void graph_big(const ui_view *v)
     /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo (lub on the beat, dub after) a
      * block bigger, its edge darker, a shine top left, four sparks out on each beat; rectangles only (beta 5's drawn
      * heart lagged the pages; 2 frames a beat: fw/main.c's pulse) */
-    static const uint16_t HB[12] = { 0x0E38, 0x1F7C, 0x3FFE, 0x3FFE, 0x3FFE, 0x3FFE, 0x1FFC, 0x0FF8, 0x07F0, 0x03E0, 0x01C0, 0x0080 };
     uint16_t c = tcol(v);
-    int beat = v->playing && (v->pulse == 0 || v->pulse == 2), p = beat ? 8 : 7, x0 = 120 - 13 * p / 2, y0 = cy + 2 - 6 * p;
-    uint16_t body = gfx_mix(BG, c, v->playing ? (beat ? 32u : 26u) : 22u), edge = gfx_mix(BG, c, 12u), shine = gfx_mix(c, WHITE, 18u);
-    for (int r = 0; r < 12; r++) for (int k = 0; k < 13; k++) {
-        if (!(HB[r] >> (13 - k) & 1u)) continue;
-        int in = r > 0 && r < 11 && (HB[r - 1] >> (13 - k) & 1u) && (HB[r + 1] >> (13 - k) & 1u) && (HB[r] >> (14 - k) & 1u) && (HB[r] >> (12 - k) & 1u);
-        rect(x0 + k * p, y0 + r * p, p, p, (r == 2 || r == 3) && (k == 2 || k == 3) && r + k != 6 ? shine : in ? body : edge);
-    }
-    if (beat) {                                      /* the sparks, on the beat: further and brighter on the bar's first */
-        int d = v->pulse ? 50 : 58, q = v->pulse ? 4 : 6; uint16_t sc = gfx_mix(BG, c, v->pulse ? 20u : 32u);
-        static const int8_t DX[4] = { -1, 1, -1, 1 }, DY[4] = { -1, -1, 1, 1 };
-        for (int k = 0; k < 4; k++) rect(120 + DX[k] * d - q / 2, cy - 4 + DY[k] * d * 3 / 5 - q / 2, q, q, sc);
-    }
+    int beat = v->playing && (v->pulse == 0 || v->pulse == 2), p = beat ? 8 : 7;
+    vis_pxheart(120, cy + 2 - 6 * p, p, c, BG, v->playing ? (beat ? 32u : 26u) : 22u, -9, 32u);
+    if (beat) vis_sparks(120, cy - 4, v->pulse ? 50 : 58, v->pulse ? 4 : 6, gfx_mix(BG, c, v->pulse ? 20u : 32u));   /* further and brighter on the bar's first */
 }
 /* four bars, as the knobs (FX's sends) */
 static void graph_bars(const ui_view *v, uint16_t c)
@@ -1165,6 +1162,7 @@ void ui_draw(const ui_view *v)
 {
     gfx_spacing(0); gfx_condense(100);
     if (v->page == UI_SPLASH) { vis_splash_draw(); return; }
+    ui_tint(tcol(v));
     gfx_fill(0, 0, GFX_W, GFX_H, BG);
     switch (v->page) {
     case UI_TRACKS: page_tracks(v); break;
