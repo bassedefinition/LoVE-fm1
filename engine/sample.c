@@ -105,6 +105,7 @@ const char *smp_user_name(int k, char *b)
     b[i] = 0;
     return b;
 }
+const uint8_t *smp_user_slot(int k) { return k >= 0 && k < SMP_NUSR && usr_n[k] ? usr[k] : 0; }   /* (5.42) its header and data */
 void smp_user_drop(int k) { if (k >= 0 && k < SMP_NUSR) { usr_n[k] = 0; slice_drop(k + 1); } }
 const smp_zone *smp_zone_of(uint32_t zi)
 {
