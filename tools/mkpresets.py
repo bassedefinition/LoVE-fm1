@@ -82,11 +82,16 @@ for name, e, env, fx in SLICES:
     out.append('    { %-14s ENG_SLICE, K_FX, { %s }, { %s }, 0, 0, { %s }, { 0, 0, 0, 0 }, { -1, -1, -1, -1, -1, -1, -1, -1 }, %d },' % (
         '"%s",' % name, ', '.join(map(c, e)), ', '.join(map(c, env)), ', '.join(map(c, fx)), round(gains.get(name, 1.0) * 1000)))
 # (LoVE) the BASS track's 303 (engine/acid.c: CUT RES ENV DEC ACC WAVE DRIV SLID), after SLICE's: no sound's number moves
-ACIDS = [('ACID 303', [64, 80, 64, 50, 64, 0, 0, 21]), ('ACID SQR', [56, 88, 72, 44, 72, 1, 0, 21]),
-         ('DEEP 303', [36, 50, 40, 70, 40, 0, 0, 30]), ('SCREAM 303', [70, 115, 100, 40, 100, 0, 70, 21])]
-for name, e in ACIDS:
-    out.append('    { %-14s ENG_ACID, K_BASSE, { %s }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { 0, 0, 0, 0 }, { -1, -1, -1, -1, -1, -1, -1, -1 }, %d },' % (
-        '"%s",' % name, ', '.join(map(c, e)), round(gains.get(name, 1.0) * 1000)))
+# (LoVE, 2026-12-07) WAVE: 0 SAW, 1 REESE, 2 808, 3 SQR (engine/acid.c WAVES); 808 and REESE appended: no number moves.
+# Their extras (SP_*, value): DECAY WIDE (30 ms .. 3 s), LEGATO (a held note glides as an 808), PW = REESE's detune
+ACIDS = [('ACID 303', [64, 80, 64, 50, 64, 0, 0, 21], []), ('ACID SQR', [56, 88, 72, 44, 72, 3, 0, 21], []),
+         ('DEEP 303', [36, 50, 40, 70, 40, 0, 0, 30], []), ('SCREAM 303', [70, 115, 100, 40, 100, 0, 70, 21], []),
+         ('808 BASS', [112, 10, 8, 104, 40, 2, 56, 52], [('SP_A_WIDE', 1), ('SP_VOICE', 2)]),
+         ('REESE', [52, 40, 36, 96, 30, 1, 30, 21], [('SP_A_WIDE', 1), ('SP_A_PW', 80), ('SP_VOICE', 2)])]
+for name, e, xs in ACIDS:
+    xv = [str(v) for kv in xs for v in kv] + ['-1'] * (8 - 2 * len(xs))
+    out.append('    { %-14s ENG_ACID, K_BASSE, { %s }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { 0, 0, 0, 0 }, { %s }, %d },' % (
+        '"%s",' % name, ', '.join(map(c, e)), ', '.join(xv), round(gains.get(name, 1.0) * 1000)))
 out.append('};')
 out.append('const int gb_npresets = (int)(sizeof gb_presets / sizeof gb_presets[0]);')
 out.append('/* SLOOP\'s sounds, engine by engine in its order: ours (0xFF: not here) */')

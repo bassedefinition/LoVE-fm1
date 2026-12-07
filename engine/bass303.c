@@ -161,7 +161,7 @@ static float morph_eval(const bass303_morph_mix_t *v, float phase, float d)
  * bass303_set handles the normal parameter/pot path, including Morph at index 12. */
 void bass303_set_waveform(bass303_t *b, int mode)
 {
-    if (mode >= BASS303_WAVE_SAW && mode <= BASS303_WAVE_MORPH)
+    if (mode >= BASS303_WAVE_SAW && mode <= BASS303_WAVE_REESE)
         b->wave = mode;
 }
 
@@ -186,7 +186,7 @@ static void morph_advance(bass303_t *b, int samples)
 
 /* ---- parameters ------------------------------------------------------------------------ */
 
-static const char *const wave_names[] = { "Saw", "Square", "Morph" };
+static const char *const wave_names[] = { "Saw", "Square", "Morph", "Sine", "Reese" };
 static const char *const drv_names[] = { "Off", "Soft", "RAT" };
 
 /* defaults are schwung-303's (every knob at 0.5, Devilfish values stock), except Volume,
@@ -197,7 +197,7 @@ static const x0x_param_t params[BASS303_NPARAMS] = {
     { "EnvMod", 127, 64, 0 },        /* 0 .. 100 % */
     { "Decay", 127, 64, 0 },         /* 200 .. 2000 ms, exponential (stock 303 range) */
     { "Accent", 127, 64, 0 },        /* 0 .. 100 % */
-    { "Wave", 2, 0, wave_names },
+    { "Wave", 4, 0, wave_names },
     { "Tune", 127, 64, 0 },          /* A4 = 440 + (pot - 64) * 0.625 Hz: 400 .. 479.4 */
     { "Volume", 127, 96, 0 },        /* -60 .. 0 dB; 96 = -14.6 dB: peaks ~0.5 (schwung-303: 102) */
     { "Drive", 127, 0, 0 },          /* 0 = bypass */
@@ -247,6 +247,7 @@ static void env_tables(bass303_t *b)
 {
     int m;
     powers(b->env_pw, b->env_c);
+    powers(b->a8_pw, b->a8_c);
     b->g1[0] = b->g2[0] = 0.0f;
     for (m = 1; m <= BASS303_CTRL; m++) {
         b->g1[m] = b->rc1_c * b->g1[m - 1] + (1.0f - b->rc1_c) * b->env_pw[m];
@@ -370,8 +371,12 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
         b->reso = (1.0f - fm_expf(-3.0f * n)) * (1.0f / 0.950212932f);
         break;
     case BASS303_DECAY:                                        /* applied at the next note */
-        b->decay_c = b->dec_wide ? rc_coeff(30.0f * fm_exp2f(n * 6.643856190f), BASS303_SR)   /* (LoVE, WIDE: 30 .. 3000 ms) */
-                                 : rc_coeff(200.0f * fm_exp2f(n * 3.321928095f), BASS303_SR);
+    {
+        float ms = b->dec_wide ? 30.0f * fm_exp2f(n * 6.643856190f)   /* (LoVE, WIDE: 30 .. 3000 ms) */
+                               : 200.0f * fm_exp2f(n * 3.321928095f);
+        b->decay_c = rc_coeff(ms, BASS303_SR);
+        b->a8_c = rc_coeff(0.2f * ms, BASS303_SR);             /* (LoVE) 808's amp: -60 dB in ~1.4 x DECAY (2 s: 2.8 s) */
+    }
         break;
     case BASS303_DECWIDE:
         if (v != b->dec_wide) { b->dec_wide = v; bass303_setf(b, BASS303_DECAY, (float)b->pot[BASS303_DECAY]); }
@@ -389,6 +394,7 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
     case BASS303_PW:
         b->sq_o = 4.37f + (float)(v - 64) * (55.0f / 64.0f);   /* (the falling edge from 8 % to 86 % of the cycle) */
         sq_shape(b);
+        b->rdet = 0.0116f * n;                                 /* (REESE: +-20 cents at 127; 64 = +-10) */
         break;
     case BASS303_MUFFLE:                                       /* tanh(g x) / g^0.8, g 1 .. 8 (18 dB): the peaks squashed, the rest a little up */
         b->muf_g = v ? fm_db2lin(18.0f * n) : 0.0f;
@@ -404,7 +410,7 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
         b->accent = n;
         break;
     case BASS303_WAVE:
-        b->wave = BASS303_MORPH_OSC || v < BASS303_WAVE_MORPH ? v : BASS303_WAVE_SQUARE;
+        b->wave = BASS303_MORPH_OSC || v != BASS303_WAVE_MORPH ? v : BASS303_WAVE_SQUARE;
         break;
     case BASS303_MORPH:
         bass303_set_morph(b, v);
@@ -564,7 +570,7 @@ static void set_accent_state(bass303_t *b, int accent)
 {
     if (accent) {
         b->accent_gain = b->accent;
-        b->env_c = b->accdec_c;          /* setMainEnvDecay(accentDecay) */
+        b->env_c = b->wave == BASS303_WAVE_SINE ? b->decay_c : b->accdec_c;   /* setMainEnvDecay(accentDecay); (808: DECAY, accented too) */
     } else {
         b->accent_gain = 0.0f;
         b->env_c = b->decay_c;
@@ -762,8 +768,12 @@ static void run(bass303_t *b, float *out, int n)
     float y1 = b->f_y1, y2 = b->f_y2, y3 = b->f_y3, y4 = b->f_y4, fbx = b->fb_x1, fby = b->fb_y1;
     const float osc_freq = b->osc_freq, acc = b->accent_gain;
     const float scaler = b->env_scaler, offset = b->env_offset, cutoff = b->cutoff, r = b->reso;
-    const float *amp_pw = b->gate ? b->ampd_pw : b->amp_acc ? b->ampa_pw : b->ampn_pw;
-    const float amp_boost = b->gate ? 0.45f + 4.0f * acc : 0.0f;
+    /* (LoVE) 808: the amp decays on DECAY (a8_pw), held or released: a long tail, no cut at note off */
+    const int s808 = b->wave == BASS303_WAVE_SINE, reese = b->wave == BASS303_WAVE_REESE;
+    const float *amp_pw = s808 ? b->a8_pw : b->gate ? b->ampd_pw : b->amp_acc ? b->ampa_pw : b->ampn_pw;
+    const float amp_boost = b->gate || s808 ? 0.45f + 4.0f * acc : 0.0f;
+    const float rdet = b->rdet;
+    float phase2 = b->phase2;
     /* the overload guard's lite mode: no oversampling; a change of rate jumps to the new rate's
      * coefficients (snap) rather than gliding between the two rates' values */
     const int lite = b->lite;
@@ -882,8 +892,25 @@ static void run(bass303_t *b, float *out, int n)
             {
                 int q;
                 for (q = 0; q < nos; q++) {
+                    float pinc = inc;
                     if (morph) {
                         s = morph_eval(&mix, phase, inc);
+                    } else if (s808) {                          /* (LoVE) 808: a sine */
+                        s = fm_sin_pi(FM_TWO_PI * phase - FM_PI);
+                    } else if (reese) {                         /* (LoVE) REESE: two saws, one a little flat, one sharp */
+                        float i2 = inc * (1.0f + rdet);
+                        pinc = inc * (1.0f - rdet);
+                        t = phase + 0.5f;
+                        if (t >= 1.0f)
+                            t -= 1.0f;
+                        s = t + t - 1.0f - blep(t, pinc);
+                        t = phase2 + 0.5f;
+                        if (t >= 1.0f)
+                            t -= 1.0f;
+                        s = -0.7f * (s + t + t - 1.0f - blep(t, i2));
+                        phase2 += i2;
+                        if (phase2 >= 1.0f)
+                            phase2 -= 1.0f;
                     } else if (!square) {
                         t = phase + 0.5f;                       /* Saw303: rises -1..1, jump at p = .5 */
                         if (t >= 1.0f)
@@ -896,16 +923,19 @@ static void run(bass303_t *b, float *out, int n)
                                     + sq_dc - sq_h2 * blep(phase, inc));
                     }
                     if (sub_g > 0.0f)            /* (LoVE) SUB: its step where the oscillator wraps, polyBLEP'd */
-                        s += sub_g * (sub_s + (phase < 0.5f ? sub_s : -sub_s) * blep(phase, inc));
-                    phase += inc;
+                        s += sub_g * (sub_s + (phase < 0.5f ? sub_s : -sub_s) * blep(phase, pinc));
+                    phase += pinc;
                     if (phase >= 1.0f) {
                         phase -= 1.0f;
                         sub_s = -sub_s;
                     }
 
-                    ym = hp1_b0 * (s - hp1x) + hp1_a1 * hp1y;
-                    hp1x = s;
-                    hp1y = ym;
+                    if (s808) ym = s;                   /* (LoVE) 808: its sub under 44 Hz kept */
+                    else {
+                        ym = hp1_b0 * (s - hp1x) + hp1_a1 * hp1y;
+                        hp1x = s;
+                        hp1y = ym;
+                    }
 
                     float fb0 = f_b0, kk = k;
                     if (fmd > 0.0f) {            /* (LoVE) FM: the cutoff moved by the oscillator, the filter's coefficients
@@ -955,6 +985,7 @@ static void run(bass303_t *b, float *out, int n)
     }
 
     b->phase = phase;
+    b->phase2 = phase2;
     b->sub_s = sub_s;
     b->c_inc = inc;
     b->c_b0 = f_b0;

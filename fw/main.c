@@ -309,6 +309,8 @@ COLD static const pdesc *pdesc_of(int engine, int k)
         static const pdesc A[8] = { { "SUB", PF_PCT, 0, 0 }, { "TRACK", PF_PCT, 0, 0 }, { "MUFFLE", PF_PCT, 0, 0 }, { "SOFT", PF_PCT, 0, 0 },
                                     { "ACCDEC", PF_NUM, 0, 0 }, { "PW", PF_PCT, 0, 0 }, { "FM", PF_PCT, 0, 0 }, { "DECAY", PF_LIST, 2, N_WIDE } };
         int a = k == SP_A_SUB ? 0 : k == SP_A_TRACK ? 1 : k == SP_A_MUFFLE ? 2 : k == SP_A_SOFT ? 3 : k == SP_A_ACCDEC ? 4 : k == SP_A_PW ? 5 : k == SP_A_FM ? 6 : k == SP_A_WIDE ? 7 : -1;
+        static const pdesc DET = { "DETUNE", PF_PCT, 0, 0 };   /* (LoVE) WAVE REESE: PW is its two saws' detune */
+        if (a == 5 && gb_ev(&S.trk[trk].patch, 5) == 1) return &DET;
         if (a >= 0) return &A[a];
     }
     if (engine == ENG_ACID && (k == SP_REL || k == SP_EFLT || k == SP_EPIT

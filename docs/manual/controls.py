@@ -20,7 +20,8 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
     ("PAD", ["SOUND", "BRIGHT", "GRIT", "WIDTH"], "HALO : le son DX7, sa brillance, son grain (feedback), sa largeur",
      "HALO: the DX7 sound, its brightness, its grit (feedback), its width", ("HALO",)),
     ("303", ["CUT", "RES", "ENV", "ACCENT"], "ACID : le filtre, la profondeur de son enveloppe, l'accent (la décroissance : ENV)", "ACID: the filter, its envelope's depth, accent (the decay: ENV)", ("ACID",)),
-    ("MORE", ["WAVE", "DRIVE", "SLIDE", "TRIM"], "ACID : onde, saturation, glissé, niveau", "ACID: wave, drive, slide, level", ("ACID",)),
+    ("MORE", ["WAVE", "DRIVE", "SLIDE", "TRIM"], "ACID : onde (SAW, REESE : deux dents de scie désaccordées, 808 : sinus à longue chute sur DEC, SQR), saturation, glissé, niveau",
+     "ACID: wave (SAW, REESE: two detuned saws, 808: a sine with a long tail on DEC, SQR), drive, slide, level", ("ACID",)),
 ]
 
 BUTTONS = [
@@ -36,8 +37,8 @@ BUTTONS = [
          "ACID only: the filter (PURE, ANALOG, ANALOG+), its key tracking, the oscillator's FM on the cutoff, the VCA's soft clip (Devilfish)", ("ACID",)),
         ("VOICE", ["VOICES", "GLIDE", "MODE", "NOTE"], "POLY, MONO, LEGATO ; le glide ; la priorité",
          "POLY, MONO, LEGATO; glide; priority", ("DUST", "HALO")),
-        ("VOICE", ["SUB", "PW", "VOICES", "NOTE"], "ACID : sous-oscillateur carré −1 octave, largeur du carré (WAVE SQR), MONO ou LEGATO, priorité",
-         "ACID: square sub-oscillator −1 octave, square width (WAVE SQR), MONO or LEGATO, priority", ("ACID",)),
+        ("VOICE", ["SUB", "PW", "VOICES", "NOTE"], "ACID : sous-oscillateur carré −1 octave, largeur du carré (WAVE SQR ; DETUNE en REESE), MONO ou LEGATO, priorité",
+         "ACID: square sub-oscillator −1 octave, square width (WAVE SQR; DETUNE on REESE), MONO or LEGATO, priority", ("ACID",)),
         ("VOICE 2", ["TRIM", "DETUNE", "", ""], "le niveau du son, le désaccord (pan et mute : sur HOME)",
          "the sound's level, detune (pan and mute: on HOME)", ("DUST", "HALO")),
 ],
