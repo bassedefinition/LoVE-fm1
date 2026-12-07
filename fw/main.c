@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.38"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.39"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -260,7 +260,8 @@ static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E
                     /* (LoVE 5.36, Loup: DUST clear) knob 1 of its first page = MODE (PI_MODE): SAMPLE or SLICE; then the
                      * sound, its pitch; TONE / PLAY the rest; SLICE's START on VOICE 2 */
                     P_SMP1[4] = { -3, SP_E0, SP_E1, SP_E3 }, P_SMP2[4] = { SP_E4, SP_E2, SP_E6, -1 },
-                    P_SLC1[4] = { -3, SP_E0, SP_E3, -4 }, P_SLC2[4] = { SP_E4, SP_E5, SP_E6, SP_E7 }, P_SVO2[4] = { SP_TRIM, SP_DETUNE, SP_E2, -1 },                                                         /* (VOICE 2: TRIM DTUNE, PAN MUTE) */
+                    P_SLC1[4] = { -3, SP_E0, SP_E3, SP_E1 }, P_SLC2[4] = { SP_E4, SP_E5, SP_E6, SP_E7 }, P_SVO2[4] = { SP_TRIM, SP_DETUNE, SP_E2, -1 },
+                    P_KIT1[4] = { -3, SP_E0, -4, -5 }, P_KIT2[4] = { -6, -7, SP_E5, SP_E7 },   /* (5.39) KIT: the cell played's VOLUME PITCH, PLAY DECAY */                                                         /* (VOICE 2: TRIM DTUNE, PAN MUTE) */
                     P_ENV[4] = { SP_ATK, SP_DEC, SP_SUS, SP_REL }, P_EDS[4] = { SP_EFLT, SP_EPIT, SP_ESHP, SP_ESYNC },
                     P_LFO[4] = { SP_LRATE, SP_LWAVE, SP_LPHASE, SP_LFADE }, P_LFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP },
                     P_LF3[4] = { SP_LSYNC, SP_LTRIG, SP_LPOL, -1 },   /* (4.0: LFO 2 as 2.8.5: SYNC TRIG POL) */ P_DRUM[4] = { SP_E0, SP_E1, SP_E2, SP_E3 },
@@ -392,6 +393,10 @@ COLD static uint16_t *dmute_p(void) { int t = drum_trk(); return t < 0 ? &mute_d
  * keeps them). A kit of yours starts as a copy of INIT; a cell edited on INIT goes into the first of yours still INIT */
 #define UKIT_N PRJ_NUKIT
 static uint8_t kvol[16] = { 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100 };   /* (5.38, Loup: a volume a cell) DUST's KIT, each sound's */
+/* (5.39, Loup: "chaque case paramétrable") each KIT cell's PITCH (semitones), DECAY (1..127, 127 none), PLAY (1 ONE 2 GATE
+ * 3 LOOP 4 TOGGLE: a tap starts it looping, the next stops it); the cells TOGGLE has playing */
+static int8_t kpit[16]; static uint8_t kdec[16], kply[16]; static uint16_t ktog; static gb_owner ktog_o[16]; static uint8_t ktog_n[16];
+static void kcell_reset(void) { memset(kvol, 100, sizeof kvol); memset(kpit, 0, sizeof kpit); memset(kdec, 127, sizeof kdec); memset(kply, 1, sizeof kply); }
 static uint8_t ukit[UKIT_N][16][GB_DV_N], pkit, ukit_ok;     /* pkit: the kit played, 0 INIT, 1.. yours */
 COLD static void dk_turn(gb_patch *p, int lane, int f, int d);
 COLD static void kit_choose(int k);
@@ -582,13 +587,32 @@ COLD static int wave_of(uint32_t zi, uint32_t n)
     for (int c = 0; c < 112; c++) wv[c] = (uint8_t)(wv[c] * 90 / pk);
     return 1;
 }
-static int kit_break(const gb_patch *q)    /* (5.38) KIT on a sample of yours in one piece: SLICES cuts it */
+/* (5.39) DUST's three modes: SAMPLE (ENG_SAMPLE), SLICE (a sound in one piece cut: the LOOP, a break of yours), KIT (a sound a
+ * zone: the factory KIT, a kit of yours; each cell its own VOLUME PITCH DECAY PLAY) */
+static int dust_kit(const gb_patch *q) { return q->engine == ENG_SLICE && slice_nz(gb_ev(q, 0)) >= 2; }
+static int dust_slice(const gb_patch *q) { return q->engine == ENG_SLICE && !dust_kit(q); }
+static void play_on(gb_owner o, int t, int n, float vel)
 {
-    int src = gb_ev(q, 0);
-    return q->engine == ENG_SLICE && src >= 1 && slice_zone(src) >= 0 && slc_tabs[src].len && !slc_tabs[src].brk;
+    int c = kit_cell(t, n);
+    if (c >= 0) {
+        int kit = dust_kit(&S.trk[t].patch);
+        slc_cells[c].pitch = kit ? kpit[c] : 0; slc_cells[c].dec = kit ? kdec[c] : 0; slc_cells[c].trig = kit ? (kply[c] > 3 ? 3 : kply[c]) : 0;
+        if (kit) {
+            vel *= (float)kvol[c] * 0.01f;
+            if (kply[c] == 4) {                          /* TOGGLE: the second tap stops it */
+                if ((ktog >> c) & 1u) { ktog &= (uint16_t)~(1u << c); snd_note_off(&S, ktog_o[c], t, ktog_n[c]); out_note(ktog_o[c], t, ktog_n[c], 0, 0); return; }
+                ktog |= (uint16_t)(1u << c); ktog_o[c] = o; ktog_n[c] = (uint8_t)n;
+            }
+        }
+    }
+    snd_note_on(&S, o, t, n, vel); out_note(o, t, n, (int)(vel * 127.0f + 0.5f), 1);
 }
-static void play_on(gb_owner o, int t, int n, float vel) { int c = kit_cell(t, n); if (c >= 0) vel *= (float)kvol[c] * 0.01f; snd_note_on(&S, o, t, n, vel); out_note(o, t, n, (int)(vel * 127.0f + 0.5f), 1); }
-static void play_off(gb_owner o, int t, int n) { snd_note_off(&S, o, t, n); out_note(o, t, n, 0, 0); }
+static void play_off(gb_owner o, int t, int n)
+{
+    int c = kit_cell(t, n);
+    if (c >= 0 && kply[c] == 4 && dust_kit(&S.trk[t].patch) && ((ktog >> c) & 1u)) return;   /* (TOGGLE: on until tapped again) */
+    snd_note_off(&S, o, t, n); out_note(o, t, n, 0, 0);
+}
 
 /* ---------------------------------------------------------------- the sequencer to the sound */
 static uint8_t solo[NTRK];
@@ -858,7 +882,7 @@ COLD static void new_project(int with_loop)
     for (int t = 0; t < GB_NTRACK; t++) sm_set(&S.trk[t].filt, 0.0f);
     for (int t = 0; t < NTRK; t++) { harm[t].root = 0; harm[t].scale = 0; harm[t].keys = KEYS_OFF; harm[t].chord = CH_OFF; harm[t].transpose = 0; }
     if (!ukit_ok) { for (int k = 0; k < UKIT_N; k++) kit_clear(k); ukit_ok = 1; }   /* (your kits: NEW keeps them) */
-    pkit = 0; memset(kvol, 100, sizeof kvol);
+    pkit = 0; kcell_reset();
     base_from_sound(); ps_all(); keep_all();
     if (with_loop) preload();
     quiet_end();
@@ -1032,7 +1056,7 @@ COLD static void pg_title(char *b, int pg)
 {
     const uint8_t *l; int n = grp_of(group_of(pg), &l), k = 0, m = 0;
     char *p = b;
-    if (pg == PG_OSC || pg == PG_FILTER) p = put_s(p, gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER]);
+    if (pg == PG_OSC || pg == PG_FILTER) p = put_s(p, pg == PG_OSC && dust_slice(&S.trk[trk].patch) ? "SLICE" : gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER]);   /* (5.39: SLICE's first page, KIT's) */
     else p = put_s(p, PG_NAME[pg]);
     for (int i = 0; i < n; i++) {
         if (!pg_shown(l[i]) || l[i] == PG_SONG2 || (is_drum(trk) && dpg(l[i]) >= 0)) continue;
@@ -1052,8 +1076,8 @@ COLD static const int8_t *params_of(int pg, int t)
     if (pg == PG_SLC) return P_SLC;
     if (is_drum(t)) return P_DRUM;
     switch (pg) {
-    case PG_OSC: return S.trk[t].patch.engine == ENG_FM6 ? P_HALO1 : S.trk[t].patch.engine == ENG_ACID ? P_A303 : S.trk[t].patch.engine == ENG_SLICE ? P_SLC1 : P_SMP1;
-    case PG_FILTER: return S.trk[t].patch.engine == ENG_ACID ? P_AMORE : S.trk[t].patch.engine == ENG_SLICE ? P_SLC2 : P_SMP2;
+    case PG_OSC: return S.trk[t].patch.engine == ENG_FM6 ? P_HALO1 : S.trk[t].patch.engine == ENG_ACID ? P_A303 : S.trk[t].patch.engine == ENG_SLICE ? (dust_kit(&S.trk[t].patch) ? P_KIT1 : P_SLC1) : P_SMP1;
+    case PG_FILTER: return S.trk[t].patch.engine == ENG_ACID ? P_AMORE : S.trk[t].patch.engine == ENG_SLICE ? (dust_kit(&S.trk[t].patch) ? P_KIT2 : P_SLC2) : P_SMP2;
     case PG_VOICE: return S.trk[t].patch.engine == ENG_ACID ? P_AVOI : P_VOI;
     case PG_AFLT: if (S.trk[t].patch.engine == ENG_ACID) return P_AFL; return P_PLY;   /* (LoVE: the 303's FILTER alone) */
     case PG_PLAY: return P_PLY;
@@ -1997,7 +2021,6 @@ COLD static void fill_view(ui_view *v)
             for (int i = 0; i < 2; i++) { int pi = P_VO2[i]; const pdesc *d = pdesc_of(q->engine, pi); param_text(b, q->engine, pi, base[trk][pi]); knob(v, i, d->name[0] ? d->name : (i ? "DETUNE" : "TRIM"), b, param_bar(q->engine, pi, base[trk][pi]), 0); }
             v->knob[2].label = 0; v->knob[3].label = 0;   /* (LoVE 5.27: PAN, MUTE are HOME's) */
             if (q->engine == ENG_SLICE) { param_text(b, q->engine, SP_E2, base[trk][SP_E2]); knob(v, 2, "START", b, param_bar(q->engine, SP_E2, base[trk][SP_E2]), 0); }   /* (5.36: SLICE's first slice) */
-            if (kit_break(q)) { static char c2[8]; param_text(c2, q->engine, SP_E1, base[trk][SP_E1]); knob(v, 3, "SLICES", c2, param_bar(q->engine, SP_E1, base[trk][SP_E1]), 0); }   /* (5.38: a break of yours, cut) */
         } else if (pg == PG_KIT && is_drum(trk)) {               /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
             v->page = UI_KIT; v->dpage = 1;
             if (pkit) { p = put_s(b, "KIT "); p = put_u(p, pkit); *p = 0; } else put_s(b, "INIT")[0] = 0;   /* (28: INIT, your 4) */
@@ -2054,7 +2077,7 @@ COLD static void fill_view(ui_view *v)
                     if (z->looped && gb_ev(q, 3) && z->n) { v->wv_ls = (uint8_t)((uint64_t)z->ls * 111u / z->n); v->wv_le = (uint8_t)((uint64_t)z->le * 111u / z->n); }
                 }
             }
-            if (pg == PG_OSC && q->engine == ENG_SLICE) {   /* (5.37) KIT: its cells, a sound a white key, the one last played lit */
+            if ((pg == PG_OSC || pg == PG_FILTER) && q->engine == ENG_SLICE) {   /* (5.37) KIT: its cells, a sound a white key, the one last played lit */
                 int src = gb_ev(q, 0), div = gb_ev(q, 1);
                 if (slice_zone(src) < 0 || !slc_tabs[src].len) src = 0;
                 const slc_tab *t = &slc_tabs[src];
@@ -2062,7 +2085,7 @@ COLD static void fill_view(ui_view *v)
                 v->chop_n = (uint8_t)(t->len ? n : 0); v->chop_s = (uint8_t)(gb_ev(q, 2) % n);
                 v->kit_hit = (int8_t)(last_notes[trk] >= 60 ? (last_notes[trk] - 60) % n : -1);   /* (key k: cell k) */
                 v->kit_names = src == 0 && n == 16 ? KIT_NAME : 0; v->kit_vol = kvol;
-                if (kit_break(q) && wave_of((uint32_t)slice_zone(src), t->len)) {   /* (5.38) a break of yours: drawn, its cuts, the slice played */
+                if (dust_slice(q) && wave_of((uint32_t)slice_zone(src), t->len)) {   /* (5.38) a break of yours: drawn, its cuts, the slice played */
                     int m = n < 16 ? n : 16; v->wave = wv; v->wcut_n = (uint8_t)m;
                     for (int j = 0; j <= m; j++) { uint32_t at = j == n ? t->len : div < 4 ? (uint32_t)((uint64_t)t->len * (uint32_t)j / (uint32_t)n) : j < t->non ? (uint32_t)t->on[j] * 4u : t->len;
                         v->wcut[j] = (uint8_t)((uint64_t)at * 112u / t->len); }
@@ -2076,9 +2099,14 @@ COLD static void fill_view(ui_view *v)
             const int8_t *P = params_of(pg, trk);
             for (int i = 0; i < 4; i++) {
                 int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? i : P[i];
-                if (pi == -4) { int c = kit_cell(trk, last_notes[trk] >= 60 ? last_notes[trk] : 60); c = c < 0 ? 0 : c;   /* (5.38) the cell last played: its volume */
-                    char *p = put_u(b, kvol[c]); *p = 0; knob(v, i, "VOLUME", b, kvol[c], 0); continue; }
-                if (pi == -3) { knob(v, 0, "MODE", q->engine == ENG_SLICE ? "KIT" : "SAMPLE", q->engine == ENG_SLICE ? 100 : 0, 0); continue; }   /* (5.36) DUST's MODE */
+                if (pi <= -4) { int c = kit_cell(trk, last_notes[trk] >= 60 ? last_notes[trk] : 60); c = c < 0 ? 0 : c;   /* (5.39) the cell last played: its own */
+                    static const char *const PLY[4] = { "ONE", "GATE", "LOOP", "TOGGLE" }; char *p = b;
+                    if (pi == -4) { p = put_u(b, kvol[c]); *p = 0; knob(v, i, "VOLUME", b, kvol[c], 0); }
+                    if (pi == -5) { if (kpit[c] > 0) *p++ = '+'; if (kpit[c] < 0) { *p++ = '-'; } p = put_u(p, (uint32_t)(kpit[c] < 0 ? -kpit[c] : kpit[c])); *p = 0; knob(v, i, "PITCH", b, (kpit[c] + 24) * 100 / 48, 0); }
+                    if (pi == -6) knob(v, i, "PLAY", PLY[(kply[c] - 1) & 3], (kply[c] - 1) * 33, 0);
+                    if (pi == -7) { if (kdec[c] >= 127) put_s(b, "OFF")[0] = 0; else { p = put_u(b, kdec[c]); *p = 0; } knob(v, i, "DECAY", b, kdec[c] * 100 / 127, 0); }
+                    continue; }
+                if (pi == -3) { knob(v, 0, "MODE", dust_kit(q) ? "KIT" : q->engine == ENG_SLICE ? "SLICE" : "SAMPLE", dust_kit(q) ? 100 : q->engine == ENG_SLICE ? 50 : 0, 0); continue; }   /* (5.39) DUST's MODE */
                 const pdesc *d = pdesc_of(q->engine, pi);
                 if (pi < 0 || !d->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) { v->knob[i].label = 0; continue; }
                 param_text(b, q->engine, pi, base[trk][pi]);
@@ -2156,7 +2184,7 @@ COLD static void proj_extra(project_extra *xp)
 {
     sound_from_base();
     project_extra x; memset(&x, 0, sizeof x);
-    x.ps = &PS; x.keep = keep; x.ukit = ukit; x.pkit = pkit; memcpy(x.kvol, kvol, sizeof kvol);   /* (28: PULSE's kits) (4.0: PS's current ones and keep: as last saved; the live sound: the header) */
+    x.ps = &PS; x.keep = keep; x.ukit = ukit; x.pkit = pkit; memcpy(x.kvol, kvol, sizeof kvol); x.kpit = kpit; x.kdec = kdec; x.kply = kply;   /* (28: PULSE's kits) (4.0: PS's current ones and keep: as last saved; the live sound: the header) */
     x.dly_div = (uint8_t)dly_div; x.fade = S.pk_fade;
     for (int t = 0; t < SEQ_NTRK; t++) { x.strum[t] = t < NTRK ? strum[t] : 0; x.vlead[t] = t < NTRK ? vlead[t] : 0; }
     for (int t = 0; t < SEQ_NTRK; t++) { const arp_cfg *c = &arpc[t < NTRK ? t : 0]; uint8_t *a = x.arp[t];
@@ -2259,7 +2287,7 @@ COLD static void load_project(int w)
     uint32_t n = 0, crc = 0;
     int have = flash_ok && store_proj_find(&proj_at, &n, &crc) == 0;
     proj = 0; safe_hold = 0; proj_used = have ? 1u : 0u;
-    project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit;
+    project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit; x.kpit = kpit; x.kdec = kdec; x.kply = kply;
     if (have && project_load_from(&Q, &S, &x, proj_fetch, n, 0) == 0) {
         load_after(&x);
         say("PROJECT OPENED");
@@ -2275,7 +2303,7 @@ COLD static void load_project(int w)
 COLD static void load_after(project_extra *xp)
 {
     project_extra x = *xp;
-    pkit = x.pkit; ukit_ok = 1; memcpy(kvol, x.kvol, sizeof kvol);                             /* (28: the kit played; the file's kits read into ukit) */
+    pkit = x.pkit; ukit_ok = 1; memcpy(kvol, x.kvol, sizeof kvol); ktog = 0;                             /* (28: the kit played; the file's kits read into ukit) */
     {
         base_from_sound(); recording_armed = 0;
         for (int t = 0; t < NTRK; t++) solo[t] = 0;
@@ -4334,19 +4362,21 @@ COLD static void apply_preset(int t, int np)             /* a track's sound: a p
     say(b);
 }
 /* (LoVE 5.36, Loup: "comment on passe de jouer un sample comme un instrument à jouer chaque case avec un son différent")
- * DUST's MODE, knob 1 of EDIT: SAMPLE (one sound on every key, at its pitch) or SLICE (the sound cut, a slice on each
- * key). A slot of yours is kept (U3 played, then U3 cut, AUTO); the factory's: SOFT KEYS <-> KIT 16 */
-COLD static void dust_mode(int d)
+ * DUST's MODE, knob 1 of EDIT: SAMPLE (one sound played on the keys, at their pitch), SLICE (one sound or loop cut, a
+ * part on each key), KIT (a sound on each key, each cell its VOLUME PITCH PLAY DECAY). A slot of yours is kept where it fits */
+COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KIT; a slot of yours kept where it fits */
 {
     gb_patch *q = &S.trk[trk].patch;
-    int to = d > 0, sl = q->engine == ENG_SLICE, e = to ? ENG_SLICE : ENG_SAMPLE, first = -1, last = -1;
-    if (to == sl || !trk_takes(trk, e)) return;
-    int src = gb_ev(q, 0), slot = sl ? src - 1 : src - smp_nsets();
-    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == e) { if (first < 0) first = i; last = i; }
+    int m = dust_kit(q) ? 2 : q->engine == ENG_SLICE, to = m + (d > 0 ? 1 : -1), first = -1;
+    if (to < 0 || to > 2 || trk) return;
+    int src = gb_ev(q, 0), slot = m ? (src >= 1 && src <= SMP_NUSR ? src - 1 : -1) : src - smp_nsets();
+    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
     if (first < 0) return;
-    apply_preset(trk, to ? (slot >= 0 ? last : first) : first + 1);
-    if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; }
-    say(to ? "MODE · KIT" : "MODE · SAMPLE");
+    int kit_slot = slot >= 0 && smp_user_nz(slot) >= 2;      /* (a kit of yours: KIT, not SAMPLE nor SLICE) */
+    if (to == 0) { apply_preset(trk, first + 1); if (slot >= 0) { gb_patch_set(q, SP_E0, smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; } }
+    else if (to == 1) { apply_preset(trk, slot >= 0 && !kit_slot ? first + 3 : first + 1); if (slot >= 0 && !kit_slot) { gb_patch_set(q, SP_E0, slot + 1); base[trk][SP_E0] = q->p[SP_E0]; } }
+    else { apply_preset(trk, first); if (kit_slot) { gb_patch_set(q, SP_E0, slot + 1); base[trk][SP_E0] = q->p[SP_E0]; } }
+    say(to == 2 ? "MODE · KIT" : to ? "MODE · SLICE" : "MODE · SAMPLE");
 }
 /* ---------------------------------------------------------------- SOUNDS: the categories, the favourites */
 COLD static int sb_cat_ok(int c)                         /* a category this track has */
@@ -5003,7 +5033,6 @@ COLD static void encoders(void)
             if (kn == 0) set_param(SP_TRIM, da);
             if (kn == 1) set_param(SP_DETUNE, da);
             if (kn == 2 && S.trk[trk].patch.engine == ENG_SLICE) set_param(SP_E2, d);
-            if (kn == 3 && kit_break(&S.trk[trk].patch)) set_param(SP_E1, d);
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
@@ -5026,7 +5055,12 @@ COLD static void encoders(void)
         if (kn < 0 || (is_drum(trk) && pg == PG_ENVDEST) || ACID_NOENV(pg) || !((pg >= PG_OSC && pg <= PG_KIT && pg != PG_FX) || pg == PG_PLAY || pg == PG_AFLT || (pg == PG_VOICE2 && S.trk[trk].patch.engine == ENG_ACID) || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk)))) continue;
         int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? kn : params_of(pg, trk)[kn];
         if (pi == -3) { dust_mode(d); continue; }
-        if (pi == -4) { int c = kit_cell(trk, last_notes[trk] >= 60 ? last_notes[trk] : 60); if (c >= 0) { int x = kvol[c] + da; kvol[c] = (uint8_t)(x < 0 ? 0 : x > 100 ? 100 : x); } continue; }
+        if (pi <= -4) { int c = kit_cell(trk, last_notes[trk] >= 60 ? last_notes[trk] : 60); if (c < 0) continue;   /* (5.39) the cell played's own */
+            if (pi == -4) { int x = kvol[c] + da; kvol[c] = (uint8_t)(x < 0 ? 0 : x > 100 ? 100 : x); }
+            if (pi == -5) { int x = kpit[c] + d; kpit[c] = (int8_t)(x < -24 ? -24 : x > 24 ? 24 : x); }
+            if (pi == -6) { int x = kply[c] + d; kply[c] = (uint8_t)(x < 1 ? 1 : x > 4 ? 4 : x); if (kply[c] != 4 && ((ktog >> c) & 1u)) { ktog &= (uint16_t)~(1u << c); snd_note_off(&S, ktog_o[c], 0, ktog_n[c]); } }
+            if (pi == -7) { int x = kdec[c] + da; kdec[c] = (uint8_t)(x < 1 ? 1 : x > 127 ? 127 : x); }
+            continue; }
         if (pi < 0 || !pdesc_of(S.trk[trk].patch.engine, pi)->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) continue;
         const gb_pd *r = pi < 8 ? &gb_engines[S.trk[trk].patch.engine]->ed[pi] : &gb_sp[pi];
         int fm = pdesc_of(S.trk[trk].patch.engine, pi)->fmt, ch = fm == PF_LIST || r->max - r->min < 30;   /* (a short range: a step a click) */
@@ -5149,7 +5183,7 @@ COLD static int save_now(void)
 }
 /* the sample bank's place in the area (tools/mkfw.py reads it here): its end on the area's (flash 0x78000), the
  * firmware's room before it (LoVE 5.37: 0x61000, flash 0x65000, the bank 74 KB with the KIT of 16 sounds; 5.36: 0x67000; 2026-12-04: 0x5F800; 0x5E000 before, 6 KB of 0xFF after the bank) */
-#define SMP_BANK_AT 0x61000u
+#define SMP_BANK_AT 0x5F000u
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
     /* the projects: SPI0 taken from the flash window (we run from RAM), the last project back */
@@ -5180,7 +5214,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         proj_used = store_proj_find(0, 0, 0) == 0 ? 1u : 0u;
         if (!proj_used && !safe_start) {                  /* (3.3.5) one project: the newest of the 8 places of 3.0 to 3.3.4, once */
             int old = store_old_latest(), n = old >= 0 ? store_old_load(old, sbuf, sizeof sbuf) : -1;
-            project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit;
+            project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit; x.kpit = kpit; x.kdec = kdec; x.kply = kply;
             if (n > 0 && project_load(&Q, &S, &x, sbuf, (uint32_t)n) == 0) {
                 load_after(&x);
                 if (save_now() == 2) { static char m[40]; char *p = put_s(m, "ONE PROJECT NOW: YOUR PROJECT "); p = put_u(p, (uint32_t)old + 1); *p = 0; boot_msg = m; }

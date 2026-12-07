@@ -49,14 +49,14 @@ def sub():                                   # SUB: a round bass, a sine and its
     x[:40] *= np.linspace(0, 1, 40)
     return fade(np.tanh(1.3 * x), 60, fs), fs, 36, None
 def keys():                                  # KEYS: an FM electric piano, its tine fading first
-    n = int(1.25 * FS); f = hz(60); t = np.arange(n) / FS
+    n = int(1.0 * FS); f = hz(60); t = np.arange(n) / FS
     idx = 1.8 * env_exp(n, 0.9) + 0.25
     x = np.sin(2 * np.pi * f * t + idx * np.sin(2 * np.pi * f * t)) * env_exp(n, 2.2)
     x += 0.22 * np.sin(2 * np.pi * 14 * f * t) * env_exp(n, 0.08)
     x[:24] *= np.linspace(0, 1, 24)
     return fade(x, 80), FS, 60, None
 def chord():                                 # CHORD: a minor 9 stab (C Eb G Bb D), saws through a closing low-pass
-    n = int(0.95 * FS); x = np.zeros(n)
+    n = int(0.8 * FS); x = np.zeros(n)
     for k, st in enumerate((0, 3, 7, 10, 14)):
         x += additive(hz(60 + st) * (1 + 0.002 * (k - 2)), n, FS, lambda h: 1.0 / h ** 1.2, phase0=k)
     cut = 600 + 4200 * env_exp(n, 0.35)
@@ -80,7 +80,8 @@ SETS = [("SUB", 1, sub), ("KEYS", 1, keys), ("CHORD", 1, chord), ("PAD", 2, pad)
 
 # ---- KIT (5.37, Loup: "like Ableton's Drum Rack"): 16 sounds, each in its own 0.45 s place, one after the other: SLICE
 # cut in 16 plays one sound a white key, whole (TRIG ONE). Voices are formant synthesis (no recording, no voice of anyone)
-KFS, NK = 11025, 4961                        # 0.45 s a sound
+KFS, D = 11025, 0.45                         # (5.39: each sound its own length D)
+NK = int(D * KFS)
 KIT_NAMES = ["OPERA", "MEOW", "GUN", "HEY", "KICK", "SNARE", "CLAP", "HAT", "LASER", "RISE", "WOOF", "CHOIR", "DROP", "BOOM", "SCRTCH", "HORN"]
 def noise(n): return rng.uniform(-1, 1, n)
 def tk(): return np.arange(NK) / KFS
@@ -107,7 +108,7 @@ def glide(*pts):                             # (time, value) points to an array
 def att(ms, t60): e = ek(t60); k = int(ms * KFS / 1000); e[:k] *= np.linspace(0, 1, k); return e
 def opera():
     t = tk(); f0 = 440 * (1 + 0.035 * np.sin(2 * np.pi * 5.6 * t)) * glide((0, 0.97), (0.06, 1), (1, 1))
-    return voice(f0, [(800, 80, 1), (1150, 90, 0.6), (2900, 140, 0.35), (3900, 200, 0.12)], np.minimum(t / 0.03, 1) * np.minimum((0.45 - t) / 0.08, 1))
+    return voice(f0, [(800, 80, 1), (1150, 90, 0.6), (2900, 140, 0.35), (3900, 200, 0.12)], np.minimum(t / 0.03, 1) * np.minimum((D - t) / 0.08, 1))
 def meow():
     t = tk(); f0 = glide((0, 520), (0.12, 720), (0.38, 430))
     f1 = glide((0, 320), (0.14, 780), (0.38, 380)); f2 = glide((0, 2200), (0.14, 1250), (0.38, 850))
@@ -142,9 +143,9 @@ def choir():
     for f, ph in ((220, 0), (277.2, 1), (329.6, 2)):
         f0 = f * (1 + 0.006 * np.sin(2 * np.pi * 5 * t + ph))
         y += voice(f0, [(350, 70, 1), (800, 90, 0.35), (2600, 150, 0.08)], 1.0)
-    return y * np.minimum(t / 0.06, 1) * np.clip((0.45 - t) / 0.1, 0, 1)
+    return y * np.minimum(t / 0.06, 1) * np.clip((D - t) / 0.1, 0, 1)
 def siren():
-    t = tk(); f = 850 + 300 * np.sin(2 * np.pi * 7 * t); return np.sin(2 * np.pi * np.cumsum(f) / KFS) * np.minimum(t / 0.005, 1) * np.clip((0.45 - t) / 0.05, 0, 1)
+    t = tk(); f = 850 + 300 * np.sin(2 * np.pi * 7 * t); return np.sin(2 * np.pi * np.cumsum(f) / KFS) * np.minimum(t / 0.005, 1) * np.clip((D - t) / 0.05, 0, 1)
 def boom():  return np.tanh(2.0 * ksweep(120, 48, 0.04)) * ek(1.5)
 def scratch():
     t = tk(); pos = np.abs(((t * 9) % 2) - 1)   # back and forth
@@ -154,27 +155,40 @@ def horn():
     ph = np.cumsum(f0) / KFS
     for d in (1, 1.007, 0.993):
         for h in range(1, 12): y += np.sin(2 * np.pi * h * d * ph) / h
-    return bp(y, 1500, 0.6, KFS) * np.minimum(t / 0.01, 1) * np.clip((0.45 - t) / 0.06, 0, 1)
+    return bp(y, 1500, 0.6, KFS) * np.minimum(t / 0.01, 1) * np.clip((D - t) / 0.06, 0, 1)
 def rise():                                  # a riser: noise and a saw climbing, swelling to the end
-    t = tk(); f = 150 * 2 ** (4 * t / 0.45); ph = np.cumsum(f) / KFS
+    t = tk(); f = 150 * 2 ** (4 * t / D); ph = np.cumsum(f) / KFS
     saw = sum(np.sin(2 * np.pi * h * ph) / h * (h * f < 0.45 * KFS) for h in range(1, 16))
-    nz = reson(noise(NK), 300 + 4000 * (t / 0.45) ** 2, 600) * 0.15
-    return (0.6 * saw + nz) * (0.15 + 0.85 * (t / 0.45) ** 1.5) * np.clip((0.45 - t) / 0.01, 0, 1)
+    nz = reson(noise(NK), 300 + 4000 * (t / D) ** 2, 600) * 0.15
+    return (0.6 * saw + nz) * (0.15 + 0.85 * (t / D) ** 1.5) * np.clip((D - t) / 0.01, 0, 1)
 def drop():                                  # a downlifter: the riser backwards in pitch, fading
-    t = tk(); f = 2400 * 2 ** (-4.5 * t / 0.45); ph = np.cumsum(f) / KFS
+    t = tk(); f = 2400 * 2 ** (-4.5 * t / D); ph = np.cumsum(f) / KFS
     saw = sum(np.sin(2 * np.pi * h * ph) / h * (h * f < 0.45 * KFS) for h in range(1, 12))
-    nz = reson(noise(NK), 4500 - 4100 * (t / 0.45) ** 0.5, 600) * 0.15
-    return (0.6 * saw + nz) * ek(0.6) * np.clip((0.45 - t) / 0.02, 0, 1)
+    nz = reson(noise(NK), 4500 - 4100 * (t / D) ** 0.5, 600) * 0.15
+    return (0.6 * saw + nz) * ek(0.6) * np.clip((D - t) / 0.02, 0, 1)
 SOUNDS = [opera, meow, gun, hey, kick, snare, clap, hat, laser, rise, woof, choir, drop, boom, scratch, horn]
 LEVEL = [0.8, 0.8, 1.0, 0.8, 1.0, 0.9, 0.85, 0.55, 0.6, 0.6, 0.8, 0.75, 0.55, 1.0, 0.7, 0.7]
-def kit():
-    bar = np.zeros(16 * NK)
-    for k, (d, g) in enumerate(zip(SOUNDS, LEVEL)):
+LEN = [0.7, 0.5, 0.5, 0.4, 0.4, 0.3, 0.35, 0.15, 0.35, 0.8, 0.25, 0.6, 0.6, 0.5, 0.4, 0.45]   # (5.39) each sound's length
+def kit():                                   # the 16 sounds, each its own zone (SLICE plays zone k on key k, whole)
+    global D, NK
+    out = []
+    for d, g, ln in zip(SOUNDS, LEVEL, LEN):
+        D, NK = ln, int(ln * KFS)
         x = norm(np.nan_to_num(d()), 1.0) * g; x[:6] *= np.linspace(0, 1, 6); x = fade(x, 12, KFS)
-        bar[k * NK:(k + 1) * NK] = x
-    bar = norm(np.tanh(1.2 * bar) / np.tanh(1.2), 0.89)
-    return bar + 0.002 * lp1(noise(len(bar)), 4000, KFS)   # (a room under it, -54 dB: no slice is digital silence)
-
+        out.append(norm(np.tanh(1.2 * x) / np.tanh(1.2), 0.89 * g / max(LEVEL)))
+    return out
+def loop():                                  # LOOP (5.39, SLICE's): one bar at 120 BPM of the KIT's drums, a groove to cut
+    global D, NK
+    step = KFS * 60 // 120 // 4; bar = np.zeros(16 * step + KFS)
+    def snd(f, ln): global D, NK; D, NK = ln, int(ln * KFS); return norm(np.nan_to_num(f()), 1.0)
+    K, S, H, C, B = snd(kick, 0.4), snd(snare, 0.3), snd(hat, 0.12), snd(clap, 0.3), snd(boom, 0.5)
+    O = snd(hat, 0.3)
+    for st, x, g in ((0, K, 1), (3, K, .5), (6, K, .8), (10, K, .9), (4, S, .9), (12, S, .9), (12, C, .5), (7, S, .2), (15, S, .25),
+                     (0, B, .45), (10, B, .35), (14, O, .4)) + tuple((k, H, .5 if k % 4 == 2 else .3) for k in range(16) if k != 14):
+        a = k0 = st * step; bar[a:a + len(x)] += g * x
+    bar = bar[:16 * step]
+    bar = norm(np.tanh(1.3 * bar) / np.tanh(1.3), 0.89)
+    return bar + 0.002 * lp1(noise(len(bar)), 4000, KFS)
 # ---- the bank (engine/sample.h)
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130,
         143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282,
@@ -199,11 +213,12 @@ def ima(x, ls):
     return bytes(nib[i] | nib[i + 1] << 4 for i in range(0, len(nib), 2)), st, seek
 
 sets, zones, blob, seek_first, seek = [], [], bytearray(), [], []
-def add(name, kind, x, fs, root, ls):
+def add(name, kind, x, fs, root, ls, more=False):
     n = len(x); data, st, sk = ima(x, ls if ls is not None else n - 1)
     off = len(blob); blob.extend(data)
     if len(blob) & 1: blob.append(0)
-    sets.append((name, len(zones), 1, kind))
+    if more: sets[-1] = (sets[-1][0], sets[-1][1], sets[-1][2] + 1, kind)   # (another zone of the same set)
+    else: sets.append((name, len(zones), 1, kind))
     lo, le = (ls, n - 1) if ls is not None else (n - 1, n - 1)
     zones.append(struct.pack('<IIIIIhhBBBB', off, n, lo, le, int(round(fs / 44100 * 65536)), root * 16, st[0], st[1], 0, 127,
                              1 if ls is not None else 0))
@@ -213,7 +228,8 @@ def add(name, kind, x, fs, root, ls):
         w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()); w.close()
 for name, kind, f in SETS:
     x, fs, root, ls = f(); add(name, kind, norm(x), fs, root, ls)
-add("BREAK", 4, kit(), KFS, 60, None)          # (SLICE's source 0, shown as KIT; the engine finds it by its kind)
+for k, x in enumerate(kit()): add("KIT", 4, x, KFS, 60, None, more=k > 0)   # (SLICE's source 0: a sound a zone)
+add("LOOP", 4, loop(), KFS, 60, None)          # (SLICE's source 25)
 nz = len(zones)
 head = 32 + 16 * len(sets) + 28 * nz + 4 * nz + 4 * len(seek)
 head = (head + 255) & ~255

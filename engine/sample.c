@@ -28,7 +28,7 @@ GB_SMALL void smp_bank_set(const uint8_t *img)
     for (int i = 0; i < h->nzones; i++)
         if (z[i].off + (z[i].n + 1u) / 2u > h->data_len || z[i].idx > 88 || !z[i].rate || z[i].ls > z[i].le) return;
     bank_ok = 1;
-    slice_scan(0);                                             /* (SLICE's BREAK: its hits) */
+    slice_scan(0); slice_scan(SLC_LOOP);                       /* (SLICE's KIT, LOOP: their tables) */
 #ifndef __PI32V2__
     slice_scan_all();                                          /* (the PC: at once) */
 #endif
@@ -58,6 +58,12 @@ int smp_break_zone(void)
     if (!bank_ok) return -1;
     for (int k = H()->nsets - 1; k >= 0 && smp_set_at(k)->kind == SK_SLICE; k--) if (smp_set_at(k)->nz) return smp_set_at(k)->z0;
     return -1;
+}
+const smp_set *smp_slice_set(int i)
+{
+    if (!bank_ok || i < 0) return 0;
+    int k = smp_nsets() + i;
+    return k < H()->nsets && smp_set_at(k)->nz ? smp_set_at(k) : 0;
 }
 const smp_set *smp_set_at(int k) { return (const smp_set *)(const void *)(gb_bank + 32 + 16 * k); }
 const smp_zone *smp_zone_at(int k) { return (const smp_zone *)(const void *)(gb_bank + 32 + 16 * H()->nsets + 28 * k); }

@@ -11,12 +11,17 @@ import html
 SYNTH = ("DUST", "HALO", "ACID")
 
 EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
-    ("SAMPLE", ["MODE", "SAMPLE", "TUNE", "LOOP"], "DUST en SAMPLE (MODE) : un son joué sur tout le clavier, chaque touche à sa hauteur ; l'écran dessine sa forme d'onde, sa boucle éclairée ; le son (SUB KEYS CHORD PAD VOX, tes cases U1-U24), la hauteur, la boucle ; MODE vers KIT pour un son par touche",
-     "DUST as SAMPLE (MODE): one sound on every key, each key its pitch; the screen draws its waveform, its loop lit; the sound (SUB KEYS CHORD PAD VOX, your slots U1-U24), pitch, loop; MODE to KIT for a sound a key", ("DUST",)),
+    ("SAMPLE", ["MODE", "SAMPLE", "TUNE", "LOOP"], "DUST en SAMPLE (MODE) : un son joué sur tout le clavier, chaque touche à sa hauteur ; l'écran dessine sa forme d'onde, sa boucle éclairée ; le son (SUB KEYS CHORD PAD VOX, tes cases U1-U24), la hauteur, la boucle ; MODE vers SLICE (un son découpé) puis KIT (un son par touche)",
+     "DUST as SAMPLE (MODE): one sound on every key, each key its pitch; the screen draws its waveform, its loop lit; the sound (SUB KEYS CHORD PAD VOX, your slots U1-U24), pitch, loop; MODE to SLICE (one sound cut) then KIT (a sound a key)", ("DUST",)),
     ("TONE", ["CUT", "BITS", "DRIVE", ""], "DUST en SAMPLE : le filtre, le grain, la saturation", "DUST as SAMPLE: filter, grain, drive", ("DUST",)),
-    ("KIT", ["MODE", "SOURCE", "PITCH", "VOLUME"], "DUST en KIT (MODE), façon Drum Rack : un son entier par touche blanche, l'écran montre les 16 cases (leur volume en trait), allume celle jouée ; VOLUME = celui de la dernière case jouée ; la source (KIT d'usine : OPERA MEOW GUN HEY, batterie, LASER RISE DROP…, tes cases U1-U24 remplies case par case dans l'éditeur, ou un break découpé en SLICES), la hauteur ; un break à toi s'affiche en forme d'onde avec ses coupes",
-     "DUST as KIT (MODE), like a Drum Rack: a whole sound on each white key, the screen shows the 16 cells (their volume as a line) and lights the one played; VOLUME = the last played cell's; source (factory KIT: OPERA MEOW GUN HEY, drums, LASER RISE DROP…, your slots U1-U24 filled cell by cell in the editor, or a break cut in SLICES), pitch; a break of yours is drawn as its waveform with its cuts", ("DUST",)),
-    ("PLAY", ["TRIG", "BACK", "DECAY", "TONE"], "DUST en KIT : comment le son de la touche joue (ONE : en entier)", "DUST as KIT: how a key's sound plays (ONE: whole)", ("DUST",)),
+    ("SLICE", ["MODE", "SOURCE", "PITCH", "SLICES"], "DUST en SLICE (MODE) : un seul son ou loop découpé, une partie par touche blanche ; l'écran dessine la forme d'onde, ses coupes, la partie jouée ; la source (LOOP d'usine : une mesure de batterie, tes cases U1-U24), la hauteur, le nombre de parties (4 8 16 32 ou AUTO sur les attaques)",
+     "DUST as SLICE (MODE): one sound or loop cut, a part on each white key; the screen draws the waveform, its cuts, the part played; source (factory LOOP: one bar of drums, your slots U1-U24), pitch, how many parts (4 8 16 32 or AUTO on the hits)", ("DUST",)),
+    ("PLAY", ["TRIG", "BACK", "DECAY", "TONE"], "DUST en SLICE : comment une partie joue (ONE : en entier, GATE : tant que la touche est tenue, LOOP), à l'envers, sa chute, le filtre",
+     "DUST as SLICE: how a part plays (ONE: whole, GATE: while the key is held, LOOP), backwards, its decay, the filter", ("DUST",)),
+    ("KIT", ["MODE", "SOURCE", "VOLUME", "PITCH"], "DUST en KIT (MODE), façon Drum Rack : un son entier par touche blanche, l'écran montre les 16 cases et allume celle jouée ; chaque case a ses réglages, ceux de la dernière jouée : VOLUME, PITCH (±24 demi-tons) ; la source (KIT d'usine : OPERA MEOW GUN HEY, batterie, LASER RISE DROP…, ou tes cases U1-U24 remplies case par case dans l'éditeur)",
+     "DUST as KIT (MODE), like a Drum Rack: a whole sound on each white key, the screen shows the 16 cells and lights the one played; each cell has its own settings, the last played one's: VOLUME, PITCH (±24 semitones); source (factory KIT: OPERA MEOW GUN HEY, drums, LASER RISE DROP…, or your slots U1-U24 filled cell by cell in the editor)", ("DUST",)),
+    ("PLAY", ["PLAY", "DECAY", "BACK", "TONE"], "DUST en KIT : la dernière case jouée : PLAY = ONE (lu en entier), GATE (tant que la touche est tenue), LOOP (en boucle tant que tenue), TOGGLE (un appui lance la boucle, un autre l'arrête) ; DECAY sa chute (OFF : entière) ; BACK et TONE pour tout le kit",
+     "DUST as KIT: the last played cell: PLAY = ONE (whole), GATE (while the key is held), LOOP (looped while held), TOGGLE (one tap starts the loop, another stops it); DECAY its fall (OFF: whole); BACK and TONE for the whole kit", ("DUST",)),
     ("PAD", ["SOUND", "BRIGHT", "GRIT", "WIDTH"], "HALO : le son DX7, sa brillance, son grain (feedback), sa largeur",
      "HALO: the DX7 sound, its brightness, its grit (feedback), its width", ("HALO",)),
     ("303", ["CUT", "RES", "ENV", "ACCENT"], "ACID : le filtre, la profondeur de son enveloppe, l'accent (la décroissance : ENV)", "ACID: the filter, its envelope's depth, accent (the decay: ENV)", ("ACID",)),
@@ -41,8 +46,8 @@ BUTTONS = [
          "ACID: square sub-oscillator −1 octave, square width (WAVE SQR; DETUNE on REESE), MONO or LEGATO, priority", ("ACID",)),
         ("VOICE 2", ["TRIM", "DETUNE", "", ""], "le niveau du son, le désaccord (pan et mute : sur HOME)",
          "the sound's level, detune (pan and mute: on HOME)", ("DUST", "HALO")),
-        ("VOICE 2", ["TRIM", "DETUNE", "START", "SLICES"], "DUST en KIT : le niveau, le désaccord, la case sur la 1re touche ; SLICES seulement sur un break à toi (le nombre de tranches)",
-         "DUST as KIT: level, detune, the cell on the first key; SLICES only on a break of yours (how many slices)", ("DUST",)),
+        ("VOICE 2", ["TRIM", "DETUNE", "START", ""], "DUST en SLICE ou KIT : le niveau, le désaccord, la partie ou la case sur la 1re touche",
+         "DUST as SLICE or KIT: level, detune, the part or cell on the first key", ("DUST",)),
 ],
          drums=("KIT → SOUND → SOURCE", "sur PULSE, EDIT ouvre le kit, le son, sa source (FILTER et HIT : SEL ; AMP et MIX : ARP)",
                 "on PULSE, EDIT opens the kit, the sound, its source (FILTER and HIT: SEL; AMP and MIX: ARP)"),
@@ -200,9 +205,9 @@ def card(lang, b):
     d = 2 if lang == "en" else 1
     rows = []
     if b.get("engine"):
-        rows.append(f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST : SAMPLE · TONE ou KIT · PLAY ; HALO : PAD ; ACID : 303 · MORE)</em></li>'
+        rows.append(f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST : SAMPLE · TONE, SLICE · PLAY ou KIT · PLAY ; HALO : PAD ; ACID : 303 · MORE)</em></li>'
                     if lang == "fr" else
-                    f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST: SAMPLE · TONE or KIT · PLAY; HALO: PAD; ACID: 303 · MORE)</em></li>')
+                    f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST: SAMPLE · TONE, SLICE · PLAY or KIT · PLAY; HALO: PAD; ACID: 303 · MORE)</em></li>')
     for p in b["pages"]:
         w = where(b["key"], p[0]) if b["count"] and p[0] != "SONG" else ""
         extra = ""

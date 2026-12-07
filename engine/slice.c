@@ -14,7 +14,7 @@
 #include "slice.h"
 
 slc_tab slc_tabs[SLC_SRCS] GB_LOWRAM;                      /* (written by slice_scan, len 0 until then: cleared at the start, fw/main.c) */
-static const gb_pd ED[8] = { { 0, SMP_NUSR, 0 }, { 0, 4, 2 }, { 0, 31, 0 }, { -24, 24, 0 }, { 0, 2, 0 }, { 0, 1, 0 }, { 0, 127, 127 }, { 0, 127, 127 } };
+static const gb_pd ED[8] = { { 0, SLC_LOOP, 0 }, { 0, 4, 2 }, { 0, 31, 0 }, { -24, 24, 0 }, { 0, 2, 0 }, { 0, 1, 0 }, { 0, 127, 127 }, { 0, 127, 127 } };
 enum { PH_DEAD, PH_SEEK, PH_PLAY };
 enum { M_ONE, M_GATE, M_LOOP };
 #define SV(v) (v)->s.slc
@@ -24,12 +24,14 @@ enum { M_ONE, M_GATE, M_LOOP };
 GB_INLINE uint32_t ck_pos(const gb_voice *v, int k) { return SV(v).a + (uint32_t)((uint64_t)(SV(v).b - SV(v).a) * (uint32_t)k / NCK); }
 _Static_assert(sizeof(((gb_voice *)0)->s.slc) <= 232, "a SLICE voice in the voice's state");
 
+slc_cell_t slc_cells[16];
 int slice_zone(int src)
 {
-    if (src <= 0) return smp_break_zone();
+    if (src <= 0 || src == SLC_LOOP) { const smp_set *s = smp_slice_set(src ? 1 : 0); return s ? s->z0 : -1; }
     if (src > SMP_NUSR || !smp_user_nz(src - 1)) return -1;
     return (int)(SMP_USR | (uint32_t)(src - 1) << 5);
 }
+int slice_nz(int src) { if (src <= 0 || src == SLC_LOOP) { const smp_set *s = smp_slice_set(src ? 1 : 0); return s ? s->nz : 0; } return src <= SMP_NUSR ? smp_user_nz(src - 1) : 0; }
 void slice_drop(int src) { if (src >= 0 && src < SLC_SRCS) { slc_tabs[src].len = 0; slc_tabs[src].non = 0xFF; slc_tabs[src].brk = 0; } }   /* (0xFF: a scan under way stops) */
 
 /* the decoder, one sample (the bank's IMA ADPCM, sample.c's tables) */
@@ -69,7 +71,7 @@ GB_SMALL static void slc_start(gb_voice *v, const gb_patch *p, int fresh)
     if (t->brk) n = t->brk;                               /* (3.3.6) its zones: slice j is zone j, from its start */
     int j = ((int)v->note - 60 + gb_ev(p, 2)) % (int)n; if (j < 0) j += (int)n;
     if (t->brk) {
-        uint32_t zj = (uint32_t)zi | (uint32_t)j; const smp_zone *q = smp_zone_of(zj);
+        uint32_t zj = (uint32_t)zi + (uint32_t)j;   /* (5.39: the bank's KIT too, its zones in a row) */ const smp_zone *q = smp_zone_of(zj);
         if (q->n < 16u) return;
         SV(v).zone = (uint16_t)zj; SV(v).src = (uint8_t)src; a = 0; b = q->n; SV(v).a = a; SV(v).b = b; SV(v).pos = 0; SV(v).pred = 0; SV(v).idx = 0;
         goto go;
@@ -81,8 +83,10 @@ GB_SMALL static void slc_start(gb_voice *v, const gb_patch *p, int fresh)
     uint32_t st, at = known_state(src, (uint32_t)zi, len, a, &st);
     SV(v).zone = (uint16_t)zi; SV(v).src = (uint8_t)src; SV(v).a = a; SV(v).b = b;
     SV(v).pos = at; SV(v).pred = (int16_t)(st & 0xFFFFu); SV(v).idx = (uint8_t)((st >> 16) & 127u);
-go:
-    SV(v).rev = (uint8_t)gb_ev(p, 5); SV(v).mode = (uint8_t)gb_ev(p, 4);
+go:;
+    const slc_cell_t *c = &slc_cells[j & 15];
+    SV(v).rev = (uint8_t)gb_ev(p, 5); SV(v).mode = (uint8_t)(c->trig ? c->trig - 1 : gb_ev(p, 4));
+    SV(v).cpitch = c->pitch; SV(v).cdec = c->dec;
     SV(v).tgt = SV(v).rev ? b : a;                       /* backwards: on through the slice, keeping its states */
     SV(v).frac = 0; SV(v).s0 = SV(v).s1 = 0; SV(v).lp = 0; SV(v).dec = 1; SV(v).ramp = 0;
     for (int k = 0; k < NCK; k++) SV(v).ck[k] = 0xFFFFFFFFu;
@@ -91,7 +95,7 @@ go:
 }
 static void slc_release(gb_voice *v, const gb_patch *p)
 {
-    if (gb_ev(p, 4) == M_ONE && SV(v).phase != PH_DEAD) v->eg = EG_DEC;   /* ONE: to the slice's end */
+    (void)p; if (SV(v).mode == M_ONE && SV(v).phase != PH_DEAD) v->eg = EG_DEC;   /* ONE: to the slice's end */
 }
 
 /* backwards: sample q (a <= q < b), through the window */
@@ -134,13 +138,13 @@ static int slc_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *ou
         SV(v).phase = PH_PLAY;
     }
     /* playing: the material's rate x PITCH (the note does not change it: its bends, LFO, glide do) */
-    float semis = m->pitch - (float)v->note + (float)gb_ev(p, 3);
+    float semis = m->pitch - (float)v->note + (float)gb_ev(p, 3) + (float)SV(v).cpitch;
     float st = gb_exp2f(gb_clampf(semis, -48.0f, 36.0f) * (1.0f / 12.0f)) * (float)z->rate * (1.0f / 65536.0f);
     st = gb_minf(st, 8.0f);
     /* (LoVE) CUTOFF and DECAY glided (gb_track.ks), the cutoff from the block's start to its end (was one a block) */
     float k = (4000.0f + gb_clampf(m->ke[7] + m->cut0, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f);
     float kd = ((4000.0f + gb_clampf(m->ke[7] + m->cut, 0.0f, 127.0f) * (28767.0f / 127.0f)) * (1.0f / 32768.0f) - k) * (1.0f / GB_BLOCK);
-    float dv = m->ke[6];
+    float dv = SV(v).cdec ? (float)SV(v).cdec : m->ke[6];
     float dk = dv >= 127.0f ? 1.0f : gb_exp2f(-1.0f / (gb_time_ms(dv) * 0.001f * GB_SR) * 1.442695f);
     int loop = SV(v).mode == M_LOOP && v->state == V_ON;
     float fr = SV(v).frac, s0 = SV(v).s0, s1 = SV(v).s1, lp = SV(v).lp, dc = SV(v).dec, rp = SV(v).ramp;

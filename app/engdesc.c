@@ -8,7 +8,7 @@ static const char *const L1[163] = { "F1", "F2", "F3", "F4", "F5", "F6", "F7", "
 static const char *const L2[29] = { "PULSE", "PULSE", "PULSE", "PULSE", "PULSE", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24" };
 static const char *const L3[29] = { "SUB", "KEYS", "CHORD", "PAD", "VOX", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24" };
 static const char *const L4[2] = { "OFF", "ON" };
-static const char *const L5[25] = { "KIT", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24" };
+static const char *const L5[26] = { "KIT", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24", "LOOP" };
 static const char *const L6[5] = { "4", "8", "16", "32", "AUTO" };
 static const char *const L7[3] = { "ONE", "GATE", "LOOP" };
 static const char *const L8[4] = { "SAW", "REESE", "808", "SQR" };
@@ -16,6 +16,6 @@ const edesc gb_edesc[ENG_N] = {
     [ENG_FM6] = { "FM6", { "PAD", "TONE" }, { { "ALG", PF_LIST, 33, L0 }, { "GRIT", PF_NUM, 0, 0 }, { "BRIGHT", PF_BI, 0, 0 }, { "RATIO", PF_NUM, 0, 0 }, { "MOTION", PF_BI, 0, 0 }, { "VELO", PF_NUM, 0, 0 }, { "WIDTH", PF_PCT, 0, 0 }, { "SOUND", PF_LIST, 163, L1 } }, -1, -1 },
     [ENG_DRUM] = { "DRUMS", { "KIT", "SOUNDS" }, { { "KIT", PF_LIST, 29, L2 }, { "TUNE", PF_SEMI, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 } }, -1, -1 },
     [ENG_SAMPLE] = { "SAMPLE", { "SAMPLE", "TONE" }, { { "SAMPLE", PF_LIST, 29, L3 }, { "TUNE", PF_SEMI, 0, 0 }, { "BITS", PF_NUM, 0, 0 }, { "LOOP", PF_LIST, 2, L4 }, { "CUT", PF_NUM, 0, 0 }, { "", PF_NUM, 0, 0 }, { "DRIVE", PF_PCT, 0, 0 }, { "", PF_NUM, 0, 0 } }, 4, -1 },
-    [ENG_SLICE] = { "SLICE", { "KIT", "PLAY" }, { { "SOURCE", PF_LIST, 25, L5 }, { "SLICES", PF_LIST, 5, L6 }, { "START", PF_NUM, 0, 0 }, { "PITCH", PF_SEMI, 0, 0 }, { "TRIG", PF_LIST, 3, L7 }, { "BACK", PF_LIST, 2, L4 }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },
+    [ENG_SLICE] = { "SLICE", { "KIT", "PLAY" }, { { "SOURCE", PF_LIST, 26, L5 }, { "SLICES", PF_LIST, 5, L6 }, { "START", PF_NUM, 0, 0 }, { "PITCH", PF_SEMI, 0, 0 }, { "TRIG", PF_LIST, 3, L7 }, { "BACK", PF_LIST, 2, L4 }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },
     [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, { "DEC", PF_NUM, 0, 0 }, { "ACCENT", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 4, L8 }, { "DRIVE", PF_NUM, 0, 0 }, { "SLIDE", PF_NUM, 0, 0 } }, 0, 1 },
 };

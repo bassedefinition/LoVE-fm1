@@ -57,7 +57,7 @@ import struct; b=open('$O/ram.bin','rb').read(); b+=bytes(-len(b)%4); print(hex(
 "$TC/clang" -mcpu=ac791n ${BOOT_DIAG:+-DBOOT_DIAG} -DPACKED -DPAYLOAD="\"$O/ram.pk\"" -DXCODE="\"$O/xcode.bin\"" -c fw/xip.S -o $O/xip.o
 "$TC/ld.lld" -T fw/xip.ld -o $O/app.elf $O/xip.o $O/unpack.o
 "$TC/llvm-objcopy" -O binary $O/app.elf $O/app.bin
-# the area: the firmware, then the sample bank at flash 0x65000 (fw/main.c SMP_BANK_AT; 0x6B000 in 5.36, 0x63800 before, 0x62000 until 2026-12-04, 0x60000 until 2026-12-03; 0x49400 in 3.4.2) (assets/samples.bin, tools/mklovebank.py); the projects
+# the area: the firmware, then the sample bank at flash 0x63000 (fw/main.c SMP_BANK_AT; 0x65000 in 5.38, 0x6B000 in 5.36, 0x63800 before, 0x62000 until 2026-12-04, 0x60000 until 2026-12-03; 0x49400 in 3.4.2) (assets/samples.bin, tools/mklovebank.py); the projects
 # begin at 0x7A000 (app/store.h): the area, from 0x4000, must end before
 python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples.bin
 test $(wc -c < $O/fw.area) -le $((0x78000 - 0x4000)) || { echo "the area would run into your FM6 bank and SYN kits (0x78000, app/xbank.h)"; exit 1; }

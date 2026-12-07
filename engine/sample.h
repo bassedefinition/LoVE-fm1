@@ -18,6 +18,7 @@ int smp_bank_ok(void);                      /* the bank is there and well formed
 void smp_bank_set(const uint8_t *img);      /* (main loop, the window on) */
 int smp_nsets(void);                        /* SAMPLE's and GRAIN's sets (BREAK is not one) */
 int smp_break_zone(void);                   /* SLICE's BREAK: its zone, -1 if the bank has none */
+const smp_set *smp_slice_set(int i);        /* (5.39) SLICE's i-th set of the bank (0 KIT, 1 LOOP), 0 if none */
 const smp_set *smp_set_at(int k);
 const smp_zone *smp_zone_at(int k);
 const uint8_t *smp_data(void);
