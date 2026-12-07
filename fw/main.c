@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.33"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.34"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -1525,7 +1525,7 @@ COLD static void fill_view(ui_view *v)
               put_s(v->sub, r && e ? "REV + ECHO THROW" : e ? "ECHO THROW" : r ? "REV THROW" : "HOLD + KEY")[0] = 0; }
             int on = punch_key >= 0 ? punch_of_key(punch_key) : -1;
             for (int i = 0; i < 16; i++) tile(v, i, PK_NAME[i], i == on ? T_WHITE : T_DIM, 0, 0);
-            for (int j = 0; j < 11; j++) { ui_tile *t = &v->btile[j]; const char *nm = PK_NAME[16 + j]; int c = 0; for (; nm[c] && c < 9; c++) t->text[c] = nm[c]; t->text[c] = 0; t->style = (uint8_t)(16 + j == on ? T_WHITE : T_DIM); }
+            for (int j = 0; j < 11; j++) { ui_tile *t = &v->btile[j]; t->col = 0; const char *nm = PK_NAME[16 + j]; int c = 0; for (; nm[c] && c < 9; c++) t->text[c] = nm[c]; t->text[c] = 0; t->style = (uint8_t)(16 + j == on ? T_WHITE : T_DIM); }
             fx_knobs(v);
         } else if (layer == BTN_SEQ && hold_step >= 0) {
             int note = 0, vel = 0, nud = 0, c, r;
@@ -1757,10 +1757,11 @@ COLD static void fill_view(ui_view *v)
         } else if (pg == PG_MUTE) {                           /* (5.28, Loup: live) as the keyboard: white, the 16 drum sounds; black 1-4 the tracks, 5-8 their solo */
             uint16_t dm = *dmute_p();
             v->page = UI_PUNCH; put_s(v->title, "MUTE")[0] = 0; put_s(v->sub, "KEY TAPPED = MUTE")[0] = 0;
-            for (int i = 0; i < 16; i++) tile(v, i, PAD[i], (dm >> i) & 1u ? T_EMPTY : T_DIM, 0, 0);
+            for (int i = 0; i < 16; i++) tile(v, i, PAD[i], (dm >> i) & 1u ? T_EMPTY : T_DIM, 0, TRK_COL[MIDI_DRUM_TRACK]);   /* (Loup: each key in its track's colours) */
             for (int j = 0; j < 11; j++) {
                 ui_tile *t = &v->btile[j]; int r = j & 3;
                 p = j < 4 ? put_s(t->text, TRK_NAME[POS[r]]) : j < 8 ? put_u(put_s(t->text, "SOLO "), (uint32_t)r + 1u) : t->text; *p = 0;
+                t->col = TRK_COL[POS[r]];
                 t->style = (uint8_t)(j < 4 ? (Q.t[POS[r]].mute ? T_EMPTY : T_DIM) : j < 8 && solo[POS[r]] ? T_WHITE : T_DIM);
             }
             for (int i = 0; i < 4; i++) v->knob[i].label = 0;

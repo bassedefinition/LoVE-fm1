@@ -23,7 +23,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Flash is tight (~4 KB free): check size after firmware changes.
 - Changing saved state = bump PVERSION in `app/project.c`, keep older loads working.
 - Any UI page/knob rename: update `docs/manual/controls.py` and the twin walks.
-- Colours: DUST #4C7BFF, HALO #8A5CFF, ACID #D33CF2, PULSE #FF9A8C, LoVE rose #FF4FB0. Font Barlow Condensed Bold.
+- Colours: DUST #3D8CFF, HALO #7E5CFF, ACID #F046F0, PULSE #FF9A8C, LoVE rose #FF4FB0. Font Barlow Condensed Bold.
 - No SLOOP branding left in UI, names or files (facts about SLOOP history may stay).
 
 ## UI sheet (screen 240x240, app/ui.c; Loup's rules)
