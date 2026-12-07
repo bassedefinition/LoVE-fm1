@@ -5,10 +5,10 @@
 
 | Piste | Instrument | Couleur |
 |---|---|---|
-| 1 · **DUST** | sampler : SAMPLE (jeux de samples) ou SLICE (découpe façon MPC) | cobalt #3D7BFF |
-| 2 · **HALO** | nappes FM6, banques DX7 (PADS HISTO, LIBRES, HOMMAGES, KEYS) | jade #22D39B |
-| 3 · **ACID** | basse 303 (filtre PUR / ANALOG / ANALOG+, ENV MOD, accent, slide) | acide #FFD21F |
-| 4 · **PULSE** | batterie LXR-02 | corail #FF5A36 |
+| 1 · **DUST** | sampler : SAMPLE (jeux de samples) ou SLICE (découpe façon MPC) | bleu #4C7BFF |
+| 2 · **HALO** | nappes FM6, banques DX7 (PADS HISTO, LIBRES, HOMMAGES, KEYS) | violet #8A5CFF |
+| 3 · **ACID** | basse 303 (filtre PUR / ANALOG / ANALOG+, ENV MOD, accent, slide) | fuchsia #D33CF2 |
+| 4 · **PULSE** | batterie LXR-02 | pêche #FF9A8C |
 
 Séquenceur pas à pas avec piano roll, punch-ins sur tout le mix, master avec DUCK, GLUE et COLOUR, éditeur web.
 

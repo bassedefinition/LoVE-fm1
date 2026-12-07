@@ -2,7 +2,7 @@
  * four colours (one a track only), the signals: ROSE (LoVE's mark, chosen, queued), REC (records, erases) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;700&display=swap');
 :root{--bg:#0A0A0C;--bg2:#111115;--panel:#1B1B20;--panel2:#24242A;--panel3:#34343C;--line:#2C2C33;--ink:#FFFFFF;--dim:#A4A4AE;--dim2:#7A7A86;
-  --acc:#FF4FB0;--ok:#CFCFD8;--bad:#FF2A3D;--warn:#FF4FB0;--t1:#3D7BFF;--t2:#22D39B;--t3:#FFD21F;--t4:#FF5A36;--r:8px;
+  --acc:#FF4FB0;--ok:#CFCFD8;--bad:#FF2A3D;--warn:#FF4FB0;--t1:#4C7BFF;--t2:#8A5CFF;--t3:#D33CF2;--t4:#FF9A8C;--r:8px;
   --head:'Barlow Condensed','Arial Narrow',sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%}

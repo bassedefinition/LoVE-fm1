@@ -166,7 +166,7 @@ function drawWave() {
   const n = x.length, px = i => i / n * W;
   if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? '#FF4FB030' : k & 1 ? '#ffffff08' : '#ffffff14'; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
   else if (!SM.mode) { g.fillStyle = '#ffffff10'; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
-  g.strokeStyle = '#3D7BFF'; g.beginPath();
+  g.strokeStyle = '#4C7BFF'; g.beginPath();
   for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * H / 2); g.lineTo(i + 0.5, H / 2 - mn * H / 2); }
   g.stroke();
   const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = '11px system-ui'; g.fillText(t, px(i) + 4, 12); };

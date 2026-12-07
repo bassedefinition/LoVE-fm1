@@ -6,7 +6,7 @@
  * four colours (one a track only), the signals: ROSE (LoVE's mark, chosen, queued), REC (records, erases) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;700&display=swap');
 :root{--bg:#0A0A0C;--bg2:#111115;--panel:#1B1B20;--panel2:#24242A;--panel3:#34343C;--line:#2C2C33;--ink:#FFFFFF;--dim:#A4A4AE;--dim2:#7A7A86;
-  --acc:#FF4FB0;--ok:#CFCFD8;--bad:#FF2A3D;--warn:#FF4FB0;--t1:#3D7BFF;--t2:#22D39B;--t3:#FFD21F;--t4:#FF5A36;--r:8px;
+  --acc:#FF4FB0;--ok:#CFCFD8;--bad:#FF2A3D;--warn:#FF4FB0;--t1:#4C7BFF;--t2:#8A5CFF;--t3:#D33CF2;--t4:#FF9A8C;--r:8px;
   --head:'Barlow Condensed','Arial Narrow',sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -2290,7 +2290,7 @@ function drawWave() {
   const n = x.length, px = i => i / n * W;
   if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? '#FF4FB030' : k & 1 ? '#ffffff08' : '#ffffff14'; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
   else if (!SM.mode) { g.fillStyle = '#ffffff10'; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
-  g.strokeStyle = '#3D7BFF'; g.beginPath();
+  g.strokeStyle = '#4C7BFF'; g.beginPath();
   for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * H / 2); g.lineTo(i + 0.5, H / 2 - mn * H / 2); }
   g.stroke();
   const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = '11px system-ui'; g.fillText(t, px(i) + 4, 12); };
@@ -3182,7 +3182,7 @@ liveHooks.push(st => {
   $('t_play').textContent = st.playing ? '■' : '▶'; $('t_play').classList.toggle('on', st.playing);
   $('t_rec').classList.toggle('on', !!(st.rec || st.armed || st.countin));
   if (!document.activeElement || document.activeElement.id !== 't_bpm') TB.bpm = st.bpm;
-  { const N = ['DUST', 'HALO', 'ACID', 'PULSE'], C = ['#3D7BFF', '#22D39B', '#FFD21F', '#FF5A36']; const b = $('t_trk'); b.textContent = N[st.trk] || '-'; b.style.color = C[st.trk] || ''; }
+  { const N = ['DUST', 'HALO', 'ACID', 'PULSE'], C = ['#4C7BFF', '#8A5CFF', '#D33CF2', '#FF9A8C']; const b = $('t_trk'); b.textContent = N[st.trk] || '-'; b.style.color = C[st.trk] || ''; }
   $('s_play').textContent = st.rec ? '●' : st.playing ? '▶' : '■'; $('s_play').style.color = st.rec ? 'var(--bad)' : st.playing ? 'var(--ok)' : '';
   $('s_pos').textContent = (st.bar + 1) + '.' + (st.beat + 1); $('s_bpm').textContent = st.bpm.toFixed(1); $('s_cpu').textContent = st.cpu + '% · ' + st.voices + 'v';
   $('s_cpu').style.color = st.peak > 95 ? 'var(--bad)' : st.cpu > 80 ? 'var(--warn)' : '';
