@@ -270,20 +270,23 @@ static void graph_big(const ui_view *v)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
     int cy = Y_GRAPH + 60;
-    if (v->chop_n || v->smp_one) {                   /* (LoVE 5.36, Loup: DUST clear) the sound above, the 16 white keys below: */
-        uint16_t c = tcol(v);                        /* SLICE: cut, each key the shade of its slice; SAMPLE: one block, */
-        int n = v->chop_n ? v->chop_n : 1, y = cy - 42;   /* every key the same (one sound, its pitch the key's) */
+    if (v->chop_n) {                                 /* (LoVE 5.37, Loup: "like Ableton's Drum Rack") KIT: 16 cells, a sound */
+        uint16_t c = tcol(v);                        /* each, in the white keys' order (4 a row); the one last played lit */
+        int n = v->chop_n < 16 ? v->chop_n : 16;
         for (int j = 0; j < n; j++) {
-            int x0 = v->chop_on ? 8 + (int)((uint64_t)v->chop_on[j] * 4u * 224u / v->chop_len) : 8 + 224 * j / n;
-            int x1 = v->chop_on ? (j + 1 < n ? 8 + (int)((uint64_t)v->chop_on[j + 1] * 4u * 224u / v->chop_len) : 232) : 8 + 224 * (j + 1) / n;
-            int pad = v->chop_n ? (j - v->chop_s + n) % n : 0;
-            rect(x0, y, x1 - x0 - 1 > 1 ? x1 - x0 - 1 : 1, 30, gfx_mix(BG, c, pad >= 16 ? 5u : pad == 0 ? 32u : (pad & 1) ? 12u : 20u));
+            int x = 4 + (j & 3) * 58, y = Y_GRAPH + 2 + (j >> 2) * 30, hit = j == v->kit_hit;
+            rect(x, y, 56, 28, gfx_mix(BG, c, hit ? 32u : 7u));
+            char b[8], *p = b; const char *nm = v->kit_names ? v->kit_names[(j + v->chop_s) & 15] : 0;
+            if (!nm) { int s = j + 1; if (s >= 10) *p++ = (char)('0' + s / 10); *p++ = (char)('0' + s % 10); *p = 0; nm = b; }
+            ts(x + 28 - ws(nm) / 2, y + 5, nm, hit ? BG : C_HI);
         }
-        for (int k = 0; k < 16; k++) {
-            int pad = v->chop_n ? k % n : 0;         /* (key k plays slice START + k, mod the count) */
-            rect(8 + 14 * k, cy - 4, 13, 24, gfx_mix(BG, c, v->chop_n ? (pad == 0 ? 32u : (pad & 1) ? 12u : 20u) : 20u));
-        }
-        const char *t = v->chop_n ? "A SLICE ON EACH KEY" : "ONE SOUND ON EVERY KEY";
+        return;
+    }
+    if (v->smp_one) {                                /* (LoVE 5.36) SAMPLE: one sound, every key the same (its pitch the key's) */
+        uint16_t c = tcol(v);
+        rect(8, cy - 42, 223, 30, gfx_mix(BG, c, 26u));
+        for (int k = 0; k < 16; k++) rect(8 + 14 * k, cy - 4, 13, 24, gfx_mix(BG, c, 20u));
+        const char *t = "ONE SOUND ON EVERY KEY";
         ts(120 - ws(t) / 2, cy + 30, t, C_AMB);
         return;
     }
