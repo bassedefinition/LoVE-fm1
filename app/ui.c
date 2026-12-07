@@ -266,11 +266,12 @@ static void columns(const ui_view *v)
 }
 /* (LoVE, Loup: never a value twice; design-lead) a page with no picture: the heart in the track's colour, beating
  * with the tempo while it plays (the knob turned is the white one above) */
+static void graph_wave(const ui_view *v);
 static void graph_big(const ui_view *v)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
     int cy = Y_GRAPH + 60;
-    if (v->chop_n) {                                 /* (LoVE 5.37, Loup: "like Ableton's Drum Rack") KIT: 16 cells, a sound */
+    if (v->chop_n && !v->wave) {                     /* (LoVE 5.37, Loup: "like Ableton's Drum Rack") KIT: 16 cells, a sound */
         uint16_t c = tcol(v);                        /* each, in the white keys' order (4 a row); the one last played lit */
         int n = v->chop_n < 16 ? v->chop_n : 16;
         for (int j = 0; j < n; j++) {
@@ -279,17 +280,11 @@ static void graph_big(const ui_view *v)
             char b[8], *p = b; const char *nm = v->kit_names ? v->kit_names[(j + v->chop_s) & 15] : 0;
             if (!nm) { int s = j + 1; if (s >= 10) *p++ = (char)('0' + s / 10); *p++ = (char)('0' + s % 10); *p = 0; nm = b; }
             ts(x + 28 - ws(nm) / 2, y + 5, nm, hit ? BG : C_HI);
+            if (v->kit_vol) rect(x + 3, y + 24, 50 * v->kit_vol[(j + v->chop_s) & 15] / 100, 2, hit ? gfx_mix(BG, c, 12u) : gfx_mix(BG, c, 14u));   /* (5.38) its volume */
         }
         return;
     }
-    if (v->smp_one) {                                /* (LoVE 5.36) SAMPLE: one sound, every key the same (its pitch the key's) */
-        uint16_t c = tcol(v);
-        rect(8, cy - 42, 223, 30, gfx_mix(BG, c, 26u));
-        for (int k = 0; k < 16; k++) rect(8 + 14 * k, cy - 4, 13, 24, gfx_mix(BG, c, 20u));
-        const char *t = "ONE SOUND ON EVERY KEY";
-        ts(120 - ws(t) / 2, cy + 30, t, C_AMB);
-        return;
-    }
+    if (v->wave) { graph_wave(v); return; }
     /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo (lub on the beat, dub after) a
      * block bigger, its edge darker, a shine top left, four sparks out on each beat; rectangles only (beta 5's drawn
      * heart lagged the pages; 2 frames a beat: fw/main.c's pulse) */
@@ -381,6 +376,20 @@ static void stroke2(const uint8_t *h, int n, int x0, int yb, uint16_t c)
         if (h[k] > 2) rect(x0 + 2 * k, y + 2, 2, h[k] - 2, fill);
         rect(x0 + 2 * k, t, 2, b - t + 2, c);              /* (the stroke, joined to the next column) */
     }
+}
+/* (LoVE 5.38, Loup: show what the sound does, no sentence) the sample drawn: its peaks as one stroke over a faint fill;
+ * SAMPLE: its loop lit; a break of yours: its cuts, the slice played lit */
+static void graph_wave(const ui_view *v)
+{
+    if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
+    uint16_t c = tcol(v); int yb = Y_GRAPH + 108, top = yb - 96;
+    if (v->wv_ls != 255) rect(8 + 2 * v->wv_ls, top, 2 * (v->wv_le - v->wv_ls + 1), 98, gfx_mix(BG, c, 5u));
+    for (int j = 0; j < v->wcut_n; j++) {
+        int a = v->wcut[j], b = v->wcut[j + 1];
+        if (j == v->wv_hit) rect(8 + 2 * a, top, 2 * (b - a), 98, gfx_mix(BG, c, 9u));
+        if (j) rect(8 + 2 * a, top, 1, 98, C_LINE);
+    }
+    stroke2(v->wave, 112, 8, yb, c);
 }
 static void graph_drums(const ui_view *v, uint16_t c)
 {

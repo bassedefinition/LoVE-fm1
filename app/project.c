@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 28u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 29u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -352,6 +352,7 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     /* 28 (LoVE): PULSE's kits: the one played, then yours */
     w8(&w, x && x->ukit ? x->pkit : 0u); w8(&w, x && x->ukit ? PRJ_NUKIT : 0u);
     if (x && x->ukit) for (int k = 0; k < PRJ_NUKIT; k++) dv_put(&w, x->ukit[k]);
+    for (int i = 0; i < 16; i++) w8(&w, x ? x->kvol[i] : 100u);   /* 29: DUST's KIT, each sound's volume */
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -462,6 +463,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         if (nk > 16) return -1;
         for (uint32_t k = 0; k < nk && !chk.bad; k++) chk.n += GB_DV_N * ones16(r16(&chk));
     }
+    if (ver >= 29) chk.n += 16u;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -692,10 +694,12 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     }
     s->dly_pp = ver >= 26 ? (uint8_t)(r8(&r) & 1u) : 0u;   /* 26: PING-PONG (older: off) */
     if (x && x->ukit) { x->pkit = 0; for (int k = 0; k < PRJ_NUKIT; k++) for (int l = 0; l < 16; l++) drum_dv_default(x->ukit[k][l], l); }
+    if (x) for (int i = 0; i < 16; i++) x->kvol[i] = 100u;   /* (29: DUST's KIT volumes; older: full) */
     if (ver >= 28) {                                  /* 28: PULSE's kits */
         uint32_t pk = r8(&r), nk = r8(&r);
         for (uint32_t k = 0; k < nk; k++) dv_get(&r, x && x->ukit && k < PRJ_NUKIT ? x->ukit[k] : 0);
         if (x && x->ukit) x->pkit = (uint8_t)(pk <= nk && pk <= PRJ_NUKIT ? pk : 0);
+        for (int i = 0; i < 16; i++) { uint32_t v = ver >= 29 ? r8(&r) : 100u; if (x) x->kvol[i] = (uint8_t)(v > 100u ? 100u : v); }   /* 29: DUST's KIT volumes */
     } else if (x && x->ukit) {                        /* older: PULSE's sound, when not INIT's, as your KIT 1 */
         for (int t = 0; t < SEQ_NTRK; t++) if (s->trk[t].patch.engine == ENG_DRUM) {
             uint8_t d[GB_DV_N]; int same = 1;
