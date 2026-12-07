@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.35"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.36"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -256,7 +256,11 @@ static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E
                     P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },                                               /* (ACID: LFO > AMP is its FM) */
                     P_HALO1[4] = { SP_E7, SP_E2, SP_E1, SP_E6 }, P_HENV[4] = { SP_E4, SP_E5, -1, -1 },   /* (LoVE, Loup: HALO's essentials) SOUND BRIGHT GRIT WIDTH; ENV (5.28): MOTION VELO (ALG, RATIO: off) */
                     P_A303[4] = { SP_E0, SP_E1, SP_E2, SP_E4 }, P_AMORE[4] = { SP_E5, SP_E6, SP_E7, SP_TRIM }, P_AENV[4] = { SP_E3, SP_A_ACCDEC, SP_A_SOFT, SP_A_WIDE },   /* (5.28) ACID: 303 CUT RES ENV ACCENT, MORE, ENV DEC ACCDEC SOFT WIDE */
-                    P_VO2[4] = { SP_TRIM, SP_DETUNE, -1, -1 },                                                         /* (VOICE 2: TRIM DTUNE, PAN MUTE) */
+                    P_VO2[4] = { SP_TRIM, SP_DETUNE, -1, -1 },
+                    /* (LoVE 5.36, Loup: DUST clear) knob 1 of its first page = MODE (PI_MODE): SAMPLE or SLICE; then the
+                     * sound, its pitch; TONE / PLAY the rest; SLICE's START on VOICE 2 */
+                    P_SMP1[4] = { -3, SP_E0, SP_E1, SP_E3 }, P_SMP2[4] = { SP_E4, SP_E2, SP_E6, -1 },
+                    P_SLC1[4] = { -3, SP_E0, SP_E3, SP_E1 }, P_SLC2[4] = { SP_E4, SP_E5, SP_E6, SP_E7 }, P_SVO2[4] = { SP_TRIM, SP_DETUNE, SP_E2, -1 },                                                         /* (VOICE 2: TRIM DTUNE, PAN MUTE) */
                     P_ENV[4] = { SP_ATK, SP_DEC, SP_SUS, SP_REL }, P_EDS[4] = { SP_EFLT, SP_EPIT, SP_ESHP, SP_ESYNC },
                     P_LFO[4] = { SP_LRATE, SP_LWAVE, SP_LPHASE, SP_LFADE }, P_LFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP },
                     P_LF3[4] = { SP_LSYNC, SP_LTRIG, SP_LPOL, -1 },   /* (4.0: LFO 2 as 2.8.5: SYNC TRIG POL) */ P_DRUM[4] = { SP_E0, SP_E1, SP_E2, SP_E3 },
@@ -787,7 +791,7 @@ COLD static void new_project(int with_loop)
     for (int t = 0; t < NTRK; t++) Q.t[t].quant = 100;   /* (3.3.7) a take on the steps, as SLOOP 2.8 recorded (QUANT OFF: as played) */
     static const float LVL[NTRK] = { 0.45f, 0.45f, 0.45f, 0.45f };   /* (4.0.11, Sam: the synths at the same level; 3.4.0: the drums too, their kits louder (engine/drum.c); the sounds' own levels: presets.c) */
     /* (LoVE) each track its instrument: SAMPLE (LOFI FLUTE), PAD (SOFT PAD, FM6), BASS (ACID 303), the drums (PULSE) */
-    static const char *const SOUND0[NTRK] = { "LOFI FLUTE", "SOFT PAD", "ACID 303", "PULSE" };
+    static const char *const SOUND0[NTRK] = { "SOFT KEYS", "SOFT PAD", "ACID 303", "PULSE" };
     snd_all_off(&S);
     for (int t = 0; t < NTRK; t++) {
         int np = 0;
@@ -1003,12 +1007,12 @@ COLD static const int8_t *params_of(int pg, int t)
     if (pg == PG_SLC) return P_SLC;
     if (is_drum(t)) return P_DRUM;
     switch (pg) {
-    case PG_OSC: return S.trk[t].patch.engine == ENG_FM6 ? P_HALO1 : S.trk[t].patch.engine == ENG_ACID ? P_A303 : P_OSC;
-    case PG_FILTER: return S.trk[t].patch.engine == ENG_ACID ? P_AMORE : P_FLT;
+    case PG_OSC: return S.trk[t].patch.engine == ENG_FM6 ? P_HALO1 : S.trk[t].patch.engine == ENG_ACID ? P_A303 : S.trk[t].patch.engine == ENG_SLICE ? P_SLC1 : P_SMP1;
+    case PG_FILTER: return S.trk[t].patch.engine == ENG_ACID ? P_AMORE : S.trk[t].patch.engine == ENG_SLICE ? P_SLC2 : P_SMP2;
     case PG_VOICE: return S.trk[t].patch.engine == ENG_ACID ? P_AVOI : P_VOI;
     case PG_AFLT: if (S.trk[t].patch.engine == ENG_ACID) return P_AFL; return P_PLY;   /* (LoVE: the 303's FILTER alone) */
     case PG_PLAY: return P_PLY;
-    case PG_VOICE2: return S.trk[t].patch.engine == ENG_ACID ? P_AVO2 : P_VO2;
+    case PG_VOICE2: return S.trk[t].patch.engine == ENG_ACID ? P_AVO2 : S.trk[t].patch.engine == ENG_SLICE ? P_SVO2 : P_VO2;
     case PG_ENV: return S.trk[t].patch.engine == ENG_FM6 ? P_HENV : S.trk[t].patch.engine == ENG_ACID ? P_AENV : P_ENV;   /* (5.28: HALO, ACID: their own envelope, here) */
     case PG_ENVDEST: return P_EDS;
     case PG_LFO: return P_LFO;
@@ -1381,7 +1385,7 @@ COLD static void fill_view(ui_view *v)
     { int g = gr_db10(); v->gr10 = (uint16_t)(g < 5 ? 0 : g);   /* (under half a dB: no meter) */ }
     v->octave = (int8_t)(is_drum(trk) ? 0 : oct); v->hot_k = (uint8_t)((uint32_t)(now - t_hot) < 1000000u * lsb ? hot_k : 255u);
     v->pat_badge = (int8_t)Q.t[trk].cur; v->pat_next = (uint8_t)(Q.t[trk].next != SEQ_NONE ? Q.t[trk].next : 255u);
-    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0;
+    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
     /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM") the heart's 2 frames a beat: the beat's first quarter
@@ -1947,6 +1951,7 @@ COLD static void fill_view(ui_view *v)
             v->page = UI_GENERIC;
             for (int i = 0; i < 2; i++) { int pi = P_VO2[i]; const pdesc *d = pdesc_of(q->engine, pi); param_text(b, q->engine, pi, base[trk][pi]); knob(v, i, d->name[0] ? d->name : (i ? "DETUNE" : "TRIM"), b, param_bar(q->engine, pi, base[trk][pi]), 0); }
             v->knob[2].label = 0; v->knob[3].label = 0;   /* (LoVE 5.27: PAN, MUTE are HOME's) */
+            if (q->engine == ENG_SLICE) { param_text(b, q->engine, SP_E2, base[trk][SP_E2]); knob(v, 2, "START", b, param_bar(q->engine, SP_E2, base[trk][SP_E2]), 0); }   /* (5.36: SLICE's first slice) */
         } else if (pg == PG_KIT && is_drum(trk)) {               /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
             v->page = UI_KIT; v->dpage = 1;
             if (pkit) { p = put_s(b, "KIT "); p = put_u(p, pkit); *p = 0; } else put_s(b, "INIT")[0] = 0;   /* (28: INIT, your 4) */
@@ -1996,6 +2001,7 @@ COLD static void fill_view(ui_view *v)
             if (pg == PG_FILTER && q->engine == ENG_SAMPLE) {   /* (design-lead) DUST's TONE: its low-pass drawn at CUT */
                 v->shape_kind = 1; v->shape_c = 0; v->shape_b = 0; v->shape_a = (uint8_t)(base[trk][SP_E4] * 100.0f + 0.5f);
             }
+            if (pg == PG_OSC && q->engine == ENG_SAMPLE) v->smp_one = 1;   /* (5.36) SAMPLE: one sound on every key, drawn */
             if (pg == PG_OSC && q->engine == ENG_SLICE) {   /* (LoVE, Loup: the sampler obscure) its slices drawn, those on the pads lit */
                 int src = gb_ev(q, 0), div = gb_ev(q, 1);
                 if (slice_zone(src) < 0 || !slc_tabs[src].len) src = 0;
@@ -2011,6 +2017,7 @@ COLD static void fill_view(ui_view *v)
             const int8_t *P = params_of(pg, trk);
             for (int i = 0; i < 4; i++) {
                 int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? i : P[i];
+                if (pi == -3) { knob(v, 0, "MODE", q->engine == ENG_SLICE ? "SLICE" : "SAMPLE", q->engine == ENG_SLICE ? 100 : 0, 0); continue; }   /* (5.36) DUST's MODE */
                 const pdesc *d = pdesc_of(q->engine, pi);
                 if (pi < 0 || !d->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) { v->knob[i].label = 0; continue; }
                 param_text(b, q->engine, pi, base[trk][pi]);
@@ -4265,6 +4272,21 @@ COLD static void apply_preset(int t, int np)             /* a track's sound: a p
     if (t != trk) { p = put_s(b, "TRACK "); p = put_u(p, (uint32_t)POS[t] + 1u); p = put_s(p, " · "); p = put_s(p, gb_presets[np].name); *p = 0; }
     say(b);
 }
+/* (LoVE 5.36, Loup: "comment on passe de jouer un sample comme un instrument à jouer chaque case avec un son différent")
+ * DUST's MODE, knob 1 of EDIT: SAMPLE (one sound on every key, at its pitch) or SLICE (the sound cut, a slice on each
+ * key). A slot of yours is kept (U3 played, then U3 cut, AUTO); the factory's: SOFT KEYS <-> KIT 16 */
+COLD static void dust_mode(int d)
+{
+    gb_patch *q = &S.trk[trk].patch;
+    int to = d > 0, sl = q->engine == ENG_SLICE, e = to ? ENG_SLICE : ENG_SAMPLE, first = -1, last = -1;
+    if (to == sl || !trk_takes(trk, e)) return;
+    int src = gb_ev(q, 0), slot = sl ? src - 1 : src - smp_nsets();
+    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == e) { if (first < 0) first = i; last = i; }
+    if (first < 0) return;
+    apply_preset(trk, to ? (slot >= 0 ? last : first) : first + 1);
+    if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; }
+    say(to ? "MODE · SLICE" : "MODE · SAMPLE");
+}
 /* ---------------------------------------------------------------- SOUNDS: the categories, the favourites */
 COLD static int sb_cat_ok(int c)                         /* a category this track has */
 {
@@ -4919,6 +4941,7 @@ COLD static void encoders(void)
         if (pg == PG_VOICE2 && !is_drum(trk) && S.trk[trk].patch.engine != ENG_ACID) {   /* (4.0) EDIT > VOICE 2: TRIM DTUNE, PAN MUTE */
             if (kn == 0) set_param(SP_TRIM, da);
             if (kn == 1) set_param(SP_DETUNE, da);
+            if (kn == 2 && S.trk[trk].patch.engine == ENG_SLICE) set_param(SP_E2, d);
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
@@ -4940,6 +4963,7 @@ COLD static void encoders(void)
         if (e == ENC_PRESETS) { choose_preset(d); continue; }
         if (kn < 0 || (is_drum(trk) && pg == PG_ENVDEST) || ACID_NOENV(pg) || !((pg >= PG_OSC && pg <= PG_KIT && pg != PG_FX) || pg == PG_PLAY || pg == PG_AFLT || (pg == PG_VOICE2 && S.trk[trk].patch.engine == ENG_ACID) || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk)))) continue;
         int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? kn : params_of(pg, trk)[kn];
+        if (pi == -3) { dust_mode(d); continue; }
         if (pi < 0 || !pdesc_of(S.trk[trk].patch.engine, pi)->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) continue;
         const gb_pd *r = pi < 8 ? &gb_engines[S.trk[trk].patch.engine]->ed[pi] : &gb_sp[pi];
         int fm = pdesc_of(S.trk[trk].patch.engine, pi)->fmt, ch = fm == PF_LIST || r->max - r->min < 30;   /* (a short range: a step a click) */
@@ -5061,8 +5085,8 @@ COLD static int save_now(void)
     }
 }
 /* the sample bank's place in the area (tools/mkfw.py reads it here): its end on the area's (flash 0x78000), the
- * firmware's room before it (LoVE 2026-12-04: 0x5F800, flash 0x63800; 0x5E000 before, 6 KB of 0xFF after the bank) */
-#define SMP_BANK_AT 0x5F800u
+ * firmware's room before it (LoVE 5.36: 0x67000, flash 0x6B000, the bank of synthesised sounds 51 KB; 2026-12-04: 0x5F800; 0x5E000 before, 6 KB of 0xFF after the bank) */
+#define SMP_BANK_AT 0x67000u
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
     /* the projects: SPI0 taken from the flash window (we run from RAM), the last project back */

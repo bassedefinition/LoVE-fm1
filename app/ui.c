@@ -270,19 +270,21 @@ static void graph_big(const ui_view *v)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
     int cy = Y_GRAPH + 60;
-    if (v->chop_n) {                                 /* (LoVE) SLICE: the sample cut, the 16 slices on the pads lit, pad 1's brighter */
-        int n = v->chop_n, y = cy - 34;
+    if (v->chop_n || v->smp_one) {                   /* (LoVE 5.36, Loup: DUST clear) the sound above, the 16 white keys below: */
+        uint16_t c = tcol(v);                        /* SLICE: cut, each key the shade of its slice; SAMPLE: one block, */
+        int n = v->chop_n ? v->chop_n : 1, y = cy - 42;   /* every key the same (one sound, its pitch the key's) */
         for (int j = 0; j < n; j++) {
             int x0 = v->chop_on ? 8 + (int)((uint64_t)v->chop_on[j] * 4u * 224u / v->chop_len) : 8 + 224 * j / n;
             int x1 = v->chop_on ? (j + 1 < n ? 8 + (int)((uint64_t)v->chop_on[j + 1] * 4u * 224u / v->chop_len) : 232) : 8 + 224 * (j + 1) / n;
-            int pad = (j - v->chop_s + n) % n;
-            rect(x0, y, x1 - x0 - 1 > 1 ? x1 - x0 - 1 : 1, 36, gfx_mix(BG, tcol(v), j == v->chop_s ? 32u : pad < 16 ? 16u : 5u));
+            int pad = v->chop_n ? (j - v->chop_s + n) % n : 0;
+            rect(x0, y, x1 - x0 - 1 > 1 ? x1 - x0 - 1 : 1, 30, gfx_mix(BG, c, pad >= 16 ? 5u : pad == 0 ? 32u : (pad & 1) ? 12u : 20u));
         }
-        char b[24], *p = b;
-        static const char T[] = "PAD 1 = SLICE ";
-        for (const char *c = T; *c; c++) *p++ = *c;
-        int s = v->chop_s + 1; if (s >= 10) *p++ = (char)('0' + s / 10); *p++ = (char)('0' + s % 10); *p = 0;
-        ts(120 - ws(b) / 2, cy + 14, b, WHITE);
+        for (int k = 0; k < 16; k++) {
+            int pad = v->chop_n ? k % n : 0;         /* (key k plays slice START + k, mod the count) */
+            rect(8 + 14 * k, cy - 4, 13, 24, gfx_mix(BG, c, v->chop_n ? (pad == 0 ? 32u : (pad & 1) ? 12u : 20u) : 20u));
+        }
+        const char *t = v->chop_n ? "A SLICE ON EACH KEY" : "ONE SOUND ON EVERY KEY";
+        ts(120 - ws(t) / 2, cy + 30, t, C_AMB);
         return;
     }
     /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo (lub on the beat, dub after) a

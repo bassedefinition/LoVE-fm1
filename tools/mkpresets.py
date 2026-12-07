@@ -47,6 +47,19 @@ for e in facts['engines']:
         if ENG[e['index']] is None: smap[e['index']].append(0xFF); continue
         smap[e['index']].append(len(rows))
         rows.append((p['name'], ENG[e['index']], KIND[kind_of.get((e['index'], p['name']), 'FX')], p))
+# (LoVE 5.36) DUST's own instruments in place of SLOOP's recorded ones (tools/mklovebank.py: SUB KEYS CHORD PAD VOX), at
+# the same places: no sound's number moves. (name, kind, E0..E7 = SET TUNE BITS LOOP CUT - DRIVE -, env A D S R, mono, sends)
+LOVE_SAMPLE = [('SUB BASS', 'BASS', [0, 0, 0, 0, 112, 0, 16, 0], [0, 127, 127, 20], 1, [0, 0, 0, 0]),
+               ('SOFT KEYS', 'KEYS', [1, 0, 0, 0, 122, 0, 0, 0], [0, 127, 127, 40], 0, [0, 18, 10, 30]),
+               ('CHORD STAB', 'STAB', [2, 0, 0, 0, 118, 0, 8, 0], [0, 127, 127, 30], 0, [0, 0, 24, 26]),
+               ('WARM PAD', 'PAD', [3, 0, 0, 1, 104, 0, 0, 0], [44, 90, 120, 70], 0, [0, 30, 10, 50]),
+               ('VOX AAH', 'VOICE', [4, 0, 0, 1, 112, 0, 0, 0], [24, 90, 120, 52], 0, [0, 20, 0, 40]),
+               ('DEEP SUB', 'BASS', [0, -12, 0, 0, 92, 0, 40, 0], [0, 127, 127, 30], 1, [0, 0, 0, 0])]
+KIND['VOICE'] = 'K_VOIX'
+at = [i for i, r in enumerate(rows) if r[1] == 'ENG_SAMPLE']
+assert len(at) == len(LOVE_SAMPLE)
+for i, (nm, kd, e, env, mono, fx) in zip(at, LOVE_SAMPLE):
+    rows[i] = (nm, 'ENG_SAMPLE', KIND[kd], dict(rows[i][3], name=nm, e=e, env=env, fenv=0, mono=mono, fx=fx, arp=None, x=[]))
 # the drum kits: the LXR engine's (engine/lxr; E0: the kit). (LoVE: SLOOP's 32 synthesised kits are gone)
 KITS = ['PULSE', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2']   # (project 24: one kit, PULSE; 1..4 kept for old projects, hidden from the lists)
 
@@ -74,7 +87,7 @@ for k, name in enumerate(KITS):
     out.append('    { %-14s ENG_DRUM, K_KIT, { %d, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, 0, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, '
                '{ -1, -1, -1, -1, -1, -1, -1, -1 }, 1000 },' % ('"%s",' % name, k))
 # SLICE's sounds (not in SLOOP 2.8.5's release: ours, after everything else, so no sound's number moves)
-SLICES = [('BREAK 16', [0, 2, 0, 0, 0, 0, 127, 127], [0, 127, 127, 30], [0, 0, 0, 12]),
+SLICES = [('KIT 16', [0, 2, 0, 0, 0, 0, 127, 127], [0, 127, 127, 30], [0, 0, 0, 12]),
           ('CHOP 8', [0, 1, 0, 0, 1, 0, 90, 110], [0, 127, 127, 12], [10, 0, 20, 10]),
           ('REVERSE', [0, 2, 0, -2, 0, 1, 127, 100], [0, 127, 127, 30], [0, 0, 30, 30]),
           ('USR SLICE', [1, 4, 0, 0, 0, 0, 127, 127], [0, 127, 127, 30], [0, 0, 0, 12])]
