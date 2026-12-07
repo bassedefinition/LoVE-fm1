@@ -1274,6 +1274,29 @@ static void sc_levels(void)
     printf("[%8.3f]    track 0 chord: peak %.3f\n", tw_s(), sy);
 }
 /* the mix from the panel: each track chosen with ALGORITHM, its LEVEL (KNOB 2) to the end: which level moves */
+/* (5.47) what 5.36-5.46 had lost, back: GLO > MUTE (keys tapped), FX's sends and FILTER, PULSE's LFO SEL ARP shortcuts */
+static void sc_kept(void)
+{
+    boot_wait(); tap(B_HOME); wait_ms(200);
+    tap(B_GLO); wait_ms(250); tap(B_GLO); wait_ms(250); shot("glo-mute");
+    EXPECT(sticky == PG_MUTE, "GLO tapped twice: not MUTE (%d)", sticky);
+    int kb = -1; for (int k = 0; k < 27; k++) if (white_of[k] < 0 && punch_of_key(k) == 16) kb = k;
+    int m0 = Q.t[POS[0]].mute; tapkey(kb); wait_ms(200);
+    EXPECT(Q.t[POS[0]].mute != m0, "MUTE: the 1st black key did not mute DUST");
+    tapkey(kb); wait_ms(200); uint16_t d0 = *dmute_p(); tapkey(0); wait_ms(200);
+    EXPECT(*dmute_p() != d0, "MUTE: the 1st white key did not mute PULSE's KICK"); tapkey(0);
+    tap(B_HOME); wait_ms(200); tap(B_FX); wait_ms(250); tap(B_FX); wait_ms(250);
+    EXPECT(sticky == PG_FX, "FX tapped twice: not the sends (%d)", sticky);
+    float c0 = S.trk[trk].send_cho.tgt; turn(ENC_KNOB2, 10); wait_ms(200); shot("fx-sends");
+    EXPECT(S.trk[trk].send_cho.tgt > c0, "FX: KNOB 2 did not turn CHO");
+    tap(B_FX); wait_ms(250); EXPECT(sticky == PG_TFLT, "FX 3rd tap: not FILTER (%d)", sticky);
+    tap(B_HOME); wait_ms(200);
+    while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
+    tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_DFILT, "PULSE SEL: not FILTER (%d)", sticky);
+    tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_DAMP, "PULSE ARP: not AMP (%d)", sticky);
+    tap(B_LFO); wait_ms(250); EXPECT(sticky == PG_DFLTS, "PULSE LFO: not FILTERS (%d)", sticky);
+    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_KIT, "PULSE EDIT: not KIT (%d)", sticky);
+}
 static void sc_mixui(void)
 {
     boot_wait();
@@ -3577,7 +3600,7 @@ static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
-    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
+    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };
 static void (*tw_sc)(void);
 static void *tw_script(void *arg)
 {
