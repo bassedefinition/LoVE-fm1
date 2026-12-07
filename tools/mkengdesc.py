@@ -53,8 +53,8 @@ rows.append('    [ENG_SLICE] = { "SLICE", { "SLICES", "PLAY" }, { { "SOURCE", PF
             % (lst(['BREAK'] + USR), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
 # ACID (LoVE): the 303 (engine/acid.c)
 rows.append('    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, '
-            '{ "DEC", PF_NUM, 0, 0 }, { "ACCENT", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 2, %s }, { "DRIVE", PF_NUM, 0, 0 }, { "SLIDE", PF_NUM, 0, 0 } }, 0, 1 },'
-            % lst(['SAW', 'SQR']))
+            '{ "DEC", PF_NUM, 0, 0 }, { "ACCENT", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 4, %s }, { "DRIVE", PF_NUM, 0, 0 }, { "SLIDE", PF_NUM, 0, 0 } }, 0, 1 },'
+            % lst(['SAW', 'REESE', '808', 'SQR']))
 out = ['/* SPDX-License-Identifier: GPL-3.0-only', ' * The engines as the player sees them (engdesc.h), written by tools/mkengdesc.py from SLOOP 2.8.5\'s facts', ' * (docs/sloop/facts.json): its labels and choices. */', '#include "engdesc.h"', '']
 for names, nm in lists.items():
     out.append('static const char *const %s[%d] = { %s };' % (nm, len(names), ', '.join('"%s"' % x for x in names)))

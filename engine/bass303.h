@@ -74,7 +74,9 @@ enum {
     BASS303_PW, BASS303_MUFFLE, BASS303_FM,                         /* the square's width; the VCA's soft clip; the oscillator into the cutoff */
     BASS303_NPARAMS
 };
-enum { BASS303_WAVE_SAW, BASS303_WAVE_SQUARE, BASS303_WAVE_MORPH };
+enum { BASS303_WAVE_SAW, BASS303_WAVE_SQUARE, BASS303_WAVE_MORPH,
+       BASS303_WAVE_SINE,      /* (LoVE) 808: a sine, no 44 Hz highpass before the filter; the amp decays on DECAY, held or not */
+       BASS303_WAVE_REESE };   /* (LoVE) two saws detuned around the note (PW: 0 .. +-20 cents) */
 enum { BASS303_DRV_OFF, BASS303_DRV_SOFT, BASS303_DRV_RAT };
 
 typedef struct { float b0, b1, b2, a1, a2, z1, z2; } bass303_bq_t;     /* TDF-II biquad */
@@ -168,6 +170,8 @@ typedef struct bass303 {
     float sq_o, sq_dc0, sq_h0;          /* PW: the 303 square's offset (4.37 stock); its mean and edge there */
     float muf_g, muf_i;                 /* MUFFLER: the soft clip's gain, its makeup */
     float fm;                           /* FM: the oscillator into the filter's coefficient */
+    float a8_c, a8_pw[BASS303_CTRL + 1];   /* (LoVE) 808: the amp's decay (DECAY / 5), held or not */
+    float phase2, rdet;                 /* (LoVE) REESE: the second saw's phase; the detune (a ratio's half, 0 .. 0.0116) */
 } bass303_t;
 
 void bass303_init(bass303_t *b);
