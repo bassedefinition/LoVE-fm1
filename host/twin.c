@@ -385,15 +385,23 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
     for (int k = 0; k < 8; k++) { wait_ms(60); char nm[32]; snprintf(nm, sizeof nm, "heart-%d", k); shot(nm); }
     tap(B_PLAY); tap(B_HOME); wait_ms(200);
     /* and DUST on SLICE: its two pages */
-    /* (5.36) by its MODE, knob 1 of EDIT: SAMPLE -> SLICE (KIT 16, a slice on each key) -> SAMPLE */
+    /* (5.39) by its MODE, knob 1 of EDIT: SAMPLE -> SLICE (LOOP 16, a part of the loop on each key) -> KIT (a sound a key) */
     turn(ENC_ALGORITHM, -(NTRK - 1)); wait_ms(300); tap(B_EDIT); wait_ms(300);
-    turn(ENC_KNOB1, 1); wait_ms(300); shot("slice-edit-1");
+    turn(ENC_KNOB1, 1); wait_ms(300); tapkey(5); wait_ms(300); shot("slice-edit-1");
+    EXPECT(S.trk[0].patch.engine == ENG_SLICE && preset_of[0] == preset_named("LOOP 16"), "MODE: not SLICE, LOOP 16");
+    turn(ENC_KNOB1, 1); wait_ms(300); shot("kit-edit-1");
     EXPECT(S.trk[0].patch.engine == ENG_SLICE && preset_of[0] == preset_named("KIT 16"), "MODE: not KIT, KIT 16");
     tapkey(4); wait_ms(300); shot("kit-played");
-    turn(ENC_KNOB4, -20); wait_ms(300); shot("kit-volume");
-    EXPECT(kvol[2] < 100 && kvol[0] == 100, "KIT: the played cell's VOLUME not turned (%d)", kvol[2]);
-    tap(B_EDIT); wait_ms(300); shot("slice-edit-2");
-    turn(ENC_KNOB1, -1); wait_ms(300);
+    turn(ENC_KNOB3, -20); turn(ENC_KNOB4, 12); wait_ms(300); shot("kit-volume");
+    EXPECT(kvol[2] < 100 && kvol[0] == 100 && kpit[2] == 12 && kpit[0] == 0, "KIT: the played cell's VOLUME/PITCH not turned (%d %d)", kvol[2], kpit[2]);
+    turn(ENC_SELECT, 1); wait_ms(300); turn(ENC_KNOB1, 3); wait_ms(300); shot("kit-edit-2");
+    EXPECT(kply[2] == 4 && kply[0] == 1, "KIT: the cell's PLAY not TOGGLE (%d)", kply[2]);
+    tapkey(0); wait_ms(600); turn(ENC_KNOB1, 3); wait_ms(100);   /* (OPERA, full: TOGGLE) */
+    tapkey(0); wait_ms(400); { double on = peak_over(120);
+    tapkey(0); wait_ms(400); double off = peak_over(120);
+    printf("[%8.3f]    KIT TOGGLE: %.4f held on, %.4f after the 2nd tap\n", tw_s(), on, off);
+    EXPECT(on > 0.001 && off < on * 0.1, "KIT TOGGLE: not on after one tap, off after two (%.4f %.4f)", on, off); }
+    dust_mode(-1); dust_mode(-1); wait_ms(300);
     EXPECT(S.trk[0].patch.engine == ENG_SAMPLE && preset_of[0] == preset_named("SOFT KEYS"), "MODE: not back to SAMPLE");
     tap(B_HOME); wait_ms(200);
 }
@@ -1089,7 +1097,7 @@ static void sc_play(void)
 {
     boot_wait();
     trk = 0;
-    static const char *const SL[4] = { "KIT 16", "CHOP 8", "REVERSE", "USR SLICE" };
+    static const char *const SL[4] = { "KIT 16", "LOOP 16", "LOOP REV", "USR SLICE" };
     for (int i = 0; i < 4; i++) {
         int np = preset_named(SL[i]); EXPECT(np >= 0, "no preset %s", SL[i]); if (np < 0) continue;
         apply_preset(0, np); wait_ms(200);

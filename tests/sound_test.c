@@ -1165,7 +1165,7 @@ static void break_slots_test(void)
         pred += (c & 8u) ? -vd : vd; pred = pred < -32768 ? -32768 : pred > 32767 ? 32767 : pred;
         idx += smp_ima_idx[c & 7u]; idx = idx < 0 ? 0 : idx > 88 ? 88 : idx; brk_pcm[i] = (int16_t)pred;
     }
-    static const int cut[] = { 0, 2900, 6100, 9000, 13200, 16000, 19800, 24000, 28000 };
+    static const int cut[] = { 0, 2100, 4300, 6500, 9100, 11000, 13700, 16600, 19500 };   /* (5.39: inside the LOOP's 22050) */
     static const uint8_t GMK[16] = { 36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56 };
     const int nz = 8;
     memset(uslot, 0xFF, sizeof uslot);
@@ -1228,35 +1228,43 @@ static void break_slots_test(void)
 static void slice_test(void)
 {
     printf("slice\n");
-    const slc_tab *br = &slc_tabs[0];
+    const slc_tab *br = &slc_tabs[SLC_LOOP];   /* (5.39: the bank's LOOP; the KIT is its zones) */
     printf("  BREAK: %u samples, %d hits\n", br->len, br->non);
+    {   /* (5.39) the bank's KIT: a sound a zone, played whole; a cell's PITCH an octave up: half as long; its DECAY its own */
+        CHECK(slc_tabs[0].brk == 16, "KIT: %d zones as its cells", slc_tabs[0].brk);
+        int k[8] = { 0, 2, 0, 0, 0, 0, 127, 127 }, l0 = slice_play(k, 64, 2, 400, 0);
+        slc_cells[4].pitch = 12; int l1 = slice_play(k, 64, 2, 400, 0); slc_cells[4].pitch = 0;
+        slc_cells[4].dec = 20; int l2 = slice_play(k, 64, 2, 400, 0); slc_cells[4].dec = 0;
+        printf("  KIT cell 5: %d blocks, an octave up %d, DECAY 20 %d\n", l0, l1, l2);
+        CHECK(l0 > 250 && abs(2 * l1 - l0) < 8 && l2 < l0, "KIT's cells: length %d, octave %d, decay %d", l0, l1, l2);
+    }
     CHECK(br->len > 20000 && br->non >= 6 && br->non <= 16, "BREAK: len %u, hits %d (its kicks and snares at least)", br->len, br->non);
-    /* DIV 16 of the KIT (5.37: 16 sounds of 0.45 s at 11025 Hz): a slice is 0.45 s = 310 blocks; ONE plays it whole even when released at once */
-    int e[8] = { 0, 2, 0, 0, 0, 0, 127, 127 };
-    int one = slice_play(e, 60, 2, 360, 0);
+    /* DIV 16 of the LOOP (one bar at 120 BPM): a slice is 125 ms = 86 blocks; ONE plays it whole even when released at once */
+    int e[8] = { SLC_LOOP, 2, 0, 0, 0, 0, 127, 127 };
+    int one = slice_play(e, 60, 2, 200, 0);
     e[4] = 1; int gate = slice_play(e, 60, 10, 200, 0);
     e[4] = 2; int loop = slice_play(e, 60, 180, 220, 0);
     printf("  ONE ends at block %d, GATE (released at 10) %d, LOOP (held 180) %d\n", one, gate, loop);
-    CHECK(one >= 302 && one <= 318, "ONE: the slice's length (block %d)", one);
+    CHECK(one >= 80 && one <= 92, "ONE: the slice's length (block %d)", one);
     CHECK(gate >= 9 && gate < 20, "GATE: ends after its release (block %d)", gate);
     CHECK(loop >= 178, "LOOP: repeats while held (block %d)", loop);
     /* every slice of every division sounds */
     int silent = 0;
-    for (int dv = 0; dv <= 4; dv++) for (int j = 0; j < 8; j++) { int f[8] = { 0, dv, 0, 0, 0, 0, 127, 127 }; double a = 0;
+    for (int dv = 0; dv <= 4; dv++) for (int j = 0; j < 8; j++) { int f[8] = { SLC_LOOP, dv, 0, 0, 0, 0, 127, 127 }; double a = 0;
         slice_play(f, 60 + j, 4, 30, slc_buf); for (int i = 256; i < 30 * GB_BLOCK; i++) a += (double)slc_buf[i] * slc_buf[i]; if (a < 1e-6) silent++; }
     CHECK(!silent, "%d slices silent", silent);
     /* backwards = forwards reversed: slice 5 of 16 (TONE open, no DECAY), the whole slice at the material's rate x 2.756 */
     static float fw[96000], bw[96000];
-    int f1[8] = { 0, 2, 0, 0, 0, 0, 127, 127 }, f2[8] = { 0, 2, 0, 0, 0, 1, 127, 127 };
-    int lf = slice_play(f1, 65, 2, 340, fw), lb = slice_play(f2, 65, 2, 340, bw);
-    float pf = 0, pb = 0; for (int i = 0; i < 340 * GB_BLOCK; i++) { pf = fmaxf(pf, fabsf(fw[i])); pb = fmaxf(pb, fabsf(bw[i])); }
+    int f1[8] = { SLC_LOOP, 2, 0, 0, 0, 0, 127, 127 }, f2[8] = { SLC_LOOP, 2, 0, 0, 0, 1, 127, 127 };
+    int lf = slice_play(f1, 65, 2, 120, fw), lb = slice_play(f2, 65, 2, 120, bw);
+    float pf = 0, pb = 0; for (int i = 0; i < 120 * GB_BLOCK; i++) { pf = fmaxf(pf, fabsf(fw[i])); pb = fmaxf(pb, fabsf(bw[i])); }
     /* the hit is at the forward slice's start: backwards, its loudest part comes at the end */
-    int af = 0, ab = 0; for (int i = 0; i < 340 * GB_BLOCK; i++) { if (fabsf(fw[i]) == pf) af = i; if (fabsf(bw[i]) == pb) ab = i; }
+    int af = 0, ab = 0; for (int i = 0; i < 120 * GB_BLOCK; i++) { if (fabsf(fw[i]) == pf) af = i; if (fabsf(bw[i]) == pb) ab = i; }
     printf("  forwards: peak %.3f at %d, ends %d; backwards: peak %.3f at %d, ends %d\n", pf, af, lf, pb, ab, lb);
     CHECK(pf > 0.03f && pb > 0.03f && fabsf(pf - pb) < 0.3f * pf && af < ab && abs(lf - lb) <= 3, "REV: not the slice reversed");   /* (3.3.1: the BREAK played with the right kit, slice 5 a hat: 0.05 -> 0.03) */
     /* AUTO: a slice per hit, each starting loud */
     int quiet = 0;
-    for (int j = 0; j < br->non; j++) { int f[8] = { 0, 4, 0, 0, 0, 0, 127, 127 }; slice_play(f, 60 + j, 2, 20, slc_buf);
+    for (int j = 0; j < br->non; j++) { int f[8] = { SLC_LOOP, 4, 0, 0, 0, 0, 127, 127 }; slice_play(f, 60 + j, 2, 20, slc_buf);
         float pk = 0; for (int i = 0; i < 12 * GB_BLOCK; i++) pk = fmaxf(pk, fabsf(slc_buf[i])); if (pk < 0.03f) quiet++; }
     CHECK(!quiet, "AUTO: %d slices do not start on a hit", quiet);
     /* a user slot: the bank's piano zone, sliced */

@@ -171,6 +171,7 @@ typedef struct gb_voice {
             int16_t pred, apred;            /* the decoder; its state at a (LOOP) */
             uint8_t idx, aidx, src, phase, rev, mode;
             uint16_t zone;
+            int8_t cpitch; uint8_t cdec;    /* (5.39) its cell's PITCH, DECAY (0: the track's) */
             uint32_t ck[20];                /* backwards: the decoder's states at a + k (b - a) / 20 (predictor | index << 16;
                                              * 0xFFFFFFFF: not yet) */
             int16_t rb[40];                 /* backwards: the window, decoded forwards, read from its top */

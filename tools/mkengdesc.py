@@ -48,9 +48,9 @@ for ours, si in ENG:
         pages = ['SAMPLE', pages[1]]; ps[0] = ps[0].replace('"SET"', '"SAMPLE"'); ps = [x.replace('"DRV"', '"DRIVE"', 1) for x in ps]
     rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], pages[0], pages[1], ', '.join(ps), cut, res))
 # SLICE: not in SLOOP 2.8.5's release (no facts there): ours, as engine/slice.c describes it
-rows.append('    [ENG_SLICE] = { "SLICE", { "KIT", "PLAY" }, { { "SOURCE", PF_LIST, 25, %s }, { "SLICES", PF_LIST, 5, %s }, { "START", PF_NUM, 0, 0 }, '
+rows.append('    [ENG_SLICE] = { "SLICE", { "KIT", "PLAY" }, { { "SOURCE", PF_LIST, 26, %s }, { "SLICES", PF_LIST, 5, %s }, { "START", PF_NUM, 0, 0 }, '
             '{ "PITCH", PF_SEMI, 0, 0 }, { "TRIG", PF_LIST, 3, %s }, { "BACK", PF_LIST, 2, %s }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
-            % (lst(['KIT'] + USR), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
+            % (lst(['KIT'] + USR + ['LOOP']), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
 # ACID (LoVE): the 303 (engine/acid.c)
 rows.append('    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, '
             '{ "DEC", PF_NUM, 0, 0 }, { "ACCENT", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 4, %s }, { "DRIVE", PF_NUM, 0, 0 }, { "SLIDE", PF_NUM, 0, 0 } }, 0, 1 },'

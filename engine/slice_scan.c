@@ -26,12 +26,12 @@ static int dec(const uint8_t *d, uint32_t off, uint32_t pos, int *pred, int *idx
 
 /* the scan, a slice of it at a time: the main loop calls slice_scan_poll (a user slot written by the editor: no
  * pause in the sound); slice_scan_all finishes them at once (the start, before the sound) */
-static struct { int8_t src; uint8_t pass, pending; uint32_t pos, len, k, last, h0, gap; int pred, idx, prev, pkd, pkr, thd, thr, envd, envr; } SC = { .src = -1 };
+static struct { int8_t src; uint8_t pass; uint32_t pending; uint32_t pos, len, k, last, h0, gap; int pred, idx, prev, pkd, pkr, thd, thr, envd, envr; } SC = { .src = -1 };
 void slice_scan(int src)
 {
     if (src < 0 || src >= SLC_SRCS) return;
     slc_tabs[src].len = 0; slc_tabs[src].non = 0;
-    SC.pending |= (uint8_t)(1u << src);
+    SC.pending |= 1u << src;                              /* (5.39: 32 bits; 8 left U8.. unscanned) */
     if (SC.src == src) SC.src = -1;                        /* (begun again) */
 }
 #define CHUNK 8192u
@@ -40,13 +40,14 @@ int slice_scan_poll(void)                                  /* 1 while there is s
     if (SC.src < 0) {
         if (!SC.pending) return 0;
         int s = 0; while (!((SC.pending >> s) & 1u)) s++;
-        SC.pending &= (uint8_t)~(1u << s);
+        SC.pending &= ~(1u << s);
         int zi = slice_zone(s);
         if (zi < 0) return SC.pending != 0;
         const smp_zone *z = smp_zone_of((uint32_t)zi);
-        if (s >= 1 && smp_user_nz(s - 1) >= 2) {           /* (3.3.6) zones in order: they are the slices, nothing to scan */
-            int nz = smp_user_nz(s - 1); uint32_t end = 0, ok = 1;
-            for (int k = 0; k < nz && ok; k++) { const smp_zone *q = smp_zone_of(SMP_USR | (uint32_t)(s - 1) << 5 | (uint32_t)k);
+        int nz = slice_nz(s);
+        if (nz >= 2 && nz <= SLC_AUTO) {                   /* (3.3.6) zones in order: they are the slices, nothing to scan (5.39: the bank's KIT too) */
+            uint32_t end = 0, ok = 1;
+            for (int k = 0; k < nz && ok; k++) { const smp_zone *q = smp_zone_of((uint32_t)zi + (uint32_t)k);
                 if (q->n < 64u || (k && q->off < end)) ok = 0;
                 end = q->off + (q->n + 1u) / 2u;
             }
