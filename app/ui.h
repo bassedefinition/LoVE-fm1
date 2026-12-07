@@ -13,7 +13,7 @@
 
 #define UI_NTRK 8
 enum {
-    UI_TRACKS,                 /* HOME: every track, its sound, its steps, its level */
+    UI_TRACKS,                 /* HOME: MIX, the 4 tracks' strips (5.44) */
     UI_LAYER,                  /* a layer held (or a tile page): title + 16 tiles */
     UI_OSC, UI_FILTER, UI_VOICE, UI_ENV, UI_ENVDEST, UI_FX,   /* the sound's pages, each with its picture */
     UI_KIT,                    /* the drum track's sound page: its 16 pads */
@@ -67,6 +67,9 @@ typedef struct {
     const char *kind[UI_NTRK];                     /* its engine, in words */
     uint8_t mute[UI_NTRK], solo[UI_NTRK], rec[UI_NTRK], level[UI_NTRK], edited[UI_NTRK];
     uint8_t cells[UI_NTRK][16];
+    /* (LoVE 5.44, Loup) HOME = MIX: each track's pan (-50..50), filter (-100 LP .. 100 HP), CHO DLY REV (0..100), its meter
+       (0..100); 0 the tracks' view (HOME 1), else the row the knobs turn + 1 (LEVEL PAN FILTER CHO DLY REV) */
+    int8_t mx_pan[UI_NTRK], mx_flt[UI_NTRK]; uint8_t mx_snd[UI_NTRK][3], mx_vu[UI_NTRK], mx_row;
     /* a layer: its title, a line beside it, its tiles */
     char title[12], sub[40]; uint16_t title_col;
     ui_tile tile[16];
