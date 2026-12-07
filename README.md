@@ -50,8 +50,8 @@ LoVE n'est ni fait, ni approuvé, ni soutenu par M-VAVE, ni par le projet SLOOP.
 - [m-bootloader](https://github.com/jvitkauskas/m-bootloader), [M-Flasher](https://github.com/jvitkauskas/m-flasher)
   et la [chaîne pi32v2 LLVM](https://github.com/jvitkauskas/pi32v2-llvm) sont de Julius Vitkauskas (MIT). LoVE n'inclut
   rien de leur code : la page d'installation parle le protocole MIDI MODE de m-bootloader d'après sa spécification.
-- Les samples d'usine : enregistrements CC0 de VCSL et VSCO-2 Community Edition (Versilian Studios / Sam Gossner) et
-  du jeu de samples de Sonic Pi ([assets/CREDITS-SAMPLES.txt](assets/CREDITS-SAMPLES.txt)).
+- Les samples d'usine de DUST (SUB KEYS CHORD PAD VOX, le KIT de SLICE) : synthétisés pour LoVE par
+  `tools/mklovebank.py` (aucun enregistrement).
 - Les polices de l'écran : [Barlow Condensed](https://github.com/jpt/barlow) Bold, SIL Open Font License 1.1
   ([assets/fonts/OFL-BarlowCondensed.txt](assets/fonts/OFL-BarlowCondensed.txt)), et sa flèche de
   [Inter](https://github.com/rsms/inter), SIL OFL 1.1 ([assets/fonts/OFL-Inter.txt](assets/fonts/OFL-Inter.txt)).

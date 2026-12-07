@@ -55,8 +55,8 @@ typedef struct {
     uint16_t bpm, bar; uint8_t beat, playing, recording, armed;
     uint8_t focus_k, pulse;                        /* (LoVE) a page's body: the knob turned these 2 s (255 none), its big dial; else the
                                                       heart, pulse 0..7 through the beat (0 on it) */
-    uint8_t chop_n, chop_s; const uint16_t *chop_on; uint32_t chop_len;   /* (LoVE) SLICE's first page: its slices (0: none), the
-                                                      first on pad 1, AUTO's hits (starts / 4, 0: equal) in its length */
+    uint8_t chop_n, chop_s, smp_one; const uint16_t *chop_on; uint32_t chop_len;   /* (LoVE) SLICE's first page: its slices (0: none), the
+                                                      first on pad 1, AUTO's hits (starts / 4, 0: equal) in its length; smp_one (5.36): SAMPLE's, one sound on every key */
     char status[16]; uint16_t status_col;
     /* each track */
     uint16_t col[UI_NTRK];

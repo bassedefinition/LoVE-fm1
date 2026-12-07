@@ -34,7 +34,7 @@ for ours, si in ENG:
             fmt = 'PF_LIST'
             names = d['names'][:d['max'] - d['min'] + 1] if d['max'] is not None else d['names']
             if lab == 'PTCH': names = names[:35] + ['P%d' % (k + 1) for k in range(128)]   # (FM6: the 8 factory patches, the bank's 27; LoVE: the 96 DX7 pads, app/love_pads.c)
-            if lab in ('SET', 'SRC'): names = [x for x in facts['sample_sets'] if x not in ('PIANO', 'HORNS', 'PERC')] + USR   # (the bank's sets; LoVE: tools/bankdrop.py)
+            if lab in ('SET', 'SRC'): names = ['SUB', 'KEYS', 'CHORD', 'PAD', 'VOX'] + USR   # (the bank's sets: tools/mklovebank.py, LoVE 5.36)
             n, ch = len(names), lst(names)
         ps.append('{ "%s", %s, %d, %s }' % (lab, fmt, n, ch))
         if lab in CUT and cut < 0: cut = k
@@ -49,8 +49,8 @@ for ours, si in ENG:
     rows.append('    [%s] = { "%s", { "%s", "%s" }, { %s }, %d, %d },' % (ours, e['name'], pages[0], pages[1], ', '.join(ps), cut, res))
 # SLICE: not in SLOOP 2.8.5's release (no facts there): ours, as engine/slice.c describes it
 rows.append('    [ENG_SLICE] = { "SLICE", { "SLICES", "PLAY" }, { { "SOURCE", PF_LIST, 25, %s }, { "SLICES", PF_LIST, 5, %s }, { "START", PF_NUM, 0, 0 }, '
-            '{ "PITCH", PF_SEMI, 0, 0 }, { "MODE", PF_LIST, 3, %s }, { "BACK", PF_LIST, 2, %s }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
-            % (lst(['BREAK'] + USR), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
+            '{ "PITCH", PF_SEMI, 0, 0 }, { "TRIG", PF_LIST, 3, %s }, { "BACK", PF_LIST, 2, %s }, { "DECAY", PF_NUM, 0, 0 }, { "TONE", PF_NUM, 0, 0 } }, 7, -1 },'
+            % (lst(['KIT'] + USR), lst(['4', '8', '16', '32', 'AUTO']), lst(['ONE', 'GATE', 'LOOP']), lst(['OFF', 'ON'])))
 # ACID (LoVE): the 303 (engine/acid.c)
 rows.append('    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, '
             '{ "DEC", PF_NUM, 0, 0 }, { "ACCENT", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 4, %s }, { "DRIVE", PF_NUM, 0, 0 }, { "SLIDE", PF_NUM, 0, 0 } }, 0, 1 },'
