@@ -18,7 +18,8 @@
 #include "Soundengine/DSPAudio/Samples.h"
 #include "Soundengine/MIDI/MidiParser.h"
 #include "Soundengine/MIDI/MidiNoteNumbers.h"
-#include "Soundengine/Sequencer/sequencer.h"
+#include "Soundengine/Sequencer/sequencer.h"
+
 
 // The wavetables are interpolated with a 64-bit product. The FM-1's core has been seen to corrupt a register when 64-bit
 // multiplies sit among 16-bit loads (felucca-bsp docs/CPU.md), which this is, so there it stays in 32 bits: the top 15
@@ -83,19 +84,19 @@ IN_ITCM_RAM void calcSineBlock(OscInfo* osc, int16_t* buf, const uint8_t size ,c
 		const uint32_t oscPhase = osc->phase;
 		int16_t oscOut;
 
-		const uint32_t index =  oscPhase;
-		uint32_t  itg	= index>>20; // 12 msb as itg index
+		const uint32_t index = 0xC0000000u + oscPhase;
+		uint32_t  itg	= index>>22; // (LoVE 5.40) 10 msb: gb_sine's index
 
 		#if INTERPOLATE_OSC
-			oscOut = sine_table[itg++];
+			oscOut = gb_sine[itg++];
 
 			//const float frac = (index&0x7ffff)*0.0000019073486328125f;  // 1/0x7ffff = 0.0000019073486328125f
 			//oscOut += frac*(sine_table[itg] - oscOut);
 			//a + t * (b - a);
-			uint32_t frac = index&0xFFFFF;
-			oscOut = oscOut + (int16_t)OSC_LERP(sine_table[itg] - oscOut, frac, 20);
+			uint32_t frac = index&0x3FFFFF;
+			oscOut = oscOut + (int16_t)OSC_LERP(gb_sine[itg] - oscOut, frac, 22);
 		#else
-			oscOut = sine_table[itg];
+			oscOut = gb_sine[itg];
 		#endif
 
 		osc->phase = oscPhase + osc->phaseInc;
@@ -109,17 +110,17 @@ int16_t calcSine(OscInfo* osc)
 	const uint32_t oscPhase = osc->phase;
 	int16_t oscOut;
 
-	const uint32_t index =  oscPhase;
-	uint32_t  itg	= index>>20;
+	const uint32_t index = 0xC0000000u + oscPhase;
+	uint32_t  itg	= index>>22;
 
 #if INTERPOLATE_OSC
-	oscOut = sine_table[itg++];
+	oscOut = gb_sine[itg++];
 	//float frac	= (index&0x7ffff)*0.0000019073486328125f;
 	//oscOut += frac*(sine_table[itg] - oscOut);
-	uint32_t frac = index&0xFFFFF;
-	oscOut = oscOut + (int16_t)OSC_LERP(sine_table[itg] - oscOut, frac, 20);
+	uint32_t frac = index&0x3FFFFF;
+	oscOut = oscOut + (int16_t)OSC_LERP(gb_sine[itg] - oscOut, frac, 22);
 #else
-	oscOut = sine_table[itg];
+	oscOut = gb_sine[itg];
 #endif
 
 	osc->phase = oscPhase + osc->phaseInc;
@@ -136,17 +137,17 @@ IN_ITCM_RAM void calcFmSineBlock(OscInfo* osc, int16_t* modBuffer, int16_t* buf,
 		const uint32_t oscPhase = osc->phase;
 		int16_t oscOut ;
 
-		const uint32_t index =  oscPhase + (OSC_PHASE(modBuffer[i]*osc->fmMod)<<17);
-		uint32_t  itg	= index>>20;
+		const uint32_t index = 0xC0000000u + oscPhase + (OSC_PHASE(modBuffer[i]*osc->fmMod)<<17);
+		uint32_t  itg	= index>>22;
 
 	#if INTERPOLATE_FM_OSC
-		oscOut = sine_table[itg++];
+		oscOut = gb_sine[itg++];
 		//const float frac	= (index&0x7ffff)*0.0000019073486328125f;
 		//oscOut += frac*(sine_table[itg] - oscOut);
-		uint32_t frac = index&0xFFFFF;
-		oscOut = oscOut + (int16_t)OSC_LERP(sine_table[itg] - oscOut, frac, 20);
+		uint32_t frac = index&0x3FFFFF;
+		oscOut = oscOut + (int16_t)OSC_LERP(gb_sine[itg] - oscOut, frac, 22);
 	#else
-		oscOut = sine_table[itg];
+		oscOut = gb_sine[itg];
 	#endif
 
 		osc->phase = oscPhase + osc->phaseInc;
@@ -159,17 +160,17 @@ int16_t calcFmSine(OscInfo* osc, OscInfo* modOsc)
 	const uint32_t oscPhase 	= osc->phase;
 	int16_t oscOut ;
 
-	const uint32_t index =  oscPhase + (OSC_PHASE(modOsc->output*osc->fmMod)<<17);
-	uint32_t  itg	= index>>20;
+	const uint32_t index = 0xC0000000u + oscPhase + (OSC_PHASE(modOsc->output*osc->fmMod)<<17);
+	uint32_t  itg	= index>>22;
 
 #if INTERPOLATE_FM_OSC
-	oscOut = sine_table[itg++];
+	oscOut = gb_sine[itg++];
 	//const float frac	= (index&0x7ffff)*0.0000019073486328125f;
 	//oscOut += frac*(sine_table[itg] - oscOut);
-	uint32_t frac = index&0xFFFFF;
-	oscOut = oscOut + (int16_t)OSC_LERP(sine_table[itg] - oscOut, frac, 20);
+	uint32_t frac = index&0x3FFFFF;
+	oscOut = oscOut + (int16_t)OSC_LERP(gb_sine[itg] - oscOut, frac, 22);
 #else
-	oscOut = sine_table[itg];
+	oscOut = gb_sine[itg];
 #endif
 
 	osc->phase = oscPhase + osc->phaseInc;
