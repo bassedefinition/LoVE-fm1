@@ -400,6 +400,9 @@ static void max_tests(void)
     }
     static uint8_t UK1[PRJ_NUKIT][16][GB_DV_N], UK2[PRJ_NUKIT][16][GB_DV_N]; memset(UK1, 0x05, sizeof UK1);   /* (28: every cell of every kit not INIT's) */
     memset(&X1, 0x7F, sizeof X1); X1.ps = &P1; X1.keep = K1; X1.ukit = UK1; X1.pkit = 2; memset(&X2, 0, sizeof X2); X2.ps = &P2; X2.keep = K2; X2.ukit = UK2;
+    static int8_t KP1[16], KP2[16]; static uint8_t KD1[16], KD2[16], KY1[16], KY2[16];   /* (30: each DUST KIT cell's PITCH DECAY PLAY) */
+    for (int i = 0; i < 16; i++) { KP1[i] = (int8_t)(i - 8); KD1[i] = (uint8_t)(i * 7); KY1[i] = (uint8_t)(1 + i % 4); }
+    X1.kpit = KP1; X1.kdec = KD1; X1.kply = KY1; X2.kpit = KP2; X2.kdec = KD2; X2.kply = KY2;
     int n = project_save(&Q1, &S1, &X1, whole, sizeof whole);
     printf("  %d bytes, %d %% of the place (%u)\n", n, n * 100 / (int)STORE_PMAX, STORE_PMAX);
     CHECK(n > 0 && n <= (int)STORE_PMAX, "the largest project (%d bytes) does not fit its place (%u)", n, STORE_PMAX);
@@ -419,6 +422,7 @@ static void max_tests(void)
         for (int e = 0; e < a->n && same; e++) if (a->ev[e].tick != b->ev[e].tick || a->ev[e].len != b->ev[e].len || a->ev[e].note != b->ev[e].note || a->ev[e].vel != b->ev[e].vel || a->ev[e].cond != b->ev[e].cond) same = 0;
     }
     CHECK(same && Q2.song_n == SEQ_SONG, "the largest project came back different");
+    CHECK(!memcmp(KP1, KP2, 16) && !memcmp(KD1, KD2, 16) && !memcmp(KY1, KY2, 16), "(30) the KIT cells' PITCH DECAY PLAY came back different");
     int ksame = 1, kgot = 0;                             /* (the largest: as many as fit; each one kept, as it was) */
     for (int t = 0; t < SEQ_NTRK; t++) { const seq_pat *a = &K1[t], *b = &K2[t];
         if (!X2.keep_got[t]) continue;
