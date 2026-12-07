@@ -756,10 +756,11 @@ static void punch_tiles(const ui_view *v)
         if (!gfx_visible(0, y0, GFX_W, 36)) continue;
         for (int c = 0; c < 4; c++) {
             const ui_tile *t = &v->tile[r * 4 + c];
-            int x = 2 + c * 60, on = t->style == T_WHITE;
-            rect(x, y0 + 19, 56, 17, on ? WHITE : G1);
-            if (!on) rect(x, y0 + 19, 56, 2, dimc(tcol(v)));
-            tsc(x + 28, y0 + 20, cut(b, t->text, 7, 56), on ? RGB(0, 0, 0) : G4);
+            int x = 2 + c * 60, on = t->style == T_WHITE, off = t->style == T_EMPTY;   /* (5.28 MUTE: EMPTY, muted) */
+            rect(x, y0 + 19, 56, 17, on ? WHITE : off ? BG : G1);
+            if (!on && !off) rect(x, y0 + 19, 56, 2, dimc(tcol(v)));
+            if (off) frame1(x, y0 + 19, 56, 17, G1);
+            tsc(x + 28, y0 + 20, cut(b, t->text, 7, 56), on ? RGB(0, 0, 0) : off ? C_DIM : G4);
         }
         for (int i = 0; i < 11; i++) {
             const ui_tile *t = &v->btile[i];
@@ -769,7 +770,7 @@ static void punch_tiles(const ui_view *v)
             int on = t->style == T_WHITE;
             if (!on) rect(x, y0, 52, 17, G2);
             rect(x + 1, y0 + 1, 50, 15, on ? WHITE : BG);
-            tsc(x + 26, y0 + 1, cut(b, t->text, 6, 50), on ? RGB(0, 0, 0) : G3);
+            tsc(x + 26, y0 + 1, cut(b, t->text, 6, 50), on ? RGB(0, 0, 0) : t->style == T_EMPTY ? C_DIM : G3);
         }
     }
 }
@@ -851,18 +852,19 @@ static void page_launch(const ui_view *v)
 }
 static void page_menu(const ui_view *v)
 {
-    static const char *const MS[5] = { "SCREEN", "LIGHTS", "AUDIO", "SEQ", "SYSTEM" };
-    int sec = v->dpage % 5;
+    static const char *const MS[12] = { "SCREEN", "LIGHTS", "AUDIO", "SEQ", "REC", "MIDI", "MIDI 2", "SYNC", "DUCK", "TEXTURE", "TEXTURE 2", "SYSTEM" };   /* (fw/main.c HOME_SEC) */
+    int sec = v->dpage % 12;
     char b[24];
     if (gfx_visible(0, 0, GFX_W, 21)) {
         const char *m = v->toast ? v->toast : v->info;
         if (m && m[0]) ts(4, 1, cut(b, m, 29, 232), C_HI);
-        else { ts(4, 1, "MENU", C_HI); char *p = b; const char *q = MS[sec]; while (*q) *p++ = *q++; *p++ = ' '; p = put_u(p, (uint32_t)sec + 1u); *p++ = '/'; *p++ = '5'; *p = 0; tsr(236, 1, b, C_GRAY); }
+        else { ts(4, 1, "MENU", C_HI); char *p = b; const char *q = MS[sec]; while (*q) *p++ = *q++; *p++ = ' '; p = put_u(p, (uint32_t)sec + 1u); *p++ = '/'; p = put_u(p, 12u); *p = 0; tsr(236, 1, b, C_GRAY); }
         rect(0, H_HEAD, 240, 1, C_LINE);
     }
     int x = 4;
-    for (int i = 0; i < 5; i++) {                        /* the sections as tabs: this one lit */
+    for (int i = sec < 2 ? 0 : sec - 2; i < 12; i++) {   /* the sections as tabs: this one lit (5.28: 12, from two before it) */
         int w = ws(MS[i]);
+        if (x + w > 236) break;
         if (i == sec) rect(x - 2, H_HEAD + 3, w + 4, 18, C_LINE);
         ts(x, H_HEAD + 4, MS[i], i == sec ? WHITE : C_DIM);
         x += w + 6;
