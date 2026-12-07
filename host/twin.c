@@ -1247,6 +1247,14 @@ static void sc_vis(void)
     EXPECT(Q.playing, "PLAY");
     double c0 = cost20();                                /* (the PC's own time, a half's: its median over 20, x 20) */
     for (int k = 0; k < 4; k++) { tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.page == UI_TRACKS && !menu_on, "HOME on TRACKS: not TRACKS (page %d)", V.page); }
+    {   /* (5.29) LO CUT / HI CUT: the track's filter, its high-pass then its low-pass side; down to OFF */
+        gb_smooth *f = &S.trk[trk].filt;
+        turn(ENC_KNOB3, 3); wait_ms(100); EXPECT(f->tgt > 0.0f && V.knob[2].label, "LO CUT: no high-pass (%f)", (double)f->tgt);
+        turn(ENC_KNOB4, -3); wait_ms(100); EXPECT(f->tgt > 0.0f, "HI CUT down from OFF: the LO CUT lost (%f)", (double)f->tgt);
+        turn(ENC_KNOB4, 5); wait_ms(100); EXPECT(f->tgt < 0.0f, "HI CUT: no low-pass (%f)", (double)f->tgt);
+        shot("home-cut");
+        turn(ENC_KNOB4, -50); wait_ms(300); EXPECT(f->tgt == 0.0f, "HI CUT down: not OFF (%f)", (double)f->tgt);
+    }
     shot("home-tracks");
     double c1 = cost20();
     for (int k = 0; k < 2 && !(c1 < c0 * 1.6 + 2e5); k++) { double c = cost20(); if (c < c1) c1 = c; }   /* (measured again before concluding: the PC busy now and then) */

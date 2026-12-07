@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.28"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.29"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -1765,7 +1765,11 @@ COLD static void fill_view(ui_view *v)
             v->page = UI_TRACKS;
             knob_n(v, 0, "LEVEL", level_of(trk), level_of(trk));   /* (LoVE 5.27: the mixer; SWING is GLOBAL's, STEPS PATTERN's) */
             { int pan = (int)(S.trk[trk].pan.tgt * 100.0f + 0.5f) - 50; *put_i(b, pan) = 0; knob(v, 1, "PAN", b, pan + 50, 0); }
-            v->knob[2].label = 0; v->knob[3].label = 0;   /* (5.28: MUTE, SOLO on GLO > MUTE only) */
+            {   /* (5.29, Loup) the track's one filter as two knobs: LO CUT its high-pass side, HI CUT its low-pass (one at a time) */
+                float f = S.trk[trk].filt.tgt; int hp = f > 0.0f ? (int)(f * 100.0f + 0.5f) : 0, lp = f < 0.0f ? (int)(-f * 100.0f + 0.5f) : 0;
+                if (hp) *put_u(b, (uint32_t)hp) = 0; knob(v, 2, "LO CUT", hp ? b : "OFF", hp, 0);
+                if (lp) *put_u(b, (uint32_t)lp) = 0; knob(v, 3, "HI CUT", lp ? b : "OFF", lp, 0);
+            }
         } else if (pg == PG_FX) {                              /* the sends, as SLOOP's: DST CHO DLY REV */
             v->page = UI_FX;
             int dst = (int)(base[trk][is_drum(trk) ? SP_E3 : SP_DIST] * 100.0f + 0.5f), cho = (int)(S.trk[trk].send_cho.tgt * 100.0f + 0.5f);
@@ -4728,6 +4732,10 @@ COLD static void encoders(void)
         if (pg == PG_TRACKS) {
             if (kn == 0) { gb_smooth *l = &S.trk[trk].level; sm_set(l, clamp01(l->tgt + 0.01f * (float)da)); }
             if (kn == 1) sm_set(&S.trk[trk].pan, clamp01(S.trk[trk].pan.tgt + 0.01f * (float)da));
+            if (kn >= 2) {                                   /* LO CUT (+) / HI CUT (-): up takes the filter over, down to OFF */
+                gb_smooth *f = &S.trk[trk].filt; float s = kn == 2 ? 1.0f : -1.0f, x = f->tgt * s;
+                if (x > 0.0f || da > 0) sm_set(f, s * clamp01((x > 0.0f ? x : 0.0f) + 0.01f * (float)da));
+            }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
