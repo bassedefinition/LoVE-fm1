@@ -25,8 +25,8 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
 
 BUTTONS = [
     dict(key="HOME", count=False, pages=[
-        ("TRACKS", ["LEVEL", "PAN", "", ""], "les quatre pistes, le seul mixer ; tapé encore : reste sur TRACKS",
-         "the four tracks, the one mixer; tapped again: stays on TRACKS", None)],
+        ("TRACKS", ["LEVEL", "PAN", "LO CUT", "HI CUT"], "les quatre pistes, le seul mixer ; LO CUT coupe les basses, HI CUT les aigus (un seul à la fois : le filtre de la piste) ; tapé encore : reste sur TRACKS",
+         "the four tracks, the one mixer; LO CUT cuts the lows, HI CUT the highs (one at a time: the track's filter); tapped again: stays on TRACKS", None)],
          hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
                "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
