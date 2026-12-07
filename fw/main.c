@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.39"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.40"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -396,6 +396,7 @@ static uint8_t kvol[16] = { 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 10
 /* (5.39, Loup: "chaque case paramétrable") each KIT cell's PITCH (semitones), DECAY (1..127, 127 none), PLAY (1 ONE 2 GATE
  * 3 LOOP 4 TOGGLE: a tap starts it looping, the next stops it); the cells TOGGLE has playing */
 static int8_t kpit[16]; static uint8_t kdec[16], kply[16]; static uint16_t ktog; static gb_owner ktog_o[16]; static uint8_t ktog_n[16];
+COLD static void ktog_stop(void);
 static void kcell_reset(void) { memset(kvol, 100, sizeof kvol); memset(kpit, 0, sizeof kpit); memset(kdec, 127, sizeof kdec); memset(kply, 1, sizeof kply); }
 static uint8_t ukit[UKIT_N][16][GB_DV_N], pkit, ukit_ok;     /* pkit: the kit played, 0 INIT, 1.. yours */
 COLD static void dk_turn(gb_patch *p, int lane, int f, int d);
@@ -589,7 +590,10 @@ COLD static int wave_of(uint32_t zi, uint32_t n)
 }
 /* (5.39) DUST's three modes: SAMPLE (ENG_SAMPLE), SLICE (a sound in one piece cut: the LOOP, a break of yours), KIT (a sound a
  * zone: the factory KIT, a kit of yours; each cell its own VOLUME PITCH DECAY PLAY) */
-static int dust_kit(const gb_patch *q) { return q->engine == ENG_SLICE && slice_nz(gb_ev(q, 0)) >= 2; }
+/* (5.40, Loup: "quand tu changes la source ça change le mode") the MODE is the sound's own, kept in its SP_X0 (unused on SLICE):
+ * 1..63 SLICE, 64..127 KIT, 0 (a file before 5.40) as 5.39 told it, by the source's zones */
+static int dust_kit(const gb_patch *q) { if (q->engine != ENG_SLICE) return 0; int x = gb_iv(q->p[SP_X0], 0, 127); return x ? x >= 64 : slice_nz(gb_ev(q, 0)) >= 2; }
+COLD static void dust_pin(int kit);
 static int dust_slice(const gb_patch *q) { return q->engine == ENG_SLICE && !dust_kit(q); }
 static void play_on(gb_owner o, int t, int n, float vel)
 {
@@ -606,6 +610,11 @@ static void play_on(gb_owner o, int t, int n, float vel)
         }
     }
     snd_note_on(&S, o, t, n, vel); out_note(o, t, n, (int)(vel * 127.0f + 0.5f), 1);
+}
+COLD static void ktog_stop(void)                                  /* (5.40) the TOGGLE cells on: stopped (another sound, MODE, SOURCE) */
+{
+    for (int c = 0; c < 16; c++) if ((ktog >> c) & 1u) { snd_note_off(&S, ktog_o[c], 0, ktog_n[c]); out_note(ktog_o[c], 0, ktog_n[c], 0, 0); }
+    ktog = 0;
 }
 static void play_off(gb_owner o, int t, int n)
 {
@@ -2084,10 +2093,10 @@ COLD static void fill_view(ui_view *v)
                 int n = t->brk ? t->brk : div < 4 ? 4 << div : t->non ? t->non : 1;
                 v->chop_n = (uint8_t)(t->len ? n : 0); v->chop_s = (uint8_t)(gb_ev(q, 2) % n);
                 v->kit_hit = (int8_t)(last_notes[trk] >= 60 ? (last_notes[trk] - 60) % n : -1);   /* (key k: cell k) */
-                v->kit_names = src == 0 && n == 16 ? KIT_NAME : 0; v->kit_vol = kvol;
+                v->kit_names = src == 0 && n == 16 ? KIT_NAME : 0; v->kit_vol = dust_kit(q) ? kvol : 0;
                 if (dust_slice(q) && wave_of((uint32_t)slice_zone(src), t->len)) {   /* (5.38) a break of yours: drawn, its cuts, the slice played */
                     int m = n < 16 ? n : 16; v->wave = wv; v->wcut_n = (uint8_t)m;
-                    for (int j = 0; j <= m; j++) { uint32_t at = j == n ? t->len : div < 4 ? (uint32_t)((uint64_t)t->len * (uint32_t)j / (uint32_t)n) : j < t->non ? (uint32_t)t->on[j] * 4u : t->len;
+                    for (int j = 0; j <= m; j++) { uint32_t at = j == n ? t->len : t->brk ? 2u * (smp_zone_of((uint32_t)slice_zone(src) + (uint32_t)j)->off - smp_zone_of((uint32_t)slice_zone(src))->off) : div < 4 ? (uint32_t)((uint64_t)t->len * (uint32_t)j / (uint32_t)n) : j < t->non ? (uint32_t)t->on[j] * 4u : t->len;
                         v->wcut[j] = (uint8_t)((uint64_t)at * 112u / t->len); }
                     if (v->kit_hit >= 0) v->wv_hit = (uint8_t)((v->kit_hit + v->chop_s) % n);
                 }
@@ -4354,7 +4363,9 @@ COLD static void user_save(int k, int erase)            /* USER SOUNDS: the trac
 }
 COLD static void apply_preset(int t, int np)             /* a track's sound: a preset (PRESETS, a MIDI program) */
 {
+    if (!t) ktog_stop();
     preset_apply(&S, t, np); preset_of[t] = np; base_of_track(t); preset_extras(t, np);
+    if (!t && S.trk[0].patch.engine == ENG_SLICE) dust_pin(!gb_ev(&S.trk[0].patch, 0));   /* (5.40) KIT 16: KIT; LOOP, USR SLICE: SLICE */
     int n, r = preset_rank(np, &n);
     char b[40], *p = put_s(b, gb_kind_name[gb_presets[np].kind]); p = put_s(p, " · "); p = put_s(p, gb_presets[np].name);
     p = put_s(p, " · "); p = put_u(p, (uint32_t)r); *p++ = '/'; p = put_u(p, (uint32_t)n); *p = 0;
@@ -4364,18 +4375,19 @@ COLD static void apply_preset(int t, int np)             /* a track's sound: a p
 /* (LoVE 5.36, Loup: "comment on passe de jouer un sample comme un instrument à jouer chaque case avec un son différent")
  * DUST's MODE, knob 1 of EDIT: SAMPLE (one sound played on the keys, at their pitch), SLICE (one sound or loop cut, a
  * part on each key), KIT (a sound on each key, each cell its VOLUME PITCH PLAY DECAY). A slot of yours is kept where it fits */
-COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KIT; a slot of yours kept where it fits */
+COLD static void dust_pin(int kit) { gb_patch_set(&S.trk[0].patch, SP_X0, kit ? 127 : 1); base[0][SP_X0] = S.trk[0].patch.p[SP_X0]; }
+COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KIT; (5.40) a slot of yours kept where it plays */
 {
     gb_patch *q = &S.trk[trk].patch;
     int m = dust_kit(q) ? 2 : q->engine == ENG_SLICE, to = m + (d > 0 ? 1 : -1), first = -1;
     if (to < 0 || to > 2 || trk) return;
     int src = gb_ev(q, 0), slot = m ? (src >= 1 && src <= SMP_NUSR ? src - 1 : -1) : src - smp_nsets();
+    if (slot >= SMP_NUSR || (slot >= 0 && !smp_user_nz(slot)) || (to == 2 && smp_user_nz(slot) < 2)) slot = -1;   /* (KIT: a slot of sounds) */
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
     if (first < 0) return;
-    int kit_slot = slot >= 0 && smp_user_nz(slot) >= 2;      /* (a kit of yours: KIT, not SAMPLE nor SLICE) */
-    if (to == 0) { apply_preset(trk, first + 1); if (slot >= 0) { gb_patch_set(q, SP_E0, smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; } }
-    else if (to == 1) { apply_preset(trk, slot >= 0 && !kit_slot ? first + 3 : first + 1); if (slot >= 0 && !kit_slot) { gb_patch_set(q, SP_E0, slot + 1); base[trk][SP_E0] = q->p[SP_E0]; } }
-    else { apply_preset(trk, first); if (kit_slot) { gb_patch_set(q, SP_E0, slot + 1); base[trk][SP_E0] = q->p[SP_E0]; } }
+    apply_preset(trk, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
+    if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; }
+    if (to) dust_pin(to == 2);
     say(to == 2 ? "MODE · KIT" : to ? "MODE · SLICE" : "MODE · SAMPLE");
 }
 /* ---------------------------------------------------------------- SOUNDS: the categories, the favourites */
@@ -4502,6 +4514,13 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
     gb_patch *q = &S.trk[trk].patch;
     const gb_pd *r = pi < 8 ? &gb_engines[q->engine]->ed[pi] : &gb_sp[pi];
     int v = gb_iv(base[trk][pi], r->min, r->max) + d;
+    if (pi == SP_E0 && q->engine == ENG_SLICE) {           /* (5.40) DUST's SOURCE: only the sounds of its MODE (SLICE: the LOOP, a */
+        int k = dust_kit(q), s = v - d, x = s;              /* sound or break of yours; KIT: the KIT, a kit of yours), MODE kept */
+        for (int n = d < 0 ? -d : d; n; ) { x += d > 0 ? 1 : -1; if (x < 0 || x > SLC_LOOP) break;
+            int z = slice_nz(x); if (z && (x == SLC_LOOP ? !k : x ? (k ? z >= 2 : 1) : k)) { s = x; n--; } }
+        if (s != v - d) ktog_stop();
+        dust_pin(k); v = s;
+    }
     v = v < r->min ? r->min : v > r->max ? r->max : v;
     base[trk][pi] = q->p[pi] = gb_nv(v, r->min, r->max);
     if (pi == SP_VOICE || pi == SP_PRIO) snd_owner_off(&S, GB_OWNER(OWN_KEY, 0));   /* (the notes held so far: let go) */

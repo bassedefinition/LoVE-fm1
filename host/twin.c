@@ -389,8 +389,12 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
     turn(ENC_ALGORITHM, -(NTRK - 1)); wait_ms(300); tap(B_EDIT); wait_ms(300);
     turn(ENC_KNOB1, 1); wait_ms(300); tapkey(5); wait_ms(300); shot("slice-edit-1");
     EXPECT(S.trk[0].patch.engine == ENG_SLICE && preset_of[0] == preset_named("LOOP 16"), "MODE: not SLICE, LOOP 16");
+    turn(ENC_KNOB2, -3); wait_ms(200);   /* (5.40, Loup) SOURCE turned: the MODE stays (no slot of yours: the LOOP still) */
+    EXPECT(dust_slice(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == SLC_LOOP, "SLICE: SOURCE left SLICE (%d)", gb_ev(&S.trk[0].patch, 0));
     turn(ENC_KNOB1, 1); wait_ms(300); shot("kit-edit-1");
     EXPECT(S.trk[0].patch.engine == ENG_SLICE && preset_of[0] == preset_named("KIT 16"), "MODE: not KIT, KIT 16");
+    turn(ENC_KNOB2, 3); wait_ms(200);
+    EXPECT(dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == 0, "KIT: SOURCE left KIT (%d)", gb_ev(&S.trk[0].patch, 0));
     tapkey(4); wait_ms(300); shot("kit-played");
     turn(ENC_KNOB3, -20); turn(ENC_KNOB4, 12); wait_ms(300); shot("kit-volume");
     EXPECT(kvol[2] < 100 && kvol[0] == 100 && kpit[2] == 12 && kpit[0] == 0, "KIT: the played cell's VOLUME/PITCH not turned (%d %d)", kvol[2], kpit[2]);
@@ -401,7 +405,9 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
     tapkey(0); wait_ms(400); double off = peak_over(120);
     printf("[%8.3f]    KIT TOGGLE: %.4f held on, %.4f after the 2nd tap\n", tw_s(), on, off);
     EXPECT(on > 0.001 && off < on * 0.1, "KIT TOGGLE: not on after one tap, off after two (%.4f %.4f)", on, off); }
-    dust_mode(-1); dust_mode(-1); wait_ms(300);
+    tapkey(0); wait_ms(100); dust_mode(-1); wait_ms(300);   /* (5.40) a TOGGLE on: stopped by another MODE */
+    EXPECT(!ktog && dust_slice(&S.trk[0].patch), "MODE: KIT's TOGGLE left on (%x), or not SLICE", ktog);
+    dust_mode(-1); wait_ms(300);
     EXPECT(S.trk[0].patch.engine == ENG_SAMPLE && preset_of[0] == preset_named("SOFT KEYS"), "MODE: not back to SAMPLE");
     tap(B_HOME); wait_ms(200);
 }
@@ -685,6 +691,35 @@ static uint32_t make_slot(void)
     uint32_t c = crc32_ieee(0, tw_slot + 512, len);
     tw_slot[20] = (uint8_t)c; tw_slot[21] = (uint8_t)(c >> 8); tw_slot[22] = (uint8_t)(c >> 16); tw_slot[23] = (uint8_t)(c >> 24);
     return len;
+}
+/* (5.40, Loup: "quand tu changes la source ça change le mode") DUST's MODE kept: a break of yours (2 zones, as the editor sends
+ * one) on SLICE stays SLICE; SOURCE turned on SLICE and KIT stays in its MODE; MODE keeps the slot; the MODE saved with the sound */
+static void sc_dustmodes(void)
+{
+    boot_wait();
+    uint32_t len = make_slot(); smp_zone z; memcpy(&z, tw_slot + 32, 28);
+    smp_zone a = z, b = z; a.n = b.n = (z.n / 4u) * 2u; a.ls = a.le = b.ls = b.le = a.n - 1u; a.looped = b.looped = 0; b.off = a.n / 2u; a.lo = a.hi = 60; b.lo = b.hi = 61;
+    memcpy(tw_slot + 32, &a, 28); memcpy(tw_slot + 60, &b, 28); tw_slot[6] = 2;
+    smp_user_scan(0, tw_slot, 512u + len); wait_ms(300);
+    gb_patch *q = &S.trk[0].patch; trk = 0;
+    EXPECT(smp_user_nz(0) == 2, "the break: not 2 zones (%d)", smp_user_nz(0));
+    apply_preset(0, preset_named("USR SLICE")); gb_patch_set(q, SP_E0, 1); base[0][SP_E0] = q->p[SP_E0];   /* (as the editor sends a break) */
+    tap(B_EDIT); wait_ms(300); tapkey(1); wait_ms(300); shot("break-slice");
+    EXPECT(dust_slice(q), "a break of yours: not SLICE");
+    turn(ENC_KNOB2, 1); wait_ms(200); EXPECT(dust_slice(q) && gb_ev(q, 0) == SLC_LOOP, "SLICE: SOURCE + not the LOOP (%d)", gb_ev(q, 0));
+    turn(ENC_KNOB2, -1); wait_ms(200); EXPECT(dust_slice(q) && gb_ev(q, 0) == 1, "SLICE: SOURCE - not the break (%d)", gb_ev(q, 0));
+    turn(ENC_KNOB2, -1); wait_ms(200); EXPECT(dust_slice(q) && gb_ev(q, 0) == 1, "SLICE: SOURCE went to the KIT (%d)", gb_ev(q, 0));
+    dust_mode(1); wait_ms(300); shot("break-kit");
+    EXPECT(dust_kit(q) && gb_ev(q, 0) == 1, "MODE KIT: the slot not kept (%d)", gb_ev(q, 0));
+    turn(ENC_KNOB2, -1); wait_ms(200); EXPECT(dust_kit(q) && gb_ev(q, 0) == 0, "KIT: SOURCE - not the KIT (%d)", gb_ev(q, 0));
+    turn(ENC_KNOB2, 5); wait_ms(200); EXPECT(dust_kit(q) && gb_ev(q, 0) == 1, "KIT: SOURCE + not the slot (%d)", gb_ev(q, 0));
+    check_project_roundtrip("KIT on a slot");
+    EXPECT(dust_kit(&tw_s2.trk[0].patch), "KIT on a slot: saved, loaded, not KIT");
+    dust_mode(-1); wait_ms(300); EXPECT(dust_slice(q) && gb_ev(q, 0) == 1, "MODE SLICE: the slot not kept (%d)", gb_ev(q, 0));
+    check_project_roundtrip("SLICE on a break");
+    EXPECT(tw_s2.trk[0].patch.engine == ENG_SLICE && !dust_kit(&tw_s2.trk[0].patch), "SLICE on a break: saved, loaded, not SLICE");
+    dust_mode(-1); wait_ms(300); EXPECT(q->engine == ENG_SAMPLE && gb_ev(q, 0) == smp_nsets(), "MODE SAMPLE: the slot not kept (%d)", gb_ev(q, 0));
+    tap(B_HOME); wait_ms(200);
 }
 static int send_sample(int k, uint32_t len, int chunk)
 {
@@ -3479,7 +3514,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
 static void (*tw_sc)(void);

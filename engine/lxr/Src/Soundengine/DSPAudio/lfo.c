@@ -57,7 +57,7 @@ IN_ITCM_RAM float lfo_calc(Lfo *lfo)
 	{
 	//---
 		case LFO_SINE:
-			return ((sine_table[(lfo->phase>>20)]/32767.f) + 1)/2.f;
+			return ((gb_sine[(lfo->phase + 0xC0000000u)>>22]   /* (LoVE 5.40: sine_table started at -1) *//32767.f) + 1)/2.f;
 		break;
 	//---
 		case LFO_TRI:

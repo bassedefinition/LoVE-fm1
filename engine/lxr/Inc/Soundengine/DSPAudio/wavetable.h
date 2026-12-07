@@ -21,7 +21,7 @@
 #define TABLESIZE 4096
 #define TABLES 128
 
-extern const int16_t sine_table[TABLESIZE+1];
+extern int16_t gb_sine[1025];   /* (LoVE 5.40) the engine's one turn in RAM (engine/common.c), for the 8 KB sine_table that was in flash: 1024 points, interpolated */
 
 /*the midi note numbers for the 11 wavetables are
 0 - 0	- 8.1758Hz
