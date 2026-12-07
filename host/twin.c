@@ -1252,7 +1252,7 @@ static void sc_mixui(void)
     /* and GLOBAL 1/6: its LVL knob, track by track */
     tap(B_GLO); wait_ms(300); shot("global");
 }
-/* the SLICER and the INSERT on every track, every mode, the demo playing: their sound bounded, their cost too */
+/* the TRANCE GATE and the INSERT on every track, every mode, the demo playing: their sound bounded, their cost too */
 static void sc_fx(void)
 {
     boot_wait();
@@ -1932,7 +1932,7 @@ static void sc_tour(void)
         dumpv("TRACKS");
         for (unsigned g = 0; g < sizeof G / sizeof *G; g++) {
             tap(B_HOME); wait_ms(200); char tg[32];
-            for (int i = 0; i < G[g].n; i++) { tap(G[g].b); wait_ms(250); snprintf(tg, sizeof tg, "%s x%d", G[g].nm, i + 1); dumpv(tg); if (!pass && G[g].b == B_FX && i == 2) { tap(B_PLAY); wait_ms(900); shot("slicer"); tap(B_PLAY); } }
+            for (int i = 0; i < G[g].n; i++) { tap(G[g].b); wait_ms(250); snprintf(tg, sizeof tg, "%s x%d", G[g].nm, i + 1); dumpv(tg); if (!pass && G[g].b == B_FX && i == 3) { tap(B_PLAY); wait_ms(900); shot("trancegate"); tap(B_PLAY); } }
             tap(B_EDIT); wait_ms(200); tap(G[g].b); wait_ms(250); snprintf(tg, sizeof tg, "%s from EDIT", G[g].nm); dumpv(tg);
             if (G[g].b == B_SAVE) for (int i = 0; i < 5; i++) { tap(B_SAVE); wait_ms(250); snprintf(tg, sizeof tg, "SAVE again x%d", i + 1); dumpv(tg); if (!pass && sticky == PG_PROJ) shot("save-project"); }
         }

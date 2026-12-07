@@ -67,7 +67,7 @@ BUTTONS = [
         ("FX", ["DST", "CHO", "DLY", "REV"], "les envois de la piste", "the track's sends", None),
         ("FILTER", ["FILT", "", "", ""], "le filtre de la piste, un seul bouton (gauche passe-bas, droite passe-haut)",
          "the track's one-knob filter (left low-pass, right high-pass)", None),
-        ("SLICER", ["SLCR", "PAT", "RATE", "DEPTH"], "le hacheur rythmique de la piste", "the track's rhythmic chopper", None),
+        ("TRANCE GATE", ["MODE", "PAT", "RATE", "DEPTH"], "le hacheur rythmique de la piste", "the track's rhythmic chopper", None),
         ("INSERT", ["TYPE", "A", "B", "C"], "l'effet d'insert de la piste", "the track's insert effect", None),
         ("INSERT 2", ["MIX", "", "", ""], "sa balance", "its balance", None),
         ("DLY", ["TIME", "FDBK", "COLR", "MIX"], "le delay partagé ; TIME après 1/4. : les mêmes durées en ping-pong (PING, l'écho passe d'un côté à l'autre)",
