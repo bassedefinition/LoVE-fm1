@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.34"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.35"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -1522,7 +1522,7 @@ COLD static void fill_view(ui_view *v)
             put_s(v->title, "PUNCH")[0] = 0;                  /* (4.0, as SLOOP 2.8.5) */
             *put_u(put_s(v->head_r, "FADE "), S.pk_fade) = 0;
             { int r = (held_btn >> BTN_OCT_DOWN) & 1u, e = (held_btn >> BTN_OCT_UP) & 1u;
-              put_s(v->sub, r && e ? "REV + ECHO THROW" : e ? "ECHO THROW" : r ? "REV THROW" : "HOLD + KEY")[0] = 0; }
+              put_s(v->sub, r && e ? "REV + ECHO THROW" : e ? "ECHO THROW" : r ? "REV THROW" : lay_on(BTN_FX) ? "HOLD + KEY" : "FX AGAIN: NEXT PAGE")[0] = 0; }
             int on = punch_key >= 0 ? punch_of_key(punch_key) : -1;
             for (int i = 0; i < 16; i++) tile(v, i, PK_NAME[i], i == on ? T_WHITE : T_DIM, 0, 0);
             for (int j = 0; j < 11; j++) { ui_tile *t = &v->btile[j]; t->col = 0; const char *nm = PK_NAME[16 + j]; int c = 0; for (; nm[c] && c < 9; c++) t->text[c] = nm[c]; t->text[c] = 0; t->style = (uint8_t)(16 + j == on ? T_WHITE : T_DIM); }
@@ -3976,7 +3976,8 @@ COLD static void open_page(int b)
     int at = -1;
     for (int i = 0; i < n; i++) if (l[i] == sticky) at = i;
     if (at >= 0 && !same) return;                    /* (LoVE, Loup: notes typed track by track) another track: the same page, not the next (PATTERN) */
-    if (at >= 0) at = 0;                             /* (LoVE 5.27, Loup) tapped again: its first page (SELECT turns them) */
+    if (at >= 0 && b == BTN_FX) { do at = (at + 1) % n; while (!pg_shown(l[at])); }   /* (5.35, Loup) FX tapped again: its next page (PUNCH, SENDS, FILTER...) */
+    else if (at >= 0) at = 0;                        /* (LoVE 5.27, Loup) tapped again: its first page (SELECT turns them) */
     else { at = grp_last[b] < n ? grp_last[b] : 0; if (!pg_shown(l[at])) at = 0; }   /* the page it showed last */
     if (b == BTN_SEQ && at == 0 && !is_drum(trk)) { ne_step = page * 16; ne_sub = 0; }
     grp_last[b] = (uint8_t)at;
