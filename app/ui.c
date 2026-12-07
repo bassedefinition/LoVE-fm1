@@ -40,11 +40,11 @@ static uint16_t P[5] = { LV_N1, LV_N2, LV_N3, RGB(0xA4, 0xA4, 0xAE), LV_N4 }, GG
 static void ui_tint(uint16_t c)
 {
     static uint16_t was = 1; if (c == was) return; was = c;
-    uint16_t pl = gfx_mix(HOT, c, 15u);           /* the pastel: about half the colour, half white */
+    uint16_t pl = gfx_mix(HOT, c, 22u);           /* the pastel: two thirds the colour (Loup: still too white) */
     static const uint8_t A[5] = { 0, 3, 7, 15, 25 };
     for (int k = 0; k < 5; k++) GG[k] = gfx_mix(BG, pl, A[k]);
     P[0] = gfx_mix(BG, pl, 4u); P[1] = gfx_mix(BG, pl, 8u); P[2] = gfx_mix(BG, pl, 17u); P[3] = gfx_mix(BG, pl, 23u);
-    P[4] = gfx_mix(HOT, c, 10u); INK = gfx_mix(HOT, c, 5u);
+    P[4] = gfx_mix(HOT, c, 21u); INK = gfx_mix(HOT, c, 15u);
 }
 /* the knobs' colours, SLOOP 2.8.5's (the colours of tracks 1 .. 4) */
 const uint16_t ui_knob_col[4] = LV_TRACKS;
@@ -504,6 +504,7 @@ static void page_tracks(const ui_view *v)
         int y = 40 + i * rh, sel = i == v->trk, silent = v->mute[i] || !v->level[i];
         if (!gfx_visible(0, y, GFX_W, rh)) continue;
         uint16_t col = v->col[i], dm = dimc(col), on = litc(col), off = scale565(col, 1, 5), offt = scale565(col, 3, 5);   /* (Loup: lit brighter, off darker) */
+        ui_tint(col);                                /* (LoVE, Loup) each row in its own track's pastels, never another's */
         char b[24], e[24], nm[2] = { (char)('1' + i), 0 };
         int big = rh >= 34, th = big ? 28 : rh - 4, sy = big ? 21 : rh - 11, sh = big ? 9 : 6;
         rect(2, y + 2, 26, th, sel ? on : off);
@@ -529,6 +530,7 @@ static void page_tracks(const ui_view *v)
         rect(198, y + sy + 2, 38, 5, G1);
         if (!silent) rect(198, y + sy + 2, v->level[i] * 38 / 100, 5, sel ? col : G3);
     }
+    ui_tint(tcol(v));
     dials(v, 184, v->toast ? v->toast : v->info, v->toast && v->toast_kind);
 }
 
@@ -754,8 +756,9 @@ static void punch_tiles(const ui_view *v)
         for (int c = 0; c < 4; c++) {
             const ui_tile *t = &v->tile[r * 4 + c];
             int x = 2 + c * 60, on = t->style == T_WHITE, off = t->style == T_EMPTY;   /* (5.28 MUTE: EMPTY, muted) */
+            ui_tint(t->col ? t->col : tcol(v));
             rect(x, y0 + 19, 56, 17, on ? WHITE : off ? BG : G1);
-            if (!on && !off) rect(x, y0 + 19, 56, 2, dimc(tcol(v)));
+            if (!on && !off) rect(x, y0 + 19, 56, 2, dimc(t->col ? t->col : tcol(v)));
             if (off) frame1(x, y0 + 19, 56, 17, G1);
             tsc(x + 28, y0 + 20, cut(b, t->text, 7, 56), on ? RGB(0, 0, 0) : off ? C_DIM : G4);
         }
@@ -765,11 +768,13 @@ static void punch_tiles(const ui_view *v)
             if (w / 4 != r) continue;
             x = w % 4 < 3 ? 60 * (w % 4 + 1) - 26 : 238 - 52;
             int on = t->style == T_WHITE;
+            ui_tint(t->col ? t->col : tcol(v));
             if (!on) rect(x, y0, 52, 17, G2);
             rect(x + 1, y0 + 1, 50, 15, on ? WHITE : BG);
             tsc(x + 26, y0 + 1, cut(b, t->text, 6, 50), on ? RGB(0, 0, 0) : t->style == T_EMPTY ? C_DIM : G3);
         }
     }
+    ui_tint(tcol(v));
 }
 
 /* ---------------------------------------------------------------- SONG: the song, line by line */

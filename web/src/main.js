@@ -49,7 +49,7 @@ liveHooks.push(st => {
   $('t_play').textContent = st.playing ? '■' : '▶'; $('t_play').classList.toggle('on', st.playing);
   $('t_rec').classList.toggle('on', !!(st.rec || st.armed || st.countin));
   if (!document.activeElement || document.activeElement.id !== 't_bpm') TB.bpm = st.bpm;
-  { const N = ['DUST', 'HALO', 'ACID', 'PULSE'], C = ['#4C7BFF', '#8A5CFF', '#D33CF2', '#FF9A8C']; const b = $('t_trk'); b.textContent = N[st.trk] || '-'; b.style.color = C[st.trk] || ''; }
+  { const N = ['DUST', 'HALO', 'ACID', 'PULSE'], C = ['#3D8CFF', '#7E5CFF', '#F046F0', '#FF9A8C']; const b = $('t_trk'); b.textContent = N[st.trk] || '-'; b.style.color = C[st.trk] || ''; }
   $('s_play').textContent = st.rec ? '●' : st.playing ? '▶' : '■'; $('s_play').style.color = st.rec ? 'var(--bad)' : st.playing ? 'var(--ok)' : '';
   $('s_pos').textContent = (st.bar + 1) + '.' + (st.beat + 1); $('s_bpm').textContent = st.bpm.toFixed(1); $('s_cpu').textContent = st.cpu + '% · ' + st.voices + 'v';
   $('s_cpu').style.color = st.peak > 95 ? 'var(--bad)' : st.cpu > 80 ? 'var(--warn)' : '';
