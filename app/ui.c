@@ -513,9 +513,48 @@ static void page_frame(const ui_view *v)
 }
 
 /* ---------------------------------------------------------------- TRACKS */
+static void page_overview(const ui_view *v)          /* HOME 1: every track, its sound, its steps, its level */
+{
+    te_header(v, "", G3);                                /* (4.0.3, Sam: no title, the pattern's square in the corner) */
+    int n = v->ntrk ? v->ntrk : 4, rh = 144 / n;     /* (five tracks: 28 px each, SLOOP 2.8.5's four: 36) */
+    for (int i = 0; i < n; i++) {
+        int y = 40 + i * rh, sel = i == v->trk, silent = v->mute[i] || !v->level[i];
+        if (!gfx_visible(0, y, GFX_W, rh)) continue;
+        uint16_t col = v->col[i], dm = dimc(col), on = litc(col), off = scale565(col, 1, 5), offt = scale565(col, 3, 5);   /* (Loup: lit brighter, off darker) */
+        ui_tint(col);                                /* (LoVE, Loup) each row in its own track's pastels, never another's */
+        char b[24], e[24], nm[2] = { (char)('1' + i), 0 };
+        int big = rh >= 34, th = big ? 28 : rh - 4, sy = big ? 21 : rh - 11, sh = big ? 9 : 6;
+        rect(2, y + 2, 26, th, sel ? on : off);
+        tsc(15, y + 2 + (th - 16) / 2, nm, sel ? RGB(0, 0, 0) : offt);
+        /* (LoVE, Loup) the track's name by its number, as its square: lit (its colour, black) when chosen, else dim */
+        { int i2 = 0; const char *kd = v->kind[i] ? v->kind[i] : ""; for (; kd[i2] && i2 < 23; i2++) e[i2] = kd[i2]; e[i2] = 0; }
+        int ty = y + (big ? 1 : 0), nx = 34;
+        if (e[0]) { int we = ws(e); rect(30, y + 2, we + 8, 15, sel ? on : off); ts(34, ty, e, sel ? RGB(0, 0, 0) : offt); nx = 30 + we + 8 + 6; }
+        { const char *sn = v->sound[i] ? v->sound[i] : ""; int same = 1; for (int k = 0; same && (sn[k] || e[k]); k++) same = sn[k] == e[k];   /* (PULSE's kit: its name again, not shown) */
+          if (nx < 190 && !same) { cut(b, sn, 13, 196 - nx); ts(nx, ty, b, sel ? WHITE : G4); } }
+        if (v->rec[i]) { rect(200, y + 2, 36, 15, TE_RED); ts(206, y + 1, "REC", WHITE); }
+        else if (v->solo[i]) { rect(200, y + 2, 36, 15, WHITE); ts(202, y + 1, "SOLO", RGB(0, 0, 0)); }
+        else if (v->mute[i]) ts(204, y + 1, "MUTE", G3);
+        for (int j = 0; j < 16; j++) {
+            uint8_t f = v->cells[i][j];
+            int x = 34 + j * 10;
+            if (f & UC_OUT) continue;
+            uint16_t cc = (f & UC_NOTE) ? (silent ? G3 : sel ? col : dm) : G1;
+            rect(x, y + sy, 8, sh, cc);
+            if ((f & UC_NOTE) && !sel && !silent) rect(x, y + sy, 8, 2, col);
+            if (f & UC_PLAY) rect(x, y + sy + sh + 1, 8, 2, WHITE);
+        }
+        rect(198, y + sy + 2, 38, 5, G1);
+        if (!silent) rect(198, y + sy + 2, v->level[i] * 38 / 100, 5, sel ? col : G3);
+    }
+    ui_tint(tcol(v));
+    dials(v, 184, v->toast ? v->toast : v->info, v->toast && v->toast_kind);
+}
+
 static void page_tracks(const ui_view *v)              /* (LoVE 5.44, Loup) HOME = MIX: the 4 tracks side by side, as the editor's */
 {
     static const char *const ROW[6] = { "LEVEL", "PAN", "FILTER", "CHO", "DLY", "REV" };
+    if (!v->mx_row) { page_overview(v); return; }
     te_header(v, "", G3);
     int n = v->ntrk > 4 || !v->ntrk ? 4 : v->ntrk;
     for (int i = 0; i < n; i++) {
@@ -529,7 +568,7 @@ static void page_tracks(const ui_view *v)              /* (LoVE 5.44, Loup) HOME
         rect(cx - 9, 62, 10, 80, G1); rect(cx + 4, 62, 4, 80, G1);   /* the fader, the meter beside it */
         { int h = v->level[i] * 80 / 100; rect(cx - 9, 142 - h, 10, h, silent ? G3 : col); }
         { int h = v->mx_vu[i] * 80 / 100; rect(cx + 4, 142 - h, 4, h, v->mx_vu[i] >= 98 ? TE_RED : on); }
-        int r = v->mx_row;
+        int r = v->mx_row - 1;
         if (r) {                                         /* the row turned: where it stands */
             rect(cx - 24, 147, 48, 5, G1);
             if (r == 1) { rect(cx - 1, 145, 2, 9, G2); rect(cx - 2 + v->mx_pan[i] * 44 / 100, 146, 4, 7, C_HI); }
@@ -552,8 +591,8 @@ static void page_tracks(const ui_view *v)              /* (LoVE 5.44, Loup) HOME
     int gap = (232 - w) / 5, x = 4;
     for (int k = 0; k < 6; k++) {                        /* the rows SELECT turns, the one on the knobs lit */
         int wk = ws(ROW[k]);
-        ts(x, 218, ROW[k], k == v->mx_row ? C_HI : G3);
-        if (k == v->mx_row) rect(x, 235, wk, 2, tcol(v));
+        ts(x, 218, ROW[k], k == v->mx_row - 1 ? C_HI : G3);
+        if (k == v->mx_row - 1) rect(x, 235, wk, 2, tcol(v));
         x += wk + gap;
     }
 }

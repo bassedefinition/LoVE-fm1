@@ -31,10 +31,12 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
 
 BUTTONS = [
     dict(key="HOME", count=True, pages=[
-        ("MIX", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes côte à côte, un KNOB par piste ; SELECT : la ligne tournée, LEVEL (avec vumètre) PAN FILTER (gauche passe-bas, droite passe-haut) CHO DLY REV, puis MASTER ; "
-         "touches : blanches = les 16 sons de PULSE, noires 1–4 = mute M de DUST HALO ACID PULSE, noires 5–8 = leur solo S ; tapé encore : MIX, LEVEL",
-         "the 4 tracks side by side, one KNOB a track; SELECT: the row turned, LEVEL (with its meter) PAN FILTER (left low-pass, right high-pass) CHO DLY REV, then MASTER; "
-         "keys: white = PULSE's 16 sounds, black 1–4 = mute M of DUST HALO ACID PULSE, black 5–8 = their solo S; tapped again: MIX, LEVEL", None),
+        ("TRACKS", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes : leur son, leurs pas, leur niveau (un KNOB par piste) ; SELECT : le tempo ; les touches jouent",
+         "the 4 tracks: their sound, steps, level (one KNOB a track); SELECT: the tempo; the keys play", None),
+        ("MIX", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes côte à côte, un KNOB par piste ; SELECT : la ligne tournée, LEVEL (avec vumètre) PAN FILTER (gauche passe-bas, droite passe-haut) CHO DLY REV, HOME encore : MASTER ; "
+         "touches : blanches = les 16 sons de PULSE, noires 1–4 = mute M de DUST HALO ACID PULSE, noires 5–8 = leur solo S ; HOME encore depuis MASTER : TRACKS",
+         "the 4 tracks side by side, one KNOB a track; SELECT: the row turned, LEVEL (with its meter) PAN FILTER (left low-pass, right high-pass) CHO DLY REV, HOME again: MASTER; "
+         "keys: white = PULSE's 16 sounds, black 1–4 = mute M of DUST HALO ACID PULSE, black 5–8 = their solo S; HOME again from MASTER: TRACKS", None),
         ("MASTER", ["VINYL", "DUCK", "FILTER", "ROLL"], "le bus master : le vinyle, le ducking, le filtre DJ, le ROLL", "the master bus: vinyl, ducking, the DJ filter, ROLL", None)],
          hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
@@ -131,10 +133,10 @@ OTHERS = {
 }
 
 T = {
-    "fr": dict(tap="TAPÉ", hold="TENU", drums="SUR PULSE", home="SUR MIX", go="Y ALLER", tapped="tapé", until="jusqu'à",
+    "fr": dict(tap="TAPÉ", hold="TENU", drums="SUR PULSE", home="SUR TRACKS", go="Y ALLER", tapped="tapé", until="jusqu'à",
                knob="KNOB", other="ENCODEURS ET AUTRES BOUTONS", engine="pages 1 et 2 : celles du moteur",
                only="seulement", pages="pages"),
-    "en": dict(tap="TAPPED", hold="HELD", drums="ON PULSE", home="ON MIX", go="GET THERE", tapped="tapped", until="to",
+    "en": dict(tap="TAPPED", hold="HELD", drums="ON PULSE", home="ON TRACKS", go="GET THERE", tapped="tapped", until="to",
                knob="KNOB", other="ENCODERS AND OTHER BUTTONS", engine="pages 1 and 2: the engine's own",
                only="only", pages="pages"),
 }

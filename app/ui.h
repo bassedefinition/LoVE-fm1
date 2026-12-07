@@ -68,7 +68,7 @@ typedef struct {
     uint8_t mute[UI_NTRK], solo[UI_NTRK], rec[UI_NTRK], level[UI_NTRK], edited[UI_NTRK];
     uint8_t cells[UI_NTRK][16];
     /* (LoVE 5.44, Loup) HOME = MIX: each track's pan (-50..50), filter (-100 LP .. 100 HP), CHO DLY REV (0..100), its meter
-       (0..100); the row the knobs turn (0 LEVEL 1 PAN 2 FILTER 3 CHO 4 DLY 5 REV) */
+       (0..100); 0 the tracks' view (HOME 1), else the row the knobs turn + 1 (LEVEL PAN FILTER CHO DLY REV) */
     int8_t mx_pan[UI_NTRK], mx_flt[UI_NTRK]; uint8_t mx_snd[UI_NTRK][3], mx_vu[UI_NTRK], mx_row;
     /* a layer: its title, a line beside it, its tiles */
     char title[12], sub[40]; uint16_t title_col;
