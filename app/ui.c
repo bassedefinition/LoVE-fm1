@@ -132,14 +132,15 @@ static void battery(const ui_view *v, int rx, int y)
 }
 static void dial3(int cx, int cy, int r, int t, int val, uint16_t c, uint16_t needle);
 /* the dial strip of the live screens and the layers, from y0: KNOB 1 .. 4, a dial, its label, its value (white while
- * turned); a message takes its place (a white bar) */
+ * turned); a message takes its place (dark, a line of the track's colour under it) */
 static void dials(const ui_view *v, int y0, const char *msg, int bad)
 {
     if (!gfx_visible(0, y0, GFX_W, GFX_H - y0)) return;
     if (msg && msg[0]) {
         char b[32];
-        rect(0, y0 + 10, 240, 32, bad ? TE_RED : WHITE);
-        tsc(120, y0 + 18, cut(b, msg, 29, 232), bad ? WHITE : RGB(0, 0, 0));
+        uint16_t c = bad ? TE_RED : tcol(v);           /* (LoVE, Loup 2026-12-07: no black on white) dark, the track's line */
+        rect(0, y0 + 10, 240, 32, BG); rect(4, y0 + 40, 232, 2, c);
+        tsc(120, y0 + 18, cut(b, msg, 29, 232), bad ? TE_RED : WHITE);
         return;
     }
     for (int k = 0; k < 4; k++) {

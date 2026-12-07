@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.44"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.45"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -4097,7 +4097,7 @@ COLD static void open_page(int b)
     if (sticky == PG_SND) sb_back = -1;                  /* (LoVE 5.27, Loup: EDIT never leads back to the sounds' list) */
     if (b == BTN_SAVE) { sticky = PG_SONG; grp_last[b] = 0; return; }   /* (LoVE 5.27, Loup) LAUNCH, one tap from anywhere; (5.44) tapped again too: the launcher never lost (PROJECT...: SELECT) */
     const uint8_t *l; int n = grp_of(b, &l);
-    if (!n) { say_bad(b == BTN_LFO ? "PULSE: NO LFO" : b == BTN_SEL ? "PULSE: NO SCALE" : "PULSE: HOLD ARP = ROLL"); return; }   /* (5.44: its sound on EDIT) */
+    if (!n) { say_imp(b == BTN_LFO ? "PULSE: NO LFO" : b == BTN_SEL ? "PULSE: NO SCALE" : "PULSE: HOLD ARP = ROLL"); return; }   /* (5.44: its sound on EDIT) */
     int at = -1;
     for (int i = 0; i < n; i++) if (l[i] == sticky) at = i;
     if (at >= 0 && !same) return;                    /* (LoVE, Loup: notes typed track by track) another track: the same page, not the next (PATTERN) */
