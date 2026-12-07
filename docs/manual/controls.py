@@ -55,6 +55,8 @@ BUTTONS = [
          hold=("STEPS", "une touche par pas ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
                "one key a step; a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
     dict(key="FX", count=True, pages=[
+        ("PUNCH", ["FILTER", "VINYL", "DUCK", "TRK FLT"], "les 27 punch-ins sur les touches, sans tenir FX : une touche tenue, son effet sur tout le mix ; OCT− REV THROW, OCT+ ECHO THROW",
+         "the 27 punch-ins on the keys, FX not held: a key held, its effect on the whole mix; OCT− REV THROW, OCT+ ECHO THROW", None),
         ("FX", ["DST", "CHO", "DLY", "REV"], "les envois de la piste", "the track's sends", None),
         ("FILTER", ["FILT", "", "", ""], "le filtre de la piste, un seul bouton (gauche passe-bas, droite passe-haut)",
          "the track's one-knob filter (left low-pass, right high-pass)", None),
