@@ -154,9 +154,11 @@ def where(key, page):
     """'4/11' or, where the tracks differ, 'DUST HALO 3/5 · ACID 4/6'"""
     b = _btn(key)
     eng = [p for p in EDIT_ENGINE if p[0] == page and key == "EDIT"]
-    if eng:   # EDIT 1 or 2: the engine's page, numbered among five (ACID: six)
-        i = EDIT_ENGINE.index(eng[0]) % 2 + 1
-        return f"{i}/{6 if eng[0][4] == ('ACID',) else 5}"
+    if eng:   # EDIT's first pages: the engine's own, numbered among the track's EDIT pages
+        t = eng[0][4][0]
+        own = [p for p in EDIT_ENGINE if t in p[4]]
+        i = own.index(eng[0]) % 2 + 1 if t == "DUST" else own.index(eng[0]) + 1
+        return f"{i}/{len(_counted(b, t))}"
     pos = {}
     for t in ("DUST", "HALO", "ACID", "PULSE"):
         c = _counted(b, t)
@@ -179,8 +181,8 @@ def _short(w):
     """'DUST HALO 3/5 · ACID 4/6' -> '3/5 (ACID 4/6)'"""
     if " · " not in w:
         return w
-    a, b = w.split(" · ")
-    return f'{a.rsplit(" ", 1)[1]} ({b})'
+    a, *b = w.split(" · ")
+    return f'{a.rsplit(" ", 1)[1]} ({", ".join(b)})'
 
 
 def _knobs(ks):
@@ -193,15 +195,15 @@ def card(lang, b):
     d = 2 if lang == "en" else 1
     rows = []
     if b.get("engine"):
-        rows.append(f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST : SET · TONE ou CUT · PLAY ; HALO : OPS · PATCH ; ACID : 303 · MORE)</em></li>'
+        rows.append(f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST : SAMPLE · TONE ou SLICES · PLAY ; HALO : PAD ; ACID : 303 · MORE)</em></li>'
                     if lang == "fr" else
-                    f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST: SET · TONE or CUT · PLAY; HALO: OPS · PATCH; ACID: 303 · MORE)</em></li>')
+                    f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST: SAMPLE · TONE or SLICES · PLAY; HALO: PAD; ACID: 303 · MORE)</em></li>')
     for p in b["pages"]:
         w = where(b["key"], p[0]) if b["count"] and p[0] != "SONG" else ""
         extra = ""
         if " · " in w:   # EDIT: ACID has a page more; SAVE: PULSE a page less
-            main, other = w.split(" · ")
-            w, extra = main.rsplit(" ", 1)[1], f" · {other}"
+            main, *other = w.split(" · ")
+            w, extra = main.rsplit(" ", 1)[1], "".join(f" · {o}" for o in other)
         only = f' ({" ".join(p[4])} {L["only"]})' if p[4] and len(p[4]) == 1 else ""
         rows.append(f'<li><b>{html.escape(p[0])}</b><i>{w}</i>{_knobs(p[1])}<em>{html.escape(p[d + 1])}{only}{extra}</em></li>')
     out = [f'<div class="bcard"><div class="bh"><kbd>{b["key"]}</kbd></div>',
