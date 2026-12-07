@@ -525,11 +525,11 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         tap(B_PLAY); wait_ms(300);
         /* 3.3.6: on GLO's pages SELECT turns the pages (not the tempo: KNOB 1 is it, on GLOBAL) */
         tap(B_GLO); wait_ms(150);
-        { float bpm0 = Q.bpm; EXPECT(sticky == PG_GLOBAL, "GLO: not TEMPO (%d)", sticky);   /* (5.44: TEMPO MASTER GLUE COLOUR; MUTE: GLO held) */
-          turn(ENC_SELECT, 1); wait_ms(150);
-          EXPECT(sticky == PG_MASTER && Q.bpm == bpm0, "TEMPO: SELECT changed the tempo or not the page (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);
+        { float bpm0 = Q.bpm; EXPECT(sticky == PG_MIX, "GLO: not MIX (%d)", sticky);   /* (5.46: MIX TEMPO MASTER GLUE COLOUR; MUTE: GLO held) */
+          turn(ENC_SELECT, 6); wait_ms(150);
+          EXPECT(sticky == PG_GLOBAL && Q.bpm == bpm0, "MIX: SELECT past REV not on to TEMPO (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);
           turn(ENC_SELECT, 10); wait_ms(150);
-          EXPECT(sticky == PG_COLOR && Q.bpm == bpm0, "SELECT: not on to COLOUR 4/4 (%d)", sticky);
+          EXPECT(sticky == PG_COLOR && Q.bpm == bpm0, "SELECT: not on to COLOUR 5/5 (%d)", sticky);
           turn(ENC_SELECT, -3); wait_ms(150);
           EXPECT(sticky == PG_GLOBAL, "SELECT: not back to TEMPO (%d)", sticky);
           turn(ENC_KNOB1, 2); wait_ms(150);
@@ -1334,21 +1334,28 @@ static void sc_vis(void)
     tap(B_PLAY); wait_ms(600);
     EXPECT(Q.playing, "PLAY");
     double c0 = cost20();                                /* (the PC's own time, a half's: its median over 20, x 20) */
-    for (int k = 0; k < 7; k++) { tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.page == UI_TRACKS && !menu_on, "HOME: not TRACKS (page %d)", V.page); }   /* (5.44: TRACKS and the mix's 6 rows, round) */
-    for (int k = 0; k < 7 && mix_row; k++) { tap(B_HOME); wait_ms(300); }
-    EXPECT(sticky == PG_TRACKS && !mix_row, "HOME x7: not back on TRACKS (%d %d)", sticky, mix_row);
-    {   /* (5.44) MIX, row FILTER: the track's DJ filter on its own knob, HP right, LP left, a stop at OFF */
+    for (int k = 0; k < 4; k++) { tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.page == UI_TRACKS && !menu_on, "HOME on TRACKS: not TRACKS (page %d)", V.page); }
+    {   /* (5.29) LO CUT / HI CUT: the track's filter, its high-pass then its low-pass side; down to OFF */
+        gb_smooth *f = &S.trk[trk].filt;
+        turn(ENC_KNOB3, 3); wait_ms(100); EXPECT(f->tgt > 0.0f && V.knob[2].label, "LO CUT: no high-pass (%f)", (double)f->tgt);
+        turn(ENC_KNOB4, -3); wait_ms(100); EXPECT(f->tgt > 0.0f, "HI CUT down from OFF: the LO CUT lost (%f)", (double)f->tgt);
+        turn(ENC_KNOB4, 5); wait_ms(100); EXPECT(f->tgt < 0.0f, "HI CUT: no low-pass (%f)", (double)f->tgt);
+        shot("home-cut");
+        turn(ENC_KNOB4, -50); wait_ms(300); EXPECT(f->tgt == 0.0f, "HI CUT down: not OFF (%f)", (double)f->tgt);
+    }
+    {   /* (5.46, Loup) GLO > MIX: the 4 tracks, a KNOB a track; row FILTER: the DJ filter, HP right, LP left, a stop at OFF */
         gb_smooth *f = &S.trk[trk].filt; int kb = ENC_KNOB1 + POS[trk];
-        { float bpm0 = Q.bpm; turn(ENC_SELECT, 3); wait_ms(100); EXPECT(Q.bpm == bpm0 && mix_row == 3 && sticky == PG_TRACKS, "TRACKS: SELECT x3 not FILTER, or the tempo moved (%d)", mix_row); }
+        tap(B_GLO); wait_ms(200); EXPECT(sticky == PG_MIX && V.page == UI_TRACKS && V.mx_row == 1, "GLO: not MIX (%d)", sticky);
+        { float bpm0 = Q.bpm; turn(ENC_SELECT, 2); wait_ms(100); EXPECT(Q.bpm == bpm0 && mix_row == 2 && sticky == PG_MIX, "MIX: SELECT x2 not FILTER, or the tempo moved (%d)", mix_row); }
         turn(kb, 3); wait_ms(100); EXPECT(f->tgt > 0.0f, "MIX FILTER: no high-pass (%f)", (double)f->tgt);
         for (int i = 0; i < 20 && f->tgt > 0.0f; i++) { turn(kb, -1); wait_ms(60); }
         EXPECT(f->tgt == 0.0f, "MIX FILTER: no stop at OFF (%f)", (double)f->tgt);
         turn(kb, -5); wait_ms(100); EXPECT(f->tgt < 0.0f, "MIX FILTER: no low-pass (%f)", (double)f->tgt);
-        shot("home-cut");
+        shot("mix-filter");
         for (int i = 0; i < 80 && f->tgt < 0.0f; i++) { turn(kb, 1); wait_ms(30); }
-        EXPECT(f->tgt == 0.0f, "MIX FILTER back: not OFF (%f)", (double)f->tgt);
-        turn(ENC_SELECT, 9); wait_ms(100); EXPECT(sticky == PG_TRACKS && mix_row == 6, "MIX: SELECT x9 not REV (%d %d)", sticky, mix_row);
-        tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && mix_row == 0, "MIX REV, HOME: not TRACKS, round (%d %d)", sticky, mix_row);
+        turn(ENC_SELECT, 3); wait_ms(100); EXPECT(sticky == PG_MIX && mix_row == 5, "MIX: SELECT not REV (%d %d)", sticky, mix_row);
+        turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_GLOBAL, "MIX REV, SELECT: not TEMPO (%d)", sticky);
+        tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.mx_row == 0, "HOME: not the tracks' view (%d)", sticky);
     }
     shot("home-tracks");
     double c1 = cost20();
@@ -1948,7 +1955,8 @@ static void sc_selwalk(void)
             tap(B_HOME); wait_ms(150); tap(BT[g]); wait_ms(150);
             for (int k = 0; k < m + 1; k++) { turn(ENC_SELECT, -1); wait_ms(80); }
             EXPECT(sticky == want[0], "button %d track %d: SELECT left to the end: page %d, not %d", BT[g], trk, sticky, want[0]);
-            for (int k = 1; k < m; k++) { turn(ENC_SELECT, 1); wait_ms(80); EXPECT(sticky == want[k], "button %d track %d: SELECT right %d: page %d, not %d", BT[g], trk, k, sticky, want[k]); }
+            for (int k = 1; k < m; k++) { while (sticky == PG_MIX && mix_row < 5) { turn(ENC_SELECT, 1); wait_ms(80); }   /* (5.46: GLO > MIX: SELECT turns its rows first) */
+                turn(ENC_SELECT, 1); wait_ms(80); EXPECT(sticky == want[k], "button %d track %d: SELECT right %d: page %d, not %d", BT[g], trk, k, sticky, want[k]); }
             turn(ENC_SELECT, 1); wait_ms(80); EXPECT(sticky == want[m - 1], "button %d track %d: SELECT past the last: page %d", BT[g], trk, sticky);
         }
     }
@@ -3083,9 +3091,9 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     EXPECT(sticky == PG_TRACKS && Q.t[POS[1]].mute && V.mute[1], "GLO let go: not back on TRACKS, or HALO's mute lost");
     keydown(white_key[0]); wait_ms(100); EXPECT(V.page == UI_TRACKS && !((p->dmute) & 1u), "TRACKS: a key mutes instead of playing (%04x)", p->dmute); keyup(white_key[0]); wait_ms(100);
     S.trk[POS[0]].send_rev.tgt = 0.6f; S.trk[POS[3]].pan.tgt = 0.8f;
-    tap(B_HOME); wait_ms(300); shot("mix-level");
-    turn(ENC_SELECT, 5); wait_ms(300); EXPECT(mix_row == 6, "MIX: SELECT x5 not REV (%d)", mix_row); shot("mix-rev");
-    tap(B_GLO); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(300); EXPECT(sticky == PG_MASTER, "GLO, SELECT: not MASTER (%d)", sticky); shot("mix-master");
+    tap(B_GLO); wait_ms(300); EXPECT(sticky == PG_MIX, "GLO: not MIX (%d)", sticky); shot("mix-level");
+    turn(ENC_SELECT, 5); wait_ms(300); EXPECT(mix_row == 5, "MIX: SELECT x5 not REV (%d)", mix_row); shot("mix-rev");
+    turn(ENC_SELECT, 2); wait_ms(300); EXPECT(sticky == PG_MASTER, "MIX, SELECT: not on to MASTER (%d)", sticky); shot("mix-master");
     tap(B_FX); wait_ms(300);                                       /* (5.29, Loup) FX tapped: PUNCH, the keys without FX held */
     EXPECT(sticky == PG_PUNCH && V.page == UI_PUNCH, "FX: not PUNCH (page %d, view %d)", sticky, V.page);
     keydown(white_key[0]); wait_ms(200);
@@ -3362,11 +3370,10 @@ static void sc_drums285(void)
     {
         tap(B_HOME); wait_ms(200);
         int s0 = Q.t[trk].swing; float p0 = S.trk[trk].pan.tgt;
-        for (int k = 0; k < 7 && mix_row; k++) { tap(B_HOME); wait_ms(100); }
-        turn(ENC_SELECT, 2); wait_ms(100); turn(ENC_KNOB1 + POS[trk], 5); wait_ms(200);   /* (LoVE 5.44: MIX, row PAN, the track's own knob) */
-        EXPECT(sticky == PG_TRACKS && Q.t[trk].swing == s0 && S.trk[trk].pan.tgt > p0 && V.mx_row == 2, "MIX PAN: track swing %d -> %d, pan %.2f -> %.2f", s0, Q.t[trk].swing, p0, S.trk[trk].pan.tgt);
+        turn(ENC_KNOB2, 5); wait_ms(200);                  /* (LoVE 5.27: LEVEL PAN MUTE SOLO) */
+        EXPECT(sticky == PG_TRACKS && Q.t[trk].swing == s0 && S.trk[trk].pan.tgt > p0 && V.knob[1].label && !strcmp(V.knob[1].label, "PAN"), "TRACKS KNOB 2: track swing %d -> %d, pan %.2f -> %.2f", s0, Q.t[trk].swing, p0, S.trk[trk].pan.tgt);
         shot("tracks-pan");
-        turn(ENC_KNOB1 + POS[trk], -5); wait_ms(100);
+        turn(ENC_KNOB2, -5); wait_ms(100);
         tap(B_SEQ); wait_ms(150); turn(ENC_SELECT, 1); wait_ms(150);   /* SEQ > PATTERN: KNOB 3 SWG */
         EXPECT(sticky == PG_PAT || is_drum(trk), "SEQ twice: not PATTERN (%d)", sticky);
         if (sticky == PG_PAT) { turn(ENC_KNOB3, 5); wait_ms(150); EXPECT(Q.t[trk].swing > s0, "PATTERN KNOB 3: the track's swing %d -> %d", s0, Q.t[trk].swing); shot("pattern-swg"); turn(ENC_KNOB3, -5); }

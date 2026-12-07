@@ -552,7 +552,7 @@ static void page_overview(const ui_view *v)          /* HOME 1: every track, its
     dials(v, 184, v->toast ? v->toast : v->info, v->toast && v->toast_kind);
 }
 
-static void page_tracks(const ui_view *v)              /* (LoVE 5.44, Loup) HOME = MIX: the 4 tracks side by side, as the editor's */
+static void page_tracks(const ui_view *v)              /* (LoVE 5.46, Loup) HOME: the tracks' view; GLO > MIX (mx_row 1..6): the 4 tracks side by side, as the editor's */
 {
     static const char *const ROW[6] = { "LEVEL", "PAN", "FILTER", "CHO", "DLY", "REV" };
     if (!v->mx_row) { page_overview(v); return; }
@@ -581,8 +581,6 @@ static void page_tracks(const ui_view *v)              /* (LoVE 5.44, Loup) HOME
         else { frame1(cx - 26, 175, 24, 15, G2); tsc(cx - 14, 174, "M", G3); }
         if (v->solo[i]) { rect(cx + 2, 175, 24, 15, WHITE); tsc(cx + 14, 174, "S", RGB(0, 0, 0)); }
         else { frame1(cx + 2, 175, 24, 15, G2); tsc(cx + 14, 174, "S", G3); }
-        if (v->kind[i] && v->kind[i][0] == 'P')          /* PULSE: its 16 sounds, a muted one dark (the white keys) */
-            for (int k = 0; k < 16; k++) rect(x0 + (k & 7) * 7, 196 + (k >> 3) * 7, 6, 5, (v->pad_mute >> k) & 1 ? G1 : silent ? G3 : col);
     }
     ui_tint(tcol(v));
     const char *msg = v->toast ? v->toast : v->info;

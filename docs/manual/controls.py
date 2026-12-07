@@ -31,10 +31,8 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
 
 BUTTONS = [
     dict(key="HOME", count=True, pages=[
-        ("TRACKS", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes : leur son, leurs pas, leur niveau (un KNOB par piste) ; les touches jouent",
-         "the 4 tracks: their sound, steps, level (one KNOB a track); the keys play", None),
-        ("MIX", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes côte à côte, fader et vumètre, un KNOB par piste ; HOME tapé encore ou SELECT : la ligne réglée, LEVEL PAN FILTER (gauche passe-bas, droite passe-haut) CHO DLY REV ; les touches jouent",
-         "the 4 tracks side by side, fader and meter, one KNOB a track; HOME tapped again or SELECT: the row set, LEVEL PAN FILTER (left low-pass, right high-pass) CHO DLY REV; the keys play", None)],
+        ("TRACKS", ["LEVEL", "PAN", "LO CUT", "HI CUT"], "les quatre pistes ; LO CUT coupe les basses, HI CUT les aigus (un seul à la fois : le filtre de la piste) ; SELECT : le tempo ; les touches jouent ; tapé encore : reste sur TRACKS",
+         "the four tracks; LO CUT cuts the lows, HI CUT the highs (one at a time: the track's filter); SELECT: the tempo; the keys play; tapped again: stays on TRACKS", None)],
          hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
                "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
@@ -66,7 +64,7 @@ BUTTONS = [
     dict(key="FX", count=True, pages=[
         ("PUNCH", ["FILTER", "VINYL", "DUCK", "TRK FLT"], "les 27 punch-ins sur les touches, sans tenir FX (FX tapé encore : la page suivante) : une touche tenue, son effet sur tout le mix ; OCT− REV THROW, OCT+ ECHO THROW",
          "the 27 punch-ins on the keys, FX not held (FX tapped again: the next page): a key held, its effect on the whole mix; OCT− REV THROW, OCT+ ECHO THROW", None),
-        ("FX", ["DST", "", "", ""], "la saturation de la piste (ses envois et son filtre : HOME > MIX)", "the track's drive (its sends and filter: HOME > MIX)", None),
+        ("FX", ["DST", "", "", ""], "la saturation de la piste (ses envois et son filtre : GLO > MIX)", "the track's drive (its sends and filter: GLO > MIX)", None),
         ("TRANCE GATE", ["MODE", "PAT", "RATE", "DEPTH"], "le hacheur rythmique de la piste", "the track's rhythmic chopper", None),
         ("INSERT", ["TYPE", "A", "B", "C"], "l'effet d'insert de la piste", "the track's insert effect", None),
         ("INSERT 2", ["MIX", "", "", ""], "sa balance", "its balance", None),
@@ -98,6 +96,8 @@ BUTTONS = [
          drums=("—", "sur PULSE : ARP tenu + une touche = ROLL ; ampli et mix du son sur EDIT", "on PULSE: ARP held + a key = ROLL; the sound's amp and mix on EDIT"),
          hold=("ROLL", "+ une touche : la note répétée sur la grille", "+ a key: the note repeated on the grid")),
     dict(key="GLO", count=True, pages=[
+        ("MIX", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes côte à côte, fader et vumètre, un KNOB par piste ; SELECT : la ligne réglée, LEVEL PAN FILTER (gauche passe-bas, droite passe-haut) CHO DLY REV, puis la page suivante",
+         "the 4 tracks side by side, fader and meter, one KNOB a track; SELECT: the row set, LEVEL PAN FILTER (left low-pass, right high-pass) CHO DLY REV, then the next page", None),
         ("TEMPO", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),
         ("MASTER", ["VINYL", "DUCK", "FILTER", "ROLL"], "le bus master : le vinyle, le ducking, le filtre DJ, le ROLL", "the master bus: vinyl, ducking, the DJ filter, ROLL", None),
         ("GLUE", ["GLUE", "TRACK", "GLUED", "GR DB"], "le compresseur de bus", "the bus compressor", None),
