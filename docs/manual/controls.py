@@ -31,13 +31,10 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
 
 BUTTONS = [
     dict(key="HOME", count=True, pages=[
-        ("TRACKS", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes : leur son, leurs pas, leur niveau (un KNOB par piste) ; SELECT : le tempo ; les touches jouent",
-         "the 4 tracks: their sound, steps, level (one KNOB a track); SELECT: the tempo; the keys play", None),
-        ("MIX", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes côte à côte, un KNOB par piste ; SELECT : la ligne tournée, LEVEL (avec vumètre) PAN FILTER (gauche passe-bas, droite passe-haut) CHO DLY REV, HOME encore : MASTER ; "
-         "touches : blanches = les 16 sons de PULSE, noires 1–4 = mute M de DUST HALO ACID PULSE, noires 5–8 = leur solo S ; HOME encore depuis MASTER : TRACKS",
-         "the 4 tracks side by side, one KNOB a track; SELECT: the row turned, LEVEL (with its meter) PAN FILTER (left low-pass, right high-pass) CHO DLY REV, HOME again: MASTER; "
-         "keys: white = PULSE's 16 sounds, black 1–4 = mute M of DUST HALO ACID PULSE, black 5–8 = their solo S; HOME again from MASTER: TRACKS", None),
-        ("MASTER", ["VINYL", "DUCK", "FILTER", "ROLL"], "le bus master : le vinyle, le ducking, le filtre DJ, le ROLL", "the master bus: vinyl, ducking, the DJ filter, ROLL", None)],
+        ("TRACKS", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes : leur son, leurs pas, leur niveau (un KNOB par piste) ; les touches jouent",
+         "the 4 tracks: their sound, steps, level (one KNOB a track); the keys play", None),
+        ("MIX", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes côte à côte, fader et vumètre, un KNOB par piste ; HOME tapé encore ou SELECT : la ligne réglée, LEVEL PAN FILTER (gauche passe-bas, droite passe-haut) CHO DLY REV ; les touches jouent",
+         "the 4 tracks side by side, fader and meter, one KNOB a track; HOME tapped again or SELECT: the row set, LEVEL PAN FILTER (left low-pass, right high-pass) CHO DLY REV; the keys play", None)],
          hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
                "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
@@ -54,8 +51,8 @@ BUTTONS = [
         ("VOICE 2", ["TRIM", "DETUNE", "START", ""], "DUST en SLICE ou KIT : le niveau, le désaccord, la partie ou la case sur la 1re touche",
          "DUST as SLICE or KIT: level, detune, the part or cell on the first key", ("DUST",)),
 ],
-         drums=("KIT → SOUND → SOURCE", "sur PULSE, EDIT ouvre le kit, le son, sa source (FILTER et HIT : SEL ; AMP et MIX : ARP)",
-                "on PULSE, EDIT opens the kit, the sound, its source (FILTER and HIT: SEL; AMP and MIX: ARP)"),
+         drums=("KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS", "sur PULSE, EDIT ouvre tout le son : le kit, le son choisi, sa source, son filtre, son attaque, son ampli, son mix, puis les filtres des 16 sons",
+                "on PULSE, EDIT opens all the sound: the kit, the chosen sound, its source, filter, hit, amp, mix, then the 16 sounds' filters"),
          hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "
                         "PULSE : + touche noire, MUTE d'un son",
                "a key erases its notes; KNOB shift, length, transpose; OCT− undoes, OCT+ redoes. PULSE: + a black key, a sound's MUTE")),
@@ -89,23 +86,24 @@ BUTTONS = [
         ("LFO", ["RATE", "WAVE", "PHASE", "FADE"], "le LFO", "the LFO", None),
         ("LFO 2", ["SYNC", "TRIG", "POL", ""], "calé au tempo, redéclenché, polarité", "tempo sync, retrigger, polarity", None),
         ("LFO DEST", ["PITCH", "FILTER", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)],
-         drums=("FILTERS", "sur PULSE : les filtres des 16 sons (TONE, RESO, TYPE)", "on PULSE: the 16 sounds' filters (TONE, RESO, TYPE)")),
+         drums=("—", "sur PULSE : pas de LFO (l'écran le dit) ; les filtres des 16 sons sont sur EDIT", "on PULSE: no LFO (the screen says so); the 16 sounds' filters are on EDIT")),
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
         ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
-         drums=("FILTER → HIT", "sur PULSE : le filtre du son choisi, puis son attaque (HIT)", "on PULSE: the chosen sound's filter, then its hit"),
+         drums=("—", "sur PULSE : pas de gamme (l'écran le dit) ; filtre et attaque du son sur EDIT", "on PULSE: no scale (the screen says so); the sound's filter and hit on EDIT"),
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),
         ("ARP 2", ["SWING", "PROB", "HOLD", "ORDER"], "swing, probabilité, maintien, ordre", "swing, probability, hold, order", None)],
-         drums=("AMP → MIX", "sur PULSE : l'ampli du son choisi, puis son mix (PAN, VELO, CHOKE, GRIT)", "on PULSE: the chosen sound's amp, then its mix (PAN, VELO, CHOKE, GRIT)"),
+         drums=("—", "sur PULSE : ARP tenu + une touche = ROLL ; ampli et mix du son sur EDIT", "on PULSE: ARP held + a key = ROLL; the sound's amp and mix on EDIT"),
          hold=("ROLL", "+ une touche : la note répétée sur la grille", "+ a key: the note repeated on the grid")),
     dict(key="GLO", count=True, pages=[
         ("TEMPO", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),
+        ("MASTER", ["VINYL", "DUCK", "FILTER", "ROLL"], "le bus master : le vinyle, le ducking, le filtre DJ, le ROLL", "the master bus: vinyl, ducking, the DJ filter, ROLL", None),
         ("GLUE", ["GLUE", "TRACK", "GLUED", "GR DB"], "le compresseur de bus", "the bus compressor", None),
         ("COLOUR", ["TILT", "LOW", "DRIVE", "GR DB"], "la couleur du master : aigus/graves, bas, saturation", "the master's colour: tilt, lows, drive", None)],
-         hold=("FILL", "11 FILL, 12 BAR, 16 TAP (tempo). GLO + F#3 : MIDI LEARN. DUCK, TEXTURE, MIDI, SYNC, REC : dans le MENU (HOME tenu)",
-               "11 FILL, 12 BAR, 16 TAP (tempo). GLO + F#3: MIDI LEARN. DUCK, TEXTURE, MIDI, SYNC, REC: in the MENU (HOME held)")),
+         hold=("MUTE", "depuis n'importe quelle page : blanches = les 16 sons de PULSE, noires 1–4 = mute de DUST HALO ACID PULSE, 5–8 = leur solo, 9 FILL, 10 BAR, 11 TAP (tempo) ; allumé = joue ; OCT+ : MIDI LEARN",
+               "from any page: white = PULSE's 16 sounds, black 1–4 = mute DUST HALO ACID PULSE, 5–8 = their solo, 9 FILL, 10 BAR, 11 TAP (tempo); lit = playing; OCT+: MIDI LEARN")),
     dict(key="SAVE", count=True, pages=[
         ("PROJECT", ["SAVE", "NEW", "LOAD", ""], "le projet : sauver, neuf, recharger", "the project: save, new, load", None),
         ("USER", ["SLOT", "LOAD", "ERASE", "SAVE"], "vos sons : une case, charger, effacer, sauver", "your sounds: a slot, load, erase, save", None),
@@ -120,13 +118,13 @@ BUTTONS = [
 OTHERS = {
     "fr": [("ALGORITHM", "tourné : la piste (1 DUST, 2 HALO, 3 ACID, 4 PULSE), s'arrête aux bouts"),
            ("PRESETS", "tourné : le son de la piste ; ouvre SOUNDS (la seule porte) ; un KNOB tourné : SOUNDS reste, les touches choisissent"),
-           ("SELECT", "tourné : la page précédente ou suivante du bouton ouvert (un bouton tapé encore : sa 1re page ; FX : sa page suivante) ; une couche tenue : le tempo"),
+           ("SELECT", "tourné : la page précédente ou suivante du bouton ouvert (un bouton tapé encore : sa page suivante, en boucle ; SAVE : toujours LAUNCH) ; sur un écran d'une seule page ou une couche tenue : le tempo"),
            ("KNOB 1–4", "les quatre valeurs affichées en haut de l'écran ; celle qui bouge, en grand au milieu"),
            ("PLAY", "lecture, arrêt"), ("REC", "enregistrement ; tenu 2 s : la piste effacée"),
            ("OCT− OCT+", "l'octave ; PULSE : tenus, frappe douce ou forte")],
     "en": [("ALGORITHM", "turned: the track (1 DUST, 2 HALO, 3 ACID, 4 PULSE), stops at the ends"),
            ("PRESETS", "turned: the track's sound; opens SOUNDS (the only way in); a KNOB turned: SOUNDS stays, the keys choose"),
-           ("SELECT", "turned: the open button's previous or next page (a button tapped again: its first page; FX: its next page); with a layer held: the tempo"),
+           ("SELECT", "turned: the open button's previous or next page (a button tapped again: its next page, round; SAVE: always LAUNCH); on a one-page screen or with a layer held: the tempo"),
            ("KNOB 1–4", "the four values along the top of the screen; the one moving, large in the middle"),
            ("PLAY", "play, stop"), ("REC", "record; held 2 s: the track erased"),
            ("OCT− OCT+", "the octave; PULSE: held, soft or hard hits")],
