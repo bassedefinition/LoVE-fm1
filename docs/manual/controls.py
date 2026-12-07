@@ -17,20 +17,19 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
     ("SLICES", ["SOURCE", "SLICES", "START", "PITCH"], "DUST en SLICE : la source, les tranches, le départ, la hauteur ; l'écran dessine les tranches, celles des 16 pads allumées",
      "DUST as SLICE: source, slices, start, pitch; the screen draws the slices, the 16 on the pads lit", ("DUST",)),
     ("PLAY", ["MODE", "BACK", "DECAY", "TONE"], "DUST en SLICE : comment la tranche joue", "DUST as SLICE: how a slice plays", ("DUST",)),
-    ("PAD", ["SOUND", "BRIGHT", "MOTION", "WIDTH"], "HALO : le son DX7, sa brillance, son mouvement (enveloppes plus lentes ou plus vives), sa largeur",
-     "HALO: the DX7 sound, its brightness, its motion (slower or quicker envelopes), its width", ("HALO",)),
-    ("TONE", ["GRIT", "VELO", "", ""], "HALO : le grain (feedback), la réponse au toucher", "HALO: grit (feedback), touch response", ("HALO",)),
-    ("303", ["CUT", "RES", "ENV", "DEC"], "ACID : le filtre et son enveloppe", "ACID: the filter and its envelope", ("ACID",)),
-    ("MORE", ["ACCENT", "WAVE", "DRIVE", "SLIDE"], "ACID : accent, onde, saturation, glissé", "ACID: accent, wave, drive, slide", ("ACID",)),
+    ("PAD", ["SOUND", "BRIGHT", "GRIT", "WIDTH"], "HALO : le son DX7, sa brillance, son grain (feedback), sa largeur",
+     "HALO: the DX7 sound, its brightness, its grit (feedback), its width", ("HALO",)),
+    ("303", ["CUT", "RES", "ENV", "ACCENT"], "ACID : le filtre, la profondeur de son enveloppe, l'accent (la décroissance : ENV)", "ACID: the filter, its envelope's depth, accent (the decay: ENV)", ("ACID",)),
+    ("MORE", ["WAVE", "DRIVE", "SLIDE", "TRIM"], "ACID : onde, saturation, glissé, niveau", "ACID: wave, drive, slide, level", ("ACID",)),
 ]
 
 BUTTONS = [
     dict(key="HOME", count=False, pages=[
-        ("TRACKS", ["LEVEL", "PAN", "MUTE", "SOLO"], "les quatre pistes, le seul mixer ; tapé encore : reste sur TRACKS",
+        ("TRACKS", ["LEVEL", "PAN", "", ""], "les quatre pistes, le seul mixer ; tapé encore : reste sur TRACKS",
          "the four tracks, the one mixer; tapped again: stays on TRACKS", None)],
-         hold=("MENU", "0,7 s : le menu. SELECT : PROJECT, SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
+         hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
-               "0.7 s: the menu. SELECT: PROJECT, SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
+               "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
                "A layer held + HOME tapped: LOCK")),
     dict(key="EDIT", count=True, engine=True, pages=[
         ("FILTER", ["FILTER", "TRACK", "FM", "MUFFLE"], "ACID seulement : le filtre (PURE, ANALOG, ANALOG+), son suivi du clavier, la FM de l'oscillateur sur la coupure, l'écrêtage doux du VCA (Devilfish)",
@@ -41,11 +40,9 @@ BUTTONS = [
          "ACID: square sub-oscillator −1 octave, square width (WAVE SQR), MONO or LEGATO, priority", ("ACID",)),
         ("VOICE 2", ["TRIM", "DETUNE", "", ""], "le niveau du son, le désaccord (pan et mute : sur HOME)",
          "the sound's level, detune (pan and mute: on HOME)", ("DUST", "HALO")),
-        ("VOICE 2", ["ACCDEC", "SOFT", "DECAY", "TRIM"], "ACID : decay des notes accentuées, attaque douce des autres, plage du DEC (303 ou WIDE 30 ms–3 s), niveau",
-         "ACID: accented notes' decay, soft attack of the others, DEC's range (303 or WIDE 30 ms–3 s), level", ("ACID",)),
 ],
-         drums=("KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX", "sur PULSE, EDIT ouvre les pages du son de la batterie",
-                "on PULSE, EDIT opens the drum sound's pages"),
+         drums=("KIT → SOUND → SOURCE", "sur PULSE, EDIT ouvre le kit, le son, sa source (FILTER et HIT : SEL ; AMP et MIX : ARP)",
+                "on PULSE, EDIT opens the kit, the sound, its source (FILTER and HIT: SEL; AMP and MIX: ARP)"),
          hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "
                         "PULSE : + touche noire, MUTE d'un son",
                "a key erases its notes; KNOB shift, length, transpose; OCT− undoes, OCT+ redoes. PULSE: + a black key, a sound's MUTE")),
@@ -69,8 +66,11 @@ BUTTONS = [
          hold=("PUNCH", "une touche tenue : un des 27 punch-ins sur tout le mix ; OCT− REV THROW, OCT+ ECHO THROW",
                "a key held: one of the 27 punch-ins on the whole mix; OCT− REV THROW, OCT+ ECHO THROW")),
     dict(key="ENV", count=True, pages=[
-        ("ENV", ["ATK", "DEC", "SUS", "REL"], "l'enveloppe du son", "the sound's envelope", None),
-        ("ENV DEST", ["FILTER", "PITCH", "FB", "SYNC"], "où elle va : filtre, hauteur, feedback (HALO) ; SYNC : calée au tempo", "where it goes: filter, pitch, feedback (HALO); SYNC: in tempo", None)],
+        ("ENV", ["ATK", "DEC", "SUS", "REL"], "l'enveloppe du son", "the sound's envelope", ("DUST",)),
+        ("ENV", ["MOTION", "VELO", "", ""], "HALO : son enveloppe, plus lente ou plus vive, la réponse au toucher", "HALO: its envelope, slower or quicker, touch response", ("HALO",)),
+        ("ENV", ["DEC", "ACCDEC", "SOFT", "WIDE"], "ACID : la décroissance du filtre, celle des notes accentuées, l'attaque douce des autres, la plage du DEC (303 ou WIDE 30 ms–3 s)",
+         "ACID: the filter's decay, the accented notes', the soft attack of the others, DEC's range (303 or WIDE 30 ms–3 s)", ("ACID",)),
+        ("ENV DEST", ["FILTER", "PITCH", "FB", "SYNC"], "où elle va : filtre, hauteur, feedback (HALO) ; SYNC : calée au tempo", "where it goes: filter, pitch, feedback (HALO); SYNC: in tempo", ("DUST", "HALO"))],
          drums=("ENVELOPES → ENV", "sur PULSE : les enveloppes des 16 sons (ATTACK, DECAY, CURVE), puis ENV", "on PULSE: the 16 sounds' envelopes (ATTACK, DECAY, CURVE), then ENV")),
     dict(key="LFO", count=True, pages=[
         ("LFO", ["RATE", "WAVE", "PHASE", "FADE"], "le LFO", "the LFO", None),
@@ -80,29 +80,22 @@ BUTTONS = [
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
         ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
+         drums=("FILTER → HIT", "sur PULSE : le filtre du son choisi, puis son attaque (HIT)", "on PULSE: the chosen sound's filter, then its hit"),
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),
         ("ARP 2", ["SWING", "PROB", "HOLD", "ORDER"], "swing, probabilité, maintien, ordre", "swing, probability, hold, order", None)],
-         drums=("MIXER", "sur PULSE, ARP ouvre le mixer des 16 sons (SOUND, LEVEL, PAN, MUTE) ; une touche tapée : son son muet ou de retour",
-                "on PULSE, ARP opens the 16 sounds' mixer (SOUND, LEVEL, PAN, MUTE); a key tapped: its sound muted or back"),
+         drums=("AMP → MIX", "sur PULSE : l'ampli du son choisi, puis son mix (PAN, VELO, CHOKE, GRIT)", "on PULSE: the chosen sound's amp, then its mix (PAN, VELO, CHOKE, GRIT)"),
          hold=("ROLL", "+ une touche : la note répétée sur la grille", "+ a key: the note repeated on the grid")),
     dict(key="GLO", count=True, pages=[
-        ("GLOBAL", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),
+        ("MUTE", [], "le jeu : touches blanches = les 16 sons de PULSE, noires 1–4 = DUST HALO ACID PULSE, noires 5–8 = leur solo ; allumé = joue",
+         "live: white keys = PULSE's 16 sounds, black 1–4 = DUST HALO ACID PULSE, black 5–8 = their solo; lit = playing", None),
+        ("TEMPO", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),
         ("MASTER", ["VINYL", "DUCK", "FILT", "ROLL"], "le bus master", "the master bus", None),
-        ("DUCK", ["DUST", "HALO", "ACID", "LEN"], "la pompe sous le kick, par piste", "the pump under the kick, per track", None),
         ("GLUE", ["GLUE", "TRACK", "GLUED", "GR DB"], "le compresseur de bus", "the bus compressor", None),
-        ("COLOUR", ["TILT", "LOW", "DRIVE", "GR DB"], "la couleur du master : aigus/graves, bas, saturation", "the master's colour: tilt, lows, drive", None),
-        ("TEXTURE", ["SRC", "LEVEL", "TONE", "MOVE"], "le fond sonore", "the sound bed", None),
-        ("TEXTURE 2", ["RATE", "WHEN", "DUCK", ""], "son mouvement, quand il joue", "its movement, when it plays", None),
-        ("MIDI", ["IN", "GOT", "OUT", "BEND"], "entrée, sortie, pitch bend", "in, out, pitch bend", None),
-        ("MIDI 2", ["FX CH", "DR MAP", "REMOTE", "CLOCK"], "les canaux des punch-ins et de REMOTE, les notes de batterie, l'horloge",
-         "the punch-in and REMOTE channels, the drum notes, the clock", None),
-        ("SYNC", ["SYNC", "", "", "CPU"], "l'horloge suivie, la charge (moyenne/pire depuis l'allumage)", "the clock followed, the load (mean/worst since power-on)", None),
-        ("REC", ["TRACK", "START", "", ""], "changer de piste en enregistrant ; ce qui lance une prise",
-         "changing track while recording; what starts a take", None)],
-         hold=("MIX", "mutes, solos, fill, tap tempo ; KNOB 1–4 les niveaux. GLO + F#3 : MIDI LEARN",
-               "mutes, solos, fill, tap tempo; KNOB 1–4 the levels. GLO + F#3: MIDI LEARN")),
+        ("COLOUR", ["TILT", "LOW", "DRIVE", "GR DB"], "la couleur du master : aigus/graves, bas, saturation", "the master's colour: tilt, lows, drive", None)],
+         hold=("FILL", "11 FILL, 12 BAR, 16 TAP (tempo). GLO + F#3 : MIDI LEARN. DUCK, TEXTURE, MIDI, SYNC, REC : dans le MENU (HOME tenu)",
+               "11 FILL, 12 BAR, 16 TAP (tempo). GLO + F#3: MIDI LEARN. DUCK, TEXTURE, MIDI, SYNC, REC: in the MENU (HOME held)")),
     dict(key="SAVE", count=True, pages=[
         ("PROJECT", ["SAVE", "NEW", "LOAD", ""], "le projet : sauver, neuf, recharger", "the project: save, new, load", None),
         ("USER", ["SLOT", "LOAD", "ERASE", "SAVE"], "vos sons : une case, charger, effacer, sauver", "your sounds: a slot, load, erase, save", None),
@@ -161,9 +154,11 @@ def where(key, page):
     """'4/11' or, where the tracks differ, 'DUST HALO 3/5 · ACID 4/6'"""
     b = _btn(key)
     eng = [p for p in EDIT_ENGINE if p[0] == page and key == "EDIT"]
-    if eng:   # EDIT 1 or 2: the engine's page, numbered among five (ACID: six)
-        i = EDIT_ENGINE.index(eng[0]) % 2 + 1
-        return f"{i}/{6 if eng[0][4] == ('ACID',) else 5}"
+    if eng:   # EDIT's first pages: the engine's own, numbered among the track's EDIT pages
+        t = eng[0][4][0]
+        own = [p for p in EDIT_ENGINE if t in p[4]]
+        i = own.index(eng[0]) % 2 + 1 if t == "DUST" else own.index(eng[0]) + 1
+        return f"{i}/{len(_counted(b, t))}"
     pos = {}
     for t in ("DUST", "HALO", "ACID", "PULSE"):
         c = _counted(b, t)
@@ -186,8 +181,8 @@ def _short(w):
     """'DUST HALO 3/5 · ACID 4/6' -> '3/5 (ACID 4/6)'"""
     if " · " not in w:
         return w
-    a, b = w.split(" · ")
-    return f'{a.rsplit(" ", 1)[1]} ({b})'
+    a, *b = w.split(" · ")
+    return f'{a.rsplit(" ", 1)[1]} ({", ".join(b)})'
 
 
 def _knobs(ks):
@@ -200,15 +195,15 @@ def card(lang, b):
     d = 2 if lang == "en" else 1
     rows = []
     if b.get("engine"):
-        rows.append(f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST : SET · TONE ou CUT · PLAY ; HALO : OPS · PATCH ; ACID : 303 · MORE)</em></li>'
+        rows.append(f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST : SAMPLE · TONE ou SLICES · PLAY ; HALO : PAD ; ACID : 303 · MORE)</em></li>'
                     if lang == "fr" else
-                    f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST: SET · TONE or CUT · PLAY; HALO: OPS · PATCH; ACID: 303 · MORE)</em></li>')
+                    f'<li><b>1–2</b><i></i><em>{L["engine"]} (DUST: SAMPLE · TONE or SLICES · PLAY; HALO: PAD; ACID: 303 · MORE)</em></li>')
     for p in b["pages"]:
         w = where(b["key"], p[0]) if b["count"] and p[0] != "SONG" else ""
         extra = ""
         if " · " in w:   # EDIT: ACID has a page more; SAVE: PULSE a page less
-            main, other = w.split(" · ")
-            w, extra = main.rsplit(" ", 1)[1], f" · {other}"
+            main, *other = w.split(" · ")
+            w, extra = main.rsplit(" ", 1)[1], "".join(f" · {o}" for o in other)
         only = f' ({" ".join(p[4])} {L["only"]})' if p[4] and len(p[4]) == 1 else ""
         rows.append(f'<li><b>{html.escape(p[0])}</b><i>{w}</i>{_knobs(p[1])}<em>{html.escape(p[d + 1])}{only}{extra}</em></li>')
     out = [f'<div class="bcard"><div class="bh"><kbd>{b["key"]}</kbd></div>',
