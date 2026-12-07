@@ -3073,10 +3073,10 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     EXPECT(punch_key == white_key[0], "PUNCH page: a key held, no punch-in (%d)", punch_key);
     keyup(white_key[0]); wait_ms(200);
     EXPECT(punch_key < 0, "PUNCH page: the key let go, the punch-in still on (%d)", punch_key);
-    tap(B_FX); wait_ms(200);                                       /* (5.35, Loup) FX again: its next page */
-    EXPECT(sticky == PG_FX, "FX again on PUNCH: not the sends (%d)", sticky);
-    for (int i = 0; i < 7; i++) { tap(B_FX); wait_ms(150); }
-    EXPECT(sticky == PG_PUNCH, "FX x 8: not back on PUNCH (%d)", sticky);
+    turn(ENC_SELECT, 1); wait_ms(200);                             /* (5.43, Loup) SELECT: the next FX page */
+    EXPECT(sticky == PG_FX, "FX: SELECT on PUNCH, not the sends (%d)", sticky);
+    tap(B_FX); wait_ms(200);                                       /* FX tapped again: always PUNCH */
+    EXPECT(sticky == PG_PUNCH, "FX on the sends: not back on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 5); wait_ms(200);
     EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: KIT SOUND SOURCE, not on SOURCE (%d)", sticky);
