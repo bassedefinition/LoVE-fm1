@@ -1231,13 +1231,13 @@ static void slice_test(void)
     const slc_tab *br = &slc_tabs[0];
     printf("  BREAK: %u samples, %d hits\n", br->len, br->non);
     CHECK(br->len > 20000 && br->non >= 6 && br->non <= 16, "BREAK: len %u, hits %d (its kicks and snares at least)", br->len, br->non);
-    /* DIV 16 at 16 kHz, 120 BPM: a slice is 125 ms = 86 blocks; ONE plays it whole even when released at once */
+    /* DIV 16 of the KIT (5.37: 16 sounds of 0.45 s at 11025 Hz): a slice is 0.45 s = 310 blocks; ONE plays it whole even when released at once */
     int e[8] = { 0, 2, 0, 0, 0, 0, 127, 127 };
-    int one = slice_play(e, 60, 2, 200, 0);
+    int one = slice_play(e, 60, 2, 360, 0);
     e[4] = 1; int gate = slice_play(e, 60, 10, 200, 0);
     e[4] = 2; int loop = slice_play(e, 60, 180, 220, 0);
     printf("  ONE ends at block %d, GATE (released at 10) %d, LOOP (held 180) %d\n", one, gate, loop);
-    CHECK(one >= 80 && one <= 92, "ONE: the slice's length (block %d)", one);
+    CHECK(one >= 302 && one <= 318, "ONE: the slice's length (block %d)", one);
     CHECK(gate >= 9 && gate < 20, "GATE: ends after its release (block %d)", gate);
     CHECK(loop >= 178, "LOOP: repeats while held (block %d)", loop);
     /* every slice of every division sounds */
@@ -1248,10 +1248,10 @@ static void slice_test(void)
     /* backwards = forwards reversed: slice 5 of 16 (TONE open, no DECAY), the whole slice at the material's rate x 2.756 */
     static float fw[96000], bw[96000];
     int f1[8] = { 0, 2, 0, 0, 0, 0, 127, 127 }, f2[8] = { 0, 2, 0, 0, 0, 1, 127, 127 };
-    int lf = slice_play(f1, 65, 2, 120, fw), lb = slice_play(f2, 65, 2, 120, bw);
-    float pf = 0, pb = 0; for (int i = 0; i < 120 * GB_BLOCK; i++) { pf = fmaxf(pf, fabsf(fw[i])); pb = fmaxf(pb, fabsf(bw[i])); }
+    int lf = slice_play(f1, 65, 2, 340, fw), lb = slice_play(f2, 65, 2, 340, bw);
+    float pf = 0, pb = 0; for (int i = 0; i < 340 * GB_BLOCK; i++) { pf = fmaxf(pf, fabsf(fw[i])); pb = fmaxf(pb, fabsf(bw[i])); }
     /* the hit is at the forward slice's start: backwards, its loudest part comes at the end */
-    int af = 0, ab = 0; for (int i = 0; i < 120 * GB_BLOCK; i++) { if (fabsf(fw[i]) == pf) af = i; if (fabsf(bw[i]) == pb) ab = i; }
+    int af = 0, ab = 0; for (int i = 0; i < 340 * GB_BLOCK; i++) { if (fabsf(fw[i]) == pf) af = i; if (fabsf(bw[i]) == pb) ab = i; }
     printf("  forwards: peak %.3f at %d, ends %d; backwards: peak %.3f at %d, ends %d\n", pf, af, lf, pb, ab, lb);
     CHECK(pf > 0.03f && pb > 0.03f && fabsf(pf - pb) < 0.3f * pf && af < ab && abs(lf - lb) <= 3, "REV: not the slice reversed");   /* (3.3.1: the BREAK played with the right kit, slice 5 a hat: 0.05 -> 0.03) */
     /* AUTO: a slice per hit, each starting loud */

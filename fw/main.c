@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.36"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.37"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -398,6 +398,8 @@ COLD static void kit_clear(int k);
 COLD static int kit_blank(int k);
 /* (LoVE, Loup 2026-12-02) the tracks' names: DUST the sampler, HALO the pads and keys, ACID the 303, PULSE the drums */
 static const char *const TRK_NAME[4] = { "DUST", "HALO", "ACID", "PULSE" };
+/* (5.37) DUST's factory KIT, its 16 sounds in the keys' order (tools/mklovebank.py KIT_NAMES) */
+static const char *const KIT_NAME[16] = { "OPERA", "MEOW", "GUN", "HEY", "KICK", "SNARE", "CLAP", "HAT", "LASER", "RISE", "WOOF", "CHOIR", "DROP", "BOOM", "SCRTCH", "HORN" };
 static uint8_t glue_sel = 3;                       /* (LoVE) GLO > GLUE: the track KNOB 2 shows (PULSE first: the kick) */
 /* (LoVE) what GLUE and the limiter take off the mix now, in tenths of a dB (the meter on GLUE and TRACKS) */
 static int gr_db10(void)
@@ -1385,7 +1387,7 @@ COLD static void fill_view(ui_view *v)
     { int g = gr_db10(); v->gr10 = (uint16_t)(g < 5 ? 0 : g);   /* (under half a dB: no meter) */ }
     v->octave = (int8_t)(is_drum(trk) ? 0 : oct); v->hot_k = (uint8_t)((uint32_t)(now - t_hot) < 1000000u * lsb ? hot_k : 255u);
     v->pat_badge = (int8_t)Q.t[trk].cur; v->pat_next = (uint8_t)(Q.t[trk].next != SEQ_NONE ? Q.t[trk].next : 255u);
-    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0;
+    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0; v->kit_names = 0; v->kit_hit = -1;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
     /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM") the heart's 2 frames a beat: the beat's first quarter
@@ -2002,13 +2004,14 @@ COLD static void fill_view(ui_view *v)
                 v->shape_kind = 1; v->shape_c = 0; v->shape_b = 0; v->shape_a = (uint8_t)(base[trk][SP_E4] * 100.0f + 0.5f);
             }
             if (pg == PG_OSC && q->engine == ENG_SAMPLE) v->smp_one = 1;   /* (5.36) SAMPLE: one sound on every key, drawn */
-            if (pg == PG_OSC && q->engine == ENG_SLICE) {   /* (LoVE, Loup: the sampler obscure) its slices drawn, those on the pads lit */
+            if (pg == PG_OSC && q->engine == ENG_SLICE) {   /* (5.37) KIT: its cells, a sound a white key, the one last played lit */
                 int src = gb_ev(q, 0), div = gb_ev(q, 1);
                 if (slice_zone(src) < 0 || !slc_tabs[src].len) src = 0;
                 const slc_tab *t = &slc_tabs[src];
                 int n = t->brk ? t->brk : div < 4 ? 4 << div : t->non ? t->non : 1;
                 v->chop_n = (uint8_t)(t->len ? n : 0); v->chop_s = (uint8_t)(gb_ev(q, 2) % n);
-                v->chop_on = !t->brk && div >= 4 ? t->on : 0; v->chop_len = t->len;
+                v->kit_hit = (int8_t)(last_notes[trk] >= 60 ? (last_notes[trk] - 60) % n : -1);   /* (key k: cell k) */
+                v->kit_names = src == 0 && n == 16 ? KIT_NAME : 0;
             }
             if (pg == PG_SLC) {                              /* (4.0.3, Sam: as SLOOP 2.8.5) the SLICER's pattern drawn */
                 uint32_t sv = tfx_slicer_view(trk, gb_pv(q->p, SP_SLPAT)); v->page = UI_SLICER;
@@ -2017,7 +2020,7 @@ COLD static void fill_view(ui_view *v)
             const int8_t *P = params_of(pg, trk);
             for (int i = 0; i < 4; i++) {
                 int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? i : P[i];
-                if (pi == -3) { knob(v, 0, "MODE", q->engine == ENG_SLICE ? "SLICE" : "SAMPLE", q->engine == ENG_SLICE ? 100 : 0, 0); continue; }   /* (5.36) DUST's MODE */
+                if (pi == -3) { knob(v, 0, "MODE", q->engine == ENG_SLICE ? "KIT" : "SAMPLE", q->engine == ENG_SLICE ? 100 : 0, 0); continue; }   /* (5.36) DUST's MODE */
                 const pdesc *d = pdesc_of(q->engine, pi);
                 if (pi < 0 || !d->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) { v->knob[i].label = 0; continue; }
                 param_text(b, q->engine, pi, base[trk][pi]);
@@ -4285,7 +4288,7 @@ COLD static void dust_mode(int d)
     if (first < 0) return;
     apply_preset(trk, to ? (slot >= 0 ? last : first) : first + 1);
     if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; }
-    say(to ? "MODE · SLICE" : "MODE · SAMPLE");
+    say(to ? "MODE · KIT" : "MODE · SAMPLE");
 }
 /* ---------------------------------------------------------------- SOUNDS: the categories, the favourites */
 COLD static int sb_cat_ok(int c)                         /* a category this track has */
@@ -5085,8 +5088,8 @@ COLD static int save_now(void)
     }
 }
 /* the sample bank's place in the area (tools/mkfw.py reads it here): its end on the area's (flash 0x78000), the
- * firmware's room before it (LoVE 5.36: 0x67000, flash 0x6B000, the bank of synthesised sounds 51 KB; 2026-12-04: 0x5F800; 0x5E000 before, 6 KB of 0xFF after the bank) */
-#define SMP_BANK_AT 0x67000u
+ * firmware's room before it (LoVE 5.37: 0x61000, flash 0x65000, the bank 74 KB with the KIT of 16 sounds; 5.36: 0x67000; 2026-12-04: 0x5F800; 0x5E000 before, 6 KB of 0xFF after the bank) */
+#define SMP_BANK_AT 0x61000u
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
     /* the projects: SPI0 taken from the flash window (we run from RAM), the last project back */
