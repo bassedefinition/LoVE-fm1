@@ -36,6 +36,7 @@ void smp_user_drop(int k);                       /* slot k out (the editor write
 int smp_user_head_ok(const uint8_t *head, uint32_t size);   /* a header (its first 512 bytes) well formed for a place of size: its zones, 0 if not */
 int smp_user_nz(int k);
 const char *smp_user_name(int k, char *b9);
+const uint8_t *smp_user_slot(int k);   /* (5.42) slot k's bytes (0: empty) */
 const smp_zone *smp_zone_of(uint32_t zi);
 const uint8_t *smp_zone_data(uint32_t zi);          /* its data (+ z->off) */
 int smp_find(int set, int note);                    /* set: the bank's, then the 24 slots; note's zone (-1: none) */

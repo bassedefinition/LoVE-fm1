@@ -254,6 +254,28 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(bk.eng === 'SLICE' && bk.src === 2, 'BREAK: SLICE on track 1, SRC U2 (' + bk.eng + ', ' + bk.src + ')');
   check(bk.notes === 16 && bk.steps === 32 && Math.abs(bk.at5 - 5 * 2 * 96) <= 6 && bk.n5 === 65, 'BREAK: its pattern, slice k on its 8th (' + bk.notes + ' notes, ' + bk.steps + ' steps, ' + bk.at5 + ', ' + bk.n5 + ')');
   await shot('samples-break');
+  /* (5.42, Loup) a KIT: 3 cells, each named and set (PLAY VOLUME PITCH DECAY), sent to U6 with its sheet; DUST plays it */
+  const kt = await pg.evaluate(async () => {
+    const wav = (hz, nm) => { const R = 22050, n = 4000, f = new Uint8Array(44 + 2 * n), dv = new DataView(f.buffer), w = (o, t) => { for (let i = 0; i < 4; i++) f[o + i] = t.charCodeAt(i); };
+      w(0, 'RIFF'); dv.setUint32(4, 36 + 2 * n, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, R, true); dv.setUint32(28, 2 * R, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, 2 * n, true);
+      for (let i = 0; i < n; i++) dv.setInt16(44 + 2 * i, Math.round(Math.sin(i * 2 * Math.PI * hz / R) * Math.exp(-i / 1500) * 20000), true);
+      return new File([f], nm, { type: 'audio/wav' }); };
+    window.__was = { mode: SM.mode, slot: SM.slot, name: SM.name, files: SM.files, x: SM.x };
+    SM.mode = 1; SM.slot = 5; SM.kit = Array(16).fill(null); SM.name = 'MYKIT'; SM.doKit = true; drawSamples();
+    await loadFiles([wav(60, 'kick gabber.wav'), wav(200, 'Snare-01.wav'), wav(900, 'hé hat!.wav')]);
+    const names = SM.kit.slice(0, 3).map(c => c && c.name), rows = SM.padsEl.querySelectorAll('input[type=range]').length;
+    Object.assign(SM.kit[1], { name: 'CLAP', vol: 70, pit: -5, dec: 40, ply: 2 }); Object.assign(SM.kit[2], { ply: 4 });
+    window.confirm = () => true; await uploadSamples(); await sleep(1500); await readSlots();
+    drawSamples();
+    const b = await smpRead(5), len = u32(b, 16), sh = b.slice(512 + len - 160, 512 + len), s = await getSound(0);
+    return { names, rows, nz: SM.slots[5].nz, magic: String.fromCharCode(...b.slice(24, 28)), c1: String.fromCharCode(...sh.slice(10, 14)), c1s: Array.from(sh.slice(16, 20)), c2p: sh[29], eng: ENGINES[s.e], src: s.v[0], back: await retryBusy(() => ask(ED.SET, [0, 0, ...w16(2)]), 80) };   /* (DUST back on the break, U2, for what follows) */
+  });
+  console.log('  kit:', JSON.stringify(kt));
+  check(kt.names.join() === 'KICK G,SNARE-,HE HAT' && kt.rows === 9, 'KIT: the cells named by their files, 6 capitals; a line each with its settings (' + kt.names + ', ' + kt.rows + ')');
+  check(kt.nz === 3 && kt.magic === 'KCEL' && kt.c1 === 'CLAP' && kt.c1s.join() === '70,251,40,2' && kt.c2p === 4, 'KIT: sent with its sheet: names, VOLUME PITCH DECAY PLAY (' + JSON.stringify(kt) + ')');
+  check(kt.eng === 'SLICE' && kt.src === 6, 'KIT: DUST plays it (' + kt.eng + ', SRC ' + kt.src + ')');
+  await shot('samples-kit'); await pg.evaluate(() => { Object.assign(SM, window.__was); drawSamples(); });
   /* the same break to the drum track instead: U3 as its kit, the pattern on its pads (slice k on pad k) */
   const bd2 = await pg.evaluate(async () => {
     SM.slot = 2; SM.tgt = DRUM_T; drawSamples(); await uploadSamples(); await sleep(1500); await readSlots();

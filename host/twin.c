@@ -692,6 +692,43 @@ static uint32_t make_slot(void)
     tw_slot[20] = (uint8_t)c; tw_slot[21] = (uint8_t)(c >> 8); tw_slot[22] = (uint8_t)(c >> 16); tw_slot[23] = (uint8_t)(c >> 24);
     return len;
 }
+static void sc_patlen(void)                   /* (5.42, Loup) the pattern's length: SEQ, SELECT -> PATTERN, KNOB 1 LEN */
+{
+    boot_wait();
+    for (int t = 0; t < NTRK; t++) {
+        tap(B_SEQ); wait_ms(200); tap(B_SEQ); wait_ms(200);   /* (tapped again: its first page, NOTES / GRID) */
+        EXPECT(sticky == PG_NOTES || sticky == PG_STEPS, "track %d: SEQ is not NOTES/GRID (%d)", t + 1, sticky);
+        turn(ENC_SELECT, 1); wait_ms(200);
+        EXPECT(sticky == PG_PAT, "track %d: SEQ + SELECT is not PATTERN (%d)", t + 1, sticky);
+        int was = Q.t[trk].pat[Q.t[trk].cur].steps;
+        turn(ENC_KNOB1, -4); wait_ms(200);
+        char nm[24]; snprintf(nm, sizeof nm, "patlen-%d", t + 1); shot(nm);
+        EXPECT(Q.t[trk].pat[Q.t[trk].cur].steps != was, "track %d: LEN did not change (%d)", t + 1, was);
+        tap(B_HOME); wait_ms(200); turn(ENC_ALGORITHM, 1); wait_ms(300);
+    }
+}
+/* (5.42, Loup) a KIT of yours sent by the editor with its cells' sheet: their names on the screen, their settings taken */
+static void sc_kitsheet(void)
+{
+    boot_wait();
+    uint32_t len = make_slot(); smp_zone z; memcpy(&z, tw_slot + 32, 28);
+    uint32_t n = (z.n / 32u) * 2u;
+    for (int c = 0; c < 16; c++) { smp_zone a = z; a.n = n; a.off = (uint32_t)c * n / 2u; a.ls = a.le = n - 1u; a.looped = 0; a.lo = a.hi = (uint8_t)(36 + c); memcpy(tw_slot + 32 + 28 * c, &a, 28); }
+    tw_slot[6] = 16; memcpy(tw_slot + 24, "KCEL", 4);
+    static const char *NM[16] = { "KICK", "SNARE", "GABBER", "WWWWWW", "", "VOX" };
+    uint8_t *sh = tw_slot + 512 + len; memset(sh, 0, 160);
+    for (int c = 0; c < 16; c++) { uint8_t *q = sh + 10 * c; if (c < 6 && NM[c]) memcpy(q, NM[c], strlen(NM[c])); q[6] = (uint8_t)(100 - c); q[7] = (uint8_t)(int8_t)(c - 8); q[8] = (uint8_t)(127 - c); q[9] = (uint8_t)(1 + c % 4); }
+    len += 160; tw_slot[16] = (uint8_t)len; tw_slot[17] = (uint8_t)(len >> 8); tw_slot[18] = (uint8_t)(len >> 16);
+    smp_user_scan(0, tw_slot, 512u + len); wait_ms(300);
+    tap(B_EDIT); wait_ms(300); turn(ENC_KNOB1, 2); wait_ms(300);
+    EXPECT(dust_kit(&S.trk[0].patch), "DUST not on KIT");
+    turn(ENC_KNOB2, 1); wait_ms(300);
+    EXPECT(gb_ev(&S.trk[0].patch, 0) == 1, "KIT: SOURCE not the slot (%d)", gb_ev(&S.trk[0].patch, 0));
+    EXPECT(kvol[0] == 100 && kvol[5] == 95 && kpit[0] == -8 && kpit[15] == 7 && kdec[3] == 124 && kply[2] == 3 && kply[3] == 4, "the sheet not taken (%d %d %d %d %d %d)", kvol[5], kpit[0], kpit[15], kdec[3], kply[2], kply[3]);
+    tapkey(1); wait_ms(300); shot("kitsheet");
+    turn(ENC_KNOB2, -1); wait_ms(300);       /* the factory KIT: as it was (the cells kept, the names its own) */
+    EXPECT(gb_ev(&S.trk[0].patch, 0) == 0 && dust_kit(&S.trk[0].patch), "KIT: back to the factory KIT (%d)", gb_ev(&S.trk[0].patch, 0));
+}
 /* (5.40, Loup: "quand tu changes la source ça change le mode") DUST's MODE kept: a break of yours (2 zones, as the editor sends
  * one) on SLICE stays SLICE; SOURCE turned on SLICE and KIT stays in its MODE; MODE keeps the slot; the MODE saved with the sound */
 static void sc_dustmodes(void)
@@ -3514,7 +3551,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan } };
 static void (*tw_sc)(void);

@@ -55,7 +55,8 @@ typedef struct {
     uint16_t bpm, bar; uint8_t beat, playing, recording, armed;
     uint8_t focus_k, pulse;                        /* (LoVE) a page's body: the knob turned these 2 s (255 none), its big dial; else the
                                                       heart, pulse 0..7 through the beat (0 on it) */
-    uint8_t chop_n, chop_s, smp_one; int8_t kit_hit; const char *const *kit_names; const uint8_t *kit_vol;
+    uint8_t chop_n, chop_s, smp_one; int8_t kit_hit; const char *const *kit_names; const uint8_t *kit_sheet;   /* (5.42) a kit of yours: its names, 10 bytes a cell */
+    const uint8_t *kit_vol;
     const uint8_t *wave; uint8_t wv_ls, wv_le, wv_hit, wcut_n, wcut[17];   /* (5.38) the sound drawn: 112 peaks 0..90, its loop (255 none), a break's cuts (columns), the slice played */   /* (5.37) KIT: the cell last played, the sounds' names (0: numbers) */
     const uint16_t *chop_on; uint32_t chop_len;   /* (LoVE) SLICE's first page: its slices (0: none), the
                                                       first on pad 1, AUTO's hits (starts / 4, 0: equal) in its length; smp_one (5.36): SAMPLE's, one sound on every key */

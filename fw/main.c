@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.41"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.42"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -398,6 +398,27 @@ static uint8_t kvol[16] = { 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 10
 static int8_t kpit[16]; static uint8_t kdec[16], kply[16]; static uint16_t ktog; static gb_owner ktog_o[16]; static uint8_t ktog_n[16];
 COLD static void ktog_stop(void);
 static void kcell_reset(void) { memset(kvol, 100, sizeof kvol); memset(kpit, 0, sizeof kpit); memset(kdec, 127, sizeof kdec); memset(kply, 1, sizeof kply); }
+/* (5.42, Loup) a KIT of yours from the editor: its cells' sheet, the last 160 bytes of its data ("KCEL" at header +24):
+ * each cell 10 bytes, its NAME (6, upper case), VOLUME 0..100, PITCH -24..24, DECAY 1..127 (127 none), PLAY 1..4 */
+COLD static const uint8_t *kit_sheet(int src)
+{
+    const uint8_t *h = smp_user_slot(src - 1);
+    if (!h || !flash_xip_on() || h[24] != 'K' || h[25] != 'C' || h[26] != 'E' || h[27] != 'L') return 0;
+    uint32_t len = h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24;
+    return len >= 160u ? h + 512u + len - 160u : 0;
+}
+COLD static void kit_sheet_load(int src)              /* its settings into the cells (the sound or SOURCE chosen, the kit sent) */
+{
+    const uint8_t *s = kit_sheet(src);
+    if (!s) return;
+    ktog_stop();
+    for (int c = 0; c < 16; c++, s += 10) {
+        int p = (int8_t)s[7];
+        kvol[c] = s[6] > 100 ? 100 : s[6]; kpit[c] = (int8_t)(p < -24 ? -24 : p > 24 ? 24 : p);
+        kdec[c] = s[8] < 1 ? 1 : s[8] > 127 ? 127 : s[8]; kply[c] = s[9] < 1 ? 1 : s[9] > 4 ? 4 : s[9];
+    }
+}
+__attribute__((noinline)) COLD static void kit_sheet_sent(int src);
 static uint8_t ukit[UKIT_N][16][GB_DV_N], pkit, ukit_ok;     /* pkit: the kit played, 0 INIT, 1.. yours */
 COLD static void dk_turn(gb_patch *p, int lane, int f, int d);
 COLD static void kit_choose(int k);
@@ -594,6 +615,10 @@ COLD static int wave_of(uint32_t zi, uint32_t n)
  * 1..63 SLICE, 64..127 KIT, 0 (a file before 5.40) as 5.39 told it, by the source's zones */
 static int dust_kit(const gb_patch *q) { if (q->engine != ENG_SLICE) return 0; int x = gb_iv(q->p[SP_X0], 0, 127); return x ? x >= 64 : slice_nz(gb_ev(q, 0)) >= 2; }
 COLD static void dust_pin(int kit);
+__attribute__((noinline)) COLD static void kit_sheet_sent(int src)   /* a slot just written: DUST on it as KIT takes its sheet */
+{
+    if (dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == src) kit_sheet_load(src);
+}
 static int dust_slice(const gb_patch *q) { return q->engine == ENG_SLICE && !dust_kit(q); }
 static void play_on(gb_owner o, int t, int n, float vel)
 {
@@ -1463,7 +1488,7 @@ COLD static void fill_view(ui_view *v)
     { int g = gr_db10(); v->gr10 = (uint16_t)(g < 5 ? 0 : g);   /* (under half a dB: no meter) */ }
     v->octave = (int8_t)(is_drum(trk) ? 0 : oct); v->hot_k = (uint8_t)((uint32_t)(now - t_hot) < 1000000u * lsb ? hot_k : 255u);
     v->pat_badge = (int8_t)Q.t[trk].cur; v->pat_next = (uint8_t)(Q.t[trk].next != SEQ_NONE ? Q.t[trk].next : 255u);
-    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0; v->kit_names = 0; v->kit_hit = -1; v->kit_vol = 0; v->wave = 0; v->wv_ls = v->wv_le = v->wv_hit = 255; v->wcut_n = 0;
+    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0; v->kit_names = 0; v->kit_sheet = 0; v->kit_hit = -1; v->kit_vol = 0; v->wave = 0; v->wv_ls = v->wv_le = v->wv_hit = 255; v->wcut_n = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
     /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM") the heart's 2 frames a beat: the beat's first quarter
@@ -2093,7 +2118,7 @@ COLD static void fill_view(ui_view *v)
                 int n = t->brk ? t->brk : div < 4 ? 4 << div : t->non ? t->non : 1;
                 v->chop_n = (uint8_t)(t->len ? n : 0); v->chop_s = (uint8_t)(gb_ev(q, 2) % n);
                 v->kit_hit = (int8_t)(last_notes[trk] >= 60 ? (last_notes[trk] - 60) % n : -1);   /* (key k: cell k) */
-                v->kit_names = src == 0 && n == 16 ? KIT_NAME : 0; v->kit_vol = dust_kit(q) ? kvol : 0;
+                v->kit_names = src == 0 && n == 16 ? KIT_NAME : 0; v->kit_sheet = kit_sheet(src); v->kit_vol = dust_kit(q) ? kvol : 0;
                 if (dust_slice(q) && wave_of((uint32_t)slice_zone(src), t->len)) {   /* (5.38) a break of yours: drawn, its cuts, the slice played */
                     int m = n < 16 ? n : 16; v->wave = wv; v->wcut_n = (uint8_t)m;
                     for (int j = 0; j <= m; j++) { uint32_t at = j == n ? t->len : t->brk ? 2u * (smp_zone_of((uint32_t)slice_zone(src) + (uint32_t)j)->off - smp_zone_of((uint32_t)slice_zone(src))->off) : div < 4 ? (uint32_t)((uint64_t)t->len * (uint32_t)j / (uint32_t)n) : j < t->non ? (uint32_t)t->on[j] * 4u : t->len;
@@ -3104,6 +3129,7 @@ COLD static void ed_request(void)
             int v = (int16_t)(r[2] | r[3] << 8); v = v < d->min ? d->min : v > d->max ? d->max : v;
             float f = gb_nv(v, d->min, d->max);
             base[t][k] = f; S.trk[t].patch.p[k] = f; Q.t[t].lock_step = -1;
+            if (!t && k == SP_E0 && e == ENG_SLICE && dust_kit(&S.trk[0].patch)) kit_sheet_load(v);   /* (5.42) the editor's kit: its cells */
             if (preset_of[t] >= 0) preset_of[t] = -preset_of[t] - 2;
             ed_follow(t, k);
             r[1] = (uint8_t)k; ed_w16(r + 2, v); ed_send(cmd, 4); return;
@@ -3586,6 +3612,7 @@ COLD static void ed_job_done(int ok)
         ed_sm.phase = 0; ed_sm.on = 0;
         flash_xip_forget(ed_sm.at, ed_sm.size);
         smp_user_scan(ed_sm.k, WIN_AT(ed_sm.at), ed_sm.size);
+        kit_sheet_sent(ed_sm.k + 1);                         /* (5.42) DUST plays it: as sent */
         ed_rep[2] = (uint8_t)smp_user_nz(ed_sm.k); ed_rep_n = 3;
         say_imp(smp_user_nz(ed_sm.k) ? "SAMPLE RECEIVED" : "SAMPLE: BAD SLOT");
     }
@@ -4518,7 +4545,7 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
         int k = dust_kit(q), s = v - d, x = s;              /* sound or break of yours; KIT: the KIT, a kit of yours), MODE kept */
         for (int n = d < 0 ? -d : d; n; ) { x += d > 0 ? 1 : -1; if (x < 0 || x > SLC_LOOP) break;
             int z = slice_nz(x); if (z && (x == SLC_LOOP ? !k : x ? (k ? z >= 2 : 1) : k)) { s = x; n--; } }
-        if (s != v - d) ktog_stop();
+        if (s != v - d) { ktog_stop(); if (k) kit_sheet_load(s); }   /* (5.42: a kit of yours, its cells as sent) */
         dust_pin(k); v = s;
     }
     v = v < r->min ? r->min : v > r->max ? r->max : v;
@@ -4701,7 +4728,7 @@ COLD static void encoders(void)
         }
         if (!L && grid_on()) {                               /* (3.3.8) the DRUMS grid: SOUND, STEP, HIT, LEVEL; the sheet */
             int n = last_note & 15;
-            if (e == ENC_SELECT) { tempo(Q.bpm + (float)d); continue; }
+            if (e == ENC_SELECT) { pg_walk(d); continue; }   /* (5.42, Loup) GRID, SELECT: PATTERN (its LEN), as on the synths */
             if (e == ENC_PRESETS) { choose_preset(d); continue; }
             if (dg_sheet) {                                  /* KNOB 1 the row, KNOB 2 its value */
                 if (kn == 0) { dg_row = dg_row + d < 0 ? 0 : dg_row + d > 5 ? 5 : dg_row + d; continue; }
@@ -4746,7 +4773,7 @@ COLD static void encoders(void)
         if ((L & (1u << BTN_SEQ)) || (!L && sticky == PG_STEPS)) {   /* STEPS */
             if (L) layer_used = 1;
             seq_track *k = &Q.t[trk];
-            if (e == ENC_SELECT) tempo(Q.bpm + (float)d);
+            if (e == ENC_SELECT) { if (L) tempo(Q.bpm + (float)d); else pg_walk(d); continue; }   /* (5.42) GRID, SELECT: PATTERN */
             if (kn == 0) { if (is_drum(trk)) shown_note(((last_note & 15) + d + 16) % 16); else { int n = last_note + d; shown_note(n < 0 ? 0 : n > 127 ? 127 : n); } }
             if (L) {
                 if (kn == 1) seq_set_div(&Q, trk, k->div + d);
