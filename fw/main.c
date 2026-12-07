@@ -25,7 +25,7 @@
  *          · hold: ERASE (a key: its note; KNOB 1 shift, KNOB 2 length x2 / half, KNOB 3 transpose; OCT- undo,
  *          OCT+ redo)
  *   ENV    the envelope (ATK DEC SUS REL), then where it goes (the filter)
- *   FX     tap: SENDS (DST, CHO, ECHO, REV), INSERT, INSERT MIX, SLICER, DELAY (TIME FDBK COLR MIX), REV · CHO (SIZE
+ *   FX     tap: SENDS (DST, CHO, ECHO, REV), INSERT, INSERT MIX, TRANCE GATE, DELAY (TIME FDBK COLR MIX), REV · CHO (SIZE
  *          DAMP CRT CDP), MASTER · hold: PUNCH (a key held: its effect on the whole mix, 27 of them;
  *          KNOB 1 the DJ filter, 2 VINYL (the dust), 3 DUCK, 4 the track's filter; SELECT the fade; OCT- REV THROW, OCT+
  *          ECHO THROW)
@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.40"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.41"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -245,7 +245,7 @@ static void dk_shape(ui_view *v, const gb_patch *p, int n, int env)   /* the pic
 static int dpg(int pg) { for (int i = 0; i < DPG_N; i++) if (GRP_DSEQ[i] == pg) return i; return -1; }
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "TEMPO", "SONG",
     "LFO", "SEL", "ARP", "LFO DEST", "MASTER", "PLUS", "ARP 2", "DLY", "SOUND", "SEL 2", "MIDI", "MIDI 2", "NOTES",
-    "LFO 2", "INSERT", "INSERT 2", "SLICER", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
+    "LFO 2", "INSERT", "INSERT 2", "TRANCE GATE", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
     "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYNC", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SOURCE", "DUCK", "GLUE", "COLOUR", "HIT", "MIX", "FILTER", "AMP", "MIXER", "FILTERS", "ENVELOPES", "MUTE", "PUNCH" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
@@ -295,7 +295,7 @@ static const pdesc SP_UI[SP_N] = {
     [SP_PRIO] = { "NOTE", PF_LIST, 3, N_PRIO }, [SP_ALLOC] = { "ALLOC", PF_NUM, 0, 0 }, [SP_DETUNE] = { "DETUNE", PF_NUM, 0, 0 },
     [SP_FTYPE] = { "TYPE", PF_LIST, 3, N_FTYPE }, [SP_DIST] = { "DST", PF_PCT, 0, 0 },
     [SP_ITYPE] = { "TYPE", PF_LIST, 9, N_ITYPE }, [SP_IA] = { "A", PF_PCT, 0, 0 }, [SP_IB] = { "B", PF_PCT, 0, 0 },
-    [SP_IC] = { "C", PF_PCT, 0, 0 }, [SP_IMIX] = { "MIX", PF_PCT, 0, 0 }, [SP_SLCR] = { "SLCR", PF_LIST, 3, N_SLCR },
+    [SP_IC] = { "C", PF_PCT, 0, 0 }, [SP_IMIX] = { "MIX", PF_PCT, 0, 0 }, [SP_SLCR] = { "MODE", PF_LIST, 3, N_SLCR },
     [SP_SLPAT] = { "PAT", PF_NUM, 0, 0 }, [SP_SLRATE] = { "RATE", PF_LIST, 6, N_SLDIV }, [SP_SLDEPTH] = { "DEPTH", PF_PCT, 0, 0 },
 };
 static int trk;                                                        /* (the track chosen: below) */
