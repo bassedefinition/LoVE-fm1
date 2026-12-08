@@ -540,8 +540,8 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
           turn(ENC_SELECT, 1); wait_ms(150);
           EXPECT(sticky == PG_GLOBAL && Q.bpm == bpm0, "MUTE: SELECT not on to TEMPO (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);
           turn(ENC_SELECT, 10); wait_ms(150);
-          EXPECT(sticky == PG_COLOR && Q.bpm == bpm0, "SELECT: not on to COLOUR 5/5 (%d)", sticky);
-          turn(ENC_SELECT, -3); wait_ms(150);
+          EXPECT(sticky == PG_TEX2 && Q.bpm == bpm0, "SELECT: not on to GLO's last page, TEXTURE 2 (%d)", sticky);   /* (5.48: ... COLOUR DUCK TEXTURE TEXTURE 2) */
+          turn(ENC_SELECT, -6); wait_ms(150);
           EXPECT(sticky == PG_GLOBAL, "SELECT: not back to TEMPO (%d)", sticky);
           turn(ENC_KNOB1, 2); wait_ms(150);
           EXPECT(Q.bpm != bpm0, "GLOBAL: KNOB 1 not the tempo"); turn(ENC_KNOB1, -2); wait_ms(150); }
