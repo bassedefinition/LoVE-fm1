@@ -1076,13 +1076,13 @@ static void sc_midi2(void)
     EXPECT(l1 && l11, "CC 1 or CC 11 not learnt");
     EXPECT(fabsf(lv - 90 / 127.0f) < 0.01f && fabsf(rv - 70 / 127.0f) < 0.01f && fabsf(lp - 33 / 127.0f) < 0.01f, "the learnt CCs, or the pressure, did nothing");
     for (int i = 0; i < ML_N; i++) ml_tab[i] = 0;
-    /* (LoVE, Loup) the MiniLab's mixer, any channel: CC 20-23 the levels, 24-27 the low cuts, 28-31 the high cuts (the
-     * track's one filter, 64 off); ACID's knobs its RES and CUTOFF */
+    /* (LoVE, Loup) the MiniLab's mixer, any channel: CC 20-23 the levels, 24-27 the LO CUTs (own high-pass, 0 off), 28-31 the HI CUTs (the
+     * track's filter's low-pass side, 64 off); ACID's knobs its RES and CUTOFF */
     /* (soft takeover since 5.48: a control acts once it meets the value; a sweep 0 -> 127 first picks it up) */
 #define PICK(st, c, v) do { midi_send(st, c, 0); midi_send(st, c, 127); midi_send(st, c, v); } while (0)
     { PICK(0xB5, 21, 40); PICK(0xB0, 24, 127); PICK(0xB0, 25, 127); PICK(0xB0, 29, 0); wait_ms(150);
-      float lv2 = S.trk[1].level.tgt, hp = S.trk[0].filt.tgt, lp = S.trk[1].filt.tgt;
-      midi_send(0xB0, 24, 0); midi_send(0xB0, 29, 127); wait_ms(150); float off0 = S.trk[0].filt.tgt, off1 = S.trk[1].filt.tgt;
+      float lv2 = S.trk[1].level.tgt, hp = S.trk[0].lcut.tgt, lp = S.trk[1].filt.tgt;
+      midi_send(0xB0, 24, 0); midi_send(0xB0, 29, 127); wait_ms(150); float off0 = S.trk[0].lcut.tgt, off1 = S.trk[1].filt.tgt;
       int ec = gb_edesc[S.trk[2].patch.engine].cut, er = gb_edesc[S.trk[2].patch.engine].res;
       PICK(0xB0, 30, 100); PICK(0xB0, 26, 30); wait_ms(150);
       float ac = ec >= 0 ? S.trk[2].patch.p[ec] : -1, ar = er >= 0 ? S.trk[2].patch.p[er] : -1;
