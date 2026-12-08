@@ -387,6 +387,7 @@ static void sc_instpages(void)                /* (LoVE) each track's sound pages
     /* and DUST on SLICE: its two pages */
     /* (5.39) by its MODE, knob 1 of EDIT: SAMPLE -> SLICE (LOOP 16, a part of the loop on each key) -> KIT (a sound a key) */
     turn(ENC_ALGORITHM, -(NTRK - 1)); wait_ms(300); tap(B_EDIT); wait_ms(300);
+    for (int i = 0; i < 8 && grp_last[B_EDIT]; i++) { tap(B_EDIT); wait_ms(200); }   /* (4.0) EDIT opens the page it showed last (HALO's 2nd): tapped on to the first (MODE) */
     turn(ENC_KNOB1, 1); wait_ms(300); tapkey(5); wait_ms(300); shot("slice-edit-1");
     EXPECT(S.trk[0].patch.engine == ENG_SLICE && preset_of[0] == preset_named("LOOP 16"), "MODE: not SLICE, LOOP 16");
     turn(ENC_KNOB2, -3); wait_ms(200);   /* (5.40, Loup) SOURCE turned: the MODE stays (no slot of yours: the LOOP still) */
@@ -430,10 +431,10 @@ static void sc_follow(void)
     wait_ms(300);
     EXPECT(trk == 1 && sticky == PG_OSC && hot_k == 1, "HALO's BRIGHT set: track %d, page %d, knob %d", trk, sticky, hot_k);
     shot("follow-bright");
-    uint8_t b[4] = { 2, SP_E7, 1, 0 };                   /* ACID's SLIDE: its MORE page (EDIT 2) */
+    uint8_t b[4] = { 2, SP_E7, 1, 0 };                   /* ACID's SLIDE: its MORE page (EDIT 2), knob 3 (WAVE DRIVE SLIDE TRIM) */
     EXPECT(tw_ed(ED_SET, b, 4, rep, &rn, 2000) == ED_SET, "ED_SET not answered");
     wait_ms(300);
-    EXPECT(trk == 2 && sticky == PG_FILTER && hot_k == 3, "ACID's SLIDE set: track %d, page %d, knob %d", trk, sticky, hot_k);
+    EXPECT(trk == 2 && sticky == PG_FILTER && hot_k == 2, "ACID's SLIDE set: track %d, page %d, knob %d", trk, sticky, hot_k);
     shot("follow-slide");
 }
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
@@ -503,15 +504,23 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         EXPECT(seq_count(&Q, trk) == n3, "the erase not undone (%d of %d)", seq_count(&Q, trk), n3);
         tap(B_PLAY); wait_ms(300);
     }
-    /* 3.3.6: SAVE held: the 8 patterns' keys lit (LoVE: written lit, empty faint); the one playing blinks; 13-16 faint */
+    /* (5.24) SAVE held: the launcher on the keys, a track a column of 4 (white keys), the scenes on black keys 1-4:
+     * the clip playing full, the others faint (cued: blinking), the scenes' keys faint */
     {
+        int was = Q.playing; if (!was) { tap(B_PLAY); wait_ms(300); }
         press(B_SAVE); wait_ms(300);
-        int cur = Q.t[trk].cur, grad = 1, blink_on = 0, blink_off = 0, cmd = 1;
-        for (int w = 0; w < 8; w++) if (w != cur && tw_lvl[14 + white_key[w]] != (pat_used(trk, w) ? 3 : 1)) grad = 0;
-        for (int w = 12; w < 16; w++) if (!tw_glow[14 + white_key[w]]) cmd = 0;
-        for (int i = 0; i < 100; i++) { wait_ms(10); if (tw_lvl[14 + white_key[cur]] == 4) blink_on++; else blink_off++; }
-        release(B_SAVE); wait_ms(300);
-        EXPECT(grad && cmd && blink_on > 10 && blink_off > 10, "SAVE held: the patterns' lights (gradient %d, commands %d, the playing one %d on %d off)", grad, cmd, blink_on, blink_off);
+        int grid = 1, scenes = 1, lit = 0;
+        for (int w = 0; w < 16; w++) {
+            int r = ln_top + w % 4; const seq_track *q = &Q.t[w / 4];
+            int want = q->cur == r && !q->mute ? 4 : 1;
+            if (q->cue || (q->next == r && q->next != q->cur)) continue;
+            if (tw_lvl[14 + white_key[w]] != want) grid = 0;
+            if (want == 4) lit++;
+            if (w < 5 && w != 3 && !tw_glow[15 + white_key[w]]) scenes = 0;
+        }
+        wait_ms(1000); release(B_SAVE); wait_ms(300);   /* (held, not a tap: a tap opens LAUNCH) */
+        if (!was) { tap(B_PLAY); wait_ms(300); }
+        EXPECT(grid && scenes && lit > 0, "SAVE held: the launcher's lights (grid %d, scenes %d, clips playing lit %d)", grid, scenes, lit);
     }
     /* 3.3.6: a track changed while recording: REC stops (the default); GLO REC 6/6 KEEP REC: the take goes on there */
     {
@@ -527,7 +536,9 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         tap(B_GLO); wait_ms(150);
         { float bpm0 = Q.bpm; EXPECT(sticky == PG_MIX, "GLO: not MIX (%d)", sticky);   /* (5.46: MIX TEMPO MASTER GLUE COLOUR; MUTE: GLO held) */
           turn(ENC_SELECT, 6); wait_ms(150);
-          EXPECT(sticky == PG_GLOBAL && Q.bpm == bpm0, "MIX: SELECT past REV not on to TEMPO (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);
+          EXPECT(sticky == PG_MUTE && Q.bpm == bpm0, "MIX: SELECT past REV not on to MUTE (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);   /* (5.47: MIX > MUTE > TEMPO...) */
+          turn(ENC_SELECT, 1); wait_ms(150);
+          EXPECT(sticky == PG_GLOBAL && Q.bpm == bpm0, "MUTE: SELECT not on to TEMPO (page %d, %.1f -> %.1f)", sticky, bpm0, Q.bpm);
           turn(ENC_SELECT, 10); wait_ms(150);
           EXPECT(sticky == PG_COLOR && Q.bpm == bpm0, "SELECT: not on to COLOUR 5/5 (%d)", sticky);
           turn(ENC_SELECT, -3); wait_ms(150);
@@ -1377,7 +1388,8 @@ static void sc_vis(void)
         shot("mix-filter");
         for (int i = 0; i < 80 && f->tgt < 0.0f; i++) { turn(kb, 1); wait_ms(30); }
         turn(ENC_SELECT, 3); wait_ms(100); EXPECT(sticky == PG_MIX && mix_row == 5, "MIX: SELECT not REV (%d %d)", sticky, mix_row);
-        turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_GLOBAL, "MIX REV, SELECT: not TEMPO (%d)", sticky);
+        turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_MUTE, "MIX REV, SELECT: not MUTE (%d)", sticky);   /* (5.47: MIX > MUTE > TEMPO) */
+        turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_GLOBAL, "MUTE, SELECT: not TEMPO (%d)", sticky);
         tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.mx_row == 0, "HOME: not the tracks' view (%d)", sticky);
     }
     shot("home-tracks");
@@ -3116,7 +3128,7 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     S.trk[POS[0]].send_rev.tgt = 0.6f; S.trk[POS[3]].pan.tgt = 0.8f;
     tap(B_GLO); wait_ms(300); EXPECT(sticky == PG_MIX, "GLO: not MIX (%d)", sticky); shot("mix-level");
     turn(ENC_SELECT, 5); wait_ms(300); EXPECT(mix_row == 5, "MIX: SELECT x5 not REV (%d)", mix_row); shot("mix-rev");
-    turn(ENC_SELECT, 2); wait_ms(300); EXPECT(sticky == PG_MASTER, "MIX, SELECT: not on to MASTER (%d)", sticky); shot("mix-master");
+    turn(ENC_SELECT, 3); wait_ms(300); EXPECT(sticky == PG_MASTER, "MIX, SELECT: not on to MASTER (%d)", sticky); shot("mix-master");   /* (5.47: MIX MUTE TEMPO MASTER) */
     tap(B_FX); wait_ms(300);                                       /* (5.29, Loup) FX tapped: PUNCH, the keys without FX held */
     EXPECT(sticky == PG_PUNCH && V.page == UI_PUNCH, "FX: not PUNCH (page %d, view %d)", sticky, V.page);
     keydown(white_key[0]); wait_ms(200);
@@ -3125,14 +3137,15 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     EXPECT(punch_key < 0, "PUNCH page: the key let go, the punch-in still on (%d)", punch_key);
     tap(B_FX); wait_ms(200);                                       /* (5.35, Loup) FX again: its next page */
     EXPECT(sticky == PG_FX, "FX again on PUNCH: not the sends (%d)", sticky);
-    for (int i = 0; i < 6; i++) { tap(B_FX); wait_ms(150); }
-    EXPECT(sticky == PG_PUNCH, "FX x 8: not back on PUNCH (%d)", sticky);
+    for (int i = 0; i < 7; i++) { tap(B_FX); wait_ms(150); }   /* (5.47: 8 FX pages, the sends and FILTER back) */
+    EXPECT(sticky == PG_PUNCH, "FX x 9: not back on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 2); wait_ms(200);
     EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: KIT SOUND SOURCE, not on SOURCE (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_DFILT, "PULSE EDIT: not FILTER after SOURCE (%d)", sticky);   /* (5.44: all the sound on EDIT) */
     turn(ENC_SELECT, 2); wait_ms(200); EXPECT(sticky == PG_DAMP, "PULSE EDIT: not AMP (%d)", sticky);
-    { int was = sticky, m = msg_mark(); tap(B_SEL); wait_ms(200); EXPECT(sticky == was && wait_msg(m, "PULSE: NO SCALE", 500), "PULSE SEL: not said, or the page changed (%d)", sticky); }
+    tap(B_SEL); wait_ms(200); EXPECT(sticky == PG_DFILT, "PULSE SEL: not FILTER (%d)", sticky);   /* (5.47, Loup: 5.35's shortcuts back: SEL = FILTER MOTION) */
+    tap(B_EDIT); wait_ms(200);
     int n = V.drum_sel;
     turn(ENC_SELECT, 9); wait_ms(300);                  /* (5.44) EDIT's last page: FILTERS of the 16 sounds */
     EXPECT(sticky == PG_DFLTS && V.dpage == 9 && V.knob[1].label && !strcmp(V.knob[1].label, "TONE"), "LFO: not FILTERS (page %d)", sticky);
@@ -3352,42 +3365,25 @@ static void sc_drums285(void)
     { int other = 0; press(B_FX); wait_ms(500); press(B_HOME); for (int i = 0; i < 20; i++) { wait_ms(10); other += V.page != UI_LAYER && V.page != UI_PUNCH; } release(B_HOME); for (int i = 0; i < 20; i++) { wait_ms(10); other += V.page != UI_LAYER && V.page != UI_PUNCH; } release(B_FX); wait_ms(300);
       EXPECT((locked & (1u << BTN_FX)) && !other && !menu_on, "FX + HOME: locked %d, another page %d frames, menu %d", (locked >> BTN_FX) & 1, other, menu_on);
       tap(B_HOME); wait_ms(300); EXPECT(!locked && !menu_on && sticky != PG_TRACKS + 99, "HOME: FX not let go (%d)", locked); }
-    /* SAVE held + the key of the pattern playing, held: the project saved (it was not: nothing to copy), and seen: the
-     * tile fills while held, then a big green SAVED, SAVE lit */
+    /* (5.25-5.27) SAVE = LAUNCH: SAVE + a key held saves nothing (SLOOP 2.8.5's gesture gone); SAVE tapped, tapped
+     * again: the launcher stays; SAVE > PROJECT > SAVE writes the change, a big green SAVED, SAVE lit */
     {
         seq_step_toggle(&Q, dt, 9, 2, 100); wait_ms(100);          /* (a change, so that a save writes) */
         int cur = Q.t[trk].cur; uint32_t at0, n0 = 0, c0 = 0; store_proj_find(&at0, &n0, &c0);
-        /* (3.3.8) held 1 s and let go: nothing saved (1.5 s it takes: 0.6 s saved by mistake) */
-        press(B_SAVE); wait_ms(500); keydown(white_key[cur]); wait_ms(1000); keyup(white_key[cur]); wait_ms(100); release(B_SAVE); wait_ms(2000);   /* (3.4.0: before the autosave, quicker now: 2.5 s untouched) */
-        { uint32_t a, n, c = 0; store_proj_find(&a, &n, &c); EXPECT(c == c0 && !V.saved, "held 1 s: saved (%d)", V.saved); }
-        press(B_SAVE); wait_ms(500); keydown(white_key[cur]); wait_ms(700);
-        int gauge = V.tile[cur].style == T_GAUGE && V.tile[cur].lvl > 20 && V.tile[cur].lvl < 100;
-        shot("save-hold-gauge");
-        wait_ms(1000); keyup(white_key[cur]); wait_ms(100); release(B_SAVE);
+        press(B_SAVE); wait_ms(500); keydown(white_key[cur]); wait_ms(1700); keyup(white_key[cur]); wait_ms(100); release(B_SAVE); wait_ms(300);
+        { uint32_t a, n, c = 0; store_proj_find(&a, &n, &c); EXPECT(c == c0 && !V.saved, "SAVE + a key held 1.7 s: saved (%d)", V.saved); }
+        tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(300);
+        EXPECT(sticky == PG_SONG, "SAVE tapped: not LAUNCH (%d)", sticky);
+        tap(B_SAVE); wait_ms(300);
+        EXPECT(sticky == PG_SONG, "SAVE tapped again: LAUNCH lost (%d)", sticky);
+        proj_save_keys();
         int big = 0, save_lit = 0;
         for (int i = 0; i < 400 && !big; i++) { wait_ms(10); big = V.saved == 1; }
         if (big) { wait_ms(150); shot("save-saved"); save_lit = tw_led[B_SAVE]; }
         uint32_t at1, n1 = 0, c1 = 0; store_proj_find(&at1, &n1, &c1);
-        EXPECT(gauge && big && save_lit && c1 != c0, "SAVE + the playing pattern's key held: gauge %d, SAVED shown %d, SAVE lit %d, written %d", gauge, big, save_lit, c1 != c0);
+        EXPECT(big && save_lit && c1 != c0 && seq_step_has(&Q, dt, 9, 2), "SAVE > PROJECT > SAVE: SAVED shown %d, SAVE lit %d, written %d", big, save_lit, c1 != c0);
         wait_ms(2500); EXPECT(!V.saved, "the SAVED banner stayed");
-        /* the same on the SONG page (SAVE tapped): a key held 1 s, nothing; 1.7 s, saved */
-        seq_step_toggle(&Q, dt, 11, 2, 100); wait_ms(100);
-        store_proj_find(&at0, &n0, &c0);
-        tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(300);
-        EXPECT(sticky == PG_SONG2, "SAVE tapped: not the SONG screen (%d)", sticky);   /* (4.0: SLOOP 2.8.5's; its keys: SAVE's) */
-        keydown(white_key[cur]); wait_ms(1000); keyup(white_key[cur]); wait_ms(2500);
-        { uint32_t a, n, c = 0; store_proj_find(&a, &n, &c); EXPECT(c == c0, "SONG page, a key held 1 s: saved"); }
-        /* (4.0, SLOOP 2.8's sections) let go before: a tap, the pattern back as saved, the change gone (LoVE: changed,
-         * the first tap only asks; the key again within 3 s goes) */
-        EXPECT(seq_step_has(&Q, dt, 11, 2), "the first tap on a changed pattern dropped the change");
-        tapkey(white_key[cur]); wait_ms(300);
-        EXPECT(!seq_step_has(&Q, dt, 11, 2), "the pattern tapped again: not back as saved (the change kept)");
-        seq_step_toggle(&Q, dt, 11, 2, 100); wait_ms(100);
-        keydown(white_key[cur]); wait_ms(1700); keyup(white_key[cur]);
-        big = 0; for (int i = 0; i < 400 && !big; i++) { wait_ms(10); big = V.saved == 1; }
-        store_proj_find(&at1, &n1, &c1);
-        EXPECT(big && c1 != c0, "SONG page, a key held 1.7 s: SAVED %d, written %d", big, c1 != c0);
-        wait_ms(2500); tap(B_HOME); wait_ms(200);
+        tap(B_HOME); wait_ms(200);
     }
     /* 4.0: on TRACKS, KNOB 4 the pan again, as SLOOP 2.8.5 (the track's swing: SEQ + KNOB 3, SEQ > PATTERN) */
     {
