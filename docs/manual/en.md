@@ -118,7 +118,7 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 
 <b class="st ok">AVAILABLE</b> LoVE has its own start: a title screen, the pixel-art heart (the pages' own) and the word **LoVE** drawn, in the four tracks' colours. A button, key or knob stops the animation.
 
-On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain.
+On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain. The battery: three steady bars on the cell; charging (a computer or a charger), the bars it holds and the next one blinking.
 
 # Getting started {: .ch-love }
 
@@ -810,7 +810,7 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 
 ## The MIX page <b class="st ok">AVAILABLE</b>
 
-**The track is on <kbd>HOME</kbd>**: the **TRACKS** screen, KNOB 1 **LEVEL**, 2 **PAN**, 3 **LO CUT**, 4 **HI CUT** of the chosen track (<kbd>ALGORITHM</kbd>); LO CUT and HI CUT are the two sides of its filter, one at a time. <kbd>SELECT</kbd>: the tempo.
+**The track is on <kbd>HOME</kbd>**: the **TRACKS** screen, KNOB 1 **LEVEL**, 2 **PAN**, 3 **LO CUT**, 4 **HI CUT** of the chosen track (<kbd>ALGORITHM</kbd>); LO CUT is the track's own high-pass, HI CUT its filter's low-pass: both work at once (on the MiniLab, CC 24–27 and 28–31). <kbd>SELECT</kbd>: the tempo.
 
 @@PATH GLO|MIX@@
 
@@ -1110,7 +1110,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.49**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.50**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## MIDI (menu)
 

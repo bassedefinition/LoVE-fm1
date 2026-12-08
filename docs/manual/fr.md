@@ -118,7 +118,7 @@ La compilation produit aussi `build/fw/LoVE.fwsc`, un paquet au format de M-VAVE
 
 <b class="st ok">DISPONIBLE</b> LoVE a son propre démarrage : un écran titre, le cœur en pixel art (celui des pages) et le mot **LoVE** dessiné, dans les couleurs des quatre pistes. Un bouton, une touche ou un potard interrompt l'animation.
 
-Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS, les quatre pistes (LEVEL, PAN, LO CUT, HI CUT) : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste le cœur (sur les pages sans dessin) et l'animation de démarrage.
+Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS, les quatre pistes (LEVEL, PAN, LO CUT, HI CUT) : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste le cœur (sur les pages sans dessin) et l'animation de démarrage. La pile : trois barres, stables sur batterie ; en charge (ordinateur ou chargeur), les barres acquises et la suivante qui clignote.
 
 # Prise en main {: .ch-love }
 
@@ -810,7 +810,7 @@ Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne
 
 ## La page MIX <b class="st ok">DISPONIBLE</b>
 
-**La piste, c'est <kbd>HOME</kbd>** : l'écran **TRACKS**, KNOB 1 **LEVEL**, 2 **PAN**, 3 **LO CUT**, 4 **HI CUT** de la piste choisie (<kbd>ALGORITHM</kbd>) ; LO CUT et HI CUT sont les deux côtés de son filtre, un seul à la fois. <kbd>SELECT</kbd> : le tempo.
+**La piste, c'est <kbd>HOME</kbd>** : l'écran **TRACKS**, KNOB 1 **LEVEL**, 2 **PAN**, 3 **LO CUT**, 4 **HI CUT** de la piste choisie (<kbd>ALGORITHM</kbd>) ; LO CUT est un passe-haut propre à la piste, HI CUT le passe-bas de son filtre : les deux agissent ensemble (au MiniLab, CC 24–27 et 28–31). <kbd>SELECT</kbd> : le tempo.
 
 @@PATH GLO|MIX@@
 
@@ -1110,7 +1110,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.49** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.50** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Le MIDI (menu)
 
