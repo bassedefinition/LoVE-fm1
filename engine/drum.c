@@ -19,7 +19,7 @@ static const gb_pd ED[8] = { { 0, GB_NKITS - 1, GB_KIT_LXR }, { -12, 12, 0 }, { 
 static const uint8_t GM[16] = { 36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56 };
 /* your kits' shorter DECAYs (-4 .. -1): a fade to -60 dB in 60, 120, 250, 500 ms (times' indices) */
 static const uint8_t DK_SMP[4] = { 47, 60, 74, 87 };
-const char *const gb_dkit_names[GB_NKITS] = { "PULSE", "PULSE", "PULSE", "PULSE", "PULSE",   /* (project 24: one kit; 1..4 were X-BUD .. X-BLOOM2) */
+const char *const gb_dkit_names[GB_NKITS] = { "PULSE", "PULSE", "PULSE", "PULSE", "PULSE",   /* (project 24: one kit; 1..4: old projects' PULSE 2 .. PULSE 5) */
                                                "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24" };
 
 /* (LoVE) an LXR kit (engine/lxr): its six sound engines are shared by every track that plays one. The 16 sounds

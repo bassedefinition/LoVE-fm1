@@ -33,9 +33,9 @@ BUTTONS = [
     dict(key="HOME", count=True, pages=[
         ("TRACKS", ["LEVEL", "PAN", "LO CUT", "HI CUT"], "les quatre pistes ; LO CUT coupe les basses, HI CUT les aigus (un seul à la fois : le filtre de la piste) ; SELECT : le tempo ; les touches jouent ; tapé encore : reste sur TRACKS",
          "the four tracks; LO CUT cuts the lows, HI CUT the highs (one at a time: the track's filter); SELECT: the tempo; the keys play; tapped again: stays on TRACKS", None)],
-         hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
+         hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
-               "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, DUCK, TEXTURE, TEXTURE 2, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
+               "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
                "A layer held + HOME tapped: LOCK")),
     dict(key="EDIT", count=True, engine=True, pages=[
         ("FILTER", ["FILTER", "TRACK", "FM", "MUFFLE"], "ACID seulement : le filtre (PURE, ANALOG, ANALOG+), son suivi du clavier, la FM de l'oscillateur sur la coupure, l'écrêtage doux du VCA (Devilfish)",
@@ -59,8 +59,8 @@ BUTTONS = [
         ("PATTERN", ["LEN", "DIV", "SWING", "GATE"], "la longueur, la vitesse, le swing, la durée des notes", "length, speed, swing, note length", None),
 ],
          drums=("GRID → PATTERN", "sur PULSE : la grille, puis PATTERN", "on PULSE: the grid, then PATTERN"),
-         hold=("STEPS", "une touche par pas ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
-               "one key a step; a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
+         hold=("STEPS", "une touche par pas ; KNOB NOTE QUANT GATE STEPS, comme SEQ tapé (DIV et SWING : sur PATTERN) ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
+               "one key a step; KNOB NOTE QUANT GATE STEPS, as SEQ tapped (DIV and SWING: on PATTERN); a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
     dict(key="FX", count=True, pages=[
         ("PUNCH", ["FILTER", "VINYL", "DUCK", "TRK FLT"], "les 27 punch-ins sur les touches, sans tenir FX (FX tapé encore : la page suivante) : une touche tenue, son effet sur tout le mix ; OCT− REV THROW, OCT+ ECHO THROW",
          "the 27 punch-ins on the keys, FX not held (FX tapped again: the next page): a key held, its effect on the whole mix; OCT− REV THROW, OCT+ ECHO THROW", None),
@@ -69,7 +69,7 @@ BUTTONS = [
          "the track's one-knob filter (left low-pass, right high-pass)", None),
         ("TRANCE GATE", ["MODE", "PAT", "RATE", "DEPTH"], "le hacheur rythmique de la piste", "the track's rhythmic chopper", None),
         ("INSERT", ["TYPE", "A", "B", "C"], "l'effet d'insert de la piste", "the track's insert effect", None),
-        ("INSERT 2", ["MIX", "", "", ""], "sa balance", "its balance", None),
+        ("DRIVE", ["DST", "MIX", "", ""], "la saturation de la piste (la même que FX > DST), la balance de l'insert", "the track's drive (the same as FX > DST), the insert's balance", None),
         ("DLY", ["TIME", "FDBK", "COLR", "MIX"], "le delay partagé ; TIME après 1/4. : les mêmes durées en ping-pong (PING, l'écho passe d'un côté à l'autre)",
          "the shared delay; TIME past 1/4.: the same times in ping-pong (PING, the echo bounces side to side)", None),
         ("REV/CHO", ["SIZE", "DAMP", "CRT", "CDP"], "la reverb et le chorus partagés", "the shared reverb and chorus", None)],
@@ -95,7 +95,7 @@ BUTTONS = [
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),
         ("ARP 2", ["SWING", "PROB", "HOLD", "ORDER"], "swing, probabilité, maintien, ordre", "swing, probability, hold, order", None)],
-         drums=("AMP → MIX", "sur PULSE : l'ampli du son choisi, puis son mix (aussi sur EDIT) ; ARP tenu + une touche = ROLL", "on PULSE: the chosen sound's amp, then its mix (also on EDIT); ARP held + a key = ROLL"),
+         drums=("ROLL → AMP → MIX", "sur PULSE : ROLL (KNOB 1 sa vitesse ; ARP tenu + une touche la répète), puis l'ampli du son choisi, puis son mix (aussi sur EDIT)", "on PULSE: ROLL (KNOB 1 its rate; ARP held + a key repeats it), then the chosen sound's amp, then its mix (also on EDIT)"),
          hold=("ROLL", "+ une touche : la note répétée sur la grille", "+ a key: the note repeated on the grid")),
     dict(key="GLO", count=True, pages=[
         ("MIX", ["DUST", "HALO", "ACID", "PULSE"], "les 4 pistes côte à côte, fader et vumètre, un KNOB par piste ; SELECT : la ligne réglée, LEVEL PAN FILTER (gauche passe-bas, droite passe-haut) CHO DLY REV, puis la page suivante",
@@ -105,7 +105,10 @@ BUTTONS = [
         ("TEMPO", ["BPM", "SWING", "CLICK", ""], "tempo, swing, clic", "tempo, swing, click", None),
         ("MASTER", ["VINYL", "DUCK", "FILTER", "ROLL"], "le bus master : le vinyle, le ducking, le filtre DJ, le ROLL", "the master bus: vinyl, ducking, the DJ filter, ROLL", None),
         ("GLUE", ["GLUE", "TRACK", "GLUED", "GR DB"], "le compresseur de bus", "the bus compressor", None),
-        ("COLOUR", ["TILT", "LOW", "DRIVE", "GR DB"], "la couleur du master : aigus/graves, bas, saturation", "the master's colour: tilt, lows, drive", None)],
+        ("COLOUR", ["TILT", "LOW", "DRIVE", "GR DB"], "la couleur du master : aigus/graves, bas, saturation", "the master's colour: tilt, lows, drive", None),
+        ("DUCK", ["DUST", "HALO", "ACID", "LEN"], "le ducking par le kick : la profondeur de chaque piste, sa durée", "ducking by the kick: each track's depth, its length", None),
+        ("TEXTURE", ["SRC", "LEVEL", "TONE", "MOVE"], "le fond sous le mix : la source, son niveau, son filtre, son mouvement", "the bed under the mix: source, level, filter, movement", None),
+        ("TEXTURE 2", ["RATE", "WHEN", "DUCK", ""], "son rythme, quand il joue, ducké ou non", "its rate, when it plays, ducked or not", None)],
          hold=("MUTE", "depuis n'importe quelle page : blanches = les 16 sons de PULSE, noires 1–4 = mute de DUST HALO ACID PULSE, 5–8 = leur solo, 9 FILL, 10 BAR, 11 TAP (tempo) ; allumé = joue ; OCT+ : MIDI LEARN",
                "from any page: white = PULSE's 16 sounds, black 1–4 = mute DUST HALO ACID PULSE, 5–8 = their solo, 9 FILL, 10 BAR, 11 TAP (tempo); lit = playing; OCT+: MIDI LEARN")),
     dict(key="SAVE", count=True, pages=[
