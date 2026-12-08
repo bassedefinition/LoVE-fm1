@@ -1,19 +1,18 @@
-name: Bug report (SLOOP 3 beta)
-description: Something in SLOOP 3 doesn't work as it should.
-title: "[3.x.x] "
+name: Bug report (LoVE beta)
+description: Something in LoVE doesn't work as it should.
+title: "[0.9 B5.x] "
 labels: ["bug", "beta"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for testing the SLOOP 3 public beta! A good report gets fixed fast.
-        Using **SLOOP 2.8**? Please report it in [its own repository](https://github.com/isod89/sloop-fm1/issues) instead.
+        Thank you for testing the LoVE beta! A good report gets fixed fast.
   - type: input
     id: version
     attributes:
-      label: SLOOP version
+      label: LoVE version
       description: Hold HOME on the FM-1, then SELECT to SYSTEM: the version is on KNOB 4.
-      placeholder: "3.4.0"
+      placeholder: "0.9 B5.48"
     validations:
       required: true
   - type: dropdown

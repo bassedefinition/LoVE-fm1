@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * TEXTURE (as SLOOP 2.8's GLO > TEXTURE, docs/sloop/SPEC-SON.md): a looping bed under the mix, without taking a
+ * TEXTURE (as SLOOP 2.8's GLO > TEXTURE, docs/origin/SPEC-SON.md): a looping bed under the mix, without taking a
  * track. Written for this project after its behaviour:
  *   SRC   OFF, a generated noise (nothing to load): VINYL (hiss, rumble, crackles anywhere left to right, the odd
  *         pop), TAPE (hiss tilted dark, its level drifting), RAIN (a soft bed and droplets, the sides apart), WIND

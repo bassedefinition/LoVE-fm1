@@ -70,8 +70,8 @@ int preset_trans(int i)
     return 0;
 }
 const uint8_t *preset_arp(int i) { return i >= 0 && i < gb_npresets && gb_presets[i].arp[0] ? gb_presets[i].arp : 0; }
-int preset_of_sloop(int e, int k)
+int preset_of_legacy(int e, int k)
 {
-    if (e < 0 || e >= 12 || k < 0 || k >= gb_sloop_n[e]) return -1;
-    return gb_sloop_map[e][k] == 0xFF ? -1 : gb_sloop_map[e][k];
+    if (e < 0 || e >= 12 || k < 0 || k >= gb_legacy_n[e]) return -1;
+    return gb_legacy_map[e][k] == 0xFF ? -1 : gb_legacy_map[e][k];
 }

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * What LoVE's own engines cost a block, counted by callgrind the same way as lxr_bench.c (only the render loop):
- *   sloop_bench pad | acid | drum | all
+ *   love_bench pad | acid | drum | all
  * pad: FM6, a 6-note chord held (6 voices); acid: the 303, a 16th line with slides and accents; drum: SLOOP's DRUM
  * engine, kick, snare and hats on 16ths (for comparison with LXR); all: the three at once, through the effects. */
 #include <stdio.h>
@@ -57,6 +57,6 @@ int main(int argc, char **argv)
         sum += out[0];
     }
     CALLGRIND_TOGGLE_COLLECT;
-    printf("sloop %s: %d blocks, %d voices at the end (%lld)\n", sc, BLOCKS, snd_voices(&S), sum);
+    printf("love %s: %d blocks, %d voices at the end (%lld)\n", sc, BLOCKS, snd_voices(&S), sum);
     return 0;
 }

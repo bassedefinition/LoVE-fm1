@@ -25,7 +25,7 @@ jobs:
                 -DCMAKE_C_FLAGS="-g -fno-tree-vectorize" -DCMAKE_CXX_FLAGS="-g -fno-tree-vectorize"
           cmake --build build/cost --target lxr_bench wt_check -j4
           make build/liblxr.a
-          cc -O2 -g -fno-tree-vectorize -std=c11 -ffp-contract=off -o build/sloop_bench tools/cost/sloop_bench.c \
+          cc -O2 -g -fno-tree-vectorize -std=c11 -ffp-contract=off -o build/love_bench tools/cost/love_bench.c \
              engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/fm6.c \
              engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c \
              engine/texture.c engine/engines.c engine/acid.c engine/bass303.c build/liblxr.a -lm
@@ -42,8 +42,8 @@ jobs:
             sh tools/cost/callgrind_row.sh "LXR $s" cg.lxr.$s 2000
           done
           for s in pad acid drum all; do
-            valgrind --tool=callgrind --collect-atstart=no --callgrind-out-file=cg.sloop.$s build/sloop_bench $s
-            sh tools/cost/callgrind_row.sh "LoVE $s" cg.sloop.$s 2000
+            valgrind --tool=callgrind --collect-atstart=no --callgrind-out-file=cg.love.$s build/love_bench $s
+            sh tools/cost/callgrind_row.sh "LoVE $s" cg.love.$s 2000
           done
           { echo "## CPU"; cat rows.md; echo; cat detail.md; } | tee -a $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4

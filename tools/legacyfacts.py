@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# SLOOP 2.8.5's sound facts, read from its sources and written as data (docs/sloop/facts.json): the track parameters'
+# SLOOP 2.8.5's sound facts, read from its sources and written as data (docs/origin/facts.json): the track parameters'
 # names (core.h P_*), each engine's eight parameters (label, format, range, default, choice names), its factory sounds
 # (name, the eight values, ATK DEC SUS REL, ENV > FILTER, MONO, the sends, the arpeggio, the extra track values), their
 # level trims (preset_trim.h), the SAMPLE sets' sounds (tools/gen_samples.py), the PRESETS browser's kinds (ui.c) and the
 # drum kits' names. Facts only: no code of SLOOP is used, the values are what its sounds are.
-#   tools/sloopfacts.py <sloop-2.8.5 repo> docs/sloop/facts.json
+#   tools/legacyfacts.py <sloop-2.8.5 repo> docs/origin/facts.json
 import ast, json, os, re, sys
 
 root = sys.argv[1]

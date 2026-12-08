@@ -479,7 +479,7 @@ function setLang(l) {
   }
   for (const e of (document.querySelectorAll ? document.querySelectorAll('[data-t-alt]') : [])) { const k = e.dataset.tAlt; if (!('alt:' + k in EN)) EN['alt:' + k] = e.alt; e.alt = lang === 'fr' && L.fr[k] ? L.fr[k] : EN['alt:' + k]; }
   for (const b of ['en', 'fr']) { const x = $('lang-' + b); if (x && x.setAttribute) x.setAttribute('aria-pressed', String(b === lang)); }
-  try { localStorage.setItem('sloop3-lang', lang); } catch (e) {}
+  try { localStorage.setItem('love-lang', lang); } catch (e) {}
   syscheck(); refresh();
 }
 /* ---------------------------------------------------------------- the log, the status */
@@ -712,7 +712,7 @@ for (const b of (document.querySelectorAll ? document.querySelectorAll('[data-ba
 for (const b of (document.querySelectorAll ? document.querySelectorAll('[data-go]') : [])) b.onclick = () => { if (!busy()) go(+b.dataset.go); };
 $('lang-en').onclick = () => setLang('en');
 $('lang-fr').onclick = () => setLang('fr');
-let saved = null; try { saved = localStorage.getItem('sloop3-lang'); } catch (e) {}
+let saved = null; try { saved = localStorage.getItem('love-lang') || localStorage.getItem('sloop3-lang'); } catch (e) {}
 setLang(saved || (/^fr/i.test(navigator.language || '') ? 'fr' : 'en'));
 say(T.ready);
 </script></body></html>

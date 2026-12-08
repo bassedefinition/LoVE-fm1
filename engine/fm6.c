@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * FM6: SLOOP's six-operator FM (docs/sloop/SPEC-MOTEURS.md), written for this project after the classic design (the
+ * FM6: SLOOP's six-operator FM (docs/origin/SPEC-MOTEURS.md), written for this project after the classic design (the
  * 32 algorithms, each operator's four-rate / four-level envelope in the log domain, keyboard level and rate scaling,
  * velocity, ratio or fixed frequency, detune, feedback, the pitch envelope, the LFO). The patch is the sound
  * (fm6.h: F1..F8, SLOOP's own); SLOOP's eight values are macros over it:

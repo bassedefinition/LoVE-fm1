@@ -67,7 +67,7 @@ static const uint8_t CONF[CONF_LEN] = {
     5, 0x25, 1, 1, 3 };
 _Static_assert(sizeof CONF == CONF_LEN, "the configuration's length");
 static const uint8_t LANG[4] = { 4, 3, 0x09, 0x04 };
-static const char NAME[] = "SLOOP 3 Update";
+static const char NAME[] = "FM-1 LoVE Update";
 #else
 static const uint8_t DEV[18] = {
     18, 1, 0x10, 0x01, 0, 0, 0, PKT, 0x09, 0x12, 0x01, 0x00,     /* USB 1.1; vendor 0x1209 (pid.codes), product 0x0001 */
