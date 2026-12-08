@@ -603,11 +603,13 @@ static int filling(const seq_t *s, uint32_t t) { return s->fill || (s->fill_bar 
 
 /* where an event plays: its tick pulled towards the grid by quant % (the take itself is not changed), then the
  * swing: every second step late, by up to half a step (100: a pair played 75 / 25) */
-static uint32_t eff_tick(const seq_ev *e, uint32_t q, uint32_t len, uint32_t swing)
+const uint8_t seq_qgrid_ticks[SEQ_NQGRID] = { SEQ_TPS, 2 * SEQ_TPS, 4 * SEQ_TPS, SEQ_TPS * 2 / 3, SEQ_TPS * 4 / 3 };
+const char *const seq_qgrid_name[SEQ_NQGRID] = { "1/16", "1/8", "1/4", "16T", "8T" };
+static uint32_t eff_tick(const seq_ev *e, uint32_t q, uint32_t gr, uint32_t len, uint32_t swing)
 {
-    int32_t t = e->tick, g = (t + SEQ_TPS / 2) / SEQ_TPS * SEQ_TPS;
+    int32_t t = e->tick, G = seq_qgrid_ticks[gr < SEQ_NQGRID ? gr : 0], g = (t + G / 2) / G * G;
     int32_t x = t + (g - t) * (int32_t)q / 100;
-    if (swing && ((g / SEQ_TPS) & 1)) x += (int32_t)(swing * (SEQ_TPS / 2) / 100u);
+    if (swing && !(g % SEQ_TPS) && ((g / SEQ_TPS) & 1)) x += (int32_t)(swing * (SEQ_TPS / 2) / 100u);
     return (uint32_t)(x % (int32_t)len);
 }
 static uint32_t rnd(seq_t *s) { uint32_t x = s->rnd; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return s->rnd = x; }
@@ -690,7 +692,7 @@ static void play_range(seq_t *s, int trk, uint32_t a, uint32_t b)
         if (e->tick >= len) continue;                    /* past a shortened end: kept, not played */
         uint32_t sw = (uint32_t)s->swing + k->swing; if (sw > 100) sw = 100;
         if (DIV_NUM[k->div < SEQ_NDIV ? k->div : SEQ_DIV_16] == 3) sw = 0;   /* (triplets are never swung) */
-        uint32_t et = eff_tick(e, (e->ratchet & SEQ_FREE) ? 0u : k->quant, len, sw), d = (et + len - r) % len, t = a + d;
+        uint32_t et = eff_tick(e, (e->ratchet & SEQ_FREE) ? 0u : k->quant, k->qgrid, len, sw), d = (et + len - r) % len, t = a + d;
         if (t >= b) continue;
         if (!cond_ok(s, e->cond, t, loop + (r + d >= len))) continue;
         uint32_t nr = SEQ_RAT(e->ratchet), sd = SEQ_TPS;

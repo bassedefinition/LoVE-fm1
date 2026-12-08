@@ -3418,10 +3418,10 @@ static void sc_drums285(void)
  * first note starts it), keys played up to 20 ticks off their step: QUANT ON, every hit heard on its step;
  * QUANT OFF, as played */
 static void (*qr_prev)(seq_t *, int, int, int);
-static int qr_trk = -1, qr_n, qr_off;
+static int qr_trk = -1, qr_n, qr_off, qr_G = SEQ_TPS;
 static void qr_on(seq_t *s, int t, int n, int v)
 {
-    if (t == qr_trk && s->playing) { int o = (int)(s->tick % SEQ_TPS); if (o > SEQ_TPS / 2) o -= SEQ_TPS; if (o < 0) o = -o; if (o > qr_off) qr_off = o; qr_n++; }
+    if (t == qr_trk && s->playing) { int o = (int)(s->tick % (uint32_t)qr_G); if (o > qr_G / 2) o -= qr_G; if (o < 0) o = -o; if (o > qr_off) qr_off = o; qr_n++; }
     qr_prev(s, t, n, v);
 }
 static void qr_hits(uint32_t from)
@@ -3453,6 +3453,25 @@ static void sc_quantrec(void)
         if (q) EXPECT(qr_off <= 3, "%s, track %d QUANT ON: a hit %d ticks off its step", how ? "REC READY" : "REC", t + 1, qr_off);
         else EXPECT(qr_off >= 8, "track %d QUANT OFF: no hit off its step (%d)", t + 1, qr_off);
         Q.note_on = qr_prev; tap(B_PLAY); wait_ms(200);
+    }
+    /* (LoVE, Loup: "est-ce qu'on peut choisir la quantification ?") REC READY, KNOB 4: OFF 1/16 1/8 1/4 16T 8T */
+    for (int t = 0; t < NTRK; t += 3) for (int gi = 1; gi < SEQ_NQGRID; gi++) {
+        new_project(0); trk = t; wait_ms(300);
+        seq_add(&Q, (t + 1) % NTRK, 15 * SEQ_TPS, SEQ_TPS / 2, 60, 1);
+        tap(B_REC); wait_ms(150);
+        uint32_t m = msg_mark(); turn(ENC_KNOB4, -1); wait_ms(100);
+        EXPECT(!Q.t[t].quant && said_since(m, "QUANT OFF"), "track %d REC KNOB 4 down: QUANT %d", t + 1, Q.t[t].quant);
+        turn(ENC_KNOB4, 1 + gi); wait_ms(100);
+        EXPECT(Q.t[t].quant == 100 && Q.t[t].qgrid == gi && V.page == UI_REC && !strcmp(V.knob[3].value, seq_qgrid_name[gi]), "track %d REC KNOB 4: QUANT %d grid %d (%d), shown %s", t + 1, Q.t[t].quant, Q.t[t].qgrid, gi, V.knob[3].value);
+        qr_prev = Q.note_on; Q.note_on = qr_on;
+        qr_hits(0);
+        uint32_t end = (Q.tick / SEQ_BAR + 1) * SEQ_BAR; while (Q.tick < end) wait_ms(1);
+        tap(B_REC);
+        qr_G = seq_qgrid_ticks[gi]; qr_trk = t; qr_n = 0; qr_off = 0; end += 2 * SEQ_BAR; while (Q.tick < end) wait_ms(1); qr_trk = -1; qr_G = SEQ_TPS;
+        printf("[%8.3f]    track %d QUANT %s: %d heard, farthest %d ticks off the grid\n", tw_s(), t + 1, seq_qgrid_name[gi], qr_n, qr_off);
+        EXPECT(qr_n >= 8 && qr_off <= 3, "track %d QUANT %s: %d heard, a hit %d ticks off the grid", t + 1, seq_qgrid_name[gi], qr_n, qr_off);
+        Q.note_on = qr_prev; tap(B_PLAY); wait_ms(200);
+        if (gi == SEQ_NQGRID - 1) check_project_roundtrip("QUANT 8T");
     }
 }
 static void sc_freetake(void)

@@ -1595,8 +1595,8 @@ COLD static void fill_view(ui_view *v)
                knob(v, 1, "LENGTH", b, st * 100 / SEQ_MAXSTEPS, 0); }
         if (empty && !rec_mode) v->knob[2].label = 0;
         else knob(v, 2, "START", rec_count ? "COUNT" : "NOTE", rec_count * 100, 0);
-        int qv = k->quant; if (qv == 100) put_s(b, "ON")[0] = 0; else if (!qv) put_s(b, "OFF")[0] = 0; else { *put_s(put_u(b, (uint32_t)qv), "%") = 0; }
-        knob(v, 3, "QUANT", b, qv, 0);
+        int qi = k->quant ? 1 + k->qgrid : 0;               /* (LoVE) OFF, or the grid the notes go to */
+        knob(v, 3, "QUANT", qi ? seq_qgrid_name[k->qgrid] : "OFF", qi * 100 / SEQ_NQGRID, 0);
         if (countin) for (int i = 0; i < 4; i++) v->knob[i].label = 0;
     } else if (layer < 0 && pg == PG_SONG2) {              /* SONG 2/2: the song's entries (as SLOOP's SONG screen) */
         v->page = UI_SONG; v->title_col = LV_ROSE;
@@ -1829,7 +1829,7 @@ COLD static void fill_view(ui_view *v)
                 if (es < first || es >= last) continue;
                 /* (3.3.8) where it plays: pulled to its step by QUANT (a take is kept as played; at QUANT ON it was
                  * drawn between the steps it plays on) */
-                int et = (int)e->tick, g = (et + SEQ_TPS / 2) / SEQ_TPS * SEQ_TPS; et += (g - et) * (int)k->quant / 100;
+                int G = seq_qgrid_ticks[k->qgrid < SEQ_NQGRID ? k->qgrid : 0], et = (int)e->tick, g = (et + G / 2) / G * G; et += (g - et) * (int)k->quant / 100;
                 if (et >= (int)pp->steps * SEQ_TPS) et -= (int)pp->steps * SEQ_TPS;
                 int x = (et - first * SEQ_TPS) * 64 / (nv * SEQ_TPS), l = e->len * 64 / (nv * SEQ_TPS);
                 ui_note *u = &v->nr[n++];
@@ -4670,7 +4670,11 @@ COLD static void encoders(void)
                 if (B[i] * spb <= SEQ_MAXSTEPS) { seq_set_len(&Q, trk, B[i] * spb); rec_bars = (uint8_t)(B[i] < 4 ? B[i] : 4); page = 0; }
             }
             if (kn == 2) { rec_count = (uint8_t)(d > 0); say(rec_count ? "PLAY: A BAR OF CLICKS, THEN REC" : "YOUR FIRST NOTE STARTS IT"); }
-            if (kn == 3) { k->quant = (uint8_t)(d > 0 ? 100 : 0); say(k->quant ? "QUANT ON: ON THE STEPS" : "QUANT OFF: AS PLAYED"); }
+            if (kn == 3) {                                  /* (LoVE) OFF 1/16 1/8 1/4 16T 8T */
+                int qi = (k->quant ? 1 + k->qgrid : 0) + (d > 0 ? 1 : -1); qi = qi < 0 ? 0 : qi > SEQ_NQGRID ? SEQ_NQGRID : qi;
+                if (!qi) k->quant = 0; else { if (!k->quant) k->quant = 100; k->qgrid = (uint8_t)(qi - 1); }
+                if (!qi) say("QUANT OFF: AS PLAYED"); else { char m[24]; *put_s(put_s(m, "QUANT "), seq_qgrid_name[k->qgrid]) = 0; say(m); }
+            }
             continue;
         }
         if ((L & (1u << BTN_FX)) || (!L && (sticky == PG_TFLT || sticky == PG_PUNCH))) {  /* the master bus, the track's filter; SELECT the fade (FX > FILTER: the track's filter) */
