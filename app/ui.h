@@ -106,7 +106,7 @@ typedef struct {
     const char *toast; uint8_t toast_kind; uint8_t saved;     /* (3.3.8) saved: 1 the big SAVED, 2 SAVE FAILED */
     const char *info;                              /* 3.3: what just changed: in the page's own title line, nothing covered */
     uint8_t saving, save_pct;
-    uint8_t batt, batt_usb;                        /* (3.3.6) the battery: 0..100 % (255: not read yet); USB: 1..8, the light's step */
+    uint8_t batt, batt_usb;                        /* (3.3.6) the battery: 0..100 % (255: not read yet); charging: 1 (a computer or a charger) */
     /* (4.0) as SLOOP 2.8.5 */
     uint8_t rec_kind;                              /* UI_REC: 0 armed, free take; 1 armed, a note starts; 2 armed, PLAY counts in;
                                                       3 counting in (count_n 4..1); 4 a free take (take_*) */

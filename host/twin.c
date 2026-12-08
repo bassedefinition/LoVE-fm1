@@ -3284,6 +3284,27 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     load_project(0); wait_ms(300);
     EXPECT(pkit == 1 && ukit[0][n][0] == DRUM_M_SAMPLE && S.trk[dt].patch.dv[n][0] == DRUM_M_SAMPLE, "opened again: KIT 1 lost (%d)", pkit);
 }
+/* (Loup 5.49: "en charge l'indicateur est erratique") on the cell the level never climbs with the noise; a charger
+ * (no computer) seen, the level only climbs; the charger out, the level of the cell again */
+static void sc_charge(void)
+{
+    extern int tw_usb_on; extern int32_t tw_batt;
+    tw_usb_on = 0; tw_batt = 560; wait_ms(20000);
+    EXPECT(V.batt_usb == 0 && V.batt <= 100, "on the cell: charging %d, level %d", V.batt_usb, V.batt);
+    int b0 = V.batt, up = 0;
+    for (int i = 0; i < 40; i++) { tw_batt = i & 1 ? 556 : 566; wait_ms(1000); if (V.batt > b0) up = V.batt; }
+    EXPECT(!up && V.batt_usb == 0, "on the cell: the level climbed %d -> %d with noise (charging %d)", b0, up, V.batt_usb);
+    int b1 = V.batt, dn = 0, prev = 255;
+    for (int i = 0; i < 60; i++) { tw_batt = 582 + (i * 7) % 13; wait_ms(1000); if (V.batt_usb) { if (prev != 255 && V.batt < prev) dn = 1; prev = V.batt; } }
+    EXPECT(V.batt_usb && !dn && V.batt <= 100, "charger: charging %d, level fell %d (%d -> %d)", V.batt_usb, dn, b1, V.batt);
+    shot("charging");
+    tw_batt = 566; wait_ms(40000);
+    EXPECT(V.batt_usb == 0 && V.batt <= 100, "charger out: still charging %d, level %d", V.batt_usb, V.batt);
+    shot("charger-out");
+    tw_usb_on = 1; tw_batt = 600; wait_ms(1500);
+    EXPECT(V.batt_usb != 0, "computer: not charging");
+}
+
 static void sc_pulseplay(void)          /* (Loup, beta 5.5) steps set on the PULSE grid, then PLAY: they stay */
 {
     boot_wait(); wait_ms(3000);
@@ -3723,7 +3744,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };
 static void (*tw_sc)(void);
