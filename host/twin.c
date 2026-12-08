@@ -3162,8 +3162,8 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     for (int i = 0; i < 6; i++) { tap(B_FX); wait_ms(150); }   /* (audit 5.48: 7 FX pages, FILT gone) */
     EXPECT(sticky == PG_PUNCH, "FX x 8: not back on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 2); wait_ms(200);
-    EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: KIT SOUND SOURCE, not on SOURCE (%d)", sticky);
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 3); wait_ms(200);   /* (Loup, after the audit: KIT, its TUNE DEC page, SOUND, SOURCE) */
+    EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: KIT KIT2 SOUND SOURCE, not on SOURCE (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_DFILT, "PULSE EDIT: not FILTER after SOURCE (%d)", sticky);   /* (5.44: all the sound on EDIT) */
     turn(ENC_SELECT, 2); wait_ms(200); EXPECT(sticky == PG_DAMP, "PULSE EDIT: not AMP (%d)", sticky);
     tap(B_SEL); wait_ms(200); EXPECT(sticky == PG_DFILT, "PULSE SEL: not FILTER (%d)", sticky);   /* (5.47, Loup: 5.35's shortcuts back: SEL = FILTER MOTION) */
