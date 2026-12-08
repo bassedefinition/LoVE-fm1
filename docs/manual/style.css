@@ -1,7 +1,7 @@
 /* LoVE's manual: the LoVE charte on paper (the colours of docs/... the canvas "Nuancier LoVE": one colour a track,
    five shades, the neutrals; Barlow Condensed for titles, Inter for the text) */
 :root {
-  --sample: #3D7BFF; --pad: #22D39B; --bass: #FFD21F; --drums: #FF5A36; --love: #FF4FB0; --rec: #FF2A3D;
+  --sample: #3D8CFF; --pad: #7E5CFF; --bass: #F046F0; --drums: #FF9A8C; --love: #FF4FB0; --rec: #FF2A3D;
   --n0: #0A0A0C; --n1: #1B1B20; --n2: #34343C; --n3: #7A7A86; --n4: #CFCFD8; --n5: #FFFFFF;
   --paper: #FFFFFF; --ink: #141416; --ink2: #3A3A42; --ink3: #55555E; --rule: #E4E3DE; --tint: #F2F1EC;
   --c: var(--love);
@@ -17,9 +17,9 @@ code { font: 500 8.4pt/1 ui-monospace, "DejaVu Sans Mono", monospace; background
 
 /* the colours by chapter */
 .ch-sample { --c: var(--sample); --c2: #E8EFFF; --on: #fff; }
-.ch-pad    { --c: var(--pad);    --c2: #E2F8F0; --on: var(--n0); }
-.ch-bass   { --c: var(--bass);   --c2: #FFF7D6; --on: var(--n0); }
-.ch-drums  { --c: var(--drums);  --c2: #FFE8E2; --on: var(--n0); }
+.ch-pad    { --c: var(--pad);    --c2: #EEE9FF; --on: #fff; }
+.ch-bass   { --c: var(--bass);   --c2: #FDE8FD; --on: #fff; }
+.ch-drums  { --c: var(--drums);  --c2: #FFEFEC; --on: var(--n0); }
 .ch-love   { --c: var(--love);   --c2: #FFE6F3; --on: var(--n0); }
 
 /* ---- the cover: the FM-1's boot screen, on paper */
@@ -50,7 +50,7 @@ code { font: 500 8.4pt/1 ui-monospace, "DejaVu Sans Mono", monospace; background
 .toc li a { display: grid; grid-template-columns: 16mm 1fr 12mm; align-items: baseline; padding: 2.1mm 0;
             border-bottom: .6pt solid var(--rule); color: inherit; text-decoration: none; }
 .toc .tn { font: 800 13pt "Barlow Condensed", sans-serif; color: var(--c); }
-.toc li.ch-bass .tn { color: #B89500; }
+.toc li.ch-bass .tn { color: #C21FC2; }
 .toc .tt { font: 700 14pt "Barlow Condensed", sans-serif; }
 .toc .tp { font: 600 11pt "Barlow Condensed", sans-serif; text-align: right; color: var(--ink3); }
 .toc li.annex .tn { font-size: 9pt; letter-spacing: .06em; }
@@ -73,7 +73,7 @@ p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
 ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
 li { margin: 0 0 1.2mm; }
 li::marker { color: var(--c); }
-.ch-bass li::marker { color: #B89500; }
+.ch-bass li::marker { color: #C21FC2; }
 
 /* tables */
 table { width: 100%; border-collapse: collapse; margin: 2mm 0 4.5mm; font-size: 8.6pt; line-height: 1.4; break-inside: auto; }
