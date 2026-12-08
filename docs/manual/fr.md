@@ -220,7 +220,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 6. **Rien n'est grave.** <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> annule les trois dernières écritures.
 
 <div class="tip" markdown="1">
-**Sur PULSE**, <kbd>EDIT</kbd> ouvre tout le son (KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS) ; les autres boutons sont des raccourcis : <kbd>SEL</kbd> son filtre et son attaque (FILTER → HIT), <kbd>ARP</kbd> le **ROLL** puis son ampli et son mix (ROLL → AMP → MIX), <kbd>LFO</kbd> les filtres des 16 sons (FILTERS), <kbd>ENV</kbd> leurs enveloppes (ENVELOPES → ENV), <kbd>SEQ</kbd> les notes (GRID → PATTERN). Les mutes : <kbd>GLO</kbd> tenu, ou <kbd>GLO</kbd> > **MUTE**. Un potard qu'une voix n'a pas affiche **--**.
+**Sur PULSE**, <kbd>EDIT</kbd> ouvre tout le son (KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS ; la 2e page KIT : TUNE et DEC de tout le kit) ; les autres boutons sont des raccourcis vers EDIT : <kbd>SEL</kbd> son filtre (FILTER, puis la suite d'EDIT), <kbd>LFO</kbd> les filtres des 16 sons (FILTERS) ; à eux seuls : <kbd>ARP</kbd> le **ROLL**, <kbd>ENV</kbd> les enveloppes des 16 sons (ENVELOPES), <kbd>SEQ</kbd> les notes (GRID → PATTERN). Les mutes : <kbd>GLO</kbd> tenu, ou <kbd>GLO</kbd> > **MUTE**. Un potard qu'une voix n'a pas affiche **--**.
 </div>
 
 ## Je veux… : 34 chemins
@@ -235,12 +235,12 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Changer le caractère du filtre ACID | piste ACID, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> deux crans, KNOB 1 | **FILTER 3/4** |
 | Choisir une nappe HALO par son numéro | piste HALO, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/3** |
 | Couper un break en tranches | piste DUST, <kbd>EDIT</kbd>, KNOB 1 MODE sur SLICE, KNOB 4 SLICES | **SLICE 1/4** |
-| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL (sur HALO : MOTION, VELO ; sur ACID : DEC, ACCDEC, SOFT, WIDE) | **ENV** |
+| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL (sur HALO : MOTION, VELO ; sur ACID : DEC, ACCDEC, SOFT, RANGE) | **ENV** |
 | Moduler avec le LFO | <kbd>LFO</kbd> : sa vitesse ; <kbd>SELECT</kbd> deux crans : ses profondeurs | **LFO 1/3 · LFO DEST 3/3** |
-| Envoyer la piste en reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 4 REV (ou <kbd>GLO</kbd> > MIX) | **FX 2/8** |
-| Ajouter une saturation à la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 DST ; un insert : quatre crans, KNOB 1 TYPE | **FX 2/8 · INSERT 5/8** |
-| Hacher la piste en rythme | <kbd>FX</kbd>, <kbd>SELECT</kbd> trois crans | **TRANCE GATE 4/8** |
-| Lancer un effet sur tout le mix | <kbd>FX</kbd> tapé, puis une touche, tant qu'elle est tenue | **PUNCH 1/8** |
+| Envoyer la piste en reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 4 REV (ou <kbd>GLO</kbd> > MIX) | **FX 2/7** |
+| Ajouter une saturation à la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 DST ; un insert : trois crans, KNOB 1 TYPE | **FX 2/7 · INSERT 4/7** |
+| Hacher la piste en rythme | <kbd>FX</kbd>, <kbd>SELECT</kbd> deux crans | **TRANCE GATE 3/7** |
+| Lancer un effet sur tout le mix | <kbd>FX</kbd> tapé, puis une touche, tant qu'elle est tenue | **PUNCH 1/7** |
 | Régler le tempo | <kbd>HOME</kbd>, <kbd>SELECT</kbd> tourné ; ou <kbd>GLO</kbd>, <kbd>SELECT</kbd> deux crans : KNOB 1 BPM | **TEMPO 3/9** |
 | Muter ou isoler une piste | <kbd>GLO</kbd> tenu : noires 1–4 mute, 5–8 solo | **MUTE** |
 | Mixer les quatre pistes | <kbd>GLO</kbd> tapé, <kbd>SELECT</kbd> : la ligne (LEVEL PAN FILTER CHO DLY REV) | **MIX 1/9** |
@@ -254,7 +254,7 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Changer la longueur du pattern | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 LEN | **PATTERN 2/2** |
 | Programmer la batterie | piste PULSE, <kbd>SEQ</kbd> : noires = le son, blanches = les pas | **GRID** |
 | Muter un son de batterie | <kbd>GLO</kbd> tenu : sa touche blanche (allumée = joue) | **MUTE** |
-| Sculpter un son de batterie | piste PULSE, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> deux crans, puis FILTER, HIT, AMP, MIX | **SOURCE 3/8** |
+| Sculpter un son de batterie | piste PULSE, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> trois crans, puis FILTER, HIT, AMP, MIX | **SOURCE 4/9** |
 | Lancer un clip ou une scène | <kbd>SAVE</kbd> tapé : une blanche (4 par piste) lance un clip, une des 4 premières noires une scène | **LAUNCH** |
 | Copier un clip | même écran : tenir sa touche, taper celle d'un autre | **DUST 1 → 3** |
 | Enregistrer les mouvements d'un potard | <kbd>REC</kbd> + <kbd>PLAY</kbd>, tournez un réglage du son de la piste | **MOTION REC** |
@@ -415,7 +415,7 @@ Les réglages de HALO portent le nom de ce qu'ils font. <kbd>EDIT</kbd> tapé, p
 
 L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils ne sont plus sur les pages (un projet qui les avait changés les garde).
 
-<kbd>SELECT</kbd> tourné, comme sur DUST : **VOICE** (VOICES : POLY / MONO / LEGATO, GLIDE, MODE, NOTE), **VOICE 2** (TRIM, DETUNE ; le pan est sur <kbd>HOME</kbd>, le mute sur <kbd>GLO</kbd>). Le LFO est sous <kbd>LFO</kbd>.
+<kbd>SELECT</kbd> tourné, comme sur DUST : **VOICE** (VOICES : POLY / MONO / LEGATO, GLIDE, TYPE, NOTE), **VOICE 2** (TRIM, DETUNE ; le pan est sur <kbd>HOME</kbd>, le mute sur <kbd>GLO</kbd>). Le LFO est sous <kbd>LFO</kbd>.
 
 **Pas de potard mort** : HALO joue les enveloppes de ses opérateurs, donc sur HALO <kbd>ENV</kbd> ouvre sa page **ENV** : **MOTION** (plus lentes ou plus vives) et **VELO** ; **ENV DEST** ne garde que PITCH, et le LFO vers le volume (AMP) est masqué.
 
@@ -429,7 +429,7 @@ Dans l'éditeur web, onglet **FM6 bank** : **Load DX7 voices (.syx)**. Si la ban
 
 - <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCALE : CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **PITCH** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **SMOOTH** (conduite des voix : l'accord suivant bouge le moins possible).
 - <kbd>SEL</kbd> tenu : les accords sur les touches blanches, les **CHORD+** (7e, sus4, 9e, renversement…) sur les noires.
-- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre ROLL, AMP et MIX, <kbd>SEL</kbd> FILTER et HIT (chapitre PULSE).
+- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre le ROLL, <kbd>SEL</kbd> ouvre EDIT au FILTER du son (chapitre PULSE).
 
 ## Le mode OMNI <b class="st plan">PRÉVU</b>
 
@@ -458,7 +458,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapé, pages **303** (1/4 : CUT, RES, ENV, ACCENT), **MORE** (2/4 : WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/4 : FILTER, TRACK, FM, MUFFLE), **VOICE** (4/4 : SUB, PW, VOICES, NOTE). Son enveloppe sous <kbd>ENV</kbd> : DEC, ACCDEC, SOFT, WIDE. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur ENV, l'enveloppe (SOFT, DEC).
+<kbd>EDIT</kbd> tapé, pages **303** (1/4 : CUT, RES, ENV, ACCENT), **MORE** (2/4 : WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/4 : FILTER, TRACK, FM, MUFFLE), **VOICE** (4/4 : SUB, PW, VOICES, NOTE). Son enveloppe sous <kbd>ENV</kbd> : DEC, ACCDEC, SOFT, RANGE. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur ENV, l'enveloppe (SOFT, DEC).
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -479,10 +479,10 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | VOICES · NOTE | le mode de voix et la priorité des notes |
 | ACCDEC | la durée (decay) des notes accentuées |
 | SOFT | une attaque douce pour les notes sans accent |
-| WIDE | la plage de DEC : **303** (celle d'origine) ou **WIDE** (de 30 ms à 3 s) |
+| RANGE | la plage de DEC : **303** (celle d'origine) ou **WIDE** (de 30 ms à 3 s) |
 | TRIM | le niveau de la piste |
 
-**Pas de potard mort** : la 303 a sa propre enveloppe, donc sur ACID <kbd>ENV</kbd> ouvre sa page **ENV** : DEC, ACCDEC, SOFT, WIDE (la profondeur, ENV, reste sur la page 303). Les réglages de voix qui n'agissent pas sur la 303 ne sont pas sur ses pages : le LFO vers la hauteur et le volume, GLIDE et MODE (le glissé, c'est SLIDE), DETUNE ; PAN est sur HOME, MUTE sur GLO. Dans **LFO DEST**, la 4e case est vide sur ACID.
+**Pas de potard mort** : la 303 a sa propre enveloppe, donc sur ACID <kbd>ENV</kbd> ouvre sa page **ENV** : DEC, ACCDEC, SOFT, RANGE (la profondeur, ENV, reste sur la page 303). Les réglages de voix qui n'agissent pas sur la 303 ne sont pas sur ses pages : le LFO vers la hauteur et le volume, GLIDE et TYPE (le glissé, c'est SLIDE), DETUNE ; PAN est sur HOME, MUTE sur GLO. Dans **LFO DEST**, la 4e case est vide sur ACID.
 
 Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**, **808 BASS**, **REESE**.
 
@@ -539,7 +539,7 @@ Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau p
 
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
-<p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> : <b>GRID → PATTERN</b> ; <kbd>EDIT</kbd> : <b>KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS</b> ; raccourcis : <kbd>SEL</kbd> FILTER → HIT, <kbd>ARP</kbd> ROLL → AMP → MIX</p>
+<p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> : <b>GRID → PATTERN</b> ; <kbd>EDIT</kbd> : <b>KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS</b> ; raccourcis : <kbd>SEL</kbd> EDIT > FILTER, <kbd>LFO</kbd> EDIT > FILTERS ; <kbd>ARP</kbd> ROLL, <kbd>ENV</kbd> ENVELOPES</p>
 
 <kbd>SELECT</kbd> tourné passe d'une page à l'autre :
 
@@ -547,21 +547,22 @@ Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau p
 |---|---|
 | **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF : pas de frappe, GHOST, SOFT, NORM, HARD), 4 **PROB** par crans (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2 : une boucle sur deux) ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
 | **KIT** | KNOB 1 **KIT** le kit (**INIT**, **KIT 1** à **KIT 4**), 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
-| **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DEC** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
+| **KIT** (2/9) | **TUNE** et **DEC** de tout le kit : les 16 sons plus aigus ou plus graves, plus courts ou plus longs d'un seul geste |
+| **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DECAY** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
 | **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL, **SAMPLE** (un de vos samples, ci-dessus) (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
 | **FILTER** | **TONE** (la coupure), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
 | **HIT** | l'attaque : **PUNCH** (l'enveloppe de hauteur), **SWEEP** (la durée de sa descente), **SNAP** (le clic d'attaque), **CLICK** (SNAP, OFFSET ou un transitoire T1, T2…) |
 | **AMP** | **ATTACK**, **CURVE** (la forme de la chute, de linéaire à exponentielle), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou **RING** (charleys, cymbale) |
 
-Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). <kbd>SEL</kbd> mène droit à FILTER, <kbd>ARP</kbd> au **ROLL** (KNOB 1 sa vitesse ; <kbd>ARP</kbd> tenu + une touche répète le son), puis AMP et MIX. La durée du son (**DEC**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
+Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). <kbd>SEL</kbd> ouvre EDIT droit sur FILTER, <kbd>LFO</kbd> sur FILTERS. <kbd>ARP</kbd> ouvre le **ROLL** (<kbd>ARP</kbd> tenu + une touche répète le son ; sa vitesse : <kbd>GLO</kbd> > **MASTER**). La durée du son (**DECAY**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
 
 **Les 16 sons d'un coup** <b class="st ok">DISPONIBLE</b> : sur PULSE, deux boutons montrent tout le kit, chacun son domaine.
 
 | Bouton · page | Ce qu'elle montre | KNOB 1 · 2 · 3 · 4 |
 |---|---|---|
-| <kbd>LFO</kbd> · **FILTERS** | la courbe du filtre du son choisi : TYPE sa forme, TONE la coupure, RESO une bosse à la coupure | SOUND · TONE · RESO · TYPE |
-| <kbd>ENV</kbd> · **ENVELOPES** | l'enveloppe du son choisi : la montée (ATTACK), la descente (DECAY), CURVE qui la courbe (<kbd>SELECT</kbd> : la page ENV) | SOUND · ATTACK · DECAY · CURVE |
+| <kbd>EDIT</kbd> · **FILTERS** (ou <kbd>LFO</kbd>) | la courbe du filtre du son choisi : TYPE sa forme, TONE la coupure, RESO une bosse à la coupure | SOUND · TONE · RESO · TYPE |
+| <kbd>ENV</kbd> · **ENVELOPES** | l'enveloppe du son choisi : la montée (ATTACK), la descente (DECAY), CURVE qui la courbe | SOUND · ATTACK · DECAY · CURVE |
 
 **Muter un son** : <kbd>GLO</kbd> tenu (ou <kbd>GLO</kbd> > **MUTE**) : une touche blanche mute son son ou le rend (allumée = joue). Ou <kbd>EDIT</kbd> tenu + une touche noire : mode **MUTE**, les touches blanches mutent leur son (non sauvegardé).
 
@@ -619,7 +620,7 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 
 - <kbd>REC</kbd> puis jouez : les notes s'ajoutent à la boucle. **Une note rejouée là où elle est déjà prend sa place** : un accord joué à chaque tour s'écrit une fois.
 - **QUANT**, la grille de la piste : <kbd>REC</kbd> armé à l'arrêt (REC READY), KNOB 4 : **OFF** (exactement comme joué), **1/16** (par défaut), **1/8**, **1/4**, **16T**, **8T**. La prise est gardée telle que jouée ; QUANT la cale à la lecture, vous pouvez donc changer de grille après coup. Gardé avec le projet.
-- **MOTION REC** : en enregistrement et en lecture, un réglage du son tourné sur la piste enregistrée (ses pages, et LEVEL, PAN, LO CUT, HI CUT sur <kbd>HOME</kbd>) s'écrit comme un lock sur le pas qui joue : le mouvement est rejoué pas à pas. 32 locks par pattern ; au-delà, **MOTION: LOCKS FULL**.
+- **MOTION REC** : en enregistrement et en lecture, un réglage du son tourné sur la piste enregistrée (ses pages, et LEVEL, PAN, LO CUT, HI CUT sur <kbd>HOME</kbd>) s'écrit comme un lock sur le pas qui joue : le mouvement est rejoué pas à pas. 32 locks par pattern ; au-delà, **MOTION: LOCKS FULL**. Dans l'éditeur web (**Sequencer**), la liste des locks marque d'un ● chaque réglage enregistré et combien ; pendant l'enregistrement, la bande des locks se met à jour chaque seconde, et se retouche à la souris.
 - **La prise libre** : sur un projet vide, <kbd>REC</kbd> puis jouez (PLAY FREELY). La prise démarre sur votre première note. Appuyez sur <kbd>REC</kbd> sur le « 1 » après votre dernière mesure : LoVE fait une boucle de 1, 2 ou 4 mesures au tempo que vous avez joué.
 - <kbd>REC</kbd> tenu 2 s : la piste est effacée (<kbd>EDIT</kbd> + <kbd>OCT-</kbd> la rend).
 
@@ -639,7 +640,7 @@ Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scèn
 
 ### Sur la FM-1 : l'écran de lancement
 
-<p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd> <b>tapé</b>, depuis n'importe quelle page <i>les mains libres ; titre LAUNCH à l'écran. SAVE tenu donne les mêmes touches.</i></p>
+<p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd> <b>tapé</b>, depuis n'importe quelle page <i>les mains libres ; titre LAUNCH à l'écran. SAVE tenu 1 s, seul : le projet est sauvé.</i></p>
 
 L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (DUST, HALO, ACID, PULSE), une ligne par scène. Le clavier devient cette grille.
 
@@ -830,20 +831,19 @@ Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne
 
 @@PATH FX|FX@@
 
-<kbd>FX</kbd> tapé, huit pages (tapé encore : la page suivante) :
+<kbd>FX</kbd> tapé, sept pages (tapé encore : la page suivante) :
 
-- **PUNCH** 1/8 : les 27 punch-ins sur les touches, sans tenir <kbd>FX</kbd> (ci-dessous) ;
-- **FX** 2/8 : la saturation et les envois de la piste, DST, CHO, DLY, REV (aussi sur <kbd>GLO</kbd> > MIX) ;
-- **FILTER** 3/8 : le filtre de la piste, un seul bouton (gauche passe-bas, droite passe-haut) ;
-- **TRANCE GATE** 4/8 : un hacheur rythmique de 16 pas (MODE GATE ou STUT, PAT, RATE, DEPTH) ;
-- **INSERT** 5/8 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) et **DRIVE** 6/8 : DST (la même que sur FX) et MIX, la balance de l'insert ;
-- **DLY** 7/8 (TIME, FDBK, COLR, MIX) et **REV/CHO** 8/8 (SIZE, DAMP, CRT, CDP), partagés par les pistes.
+- **PUNCH** 1/7 : les 27 punch-ins sur les touches, sans tenir <kbd>FX</kbd> (ci-dessous) ; KNOB 1 le filtre de la piste, un seul bouton (gauche passe-bas, droite passe-haut) ;
+- **FX** 2/7 : la saturation et les envois de la piste, DST, CHO, DLY, REV (aussi sur <kbd>GLO</kbd> > MIX) ;
+- **TRANCE GATE** 3/7 : un hacheur rythmique de 16 pas (MODE GATE ou STUT, PAT, RATE, DEPTH) ;
+- **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS ; KNOB 2 à 4 DRIVE TONE LEVEL, BITS RATE LPF sur CRUSH, RATE DEPTH FDBK sur les effets qui tournent) et **DRIVE** 5/7 : DST (la même que sur FX) et MIX, la balance de l'insert ;
+- **DLY** 6/7 (TIME, FDBK, TONE, MIX) et **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), partagés par les pistes.
 
 **Le delay en ping-pong** <b class="st ok">DISPONIBLE</b> : sur **DLY**, tournez TIME au-delà de **1/4.** : les mêmes durées reviennent, cette fois en ping-pong, et l'étiquette devient **PING**. Chaque écho passe d'un côté à l'autre. Redescendez pour revenir au delay normal, la durée est gardée. Éteint dans un nouveau projet et dans les anciens ; gardé avec le projet.
 
 **La reverb** est plus diffuse : le son entre dans un nuage plutôt qu'en échos rapprochés, sans flottement. **La sortie** est 3 dB plus forte qu'avant la 0.9 B5.17 ; baissez un peu le volume au premier essai.
 
-Le bus master est sous <kbd>GLO</kbd> > **MASTER** 4/9 : VINYL, DUCK, FILTER, ROLL.
+Le bus master est sous <kbd>GLO</kbd> > **MASTER** 4/9, et seulement là : VINYL, DUCK, FILTER (le filtre DJ), ROLL (la vitesse du ROLL).
 
 ## Les 27 punch-ins <b class="st ok">DISPONIBLE</b>
 
@@ -855,7 +855,7 @@ Le bus master est sous <kbd>GLO</kbd> > **MASTER** 4/9 : VINYL, DUCK, FILTER, RO
 <span>1/4</span><span>1/8</span><span>1/16</span><span>1/32</span><span>STUT</span><span>REV</span><span>STOP</span><span>HALF</span><span>LP</span><span>HP</span><span>PHONE</span><span>CRUSH</span><span>ALIAS</span><span>GATE</span><span>ECHO</span><span>WOBBL</span><span>-LOW</span><span>-MID</span><span>-HIGH</span><span>RWND</span><span>OCT+</span><span>FLANG</span><span>PAN</span><span>FREEZ</span><span>8T</span><span>MONO</span><span>FADE</span>
 </div>
 
-Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 2 **VINYL**, 3 **DUCK** (pompe sous le kick), 4 le filtre de la piste ; <kbd>SELECT</kbd> le fondu ; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
+Dans la couche : KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-haut ; le filtre DJ, le vinyle et le ducking du master : <kbd>GLO</kbd> > **MASTER**) ; <kbd>SELECT</kbd> le fondu ; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
 @@PATH GLO|DUCK@@
 
@@ -884,7 +884,7 @@ Dans la couche : KNOB 1 le **filtre DJ** (gauche passe-bas, droite passe-haut), 
 - **Le voyant de <kbd>SAVE</kbd> clignote** (une fois par seconde) tant que des changements ne sont pas encore dans la mémoire flash : n'éteignez pas à ce moment-là. Il s'arrête dès que tout est sauvé.
 <p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> deux crans : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
-- **Sauvegarder à la main** : page **PROJECT**, KNOB 1 **SAVE** ; KNOB 2 **NEW** (un projet vide), KNOB 3 **LOAD** (le projet sauvegardé). NEW et LOAD demandent une confirmation si quelque chose serait perdu. Les raccourcis <kbd>HOME</kbd> tenu + touche n'existent plus.
+- **Sauvegarder à la main** : <kbd>SAVE</kbd> tenu 1 s, seul (tapé, il reste LAUNCH) ; ou page **PROJECT**, KNOB 1 **SAVE** ; KNOB 2 **NEW** (un projet vide), KNOB 3 **LOAD** (le projet sauvegardé). NEW et LOAD demandent une confirmation si quelque chose serait perdu. Les raccourcis <kbd>HOME</kbd> tenu + touche n'existent plus.
 
 ## Le gestionnaire de projets (éditeur web) <b class="st ok">DISPONIBLE</b>
 
@@ -1085,8 +1085,8 @@ Les onglets, à gauche :
 | Onglet | Ce qu'il fait |
 |---|---|
 | **LIVE** | la FM-1 jouée depuis l'écran : transport, **Clips** (une grille de session : une colonne par piste, un bouton ▶ de scène au bout de chaque ligne, une ligne de ■ pour muter plus STOP, et une barre de progression sur le clip qui joue), MORPH, mixage, punch-ins (LATCH), clavier et pads, master, **Glue · Colour · Duck** (les pages GLUE, COLOUR et DUCK de <kbd>GLO</kbd>), set list, enregistrement du son en WAV, MIDI LEARN |
-| **Sound** | les réglages du son de la piste en potards, entendus tout de suite ; A / B, COPY / PASTE, RANDOM ; garder parmi vos 32 sons |
-| **Sequencer** | le piano roll (PULSE : la grille des 16 sons) ; vélocité, longueur, condition, ratchet, ACCENT, SLIDE ; locks ; fichiers MIDI : les boutons d'import et d'export, et le choix du pattern à exporter, sont dans la barre du haut, à côté du pattern et du suivi |
+| **Sound** | les réglages du son de la piste en potards, entendus tout de suite, nommés comme à l'écran (ACID : WAVE SAW, REESE, 808, SQR ; PW devient DETUNE en REESE) ; le **TRANCE GATE** dessiné, ses 16 motifs (un clic en choisit un) ; A / B, COPY / PASTE, RANDOM ; garder parmi vos 32 sons |
+| **Sequencer** | le piano roll (PULSE : la grille des 16 sons) ; vélocité, longueur, condition, ratchet, ACCENT, SLIDE ; locks (ceux de MOTION REC compris, marqués ●) ; fichiers MIDI : les boutons d'import et d'export, et le choix du pattern à exporter, sont dans la barre du haut, à côté du pattern et du suivi |
 | **Mixer** | les pistes, le delay, la reverb, le chorus, le master |
 | **Song** | le morceau ligne par ligne |
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
@@ -1110,7 +1110,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.48** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.49** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Le MIDI (menu)
 
