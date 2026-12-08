@@ -3,7 +3,7 @@
  * QUANT and length, tools (copy, paste, shift, transpose, double, quantize, humanize, undo), MIDI files in and out.
  * Song: the song's lines. ED_PATTERN (wide), ED_NOTES2, ED_LOCKS, ED_SONG, ED_LIVE op 16. */
 words({
-  seqHelp: 'Two modes, as in Ableton (B switches). SELECT: click a note to select it (Shift: add or remove); drag it to move the selection (Alt: a copy; Ctrl held: off the grid); its right edge: the length, its left edge: the start; drag on empty ground: a box; a click on empty ground sets the insert marker; double-click: a note, or a note away. DRAW: click: a note; drag: notes painted along the grid; click or drag over notes: away. Right-click a note: away. Keys: arrows move (Shift ←→: length, Shift ↑↓: octave), Ctrl+C X V (at the marker) D (duplicate), Delete, Esc, Ctrl+Z / Ctrl+Y.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
+  seqHelp: 'Two modes, as in Ableton (B switches). SELECT: click a note to select it (Shift: add or remove); drag it to move the selection (Alt: a copy; Ctrl held: off the grid); its right edge: the length, its left edge: the start; drag on empty ground: a box; a click on empty ground sets the insert marker; double-click: a note, or a note away. DRAW: click: a note; drag: notes painted along the grid; click or drag over notes: away. Right-click a note: away. Keys: arrows move (Shift ←→: length, Shift ↑↓: octave), Ctrl+C X V (at the marker) D (duplicate), Delete, Esc, Ctrl+Z / Ctrl+Y.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove); the list marks ● the values that have locks and how many (MOTION REC: REC + PLAY, a knob turned, read again here every second).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
   playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
   note: 'Note', cond: 'probability / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
   clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', scale: 'scale', sAuto: 'auto', sOff: 'off', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
@@ -14,7 +14,7 @@ words({
   mSel: '↖ SELECT', mDraw: '✎ DRAW', modeTip: 'B: select / draw',
   songRead: 'READ', songSend: 'SEND', songLen: 'LENGTH (bars)', addLine: '+ line', bar: 'bar', songSent: 'Song sent: ', lines: ' lines'
 }, {
-  seqHelp: 'Deux modes, comme dans Ableton (B pour passer de l\'un à l\'autre). SÉLECTION : clic sur une note pour la sélectionner (Maj : ajouter ou retirer) ; la glisser déplace la sélection (Alt : une copie ; Ctrl tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; un clic sur le vide pose le marqueur d\'insertion ; double-clic : une note, ou une note enlevée. DESSIN : clic : une note ; glisser : des notes peintes sur la grille ; clic ou glisser sur des notes : enlevées. Clic droit sur une note : enlevée. Touches : flèches pour déplacer (Maj ←→ : longueur, Maj ↑↓ : octave), Ctrl+C X V (au marqueur) D (dupliquer), Suppr, Échap, Ctrl+Z / Ctrl+Y.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
+  seqHelp: 'Deux modes, comme dans Ableton (B pour passer de l\'un à l\'autre). SÉLECTION : clic sur une note pour la sélectionner (Maj : ajouter ou retirer) ; la glisser déplace la sélection (Alt : une copie ; Ctrl tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; un clic sur le vide pose le marqueur d\'insertion ; double-clic : une note, ou une note enlevée. DESSIN : clic : une note ; glisser : des notes peintes sur la grille ; clic ou glisser sur des notes : enlevées. Clic droit sur une note : enlevée. Touches : flèches pour déplacer (Maj ←→ : longueur, Maj ↑↓ : octave), Ctrl+C X V (au marqueur) D (dupliquer), Suppr, Échap, Ctrl+Z / Ctrl+Y.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever) ; la liste marque ● les valeurs verrouillées et combien (MOTION REC : REC + PLAY, un knob tourné, relu ici chaque seconde).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
   note: 'Note', cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', scale: 'gamme', sAuto: 'auto', sOff: 'aucune', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
@@ -28,6 +28,18 @@ words({
 const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null, scale: 'auto' };
 const RH = () => R.t === DRUM_T ? 22 : 15, VH = 64, KH = 64, X0 = 58;
 const drumT = () => R.t === DRUM_T;
+/* (LoVE) a lock's value named and read as the screen shows it (the sound's own units, its choices) */
+function lockName(k) { return k >= 48 ? LK_MIX[k - 48] : R.d && R.d.p[k] ? (R.d.name === 'ACID' && k === 10 ? 'PW' : R.d.p[k].name) : '#' + k; }
+function lockVal(k, v) {
+  if (k >= 48) return k === 49 || k === 53 ? Math.round((v - 127.5) / 127.5 * 100) : Math.round(v / 255 * 100);   /* PAN, FILT: -100..100 */
+  const d = R.d && R.d.p[k]; if (!d) return v; const x = Math.round(d.min + v / 255 * (d.max - d.min)), ls = spList(R.d.name, k);
+  return ls ? ls[x - (d.min > 0 ? d.min : 0)] || x : x;
+}
+function lockPick() {                                   /* the value shown: one that has locks, if the one shown has none */
+  if (!R.P || !R.P.locks.length || R.P.locks.some(l => l.param === R.lockP)) return;
+  const n = {}; for (const l of R.P.locks) n[l.param] = (n[l.param] || 0) + 1;
+  R.lockP = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+}
 async function rollLoad() {
   if (!info) return;
   try {
@@ -35,7 +47,7 @@ async function rollLoad() {
     if (drumT()) { R.lo = 0; R.rows = 16; }
     else { R.rows = 30; if (R.P.notes.length) { const mn = Math.min(...R.P.notes.map(n => n.note)), mx = Math.max(...R.P.notes.map(n => n.note)); R.lo = clamp(Math.round((mn + mx) / 2) - 15, 0, 127 - R.rows + 1); } }
     try { R.d = await getDesc(LV ? LV.t[R.t].eng : (await getSound(R.t)).e); } catch (e) { R.d = null; }
-    drawSeqTools(); drawRoll();
+    lockPick(); drawSeqTools(); drawRoll();
   } catch (e) { fail(e); }
 }
 function snapshot() { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); if (R.hist.length > 40) R.hist.shift(); R.fut = []; }
@@ -92,8 +104,10 @@ function drawSeqTools() {
   const gr = select([[24, '1/64'], [48, '1/32'], [96, '1/16'], [192, '1/8'], [384, '1/4'], [1, 'free']], R.grid, v => R.grid = +v);
   const ln = select([[24, '1/64'], [48, '1/32'], [96, '1/16'], [192, '1/8'], [384, '1/4'], [768, '1/2'], [1536, '1']], R.len, v => R.len = +v);
   const vl = el('input', 'num'); vl.type = 'number'; vl.min = 1; vl.max = 127; vl.value = R.vel; vl.onchange = () => R.vel = clamp(+vl.value || 100, 1, 127);
+  const nl = {}; if (R.P) for (const l of R.P.locks) nl[l.param] = (nl[l.param] || 0) + 1;   /* (LoVE) MOTION REC: what was recorded, by value */
   const lockItems = [...LK_MIX.map((n, i) => [48 + i, n])];
-  if (R.d) R.d.p.forEach((p, k) => { if (p.name && p.max > p.min && k < 45) lockItems.push([k, p.name]); });
+  if (R.d) R.d.p.forEach((p, k) => { if (p.name && p.max > p.min && k < 48) lockItems.push([k, lockName(k)]); });
+  for (const it of lockItems) if (nl[it[0]]) it[1] = '● ' + it[1] + ' · ' + nl[it[0]];
   const lk = select(lockItems, R.lockP, v => { R.lockP = +v; drawRoll(); });
   const md = el('span', 'seg'); md.title = L('modeTip');
   md.append(button(L('mSel'), () => setMode('sel'), 'sm' + (R.mode !== 'draw' ? ' on' : ''), L('modeTip')), button(L('mDraw'), () => setMode('draw'), 'sm' + (R.mode === 'draw' ? ' on' : ''), L('modeTip')));
@@ -165,11 +179,14 @@ function drawRoll() {
   for (const n of R.P.notes) { const h = n.vel / 127 * (VH - 4), x = X0 + n.at / 96 * G.sw; g.fillStyle = R.sel.has(n) ? '#fff' : col; g.fillRect(x + 1, G.vy + VH - h, Math.max(2, Math.min(6, G.sw * 0.3)), h); }
   /* the locks of the value chosen */
   g.fillStyle = '#121216'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
-  const lname = R.lockP >= 48 ? LK_MIX[R.lockP - 48] : R.d && R.d.p[R.lockP] ? R.d.p[R.lockP].name : '#' + R.lockP;
-  g.fillStyle = '#A4A4AE'; g.fillText(lname.slice(0, 8), 4, G.ky + 14);
+  g.fillStyle = '#A4A4AE'; g.fillText(lockName(R.lockP).slice(0, 8), 4, G.ky + 14);
+  g.fillText(R.P.locks.length + '/32', 4, G.ky + KH - 6);   /* (the pattern's room: 32 locks) */
   for (let s = 0; s < steps; s++) { g.fillStyle = '#1B1B20'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
-  for (const l of R.P.locks) if (l.param === R.lockP) { const h = l.value / 255 * (KH - 4); g.fillStyle = '#FF4FB0'; g.fillRect(X0 + l.step * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
-  const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = '#FF4FB066';
+  for (const l of R.P.locks) if (l.param === R.lockP) {
+    const h = l.value / 255 * (KH - 4), x = X0 + l.step * G.sw; g.fillStyle = col; g.fillRect(x + 2, G.ky + KH - h, G.sw - 4, h);
+    if (G.sw >= 22) { const t = String(lockVal(l.param, l.value)); g.fillStyle = '#CFCFD8'; g.fillText(t.slice(0, 6), x + 3, Math.max(G.ky + 11, G.ky + KH - h - 3)); }
+  }
+  const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = col + '66';
   for (const s of others) g.fillRect(X0 + s * G.sw + G.sw / 2 - 2, G.ky + 2, 4, 4);
   drawInspector();
 }
@@ -240,7 +257,7 @@ function rollEvents(cv) {
       drawRoll(); return;
     }
     if (y >= G.vy && y < G.vy + VH) { snapshot(); R.drag = { kind: 'vel' }; velAt(x, y, G); return; }
-    if (y >= G.ky) { const s = Math.floor((x - X0) / G.sw); if (ev.button === 2) { snapshot(); R.P.locks = R.P.locks.filter(l => !(l.step === s && l.param === R.lockP)); drawRoll(); rollSend(true); return; } snapshot(); R.drag = { kind: 'lock' }; lockAt(x, y, G); }
+    if (y >= G.ky) { const s = Math.floor((x - X0) / G.sw); if (ev.button === 2) { snapshot(); R.P.locks = R.P.locks.filter(l => !(l.step === s && l.param === R.lockP)); drawSeqTools(); drawRoll(); rollSend(true); return; } snapshot(); R.drag = { kind: 'lock' }; lockAt(x, y, G); }
   });
   cv.addEventListener('pointermove', ev => {
     const D = R.drag; const [x, y] = pos(ev); if (!R.P) return; const G = rollGeom();
@@ -278,7 +295,7 @@ function rollEvents(cv) {
     if (D.kind === 'box') { R.box = null; drawRoll(); return; }
     if ((D.kind === 'move' || D.kind === 'start' || D.kind === 'len') && !D.moved) { if (D.dup) restore(R.hist.pop()); else R.hist.pop(); return; }   /* (a click: no copy left on its note) */
     if (D.kind === 'move' || D.kind === 'len' || D.kind === 'start' || D.kind === 'vel' || D.kind === 'paint' || D.kind === 'erase') { R.P.notes.sort((a, b) => a.at - b.at); drawRoll(); rollSend(); }
-    if (D.kind === 'lock') rollSend(true);
+    if (D.kind === 'lock') { rollSend(true); drawSeqTools(); }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('dblclick', ev => { if (!R.P || R.mode === 'draw') return; const [x, y] = pos(ev), G = rollGeom(); if (y >= G.H1 || x < X0) return; const h = hitNote(x, y, G); snapshot();
@@ -320,6 +337,11 @@ function velAt(x, y, G) {
   const near = R.P.notes.filter(n => Math.abs(n.at - tick) < 48 && (!R.sel.size || R.sel.has(n)));
   for (const n of near) n.vel = v; if (near.length) drawRoll();
 }
+async function rollPeek() {                            /* (LoVE) MOTION REC: the locks and notes the FM-1 is recording, read again */
+  try { const P = await patRead(R.t, R.pt); if (!R.P || R.drag || P.pt !== R.P.pt) return;
+    const was = JSON.stringify(R.P.locks); R.P.notes = P.notes; R.P.locks = P.locks; R.P.steps = P.steps; R.sel.clear();
+    if (JSON.stringify(P.locks) !== was) { lockPick(); drawSeqTools(); } drawRoll(); } catch (e) {}
+}
 function lockAt(x, y, G) {
   const s = Math.floor((x - X0) / G.sw); if (s < 0 || s >= R.P.steps) return;
   const v = clamp(Math.round((G.ky + KH - y) / (KH - 4) * 255), 0, 255);
@@ -360,6 +382,7 @@ liveHooks.push(st => {
   if (!$('tab_seq').classList.contains('on') || !R.P) return;
   const tk = st.t[R.t];
   if (R.pt === 255 && R.follow && tk.cur !== R.P.pt && !R.drag) { soon('rollre', rollLoad, 100); return; }
+  if (st.rec && st.playing && st.trk === R.t && !R.drag && (R.pt === 255 || R.pt === tk.cur) && Date.now() - (R.peek || 0) > 1000) { R.peek = Date.now(); rollPeek(); }
   if (R.trkKnobs) { R.trkKnobs[0].set(tk.div); R.trkKnobs[1].set(tk.gate); R.trkKnobs[2].set(tk.swing); R.trkKnobs[3].set(tk.quant); } else drawTrackSet();
   if (!R.drag) drawRoll();
 });

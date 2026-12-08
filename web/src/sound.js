@@ -7,16 +7,16 @@ words({
   factory: 'Factory', yours: 'Yours', reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'amount', A: 'A', B: 'B',
   keep: 'Keep among your sounds', keepHelp: 'The sound as it is now (its 48 values, its sends) into one of your 32 places, with a name and a kind. It is then in PRESETS after the factory sounds, and in EDIT 5 (USER SOUNDS). The other places stay as they are.',
   place: 'place ', name: 'name', kind: 'kind', keepBtn: 'Keep it', kept: 'Kept in your sounds: ', otherEng: 'Not the same engine: choose a sound of that engine first.', drumNo: 'The PULSE track\'s sound is its kit: see Drum kit.',
-  g: ['Engine', 'Envelope', 'LFO', 'Voice', 'Insert', 'Trance gate'], hear: 'Hear'
+  g: ['Engine', 'Envelope', 'LFO', 'Voice', 'Insert', 'Trance gate', 'More'], hear: 'Hear', tgTip: 'The 16 gate patterns (PAT): click one to play it. A lit cell lets the sound through on that step (RATE: how long a step is).'
 }, {
   snd: 'Son', sndHelp: 'Chaque valeur s\'entend tout de suite sur le FM-1 (glisse un knob ; Maj : plus fin ; double-clic : la valeur lue).\nA / B : deux versions à comparer (celle affichée est celle entendue). COPY / PASTE : entre pistes du même moteur. RANDOM : chaque valeur bougée au hasard de la quantité, dans les groupes cochés.',
   browse: 'Sons du FM-1', browseHelp: 'Clic : ce son sur la piste (la piste PULSE ne prend que des kits). Tes sons viennent après ceux d\'usine.', search: 'chercher…', allKinds: 'toutes les catégories',
   factory: 'Usine', yours: 'Les tiens', reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'quantité', A: 'A', B: 'B',
   keep: 'Garder parmi tes sons', keepHelp: 'Le son tel qu\'il est (ses 48 valeurs, ses envois) dans une de tes 32 places, avec un nom et une catégorie. Il est ensuite dans PRESETS après les sons d\'usine, et dans EDIT 5 (USER SOUNDS). Les autres places ne changent pas.',
   place: 'place ', name: 'nom', kind: 'catégorie', keepBtn: 'Garder', kept: 'Gardé dans tes sons : ', otherEng: 'Pas le même moteur : choisis d\'abord un son de ce moteur.', drumNo: 'Le son de la piste PULSE est son kit : voir Kit batterie.',
-  g: ['Moteur', 'Enveloppe', 'LFO', 'Voix', 'Insert', 'Trance gate'], hear: 'Écouter'
+  g: ['Moteur', 'Enveloppe', 'LFO', 'Voix', 'Insert', 'Trance gate', 'Plus'], hear: 'Écouter', tgTip: 'Les 16 motifs du gate (PAT) : clique-en un pour le jouer. Une case allumée laisse passer le son sur ce pas (RATE : la durée d\'un pas).'
 });
-const GROUPS = [[0, 8], [8, 16], [16, 27], [27, 36], [36, 41], [41, 45]];
+const GROUPS = [[0, 8], [8, 16], [16, 27], [27, 36], [36, 41], [41, 45], [45, 48]];   /* (LoVE) 45..47: the 303's SUB TRACK MUFFLE */
 const desc = {};
 async function getDesc(e) {
   if (!desc[e]) { const b = await ask(ED.DESC, [e]); const ps = []; for (let k = 0; k < 48; k++) { const o = 13 + 12 * k; ps.push({ min: i16(b, o), max: i16(b, o + 2), name: str(b, o + 4, 8) }); } desc[e] = { name: str(b, 1, 12), p: ps }; }
@@ -74,17 +74,42 @@ function drawSoundParams() {
   SND.head.textContent = trkName(SND.t) + ' · ' + s.name + (s.preset < -1 ? ' *' : '') + ' · ' + s.d.name; SND.head.style.color = TCOL[SND.t];
   if (SND.keepName && !SND.keepName.value) SND.keepName.value = s.name.slice(0, 12);
   SND.abBtns.forEach((b, i) => b.classList.toggle('on', SND.abOn === i));
+  const acid = s.d.name === 'ACID', pwName = () => s.v[5] === 1 ? 'DETUNE' : 'PW';   /* (LoVE) WAVE REESE: PW is its two saws' detune, as the screen */
+  SND.tg = null;
   GROUPS.forEach(([a, z], gi) => {
     const g = el('div', 'pgroup'), ks = el('div', 'knobs'); g.append(el('h4', '', L('g')[gi]), ks); let any = false;
     for (let k = a; k < z; k++) {
       const d = s.d.p[k]; if (!d.name || d.max <= d.min) continue; any = true;
-      const ch = s.d.name === 'ACID' && d.name === 'FILTER' ? ['PUR', 'ANALOG', 'ANALOG+'] : null;   /* (LoVE, Loup: the 303's filter, PUR by default) */
-      const kn = knob({ label: d.name, min: d.min, max: d.max, value: s.v[k], def: s.v0[k], bip: d.min < 0, color: TCOL[SND.t], id: 'snd.' + d.name, fmt: ch ? (x => ch[Math.round(x)] || x) : s.d.name === 'SAMPLE' && d.name === 'BITS' ? (x => 16 - Math.floor(Math.round(x) / 10)) : undefined,   /* (LoVE: the bits left, as the screen) */
-        onChange: v => { s.v[k] = v; if (SND.ab[SND.abOn]) SND.ab[SND.abOn][k] = v; setParam(k, v); } });
+      const ch = spList(s.d.name, k);                  /* (LoVE) a choice by its name, as the screen: WAVE SAW REESE 808 SQR, FILTER PURE.. */
+      const kn = knob({ label: acid && k === 10 ? pwName() : d.name, min: d.min, max: d.max, value: s.v[k], def: s.v0[k], bip: d.min < 0, color: TCOL[SND.t], id: 'snd.' + d.name, fmt: ch ? (x => ch[Math.round(x)] || x) : s.d.name === 'SAMPLE' && d.name === 'BITS' ? (x => 16 - Math.floor(Math.round(x) / 10)) : undefined,   /* (LoVE: the bits left, as the screen) */
+        onChange: v => { s.v[k] = v; if (SND.ab[SND.abOn]) SND.ab[SND.abOn][k] = v; setParam(k, v);
+          if (acid && k === 5 && SND.knobs[10]) SND.knobs[10].querySelector('.l').textContent = pwName();
+          if (k >= 41 && k <= 43 && SND.tg) SND.tg(); } });
+      if (ch) kn.title = ch.join(' · ');
       SND.knobs[k] = kn; ks.appendChild(kn);
     }
+    if (any && gi === 5) ks.appendChild(gatePicture(s));
     if (any) SND.box.appendChild(g);
   });
+}
+/* (LoVE) the TRANCE GATE shown: its 16 patterns, the one played lit in the track's colour (dim while MODE is OFF), a click chooses it */
+function gatePicture(s) {
+  const cw = 8, rh = 5, W = 16 * cw, H = 16 * rh, cv = el('canvas'); cv.width = W * 2; cv.height = H * 2;
+  cv.style.cssText = `width:${W}px;height:${H}px;cursor:pointer;align-self:center;margin-left:6px`; cv.title = L('tgTip');
+  const g = cv.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue(['--t1', '--t2', '--t3', '--t4'][SND.t]).trim() || '#FF9A8C';
+  const draw = () => {
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
+    const cur = s.v[42] - 1, on = s.v[41] > 0;
+    for (let p = 0; p < 16; p++) for (let i = 0; i < 16; i++) {
+      const bit = SL_PAT[p] >> i & 1, me = p === cur;
+      g.globalAlpha = me ? (on ? 1 : 0.6) : bit ? 0.2 : 0.06; g.fillStyle = bit ? col : '#34343C';
+      g.fillRect(i * cw + 0.5, p * rh + 0.5, cw - 1, rh - 1);
+    }
+    g.globalAlpha = 1;
+  };
+  cv.onclick = ev => { const r = cv.getBoundingClientRect(), p = clamp(Math.floor((ev.clientY - r.top) / rh), 0, 15) + 1; if (p === s.v[42]) return;
+    s.v[42] = p; if (SND.ab[SND.abOn]) SND.ab[SND.abOn][42] = p; setParam(42, p); if (SND.knobs[42]) SND.knobs[42].set(p); draw(); };
+  SND.tg = draw; draw(); return cv;
 }
 function abSwitch(i) {
   if (!SND.s || i === SND.abOn) return;
