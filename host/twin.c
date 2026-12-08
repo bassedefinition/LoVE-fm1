@@ -1302,13 +1302,17 @@ static void sc_kept(void)
     EXPECT(sticky == PG_FX, "FX tapped twice: not the sends (%d)", sticky);
     float c0 = S.trk[trk].send_cho.tgt; turn(ENC_KNOB2, 10); wait_ms(200); shot("fx-sends");
     EXPECT(S.trk[trk].send_cho.tgt > c0, "FX: KNOB 2 did not turn CHO");
-    tap(B_FX); wait_ms(250); EXPECT(sticky == PG_TFLT, "FX 3rd tap: not FILTER (%d)", sticky);
+    tap(B_FX); wait_ms(250); EXPECT(sticky == PG_SLC, "FX 3rd tap: not TRANCE GATE (%d)", sticky);   /* (audit 5.48: FILT gone) */
     tap(B_HOME); wait_ms(200);
     while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
     tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_DFILT, "PULSE SEL: not FILTER (%d)", sticky);
-    tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_DAMP, "PULSE ARP: not AMP (%d)", sticky);
+    tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_DMOTION, "PULSE SEL again: not EDIT's next, HIT (%d)", sticky);   /* (audit 5.48: SEL, LFO into EDIT) */
+    tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_ROLL, "PULSE ARP: not ROLL (%d)", sticky);
+    tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_ROLL, "PULSE ARP again: not ROLL, its only page (%d)", sticky);
     tap(B_LFO); wait_ms(250); EXPECT(sticky == PG_DFLTS, "PULSE LFO: not FILTERS (%d)", sticky);
-    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_KIT, "PULSE EDIT: not KIT (%d)", sticky);
+    tap(B_ENV); wait_ms(250); tap(B_ENV); wait_ms(250); EXPECT(sticky == PG_DENVS, "PULSE ENV twice: not ENVELOPES, its only page (%d)", sticky);
+    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_DFLTS, "PULSE EDIT: not the EDIT page shown last, FILTERS (%d)", sticky);
+    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_KIT, "PULSE EDIT again: not KIT (%d)", sticky);
 }
 static void sc_mixui(void)
 {
@@ -3155,8 +3159,8 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     EXPECT(punch_key < 0, "PUNCH page: the key let go, the punch-in still on (%d)", punch_key);
     tap(B_FX); wait_ms(200);                                       /* (5.35, Loup) FX again: its next page */
     EXPECT(sticky == PG_FX, "FX again on PUNCH: not the sends (%d)", sticky);
-    for (int i = 0; i < 7; i++) { tap(B_FX); wait_ms(150); }   /* (5.47: 8 FX pages, the sends and FILTER back) */
-    EXPECT(sticky == PG_PUNCH, "FX x 9: not back on PUNCH (%d)", sticky);
+    for (int i = 0; i < 6; i++) { tap(B_FX); wait_ms(150); }   /* (audit 5.48: 7 FX pages, FILT gone) */
+    EXPECT(sticky == PG_PUNCH, "FX x 8: not back on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 2); wait_ms(200);
     EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: KIT SOUND SOURCE, not on SOURCE (%d)", sticky);
