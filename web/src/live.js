@@ -15,6 +15,7 @@ words({
   punch: 'Punch-in effects', punchHelp: 'Held: the effect on the master while held (the keys of FX held on the FM-1). LATCH: a click starts it, another stops it.', latch: 'LATCH',
   master: 'Master', masterHelp: 'VOLUME: the master from here (KNOB: the FM-1\'s MASTER knob again). DJ FILTER: low-pass left, high-pass right. VINYL: the vinyl noise. DUCK: the synths duck under the kick.\nTHROW: the delay or the reverb fed fully while held.',
   volume: 'VOLUME', knobBtn: 'KNOB', djf: 'DJ FILT', dust: 'VINYL', duck: 'DUCK', thrDly: 'DLY THROW', thrRev: 'REV THROW',
+  tone: 'Glue · Colour · Duck', toneHelp: 'As GLO > GLUE, COLOUR and DUCK on the FM-1. GLUE: the master\'s compressor; IN / OUT: the tracks it squeezes (all still drive it). COLOUR: TILT (dark / bright), LOW (the low end), DRIVE (into the limiter). DUCK: how far DUST, HALO, ACID dip under the kick, and for how LONG.', glue: 'GLUE', tilt: 'TILT', low: 'LOW', drive: 'DRIVE', dlen: 'LONG',
   setlist: 'Set list', setHelp: 'Your project files (.s3p) in the order of the set. CUE: written on the FM-1 in place of its project, opened, at its tempo (if set), ready; GO: then played.\nBack up your project first (Projects). The set list stays here until the page is closed.',
   addFiles: '+ files', cue: 'CUE', go: 'GO', cued: 'Ready: ',
   record: 'Record the set', recHelp: 'The FM-1\'s USB audio (or any input) recorded here, as a WAV file. Choose the input, then ● REC; ■ saves the file.', recStart: '● REC', recStop: '■ SAVE WAV', input: 'input: ',
@@ -34,6 +35,7 @@ words({
   punch: 'Effets punch-in', punchHelp: 'Tenu : l\'effet sur le master tant qu\'il est tenu (les touches de FX tenu sur le FM-1). LATCH : un clic le lance, un autre l\'arrête.', latch: 'LATCH',
   master: 'Master', masterHelp: 'VOLUME : le master depuis ici (KNOB : de nouveau le knob MASTER du FM-1). FILTRE DJ : passe-bas à gauche, passe-haut à droite. VINYL : le bruit de vinyle. DUCK : les synthés s\'effacent sous le kick.\nTHROW : le delay ou la réverb à fond tant qu\'il est tenu.',
   volume: 'VOLUME', knobBtn: 'KNOB', djf: 'FILTRE DJ', dust: 'VINYL', duck: 'DUCK', thrDly: 'THROW DLY', thrRev: 'THROW REV',
+  tone: 'Glue · Colour · Duck', toneHelp: 'Comme GLO > GLUE, COLOUR et DUCK sur le FM-1. GLUE : le compresseur du master ; IN / OUT : les pistes qu\'il serre (toutes le pilotent). COLOUR : TILT (sombre / brillant), LOW (le bas), DRIVE (vers le limiteur). DUCK : de combien DUST, HALO, ACID se creusent sous le kick, et combien de temps (LONG).', glue: 'GLUE', tilt: 'TILT', low: 'LOW', drive: 'DRIVE', dlen: 'LONG',
   setlist: 'Set list', setHelp: 'Tes fichiers de projet (.s3p) dans l\'ordre du set. CUE : écrit sur le FM-1 à la place de son projet, ouvert, à son tempo (s\'il est donné), prêt ; GO : puis joué.\nSauvegarde d\'abord ton projet (Projets). La set list reste ici tant que la page est ouverte.',
   addFiles: '+ fichiers', cue: 'CUE', go: 'GO', cued: 'Prêt : ',
   record: 'Enregistrer le set', recHelp: 'L\'audio USB du FM-1 (ou une autre entrée) enregistré ici, en fichier WAV. Choisis l\'entrée, puis ● REC ; ■ enregistre le fichier.', recStart: '● REC', recStop: '■ WAV', input: 'entrée : ',
@@ -179,6 +181,18 @@ function drawLive() {
   const bTd = holdButton(L('thrDly'), () => thrB(2, 1), () => thrB(2, 0), '', '', 'master.thrdly'), bTr = holdButton(L('thrRev'), () => thrB(1, 1), () => thrB(1, 0), '', '', 'master.thrrev');
   const mk = el('div', 'knobs'); mk.append(kV, kF, kD, kU); const mr = el('div', 'row'); mr.append(bK, bTd, bTr);
   mc.append(mk, mr);
+  /* (LoVE) GLUE COLOUR DUCK: GLO's pages */
+  const gc = card(cards, L('tone'), '', L('toneHelp')); const sg22 = (a, v) => soon('g' + a, () => act(22, a, v));
+  const sgn = v => (v > 0 ? '+' : '') + v;
+  const kG = knob({ label: L('glue'), max: 100, id: 'tone.glue', onChange: v => sg22(0, v) });
+  const kT = knob({ label: L('tilt'), min: -100, max: 100, def: 0, bip: true, fmt: sgn, id: 'tone.tilt', onChange: v => sg22(2, v + 100) });
+  const kL = knob({ label: L('low'), min: -100, max: 100, def: 0, bip: true, fmt: sgn, id: 'tone.low', onChange: v => sg22(3, v + 100) });
+  const kR = knob({ label: L('drive'), max: 100, id: 'tone.drive', onChange: v => sg22(4, v) });
+  const kK = [0, 1, 2].map(i => knob({ label: L('duck') + ' ' + L('tnames')[i], max: 100, color: TCOL[i], id: 'tone.duck' + i, onChange: v => sg22(5 + i, v) }));
+  const kN = knob({ label: L('dlen'), max: 2, fmt: v => ['1/16', '1/8', '1/4'][v], id: 'tone.len', onChange: v => sg22(8, v) });
+  const tone = { excl: 0 }, gIn = ['DUST', 'HALO', 'ACID', 'PULSE'].map((n, t) => button(n, () => { tone.excl ^= 1 << t; act(22, 1, tone.excl); gIn[t].classList.toggle('on', !(tone.excl >> t & 1)); }, 'sm', 'GLUE IN / OUT'));
+  const gk = el('div', 'knobs'); gk.append(kG, kT, kL, kR); const dk = el('div', 'knobs'); dk.append(...kK, kN);
+  const gr = el('div', 'row'); gr.append(el('b', 'dim', 'GLUE IN'), ...gIn); gc.append(gk, gr, dk); gc.style.display = 'none';
   /* the mix */
   const xc = card(cards, L('mix'), '', L('mixHelp'), 'wide'); const strips = el('div', 'strips'); xc.appendChild(strips);
   for (const t of SHOWN) { const s = mkStrip(t, false); strips.appendChild(s); LIVE.strips.push(s); }
@@ -243,7 +257,7 @@ function drawLive() {
   const oc = card(cards, L('tools'), L('shortcuts'));
   const bLearn = button(L('learn'), () => { learnMode = !learnMode; bLearn.classList.toggle('on', learnMode); document.body.classList.toggle('learning', learnMode); if (learnMode) log(L('learnHint')); else { learnSel = null; for (const k in learnable) learnable[k].el.classList.remove('learn'); } }, '');
   const orow = el('div', 'row'); orow.append(bLearn, button(L('lock'), () => $('locked').classList.add('on')), button(L('panic'), panic, 'red')); oc.appendChild(orow);
-  cards.append(tc, sc, mc, pc, xc, fc, kc, dc, lc, rc, oc);         /* (the small cards first, side by side) */
+  cards.append(tc, sc, mc, gc, pc, xc, fc, kc, dc, lc, rc, oc);         /* (the small cards first, side by side) */
   /* drawn from the state */
   LIVE.upd = st => {
     bPlay.classList.toggle('on', st.playing); bPlay.textContent = st.playing ? '■ ' + L('stop') : '▶ ' + L('play');
@@ -252,6 +266,8 @@ function drawLive() {
     kB.set(Math.round(st.bpm * 10)); kS.set(st.swing);
     if (st.master !== 255) kV.set(st.master); bK.classList.toggle('on', st.master === 255);
     kF.set(st.mfilt); kD.set(st.dust); kU.set(st.duck);
+    if (st.tone) { const g = st.tone; gc.style.display = ''; kG.set(g.glue); kT.set(g.tilt); kL.set(g.low); kR.set(g.drive); kK.forEach((k, i) => k.set(g.duck[i])); kN.set(g.len);
+      tone.excl = g.excl; gIn.forEach((b, t) => b.classList.toggle('on', !(g.excl >> t & 1))); }
     for (const t of SHOWN) { const tk = st.t[t], pr = st.playing && tk.step !== 255 && tk.steps ? Math.min(100, (tk.step + 1) * 100 / tk.steps) : 0;
       pads[t].forEach((d, p) => { const has = !!(tk.used >> p & 1), cur = tk.cur === p, nx = tk.next === p && tk.next !== tk.cur;
         d.classList.toggle('has', has); d.classList.toggle('cur', cur); d.classList.toggle('next', nx); d.classList.toggle('run', cur && st.playing);

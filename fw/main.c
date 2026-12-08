@@ -170,6 +170,7 @@ enum { W_NONE, W_MIDI, W_SEQ, W_VOICES, W_MIX, W_USB, W_SAVE, W_FLASH, W_SCREEN,
 static volatile struct { uint32_t magic, where, fx, blocks, load, voices; } crumb __attribute__((section(".noinit")));
 #define crumb_at(w) (crumb.where = (w))
 static char crash_msg[96] __attribute__((section(".lowbss")));   /* (.lowbss: not cleared; crumb_report sets it) */
+static uint32_t sig_saved; static uint8_t unsaved; COLD static uint32_t state_sig(void);   /* (Loup) not yet in the flash: below */
 static uint32_t proj_used, saved_crc, saved_len;   /* proj_used: 1 when a saved copy of the project is in the flash (3.3.5: one project) */
 enum { HK_OPEN = 0, HK_NEW = 2, HK_SAVE = 4 };      /* (3.3.6) HOME held: the white keys of OPEN, NEW, SAVE (were 1, 8, 16): 1, 3, 5, a key between */
 static uint32_t proj_at, saving_len, save_retry, home_arm_t; static int home_arm;          /* (3.3.5) the saved copy's data in the flash; the length being saved; saves begun again */
@@ -2393,8 +2394,24 @@ COLD static void load_after(project_extra *xp)
             PS.cur[t] = (uint8_t)cur;
             if (!x.keep_got[t]) keep[t] = Q.t[t].pat[cur];   /* (an older project: as it is) */
         }
-        saved_len = proj_measure(&saved_crc);                /* what it is now, to know when it changes */
+        saved_len = proj_measure(&saved_crc); sig_saved = state_sig();   /* what it is now, to know when it changes */
     }
+}
+/* (Loup) changes not yet in the flash (switched off now: lost): a cheap signature of the tracks' sounds and current
+ * patterns, once a second, against the one at the last save; SAVE then gives a short flash every second */
+COLD __attribute__((noinline)) static uint32_t state_sig(void)
+{
+    uint32_t h = 2166136261u;
+    for (int t = 0; t < NTRK; t++) {
+        const gb_patch *q = &S.trk[t].patch; const seq_track *k = &Q.t[t]; const seq_pat *pp = &k->pat[k->cur];
+        const uint8_t *b[4] = { (const uint8_t *)q, (const uint8_t *)q->dy, (const uint8_t *)base[t], (const uint8_t *)pp };
+        const uint32_t n[4] = { __builtin_offsetof(gb_patch, p), sizeof *q - __builtin_offsetof(gb_patch, dy), sizeof base[t],
+                                __builtin_offsetof(seq_pat, ev) + pp->n * sizeof(seq_ev) };
+        for (int j = 0; j < 4; j++) for (uint32_t i = 0; i < n[j]; i++) h = (h ^ b[j][i]) * 16777619u;
+        for (int i = 0; i < pp->nlock * (int)sizeof(seq_lock); i++) h = (h ^ ((const uint8_t *)pp->lk)[i]) * 16777619u;
+        h = (h ^ k->cur) * 16777619u;
+    }
+    return h;
 }
 /* the project kept: shown = the player asked for it (the bar on the screen); else the autosave, silent */
 COLD static void save_project(int shown)
@@ -2412,14 +2429,14 @@ COLD static void save_project(int shown)
     save_nocommit = 0;
     uint32_t crc, n = proj_measure(&crc);
     if (n > STORE_PMAX) { say_bad("PROJECT TOO BIG"); return; }   /* (cannot be: the largest the sequencer holds fits, tests/store_test.c) */
-    if (!shown && crc == saved_crc && n == saved_len) return;     /* nothing changed */
+    if (!shown && crc == saved_crc && n == saved_len) { sig_saved = state_sig(); return; }   /* nothing changed */
     /* (3.4.3) while it plays, a save that would have to erase the flash (rare: a dozen saves in a row without a stop,
      * the bank prepared while stopped full) waits for the stop: an erase silences the samples for tens of ms */
     store_no_erase = Q.playing; int rb = store_proj_begin(n, crc, 1); store_no_erase = 0;
     if (rb == -3) { save_at_stop = (uint8_t)(1 + shown); if (shown) say_imp("SAVED WHEN YOU STOP"); return; }
     if (rb) { if (shown) say_bad("SAVE: ERROR"); return; }
     save_at_stop = 0;
-    saving = 1; saving_shown = shown; saving_snd = 0; saved_crc = crc; saved_len = n; saving_len = n;
+    saving = 1; saving_shown = shown; saving_snd = 0; saved_crc = crc; saved_len = n; saving_len = n; sig_saved = state_sig();
 }
 /* the save asks for the project's next part (store_step 3): made into sbuf from the project as it is now */
 COLD static void proj_feed(void)
@@ -2923,10 +2940,20 @@ COLD static void midi_control(int ch, int t, int cc, int val)
 /* (LoVE, Loup) a controller's mixer, any channel (MiniLab 3: faders, top knobs, bottom knobs): CC 20-23 the 4 tracks'
  * levels; CC 24-27 their low cut, CC 28-31 their high cut, on the track's one filter (the last moved; channel 16+: that
  * filter, not the engine's); ACID's: its RES, its CUTOFF */
+static uint8_t mix_was[12];                       /* (pickup) each fader's last place, 0: not seen yet */
 COLD static int mix_cc(int c, int v)
 {
     int t = (c - 20) & 3, ch = 0;
     if ((unsigned)(c - 20) >= 12) return 0;
+    {   /* (Loup) a soft takeover: a fader acts once it meets the value where it stands (within 2, or crossed since its last place) */
+        const gb_track *k = &S.trk[t]; float f = k->filt.tgt; int e = -1, now;
+        if (c < 24) now = (int)(k->level.tgt * 127.0f + 0.5f);
+        else if (t == 2) { e = c < 28 ? gb_edesc[k->patch.engine].res : gb_edesc[k->patch.engine].cut; now = e >= 0 ? (int)(base[t][e] * 127.0f + 0.5f) : v; }
+        else now = c < 28 ? (f > 0.0f ? (int)(f * 127.0f + 0.5f) : 0) : (f < 0.0f ? (int)((f + 1.0f) * 127.0f + 0.5f) : 127);
+        int w = mix_was[c - 20] ? mix_was[c - 20] - 1 : v, lo = (w < v ? w : v) - 2, hi = (w > v ? w : v) + 2;
+        mix_was[c - 20] = (uint8_t)(v + 1);
+        if (now < lo || now > hi) return 1;
+    }
     if (c < 24) c = 7;
     else if (t == 2) c = c < 28 ? 71 : 74;
     else { v = (v + (c < 28 ? 128 : 1)) >> 1; c = 74; ch = 16; }   /* (64: off) */
@@ -3550,7 +3577,13 @@ COLD static void ed_request(void)
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; if (!drum_is_pulse(p)) { gb_patch_set(p, SP_E0, GB_KIT_LXR); base[dt][SP_E0] = p->p[SP_E0]; }
                      dk_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
         case 20: if (a <= UKIT_N) { if (b == 1 && a) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
-        case 21: song_key(a); break;                                                                       /* (LoVE) SONG / SONG REC */
+        case 21: song_key(a); break;
+        case 22: if (a == 0 && b <= 100) S.glue = (float)b * 0.01f;                                       /* (LoVE) GLUE COLOUR DUCK */
+                 else if (a == 1) S.glue_excl = b & 15u;
+                 else if (a < 4 && b <= 200) { float x = ((float)b - 100.0f) * 0.01f; if (a == 2) S.tilt = x; else S.lowsh = x; }
+                 else if (a == 4 && b <= 100) S.odrive = (float)b * 0.01f;
+                 else if (a < 8 && b <= 100) S.duck_trk[a - 5] = (uint8_t)b; else if (a == 8 && b <= 2) S.duck_len = (uint8_t)b;
+                 break;                                                                       /* (LoVE) SONG / SONG REC */
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
         case 13: { int bp = a | b << 8; if (bp >= 300 && bp <= 3000) seq_set_bpm(&Q, (float)bp * 0.1f); if (c <= 100) Q.swing = (uint8_t)c; } break;
         case 14: if (a <= 100) S.dust = (float)a * 0.01f; if (b <= 100) S.duck = (float)b * 0.01f; if (c <= 200) sm_set(&S.mfilt, ((float)c - 100.0f) * 0.01f); break;
@@ -3589,8 +3622,12 @@ COLD static void ed_request(void)
             for (int i = 0; i < 16; i++) q[i] = dt < 0 ? 0x84 : (uint8_t)((S.trk[dt].patch.dtune[i] + 8) << 4 | (GB_DDEC(S.trk[dt].patch.ddec[i]) + 4));
         }
         q[16] = pkit; for (int k = 0; k < UKIT_N; k++) q[16] |= (uint8_t)(!kit_blank(k) << (4 + k));   /* (28) the kit played, yours used */
+        q += 17; q[0] = (uint8_t)(S.glue * 100.0f + 0.5f); q[1] = (uint8_t)S.glue_excl;              /* (LoVE) GLUE COLOUR DUCK, as op 22 */
+        q[2] = (uint8_t)(S.tilt * 100.0f + 100.5f); q[3] = (uint8_t)(S.lowsh * 100.0f + 100.5f); q[4] = (uint8_t)(S.odrive * 100.0f + 0.5f);
+        for (int i = 0; i < 3; i++) q[5 + i] = S.duck_trk[i];
+        q[8] = S.duck_len;
         r[0] = (uint8_t)op;
-        ed_send(cmd, 1 + 45 + 22 * NTRK + 17); return;
+        ed_send(cmd, 1 + 45 + 22 * NTRK + 17 + 9); return;
     }
     default: ed_err(ED_ERR_BAD); return;
     }
@@ -3744,6 +3781,7 @@ COLD static void leds(void)
     if (menu_on) led_(BTN_HOME, (bl >> 1) & 1u);                                        /* (3.3.8) the menu open: HOME blinks */
     if (saving && saving_shown) led_(BTN_SAVE, bl & 1u);                               /* (3.3.8) writing: SAVE blinks fast, */
     else if (saved_kind == 1) led_(BTN_SAVE, 1);                                         /* written: lit 2 s */
+    else if (unsaved && (bl & 7u) == 0) led_(BTN_SAVE, 1);                              /* (Loup) not yet in the flash: a flash a second */
     if (save_key >= 0 && save_key < 8) {                                                /* the key saved with: blinking, then two flashes */
         uint32_t ms = (time_ticks() - t_saved) / lsb / 1000u;
         if (saving) panel_level(14 + white_key[save_key], (bl & 1u) ? 4 : 0);
@@ -4022,7 +4060,10 @@ COLD static void keys(void)
                 song_key(w); continue;
             }
             if (ln_hold >= 0 && k == white_key[14] + 1) {    /* (Loup) held + the F♯ on the right: back as saved, at once */
-                ln_used = 1; back_as_saved(ln_srow, ln_sone); continue;
+                ln_used = 1; int m = 0;                      /* (Loup) its changes lost: asked again */
+                for (int t = 0; t < NTRK; t++) if ((ln_sone < 0 || t == ln_sone) && Q.t[t].cur == ln_srow && pat_mod(t)) m = 1;
+                if (!m || go_again(12, "CHANGES LOST")) back_as_saved(ln_srow, ln_sone);
+                continue;
             }
             if (!ln_key(k, &row, &one)) continue;
             if (ln_hold >= 0) { if (k != ln_hold) { ln_used = 1; ln_copy(row, one); } continue; }
@@ -4545,6 +4586,20 @@ COLD static void tempo(float b)                         /* SELECT / BPM turned: 
     if (ext_on(time_ticks())) { say("TEMPO: THE MIDI CLOCK"); return; }
     seq_set_bpm(&Q, b);
 }
+/* (Loup) motion recording: recording and playing, a knob turned on the track recorded writes its value as a lock on
+ * the step playing (the take's moves played back step by step; a pattern holds SEQ_LOCKS locks) */
+static uint8_t mo_said;
+COLD __attribute__((noinline)) static void motion_rec(int k)
+{
+    if (!Q.recording || !Q.playing || Q.rec_trk != trk) { mo_said = 0; return; }
+    int st = (int)seq_step_of(&Q, trk), v;
+    if (k < GB_NPARAM) v = (int)(base[trk][k] * 255.0f + 0.5f);
+    else { int m = k - SEQ_LK_LEVEL; float x = mix_of(trk, m)->tgt; if ((mix_held[trk] >> m) & 1u) mix_own[trk][m] = x; v = (int)((m == 5 ? (x + 1.0f) * 0.5f : x) * 255.0f + 0.5f); }
+    const seq_pat *p = &Q.t[trk].pat[Q.t[trk].cur];
+    if (seq_lock_get(&Q, trk, st, k) < 0 && p->nlock >= SEQ_LOCKS) { if (mo_said != 2) say_bad("MOTION: LOCKS FULL"); mo_said = 2; return; }
+    seq_lock_set(&Q, trk, st, k, v);
+    if (!mo_said) { say("MOTION REC"); mo_said = 1; }
+}
 COLD static void set_param(int pi, int d)                 /* a sound value turned on its page: a step of its own */
 {
     gb_patch *q = &S.trk[trk].patch;
@@ -4563,6 +4618,7 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
     ml_knob(trk, pi + 1);
     if (preset_of[trk] >= 0) preset_of[trk] = -preset_of[trk] - 2;       /* edited: from that preset, now its own */
     lock_param = pi;                                                       /* (what a step's lock is on, next) */
+    if (!is_drum(trk)) for (unsigned i = 0; i < sizeof LOCKABLE; i++) if (LOCKABLE[i] == pi) motion_rec(pi);
 }
 
 COLD static int pg_walk(int d)                                /* (4.0) SELECT on a page: its button's page before or after */
@@ -4916,6 +4972,7 @@ COLD static void encoders(void)
                 gb_smooth *f = &S.trk[trk].filt; float s = kn == 2 ? 1.0f : -1.0f, x = f->tgt * s;
                 if (x > 0.0f || da > 0) sm_set(f, s * clamp01((x > 0.0f ? x : 0.0f) + 0.01f * (float)da));
             }
+            if (kn >= 0) motion_rec(SEQ_LK_LEVEL + (kn == 0 ? 0 : kn == 1 ? 1 : 5));   /* (LEVEL PAN, the filter: locks too) */
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
@@ -5186,7 +5243,7 @@ COLD __attribute__((noinline)) static void ui_round(void)
     }
     if ((uint32_t)(now - t_pot) > 20000u * lsb) {
         t_pot = now;
-        static uint8_t batt_n = 49; if (++batt_n >= 50) { batt_n = 0; batt_poll(); }   /* (3.3.6) the battery, once a second */
+        static uint8_t batt_n = 49; if (++batt_n >= 50) { batt_n = 0; batt_poll(); unsaved = flash_ok && !saving && state_sig() != sig_saved; }   /* (3.3.6) the battery, once a second */
         int pot = adc_read(ADC_CH_MASTER);
         if (pot >= 0 && ed_mst >= 0 && (pot > ed_mst_pot + 40 || pot < ed_mst_pot - 40)) ed_mst = -1;   /* (the knob turned: back to it) */
         if (pot >= 0 && ed_mst < 0) { float x = (float)pot * (1.0f / 1023.0f); sm_set(&S.master, 0.5f * x * x); ed_mst_pot = pot; }
@@ -5250,7 +5307,7 @@ COLD static int save_now(void)
     saving_len = n;
     for (;;) {
         int r = ram_store_run();
-        if (r != 3) { if (r == 2) { saved_crc = crc; saved_len = n; proj_used = 1; } return r; }
+        if (r != 3) { if (r == 2) { saved_crc = crc; saved_len = n; proj_used = 1; sig_saved = state_sig(); } return r; }
         proj_feed();
     }
 }
@@ -5584,10 +5641,10 @@ int app_main(uint32_t arg)
                 if (saving_shown) { say_imp("PROJECT SAVED"); saved_kind = 1; t_saved = time_ticks(); } else say("PROJECT SAVED (AUTO)");
             }
             else if (said == -2 && save_retry < 3) {     /* (3.3.5) changed while it was written: written again, from now */
-                save_retry++; saved_crc = 0;
+                save_retry++; saved_crc = 0; sig_saved = 0;
                 if (saving_shown) { save_soon = 1; t_save_soon = time_ticks() - 1000000u * lsb; say("SAVING AGAIN"); }
             }
-            else { saved_crc = 0; save_retry = 0; say_bad("SAVE FAILED"); saved_kind = 2; t_saved = time_ticks(); }
+            else { saved_crc = 0; sig_saved = 0; save_retry = 0; say_bad("SAVE FAILED"); saved_kind = 2; t_saved = time_ticks(); }
         }
         crumb_at(W_SCREEN);
         if (panel_step()) { led_dwell(); panel_dark(); TWP("ui_round", ui_round()); }   /* (3.2: the frame's last column lit as long as the others) */

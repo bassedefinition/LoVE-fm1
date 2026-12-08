@@ -1340,7 +1340,7 @@ static int live(int op, int a, int b, int c, uint8_t *rep)
 {
     uint8_t raw[4] = { (uint8_t)op, (uint8_t)a, (uint8_t)b, (uint8_t)c }; uint32_t rn;
     int r = tw_ed(ED_LIVE, raw, 4, rep, &rn, 2000);
-    EXPECT(r == ED_LIVE && rn == 1 + 45 + 22 * NTRK + 17, "LIVE op %d: %d (%u bytes)", op, r, rn);
+    EXPECT(r == ED_LIVE && rn == 1 + 45 + 22 * NTRK + 17 + 9, "LIVE op %d: %d (%u bytes)", op, r, rn);
     return r;
 }
 /* the start's logo; then HOME tapped on TRACKS while the demo plays: TRACKS stays (no visualiser any more, LoVE
@@ -1462,6 +1462,13 @@ static void sc_editor2(void)
     live(16, 1, 0, SEQ_DIV_16, rep);
     live(11, 2, 3, (uint8_t)-2, rep); EXPECT(rep[1 + 45 + 22 * NTRK + 2] == ((3 + 8) << 4 | (-2 + 4)), "LIVE: a drum pad's TUNE DECAY back (%02x)", rep[1 + 45 + 22 * NTRK + 2]);
     live(11, 2, 0, 0, rep);
+    {   /* (LoVE) GLUE COLOUR DUCK from the editor, and back in the state */
+        float g = S.glue, ti = S.tilt; uint8_t dk = S.duck_trk[1];
+        live(22, 0, 40, 0, rep); live(22, 2, 130, 0, rep); live(22, 6, 55, 0, rep);
+        uint8_t *x = rep + 1 + 45 + 22 * NTRK + 17;
+        EXPECT(x[0] == 40 && x[2] == 130 && x[6] == 55 && S.duck_trk[1] == 55, "LIVE: GLUE COLOUR DUCK (%d %d %d)", x[0], x[2], x[6]);
+        S.glue = g; S.tilt = ti; S.duck_trk[1] = dk;
+    }
     live(5, 0, 0, 0, rep); wait_ms(300);
     /* a pattern with conditions, ratchets, locks */
     raw[0] = 1; raw[1] = 3; raw[2] = 0; raw[3] = 0; raw[4] = 32; raw[5] = 0; raw[6] = 3;
@@ -3474,6 +3481,52 @@ static void sc_quantrec(void)
         if (gi == SEQ_NQGRID - 1) check_project_roundtrip("QUANT 8T");
     }
 }
+/* (Loup) the groovebox's finish: a knob's moves recorded as locks; the MiniLab's faders taken over softly; the
+ * changes not yet saved shown; GLUE COLOUR DUCK from the editor */
+static void sc_groove(void)
+{
+    boot_wait();
+    new_project(0); trk = 1; sticky = 0; page = 0; wait_ms(300);
+    tap(B_EDIT); wait_ms(100);
+    tap(B_PLAY); wait_ms(100); tap(B_REC); wait_ms(200);
+    EXPECT(Q.recording && Q.rec_trk == 1, "REC playing on HALO (%d %d)", Q.recording, Q.rec_trk);
+    uint32_t m = msg_mark();
+    for (int i = 0; i < 8; i++) { turn(ENC_KNOB1, 3); wait_ms(120); }
+    int nl = Q.t[1].pat[Q.t[1].cur].nlock;
+    printf("[%8.3f]    motion: %d locks on HALO\n", tw_s(), nl);
+    EXPECT(nl >= 4 && said_since(m, "MOTION REC"), "motion rec: %d locks", nl);
+    tap(B_REC); tap(B_PLAY); wait_ms(200);
+    nl = Q.t[1].pat[Q.t[1].cur].nlock; turn(ENC_KNOB1, 3);
+    EXPECT(Q.t[1].pat[Q.t[1].cur].nlock == nl, "a knob turned without REC wrote a lock");
+    /* HOME's LEVEL recorded too */
+    tap(B_HOME); wait_ms(100); tap(B_PLAY); wait_ms(100); tap(B_REC); wait_ms(200);
+    turn(ENC_KNOB1, -5); wait_ms(200);
+    { const seq_pat *pp = &Q.t[1].pat[Q.t[1].cur]; int lv = 0; for (int i = 0; i < pp->nlock; i++) if (pp->lk[i].param == SEQ_LK_LEVEL) lv++;
+      EXPECT(lv >= 1, "HOME LEVEL turned while recording: no LEVEL lock"); }
+    tap(B_REC); tap(B_PLAY); wait_ms(200);
+    /* the faders: far from the level, nothing; met, they act */
+    sm_set(&S.trk[0].level, 0.5f);
+    mix_cc(20, 120); EXPECT(gb_absf(S.trk[0].level.tgt - 0.5f) < 0.01f, "fader 1 far up: the level jumped (%.2f)", S.trk[0].level.tgt);
+    mix_cc(20, 100); mix_cc(20, 70); EXPECT(gb_absf(S.trk[0].level.tgt - 0.5f) < 0.01f, "fader 1 still above: the level moved");
+    mix_cc(20, 50); EXPECT(gb_absf(S.trk[0].level.tgt - 50.0f / 127.0f) < 0.01f, "fader 1 crossed the level: not taken (%.2f)", S.trk[0].level.tgt);
+    mix_cc(20, 10); EXPECT(gb_absf(S.trk[0].level.tgt - 10.0f / 127.0f) < 0.01f, "fader 1 taken: does not follow (%.2f)", S.trk[0].level.tgt);
+    sm_set(&S.trk[1].filt, 0.0f); mix_cc(29, 127); EXPECT(S.trk[1].filt.tgt == 0.0f, "HI CUT fader at the top, the filter off: moved");
+    mix_cc(29, 64); EXPECT(S.trk[1].filt.tgt < -0.3f, "HI CUT fader down: not taken (%.2f)", S.trk[1].filt.tgt);
+    /* not yet saved: SAVE flashes once a second; written: no more */
+    save_project(1); while (saving) wait_ms(10); wait_ms(1200);
+    EXPECT(!unsaved, "just saved, still shown unsaved");
+    seq_add(&Q, 0, 3 * SEQ_TPS, SEQ_TPS, 64, 100); wait_ms(1200);
+    EXPECT(unsaved, "a note added: not shown unsaved");
+    save_project(1); while (saving) wait_ms(10); wait_ms(1200);
+    EXPECT(!unsaved, "saved again, still shown unsaved");
+    /* the editor: GLUE COLOUR DUCK */
+    { uint8_t rep[400]; uint8_t raw[4] = { 22, 0, 40, 0 }; uint32_t rn; float g = S.glue;
+      int r = tw_ed(ED_LIVE, raw, 4, rep, &rn, 2000); raw[1] = 3; raw[2] = 70; tw_ed(ED_LIVE, raw, 4, rep, &rn, 2000); raw[1] = 8; raw[2] = 2; tw_ed(ED_LIVE, raw, 4, rep, &rn, 2000);
+      const uint8_t *x = rep + 1 + 45 + 22 * NTRK + 17;
+      EXPECT(r == ED_LIVE && rn == 1 + 45 + 22 * NTRK + 17 + 9 && x[0] == 40 && x[3] == 70 && x[8] == 2 && S.duck_len == 2 && gb_absf(S.lowsh + 0.3f) < 0.01f,
+             "LIVE 22: GLUE %d LOW %d LEN %d (%u bytes)", x[0], x[3], x[8], rn);
+      S.glue = g; }
+}
 static void sc_freetake(void)
 {
     boot_wait();
@@ -3659,7 +3712,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };
 static void (*tw_sc)(void);
