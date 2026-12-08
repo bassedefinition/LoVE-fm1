@@ -3413,6 +3413,67 @@ static void sc_drums285(void)
         EXPECT(V.batt_usb != 0, "USB back: not shown");
     }
 }
+
+/* (LoVE, Loup 5.47: "la quantification marche pas") each track, REC while it plays, then REC READY at a stop (the
+ * first note starts it), keys played up to 20 ticks off their step: QUANT ON, every hit heard on its step;
+ * QUANT OFF, as played */
+static void (*qr_prev)(seq_t *, int, int, int);
+static int qr_trk = -1, qr_n, qr_off, qr_G = SEQ_TPS;
+static void qr_on(seq_t *s, int t, int n, int v)
+{
+    if (t == qr_trk && s->playing) { int o = (int)(s->tick % (uint32_t)qr_G); if (o > qr_G / 2) o -= qr_G; if (o < 0) o = -o; if (o > qr_off) qr_off = o; qr_n++; }
+    qr_prev(s, t, n, v);
+}
+static void qr_hits(uint32_t from)
+{
+    static const int ST[] = { 0, 3, 4, 6, 8, 11, 12, 14 }, J[] = { -20, 15, 18, -12, 9, -17, 20, -6 };
+    for (int i = 0; i < 8; i++) {
+        int32_t x = (int32_t)from + ST[i] * SEQ_TPS + J[i]; uint32_t at = x < 0 ? 0u : (uint32_t)x;
+        while (Q.tick < at) wait_ms(0.5);
+        tw_keys |= 1u << (i & 1 ? 2 : 0); wait_ms(40); tw_keys &= ~((1u << 2) | 1u);
+    }
+}
+static void sc_quantrec(void)
+{
+    boot_wait();
+    for (int how = 1; how >= 0; how--) for (int t = 0; t < NTRK; t++) for (int q = 1; q >= 0; q--) {
+        new_project(0); trk = t; wait_ms(300);
+        seq_add(&Q, (t + 1) % NTRK, 15 * SEQ_TPS, SEQ_TPS / 2, 60, 1);   /* (another track's note: no free take) */
+        qr_prev = Q.note_on; Q.note_on = qr_on;
+        Q.t[t].quant = (uint8_t)(q * 100);
+        if (how == 0) { tap(B_PLAY); wait_ms(100); tap(B_REC); qr_hits(SEQ_BAR); }
+        else { tap(B_REC); wait_ms(100); EXPECT(recording_armed || Q.recording, "track %d: REC not armed", t + 1); qr_hits(0); }
+        uint32_t end = (Q.tick / SEQ_BAR + 1) * SEQ_BAR; while (Q.tick < end) wait_ms(1);
+        tap(B_REC);
+        int n = seq_count(&Q, t);
+        qr_trk = t; qr_n = 0; qr_off = 0; end += 2 * SEQ_BAR; while (Q.tick < end) wait_ms(1); qr_trk = -1;
+        printf("[%8.3f]    %s, track %d QUANT %s: %d events, %d heard, farthest %d ticks off the step\n", tw_s(),
+               how ? "REC READY" : "REC playing", t + 1, q ? "ON" : "OFF", n, qr_n, qr_off);
+        EXPECT(n >= 7 && qr_n >= 14, "track %d: %d events, %d heard", t + 1, n, qr_n);
+        if (q) EXPECT(qr_off <= 3, "%s, track %d QUANT ON: a hit %d ticks off its step", how ? "REC READY" : "REC", t + 1, qr_off);
+        else EXPECT(qr_off >= 8, "track %d QUANT OFF: no hit off its step (%d)", t + 1, qr_off);
+        Q.note_on = qr_prev; tap(B_PLAY); wait_ms(200);
+    }
+    /* (LoVE, Loup: "est-ce qu'on peut choisir la quantification ?") REC READY, KNOB 4: OFF 1/16 1/8 1/4 16T 8T */
+    for (int t = 0; t < NTRK; t += 3) for (int gi = 1; gi < SEQ_NQGRID; gi++) {
+        new_project(0); trk = t; wait_ms(300);
+        seq_add(&Q, (t + 1) % NTRK, 15 * SEQ_TPS, SEQ_TPS / 2, 60, 1);
+        tap(B_REC); wait_ms(150);
+        uint32_t m = msg_mark(); turn(ENC_KNOB4, -1); wait_ms(100);
+        EXPECT(!Q.t[t].quant && said_since(m, "QUANT OFF"), "track %d REC KNOB 4 down: QUANT %d", t + 1, Q.t[t].quant);
+        turn(ENC_KNOB4, 1 + gi); wait_ms(100);
+        EXPECT(Q.t[t].quant == 100 && Q.t[t].qgrid == gi && V.page == UI_REC && !strcmp(V.knob[3].value, seq_qgrid_name[gi]), "track %d REC KNOB 4: QUANT %d grid %d (%d), shown %s", t + 1, Q.t[t].quant, Q.t[t].qgrid, gi, V.knob[3].value);
+        qr_prev = Q.note_on; Q.note_on = qr_on;
+        qr_hits(0);
+        uint32_t end = (Q.tick / SEQ_BAR + 1) * SEQ_BAR; while (Q.tick < end) wait_ms(1);
+        tap(B_REC);
+        qr_G = seq_qgrid_ticks[gi]; qr_trk = t; qr_n = 0; qr_off = 0; end += 2 * SEQ_BAR; while (Q.tick < end) wait_ms(1); qr_trk = -1; qr_G = SEQ_TPS;
+        printf("[%8.3f]    track %d QUANT %s: %d heard, farthest %d ticks off the grid\n", tw_s(), t + 1, seq_qgrid_name[gi], qr_n, qr_off);
+        EXPECT(qr_n >= 8 && qr_off <= 3, "track %d QUANT %s: %d heard, a hit %d ticks off the grid", t + 1, seq_qgrid_name[gi], qr_n, qr_off);
+        Q.note_on = qr_prev; tap(B_PLAY); wait_ms(200);
+        if (gi == SEQ_NQGRID - 1) check_project_roundtrip("QUANT 8T");
+    }
+}
 static void sc_freetake(void)
 {
     boot_wait();
@@ -3598,7 +3659,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };
 static void (*tw_sc)(void);

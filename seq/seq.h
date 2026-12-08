@@ -55,6 +55,7 @@ typedef struct {
     seq_pat pat[SEQ_NPAT];
     uint8_t cur, next;                   /* next: SEQ_NONE, or the pattern that starts at the next change point */
     uint8_t mute, quant;                 /* quant: 0..100 % of the way to the grid */
+    uint8_t qgrid;                       /* (LoVE) the grid: 0 the step (1/16), 1 1/8, 2 1/4, 3 16T, 4 8T (seq_qgrid_ticks) */
     uint32_t origin;                     /* the absolute tick where the current pattern's loop started */
     seq_play_note sounding[16];
     struct { uint8_t on, note, vel; uint16_t len; uint32_t at; } rat[8];   /* the ratchets' hits still to come */
@@ -131,6 +132,9 @@ int seq_add(seq_t *s, int trk, uint32_t tick, uint32_t len, int note, int vel); 
 int seq_count(const seq_t *s, int trk);                  /* events in the current pattern */
 /* live */
 void seq_mute(seq_t *s, int trk, int on);
+#define SEQ_NQGRID 5
+extern const uint8_t seq_qgrid_ticks[SEQ_NQGRID];
+extern const char *const seq_qgrid_name[SEQ_NQGRID];
 void seq_record(seq_t *s, int on, int trk);              /* a take starts (one undo step) / ends */
 void seq_key(seq_t *s, int note, int vel, int down, uint32_t latency_frames);   /* writes it if recording */
 /* per step (the current pattern): locks, condition, ratchet (undoable edits) */
