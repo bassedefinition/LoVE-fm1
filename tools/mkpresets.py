@@ -61,7 +61,7 @@ assert len(at) == len(LOVE_SAMPLE)
 for i, (nm, kd, e, env, mono, fx) in zip(at, LOVE_SAMPLE):
     rows[i] = (nm, 'ENG_SAMPLE', KIND[kd], dict(rows[i][3], name=nm, e=e, env=env, fenv=0, mono=mono, fx=fx, arp=None, x=[]))
 # the drum kits: the LXR engine's (engine/lxr; E0: the kit). (LoVE: SLOOP's 32 synthesised kits are gone)
-KITS = ['PULSE', 'X-BUD', 'X-BLOOM', 'X-BUD2', 'X-BLOOM2']   # (project 24: one kit, PULSE; 1..4 kept for old projects, hidden from the lists)
+KITS = ['PULSE', 'PULSE 2', 'PULSE 3', 'PULSE 4', 'PULSE 5']   # (project 24: one kit, PULSE; 1..4 kept for old projects, hidden from the lists)
 
 def c(v): return str(int(v))
 out = ['/* SPDX-License-Identifier: GPL-3.0-only',

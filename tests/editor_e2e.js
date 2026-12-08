@@ -282,7 +282,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     const s = await getSound(DRUM_T), P = await patRead(DRUM_T, 255), s2 = await getSound(0);
     /* (3.3.6) one of YOUR KITS, named by the sample: another kit chosen, then this one found again */
     const nameNow = s.name, pre = LV.t[DRUM_T].preset & 0x7FFF;
-    const techno = NAMES.presets.find(p => p.name === 'X-BUD'); await live(10, DRUM_T, techno.i & 255, techno.i >> 8);
+    const techno = NAMES.presets.find(p => p.name === 'PULSE 2'); await live(10, DRUM_T, techno.i & 255, techno.i >> 8);
     const away = (await getSound(DRUM_T)).v[0]; await live(10, DRUM_T, (3000 + KIT_USR + 2) & 255, (3000 + KIT_USR + 2) >> 8);
     const back = await getSound(DRUM_T);
     return { nameNow, pre, away, backKit: back.v[0], backName: back.name, nz: SM.slots[2].nz, kit: NAMES.kits[s.v[0]] && NAMES.kits[s.v[0]].name, notes: P.notes.length, n5: P.notes[5] && P.notes[5].note, at5: P.notes[5] && P.notes[5].at, synth: ENGINES[s2.e], src: s2.v[0],
@@ -293,7 +293,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(bd2.notes === 16 && bd2.n5 === 5 && Math.abs(bd2.at5 - 960) <= 6, 'BREAK: the drums\' pattern, slice k on pad k (' + bd2.notes + ', pad ' + bd2.n5 + ' at ' + bd2.at5 + ')');
   check(bd2.synth === 'SLICE' && bd2.src === 2, 'BREAK: track 1 kept as it was (SLICE, U2)');
   check(bd2.pre === 3000 + 5 + 2 && bd2.nameNow === 'AMEN TES', 'BREAK: the drums play one of YOUR KITS, named by the sample (' + bd2.pre + ', ' + bd2.nameNow + ')');
-  check(bd2.away !== 7 && bd2.backKit === 7 && bd2.backName === 'AMEN TES', 'BREAK: X-BUD chosen, then the break\'s kit found again (' + bd2.away + ' -> ' + bd2.backKit + ', ' + bd2.backName + ')');
+  check(bd2.away !== 7 && bd2.backKit === 7 && bd2.backName === 'AMEN TES', 'BREAK: PULSE 2 chosen, then the break\'s kit found again (' + bd2.away + ' -> ' + bd2.backKit + ', ' + bd2.backName + ')');
   await tab('kits'); await pg.waitForTimeout(800);
   check(await pg.evaluate(() => KIT.btns.some(b => b.textContent.startsWith('AMEN TES') && !b.disabled)), 'DRUM KIT: YOUR KITS shows the break by its name');
   await shot('kits-yours');

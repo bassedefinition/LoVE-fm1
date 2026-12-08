@@ -545,7 +545,7 @@ static void acid_test(void)
     for (int b = 0; b < 3000; b++) snd_render(&S, out);
     CHECK(snd_voices(&S) == 0, "ACID: the voice ends");
 }
-/* (LoVE) the LXR kits (engine/lxr, via Tack) on the drum track: every sound of X-INIT sounds and ends, bounded, as
+/* (LoVE) the LXR kits (engine/lxr, via Tack) on the drum track: every sound of PULSE sounds and ends, bounded, as
  * loud as SLOOP's kits; a sound the engine computes only while it sounds; the accent louder; a hit on a busy engine
  * (the open hat, then the closed) ends the first voice; the kits change */
 static float t_glue; static uint32_t t_glue_excl;     /* (the GLUE test's, set after the reset) */
@@ -623,9 +623,9 @@ static void lxr_test(void)
         if (pk > worst) worst = pk;
         e += 20.0 * log10(pk + 1e-9) / 16.0;
     }
-    printf("  X-INIT %.1f dB, peak %.2f\n", e, worst);
+    printf("  PULSE %.1f dB, peak %.2f\n", e, worst);
     CHECK(!stuck && !silent && worst < 1.5f, "lxr: stuck %d, silent %d, peak %.2f", stuck, silent, worst);
-    CHECK(e > -8.0 && e < -1.0, "lxr: X-INIT at %.1f dB, SLOOP's kits -8 .. -2", e);
+    CHECK(e > -8.0 && e < -1.0, "lxr: PULSE at %.1f dB, SLOOP's kits -8 .. -2", e);
     float soft = lxr_hit(GB_KIT_LXR, 2, 0.6f, 100, 0), acc = lxr_hit(GB_KIT_LXR, 2, 1.25f, 100, 0);
     CHECK(acc > soft * 1.2f, "lxr: the accent not louder (%g, %g)", soft, acc);
     for (int k = 1; k < 5; k++) { float pk = lxr_hit(GB_KIT_LXR + k, 0, 1.0f, 300, 0); CHECK(pk > 0.01f && pk < 1.5f, "lxr: %s's kick %g", gb_dkit_names[GB_KIT_LXR + k], pk); }

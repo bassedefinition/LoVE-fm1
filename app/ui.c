@@ -916,17 +916,17 @@ static void page_launch(const ui_view *v)
 }
 static void page_menu(const ui_view *v)
 {
-    static const char *const MS[12] = { "SCREEN", "LIGHTS", "AUDIO", "SEQ", "REC", "MIDI", "MIDI 2", "SYNC", "DUCK", "TEXTURE", "TEXTURE 2", "SYSTEM" };   /* (fw/main.c HOME_SEC) */
-    int sec = v->dpage % 12;
+    static const char *const MS[9] = { "SCREEN", "LIGHTS", "AUDIO", "SEQ", "REC", "MIDI", "MIDI 2", "SYNC", "SYSTEM" };   /* (fw/main.c HOME_SEC) */
+    int sec = v->dpage % 9;
     char b[24];
     if (gfx_visible(0, 0, GFX_W, 21)) {
         const char *m = v->toast ? v->toast : v->info;
         if (m && m[0]) ts(4, 1, cut(b, m, 29, 232), C_HI);
-        else { ts(4, 1, "MENU", C_HI); char *p = b; const char *q = MS[sec]; while (*q) *p++ = *q++; *p++ = ' '; p = put_u(p, (uint32_t)sec + 1u); *p++ = '/'; p = put_u(p, 12u); *p = 0; tsr(236, 1, b, C_GRAY); }
+        else { ts(4, 1, "MENU", C_HI); char *p = b; const char *q = MS[sec]; while (*q) *p++ = *q++; *p++ = ' '; p = put_u(p, (uint32_t)sec + 1u); *p++ = '/'; p = put_u(p, 9u); *p = 0; tsr(236, 1, b, C_GRAY); }
         rect(0, H_HEAD, 240, 1, C_LINE);
     }
     int x = 4;
-    for (int i = sec < 2 ? 0 : sec - 2; i < 12; i++) {   /* the sections as tabs: this one lit (5.28: 12, from two before it) */
+    for (int i = sec < 2 ? 0 : sec - 2; i < 9; i++) {   /* the sections as tabs: this one lit (5.28: 12, from two before it) */
         int w = ws(MS[i]);
         if (x + w > 236) break;
         if (i == sec) rect(x - 2, H_HEAD + 3, w + 4, 18, C_LINE);
