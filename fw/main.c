@@ -182,6 +182,9 @@ static const uint8_t POS[NTRK] = { 0, 1, 2, 3 };
 static const uint16_t TRK_COL[NTRK] = LV_TRACKS;   /* (LoVE: the charte's; SLOOP's colour themes gone 2026-12-04) */
 static const char *const PAD[16] = { "KICK", "KICK2", "SNARE", "CLAP", "HAT", "OPEN", "PEDAL", "RIM",
                                      "SNR 2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL" };
+/* each pad's own MODEL in the init kit (engine/drum.c drum_dv_default; the twin's padname checks they agree): read here,
+ * not asked, to keep the RAM slot's code as it is (a call more and the compiler groups the globals otherwise: +148 B) */
+static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 0, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3, 0, 5 };
 /* the pages; what KNOB 1..4 turn on each sound page (SLOOP 3: the VA engine's parameters, engine/va.c, cut in LoVE; -2: the unison's
  * voices, -1: nothing); a drum kit has four */
 enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_FX, PG_KIT, PG_GLOBAL, PG_SONG,
@@ -975,10 +978,12 @@ static int is_slice(int t) { return S.trk[t].patch.engine == ENG_SLICE; }
  * keys are 16 pads, slices 1-16 (note 60 up, engine/slice.c), OCT+ the next 16; else F3 up */
 static int slice_note_of_key(int k) { int n = 60 + drum_note_of_key(k) + 16 * oct; return n < 0 ? 0 : n > 127 ? 127 : n; }
 static int note_of_key(int k) { return is_drum(trk) ? drum_note_of_key(k) : is_slice(trk) ? slice_note_of_key(k) : 53 + k + 12 * oct; }
+static ui_view V GB_LOWRAM, W GB_LOWRAM;   /* (W: zeroed and filled each pass; V: copied from it before use) */
+#define PADN(n) (V.pad_names[(n) & 15] ? V.pad_names[(n) & 15] : PAD[(n) & 15])   /* (a PULSE cell's name, as shown) */
 COLD static void note_name(char *p, int t, int n)
 {
     static const char NM[12][3] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-    if (is_drum(t)) { p = put_s(p, PAD[n & 15]); *p = 0; return; }
+    if (is_drum(t)) { p = put_s(p, PADN(n)); *p = 0; return; }
     if (is_slice(t) && n >= 60) { p = put_s(p, "PAD "); p = put_u(p, (uint32_t)(n - 59)); *p = 0; return; }   /* (LoVE: a slice, its pad) */
     p = put_s(p, NM[n % 12]);
     if (n < 12) *p++ = '-'; else p = put_u(p, (uint32_t)(n / 12 - 1));
@@ -1552,7 +1557,20 @@ COLD static void fill_view(ui_view *v)
     for (int i = 0; i < GB_NPARAM; i++) v->prm[i] = (uint8_t)(base[trk][i] * 100.0f + 0.5f);
     v->dly_beats8 = (uint8_t)(DIV[dly_div].b24 / 3); v->dly_fb = (uint8_t)(S.dly_fb * 100.0f + 0.5f); v->rev_size = (uint8_t)(S.rev_fb * 100.0f + 0.5f);
     v->send_dly = (uint8_t)(S.trk[trk].send_dly.tgt * 100.0f + 0.5f); v->send_rev = (uint8_t)(S.trk[trk].send_rev.tgt * 100.0f + 0.5f);
-    v->pad_names = PAD; v->pad_hit = (int8_t)(is_drum(trk) ? last_note & 15 : -1);
+    {   /* (LoVE, Loup: "changer le preset de la case 1, le nom en bas ne change pas") each PULSE cell's name: its pad's
+         * (KICK..) while it keeps its own MODEL, else what it plays now (SNARE, CYMBAL, U5) */
+        static const char MOD[DRUM_NMODEL - 1][7] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN", "CYMBAL" };
+        static const char USL[24][4] = { "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11", "U12",
+                                         "U13", "U14", "U15", "U16", "U17", "U18", "U19", "U20", "U21", "U22", "U23", "U24" };
+        const gb_patch *dp = &S.trk[MIDI_DRUM_TRACK].patch; int pl = dp->engine == ENG_DRUM && gb_ev(dp, 0) < GB_KIT_USR;   /* (drum_is_pulse) */
+        for (int i = 0; i < 16; i++) {
+            int m = dp->dv[i][0], sl = dp->dv[i][3];             /* (MODEL; SAMPLE: its slot, GB_DK_RATIO) */
+            const char *nm = PAD[i];
+            if (pl && m != PAD_MODEL[i]) nm = m == DRUM_M_SAMPLE ? USL[sl < 24 ? sl : 0] : m < DRUM_NMODEL - 1 ? MOD[m] : nm;
+            v->pad_names[i] = nm;
+        }
+    }
+    v->pad_hit = (int8_t)(is_drum(trk) ? last_note & 15 : -1);
     v->pad_mute = is_drum(trk) ? S.trk[trk].patch.dmute : 0;
     /* a layer (SEQ at once, the others after 0.35 s or once used), else the page */
     uint32_t L = lay();
@@ -1664,7 +1682,7 @@ COLD static void fill_view(ui_view *v)
             if (is_drum(trk)) {                                  /* (3.3.8) the drums: the sound picked, its own level, ratchet */
                 note = last_note & 15; vel = 0; r = 1;
                 int has = seq_hit_get(&Q, trk, hold_step, note, &vel, &r);
-                knob(v, 0, "SOUND", PAD[note], note * 100 / 15, 0);
+                knob(v, 0, "SOUND", v->pad_names[note & 15], note * 100 / 15, 0);
                 if (!has) { knob(v, 1, "LEVEL", "--", -1, 0); knob(v, 2, "RATCH", "--", -1, 0); }
                 else {
                     knob(v, 1, "LEVEL", vel < 50 ? "GHOST" : vel < 85 ? "SOFT" : vel < 115 ? "NORM" : "HARD", vel * 100 / 127, 0);
@@ -1710,7 +1728,7 @@ COLD static void fill_view(ui_view *v)
                 knob(v, 3, "OCT-", "CLOSE", -1, 0);
                 v->knob[2].dial = v->knob[3].dial = 0;
             } else {
-                knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
+                knob(v, 0, "SOUND", v->pad_names[n & 15], n * 100 / 15, 0);
                 *put_u(b, (uint32_t)dg_cur + 1u) = 0; knob(v, 1, "STEP", b, dg_cur * 100 / (steps > 1 ? steps - 1 : 1), 0);
                 knob(v, 2, "LEVEL", has ? FORCE[dg_lvl(vv)] : "OFF", has ? 25 + dg_lvl(vv) * 25 : 0, 0);
                 { int c = 0, i = 0; seq_step_info(&Q, trk, dg_cur, &c, 0); while (i < 8 && DG_PR[i] != c) i++;
@@ -1728,7 +1746,7 @@ COLD static void fill_view(ui_view *v)
         } else if (layer == BTN_GLO) {                       /* (4.0.2, Sam: SLOOP 3's MIX back) */
             uint16_t dm = *dmute_p();                        /* (5.44, the controls map) MUTE as the keyboard, from anywhere */
             v->page = UI_PUNCH; put_s(v->title, "MUTE")[0] = 0; put_s(v->sub, (L & (1u << BTN_GLO)) ? "OCT+ MIDI LEARN" : "KEY TAPPED = MUTE")[0] = 0;
-            for (int i = 0; i < 16; i++) tile(v, i, PAD[i], (dm >> i) & 1u ? T_EMPTY : T_DIM, 0, TRK_COL[MIDI_DRUM_TRACK]);
+            for (int i = 0; i < 16; i++) tile(v, i, v->pad_names[i & 15], (dm >> i) & 1u ? T_EMPTY : T_DIM, 0, TRK_COL[MIDI_DRUM_TRACK]);
             for (int j = 0; j < 11; j++) {
                 static const char *const FB[3] = { "FILL", "BAR", "TAP" };
                 ui_tile *t = &v->btile[j]; int r = j & 3;
@@ -1802,7 +1820,7 @@ COLD static void fill_view(ui_view *v)
             put_s(v->sub, "KEY: ITS SOUND · BLACK KEY: ERASE")[0] = 0;
             for (int i = 0; i < 16; i++) {
                 int off = (dm_live >> i) & 1u;
-                tile(v, i, off ? "OFF" : PAD[i], off ? T_RED : pattern_has_note(trk, i) ? T_DIM : T_EMPTY, 0, 0);
+                tile(v, i, off ? "OFF" : v->pad_names[i & 15], off ? T_RED : pattern_has_note(trk, i) ? T_DIM : T_EMPTY, 0, 0);
             }
             knob(v, 0, "SHIFT", "< >", -1, 0); knob_n(v, 1, "LENGTH", k->pat[k->cur].steps, -1);   /* (4.0, as SLOOP 2.8.5) */
             for (int i = 0; i < 4; i++) v->knob[i].dial = 0;
@@ -1946,7 +1964,7 @@ COLD static void fill_view(ui_view *v)
             v->page = UI_KIT;
             int n = last_note & 15; const gb_patch *dp = &S.trk[trk].patch;
             v->drum_sel = (uint8_t)n;                            /* (LoVE: the frame on the sound edited; was always on KICK) */
-            knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
+            knob(v, 0, "SOUND", v->pad_names[n & 15], n * 100 / 15, 0);
             *put_i(b, dp->dtune[n]) = 0; knob(v, 1, "TUNE", b, (dp->dtune[n] + 8) * 100 / 15, 0);
             if (drum_is_pulse(dp)) { int x = drum_knob_get(dp, n, GB_DK_DECAY);   /* (LoVE, PULSE) the sound's own DECAY */
                 *put_i(b, x) = 0; knob(v, 2, "DECAY", b, x * 100 / drum_knob_max(dp, n, GB_DK_DECAY), 0); }
@@ -1959,7 +1977,7 @@ COLD static void fill_view(ui_view *v)
             int n = last_note & 15; const gb_patch *dp = &S.trk[trk].patch;
             v->page = UI_KIT; v->dpage = (uint8_t)(pg == PG_DFLTS ? 9 : 10); v->drum_sel = (uint8_t)n;
             dk_shape(v, dp, n, pg == PG_DENVS);
-            knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
+            knob(v, 0, "SOUND", v->pad_names[n & 15], n * 100 / 15, 0);
             for (int k = 1; k < 4; k++) {
                 const char *nm = drum_knob_name(dp, n, f[k - 1]), *tx; char tb[8];
                 if (!nm) { knob(v, k, "--", "--", 0, 0); continue; }
@@ -2194,7 +2212,6 @@ static uint32_t tile_hash[NTILES];
 static uint8_t tile_sent[NTILES];
 static int tile_i = -1;
 static uint32_t t_pass, gen_drawn = 0xFFFFFFFFu;
-static ui_view V GB_LOWRAM, W GB_LOWRAM;   /* (W: zeroed and filled each pass; V: copied from it before use) */
 /* one step of drawing: a few tiles drawn (a quarter of a millisecond at most), the first that changed sent (its
  * DMA runs on alone). A pass starts only when the view changed. 1 while a pass is under way */
 COLD static int ui_step(void)
@@ -4108,7 +4125,7 @@ COLD static void keys(void)
         }
         if ((L & (1u << BTN_EDIT)) && is_drum(trk) && dm_mode) {
             layer_used = 1; dm_live ^= (uint16_t)(1u << (w & 15));
-            char b[24], *p = put_s(b, PAD[w & 15]); p = put_s(p, (dm_live >> (w & 15)) & 1u ? " OFF" : " ON"); *p = 0; say(b);
+            char b[24], *p = put_s(b, PADN(w)); p = put_s(p, (dm_live >> (w & 15)) & 1u ? " OFF" : " ON"); *p = 0; say(b);
             continue;
         }
         if ((L & (1u << BTN_EDIT)) && Q.playing) {          /* ERASE playing: where the playhead passes, while held */

@@ -3277,11 +3277,18 @@ static void sc_dsample(void)
     turn(ENC_KNOB1, 9); wait_ms(100); turn(ENC_KNOB4, 4); wait_ms(100);
     EXPECT(p->dv[n][0] == DRUM_M_SAMPLE && drum_knob_get(p, n, GB_DK_RATIO) == 4, "SAMPLE U5: model %d slot %d", p->dv[n][0], drum_knob_get(p, n, GB_DK_RATIO));
     EXPECT(V.knob[1].label && !strcmp(V.knob[1].label, "PITCH") && V.knob[2].label && !strcmp(V.knob[2].label, "--") && V.knob[3].label && !strcmp(V.knob[3].label, "SAMPLE"), "SAMPLE's knobs");
+    EXPECT(V.pad_names[n] && !strcmp(V.pad_names[n], "U5") && V.pad_names[0] && !strcmp(V.pad_names[0], "KICK"), "the cell's name not its sound now: %s (U5), the kick's %s",
+           V.pad_names[n] ? V.pad_names[n] : "-", V.pad_names[0] ? V.pad_names[0] : "-");   /* (Loup: the name at the foot follows) */
+    for (int i = 0; i < 16; i++) { uint8_t d[GB_DV_N]; drum_dv_default(d, i); EXPECT(d[0] == PAD_MODEL[i], "PAD_MODEL[%d] %d, the engine's %d", i, PAD_MODEL[i], d[0]); }
     shot("dsample");
     tap(B_EDIT); wait_ms(200);
     EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "TONE") && V.knob[1].label && !strcmp(V.knob[1].label, "--") && V.knob[3].label && !strcmp(V.knob[3].label, "DRIVE"), "SAMPLE's FILTER");
     turn(ENC_KNOB1, -40); wait_ms(100);
     shot("dsample-filter");
+    turn(ENC_SELECT, -1); wait_ms(200);                           /* (back on SOURCE: MODEL CYMBAL) */
+    turn(ENC_KNOB1, -1); wait_ms(150);
+    EXPECT(p->dv[n][0] == 5 && V.pad_names[n] && !strcmp(V.pad_names[n], "CYMBAL"), "MODEL CYMBAL: the cell's name %s", V.pad_names[n] ? V.pad_names[n] : "-");
+    shot("dsample-cym");
 }
 static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never changed, 4 kits of yours from it */
 {
