@@ -7,7 +7,7 @@
 #include "../engine/engine.h"
 
 enum { K_BASSE, K_KEYS, K_ORGUE, K_PAD, K_LEAD, K_PLUCK, K_BRASS, K_VOIX, K_FX, K_KIT, K_N };
-/* a sound in SLOOP's units (docs/sloop/facts.json: its 153 sounds as they are); the drum kits too (E0..E7) */
+/* a sound in SLOOP's units (docs/origin/facts.json: its 153 sounds as they are); the drum kits too (E0..E7) */
 enum { PX_TRANS = 100 };                                 /* x: a value that is not the sound's (the track's TRANS) */
 typedef struct {
     const char *name;
@@ -24,8 +24,8 @@ typedef struct {
 extern const gb_preset gb_presets[];
 extern const int gb_npresets;
 extern const char *const gb_kind_name[K_N];
-extern const uint8_t gb_sloop_map[12][32], gb_sloop_n[12];   /* (preset_data.c: SLOOP's sounds, ours) */
-extern const uint8_t gb_sloop_eng[12];                       /* SLOOP's engines (its order), ours (0xFF: none yet) */
+extern const uint8_t gb_legacy_map[12][32], gb_legacy_n[12];   /* (preset_data.c: SLOOP's sounds, ours) */
+extern const uint8_t gb_legacy_eng[12];                       /* SLOOP's engines (its order), ours (0xFF: none yet) */
 
 int preset_step(int cur, int drum, int d);               /* the next (d > 0) or previous sound, kind by kind */
 int preset_rank(int i, int *count);                      /* its place in that order (from 1), and the count */
@@ -34,4 +34,4 @@ float preset_gain(int i);          /* (a synth track takes any synth sound, any 
 int preset_trans(int i);                                 /* its TRANS (semitones), 0 none */
 const uint8_t *preset_arp(int i);                        /* its arpeggio (MODE RATE OCT GATE, SLOOP's), 0 none */
 /* SLOOP 2.8's sound k of engine e (its order): ours, -1 none (a project of SLOOP's, its sounds) */
-int preset_of_sloop(int e, int k);
+int preset_of_legacy(int e, int k);

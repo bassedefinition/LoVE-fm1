@@ -888,7 +888,7 @@ async function listInputs(sel) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
     fill(sel, ds.length ? ds.map((d, i) => [d.deviceId, d.label || (L('input') + (i + 1))]) : [['', L('input') + '-']]);
-    const fm = ds.find(d => /fm-?1|love|sloop/i.test(d.label)); if (fm) sel.value = fm.deviceId;
+    const fm = ds.find(d => /fm-?1|love/i.test(d.label)); if (fm) sel.value = fm.deviceId;
   } catch (e) { /* no devices listed */ }
 }
 async function recToggle(dev, b, info) {

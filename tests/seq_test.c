@@ -324,7 +324,7 @@ static void put_test(void)
     CHECK(p->n == 1 && p->ev[0].note == 40 && p->steps == 16, "undone (%d %d)", p->n, p->steps);
 }
 
-static void sloop_test(void)
+static void legacy_test(void)
 {
     printf("SLOOP 3: a step's note, velocity, nudge; swing; one undo a gesture; the nearest step\n");
     reset(120.0f);
@@ -597,7 +597,7 @@ static void cells_test(void)
 int main(void)
 {
     cells_test(); add_test(); div_test(); swing_switch_test();
-    timing_test(); polymeter_test(); switch_test(); record_test(); edit_test(); step_test(); song_test(); song_hand_test(); move_test(); lenmax_test(); put_test(); sloop_test(); accent_slide_test(); loop_stack_test();
+    timing_test(); polymeter_test(); switch_test(); record_test(); edit_test(); step_test(); song_test(); song_hand_test(); move_test(); lenmax_test(); put_test(); legacy_test(); accent_slide_test(); loop_stack_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

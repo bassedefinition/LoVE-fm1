@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Writes app/preset_data.c: the factory sounds. SLOOP 2.8.5's 153 sounds as they are (docs/sloop/facts.json, read from
-# SLOOP's sources by tools/sloopfacts.py: their values, not SLOOP's code), for each engine SLOOP 3 has; then the drum
+# Writes app/preset_data.c: the factory sounds. SLOOP 2.8.5's 153 sounds as they are (docs/origin/facts.json, read from
+# SLOOP's sources by tools/legacyfacts.py: their values, not SLOOP's code), for each engine SLOOP 3 has; then the drum
 # kits. The gains (all as loud) come from tools/levels.txt, made by build/level_tool (make levels). Also the map from
 # SLOOP's sounds (its engine, its place in that engine's list) to ours, for the import of SLOOP's projects.
 #   tools/mkpresets.py app/preset_data.c
 import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-facts = json.load(open(os.path.join(HERE, '..', 'docs', 'sloop', 'facts.json'), encoding='utf-8'))
+facts = json.load(open(os.path.join(HERE, '..', 'docs', 'origin', 'facts.json'), encoding='utf-8'))
 # SLOOP's engines (its order) as SLOOP 3's: None = not written yet (its sounds wait)
 # (LoVE: SAMPLE and FM6 only; the other engines are cut)
 ENG = [None, None, None, None, 'ENG_SAMPLE', None, None, None, None, 'ENG_FM6', None, None]
@@ -66,7 +66,7 @@ KITS = ['PULSE', 'PULSE 2', 'PULSE 3', 'PULSE 4', 'PULSE 5']   # (project 24: on
 def c(v): return str(int(v))
 out = ['/* SPDX-License-Identifier: GPL-3.0-only',
        ' * The factory sounds (presets.h), written by tools/mkpresets.py (edit the script, not this file): SLOOP 2.8.5\'s',
-       ' * sounds, their values as SLOOP has them (docs/sloop/facts.json), then the drum kits. The gain makes them all as',
+       ' * sounds, their values as SLOOP has them (docs/origin/facts.json), then the drum kits. The gain makes them all as',
        ' * loud (tools/levels.txt, from build/level_tool). */',
        '#include "presets.h"', '',
        'const char *const gb_kind_name[K_N] = { ' + ', '.join('"%s"' % k for k in KINDS) + ' };',
@@ -108,9 +108,9 @@ for name, e, xs in ACIDS:
 out.append('};')
 out.append('const int gb_npresets = (int)(sizeof gb_presets / sizeof gb_presets[0]);')
 out.append('/* SLOOP\'s sounds, engine by engine in its order: ours (0xFF: not here) */')
-out.append('const uint8_t gb_sloop_n[12] = { %s };' % ', '.join(str(len(m)) for m in smap))
-out.append('const uint8_t gb_sloop_eng[12] = { %s };' % ', '.join(e if e else '0xFF' for e in ENG))
-out.append('const uint8_t gb_sloop_map[12][32] = {')
+out.append('const uint8_t gb_legacy_n[12] = { %s };' % ', '.join(str(len(m)) for m in smap))
+out.append('const uint8_t gb_legacy_eng[12] = { %s };' % ', '.join(e if e else '0xFF' for e in ENG))
+out.append('const uint8_t gb_legacy_map[12][32] = {')
 for m in smap:
     out.append('    { %s },' % ', '.join(str(v) for v in m) if m else '    { 0xFF },')
 out.append('};')

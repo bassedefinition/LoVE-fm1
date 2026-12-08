@@ -52,7 +52,7 @@ GB_INLINE float env_tick(gb_env *e)
     return e->v;
 }
 
-/* ---- the sound of a track: SLOOP's sound model (docs/sloop/SPEC-SON.md). Its values are SLOOP's track parameters
+/* ---- the sound of a track: SLOOP's sound model (docs/origin/SPEC-SON.md). Its values are SLOOP's track parameters
  * that make the sound, each kept normalised 0..1 over its range (gb_sp[], or the engine's own ed[] for E0..E7):
  * a value of SLOOP comes back exactly (gb_pv). Its presets, projects and user sounds load as they are. */
 enum {

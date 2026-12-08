@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * SAMPLE: SLOOP's sample sets (docs/sloop/SPEC-MOTEURS.md), written for this project. The note's zone of the set,
+ * SAMPLE: SLOOP's sample sets (docs/origin/SPEC-MOTEURS.md), written for this project. The note's zone of the set,
  * read at its pitch (linear between the decoded samples), looped where the set loops (LOOP), fewer bits (BITS), a
  * drive, a gentle low-pass (CUT). A note played again starts the sample over (the old one fades in a tail).
  *   E0 SET  the factory sets, then your 24 slots (U1..U24)   E1 TUNE +-24   E2 BITS   E3 LOOP OFF ON   E4 CUT   E6 DRV */

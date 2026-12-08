@@ -22,6 +22,6 @@ jobs:
           name: firmware
           path: |
             build/fw/installer-fm1.html
-            build/fw/editor-sloop3.html
+            build/fw/editor-love.html
             build/fw/fw.area
             build/fw/stack.txt

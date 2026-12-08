@@ -21,7 +21,7 @@ SECTIONS {
   .xtext : {
     */ui.o(.text* .rodata*) */gfx.o(.text* .rodata*) */fonts.o(.text* .rodata*) */presets.o(.text* .rodata*)
     */preset_data.o(.text* .rodata*) */engdesc.o(.text* .rodata*) */project.o(.text* .rodata*) */harmony.o(.text* .rodata*)
-    */project.o(.text* .rodata*) */main.o(.rodata*) */sloopflash.o(.text* .rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */love_pads.o(.rodata*)
+    */project.o(.text* .rodata*) */main.o(.rodata*) */legacyflash.o(.text* .rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */love_pads.o(.rodata*)
     *(.xtext*)
     /* (LoVE) the LXR's parameter table, built once at its start (llxr_init, only while the window is on): its room in
      * the RAM goes to the voices' code */

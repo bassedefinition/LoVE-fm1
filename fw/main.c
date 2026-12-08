@@ -67,7 +67,7 @@
 #include "../app/presets.h"
 #include "../app/harmony.h"
 #include "../app/engdesc.h"
-#include "../app/sloopflash.h"
+#include "../app/legacyflash.h"
 #include "../app/pool.h"
 #include "../app/charte.h"
 #include "../app/midi.h"
@@ -294,7 +294,7 @@ static const pdesc SP_UI[SP_N] = {
     [SP_LFADE] = { "FADE", PF_TIME, 0, 0 }, [SP_LPIT] = { "PITCH", PF_BI, 0, 0 }, [SP_LFLT] = { "FILTER", PF_BI, 0, 0 },
     [SP_LSHP] = { "SHP", PF_BI, 0, 0 }, [SP_LAMP] = { "AMP", PF_PCT, 0, 0 }, [SP_LSYNC] = { "SYNC", PF_LIST, 11, N_LSYNC },
     [SP_LTRIG] = { "TRIG", PF_LIST, 2, N_TRIG }, [SP_LPOL] = { "POL", PF_LIST, 2, N_POL }, [SP_ESYNC] = { "SYNC", PF_LIST, 2, N_ONOFF },
-    [SP_VOICE] = { "VOICES", PF_LIST, 4, N_VOICE }, [SP_GLIDE] = { "GLIDE", PF_TIME, 0, 0 }, [SP_GLMODE] = { "MODE", PF_LIST, 2, N_GLMODE },
+    [SP_VOICE] = { "VOICES", PF_LIST, 4, N_VOICE }, [SP_GLIDE] = { "GLIDE", PF_TIME, 0, 0 }, [SP_GLMODE] = { "TYPE", PF_LIST, 2, N_GLMODE },
     [SP_PRIO] = { "NOTE", PF_LIST, 3, N_PRIO }, [SP_ALLOC] = { "ALLOC", PF_NUM, 0, 0 }, [SP_DETUNE] = { "DETUNE", PF_NUM, 0, 0 },
     [SP_FTYPE] = { "TYPE", PF_LIST, 3, N_FTYPE }, [SP_DIST] = { "DST", PF_PCT, 0, 0 },
     [SP_ITYPE] = { "TYPE", PF_LIST, 9, N_ITYPE }, [SP_IA] = { "A", PF_PCT, 0, 0 }, [SP_IB] = { "B", PF_PCT, 0, 0 },
@@ -311,12 +311,12 @@ COLD static const pdesc *pdesc_of(int engine, int k)
     if (k < 0 || k >= SP_N) return &none;
     if (k >= SP_IA && k <= SP_IC) {                                    /* (as the track's INSERT names them) */
         int ty = gb_pv(S.trk[trk].patch.p, SP_ITYPE);
-        if (ty) return &INS_UI[ty < 5 ? 0 : ty == 5 ? 1 : 2][k - SP_IA];
+        return &INS_UI[ty < 5 ? 0 : ty == 5 ? 1 : 2][k - SP_IA];   /* (audit 5.48: OFF too, its names, not A B C) */
     }
     if (engine == ENG_ACID) {                                           /* (LoVE, project 25) the 303's Devilfish knobs, in slots it had unused */
         static const char *const N_WIDE[2] = { "303", "WIDE" };
         static const pdesc A[8] = { { "SUB", PF_PCT, 0, 0 }, { "TRACK", PF_PCT, 0, 0 }, { "MUFFLE", PF_PCT, 0, 0 }, { "SOFT", PF_PCT, 0, 0 },
-                                    { "ACCDEC", PF_NUM, 0, 0 }, { "PW", PF_PCT, 0, 0 }, { "FM", PF_PCT, 0, 0 }, { "DECAY", PF_LIST, 2, N_WIDE } };
+                                    { "ACCDEC", PF_NUM, 0, 0 }, { "PW", PF_PCT, 0, 0 }, { "FM", PF_PCT, 0, 0 }, { "RANGE", PF_LIST, 2, N_WIDE } };
         int a = k == SP_A_SUB ? 0 : k == SP_A_TRACK ? 1 : k == SP_A_MUFFLE ? 2 : k == SP_A_SOFT ? 3 : k == SP_A_ACCDEC ? 4 : k == SP_A_PW ? 5 : k == SP_A_FM ? 6 : k == SP_A_WIDE ? 7 : -1;
         static const pdesc DET = { "DETUNE", PF_PCT, 0, 0 };   /* (LoVE) WAVE REESE: PW is its two saws' detune */
         if (a == 5 && gb_ev(&S.trk[trk].patch, 5) == 1) return &DET;
@@ -1910,13 +1910,13 @@ COLD static void fill_view(ui_view *v)
             v->page = UI_FX;
             knob(v, 0, S.dly_pp ? "PING" : "TIME", DIV[dly_div].name, (dly_div + NDIV * S.dly_pp) * 100 / (2 * NDIV - 1), 0);   /* past 1/4.: the same times, PING-PONG */
             knob_n(v, 1, "FDBK", v->dly_fb, v->dly_fb);
-            knob_n(v, 2, "COLR", fxv[0] * 100 / 127, fxv[0] * 100 / 127); knob_n(v, 3, "MIX", fxv[1] * 100 / 127, fxv[1] * 100 / 127);
+            knob_n(v, 2, "TONE", fxv[0] * 100 / 127, fxv[0] * 100 / 127); knob_n(v, 3, "MIX", fxv[1] * 100 / 127, fxv[1] * 100 / 127);
         } else if (pg == PG_FX3) {                                /* the reverb's SIZE and DAMP, the chorus's rate and depth */
             v->page = UI_GENERIC;
             knob_n(v, 0, "SIZE", v->rev_size, v->rev_size); knob_n(v, 1, "DAMP", fxv[2] * 100 / 127, fxv[2] * 100 / 127);
             float hz = S.cho_rate; char hb[10], *q = put_u(hb, (uint32_t)hz); *q++ = '.'; q = put_u(q, (uint32_t)(hz * 10.0f) % 10u); q = put_s(q, "HZ"); *q = 0;
-            knob(v, 2, "CRT", hb, fxv[3] * 100 / 127, 0);
-            int cd = (int)(S.cho_depth * 100.0f + 0.5f); knob_n(v, 3, "CDP", cd, cd);
+            knob(v, 2, "CHORUS", hb, fxv[3] * 100 / 127, 0);
+            int cd = (int)(S.cho_depth * 100.0f + 0.5f); knob_n(v, 3, "DEPTH", cd, cd);
         } else if (pg == PG_ARP || pg == PG_ARP2) {           /* the arpeggiator */
             v->page = UI_ARP;
             const arp_cfg *c = &arpc[trk];
@@ -1945,8 +1945,8 @@ COLD static void fill_view(ui_view *v)
             knob(v, 0, "SOUND", PAD[n], n * 100 / 15, 0);
             *put_i(b, dp->dtune[n]) = 0; knob(v, 1, "TUNE", b, (dp->dtune[n] + 8) * 100 / 15, 0);
             if (drum_is_pulse(dp)) { int x = drum_knob_get(dp, n, GB_DK_DECAY);   /* (LoVE, PULSE) the sound's own DECAY */
-                *put_i(b, x) = 0; knob(v, 2, "DEC", b, x * 100 / drum_knob_max(dp, n, GB_DK_DECAY), 0); }
-            else { int st = GB_DDEC(dp->ddec[n]); *put_i(b, st) = 0; knob(v, 2, "DEC", b, (st + 4) * 100 / 7, 0); }   /* (your kit: its steps) */
+                *put_i(b, x) = 0; knob(v, 2, "DECAY", b, x * 100 / drum_knob_max(dp, n, GB_DK_DECAY), 0); }
+            else { int st = GB_DDEC(dp->ddec[n]); *put_i(b, st) = 0; knob(v, 2, "DECAY", b, (st + 4) * 100 / 7, 0); }   /* (your kit: its steps) */
             { int dl = gb_dlev(dp->ddec[n]); char *e = put_i(b, dl); *e++ = 'D'; *e++ = 'B'; *e = 0;   /* (3.4.2, #25) the sound's own level */
               knob(v, 3, "LEVEL", b, (dl - GB_DLEV_MIN) * 100 / (GB_DLEV_MAX - GB_DLEV_MIN), 0); }
             v->dpage = 2;
@@ -2046,7 +2046,7 @@ COLD static void fill_view(ui_view *v)
             knob(v, 1, "TRACK", TRK_NAME[glue_sel], glue_sel * 100 / (NTRK - 1), 0);
             { int in = !((S.glue_excl >> glue_sel) & 1u); knob(v, 2, "GLUED", in ? "IN" : "OUT", in * 100, 0); }
             { int gr = gr_db10(); char *q = b; if (gr) { *q++ = '-'; q = put_u(q, (uint32_t)gr / 10u); *q++ = '.'; q = put_u(q, (uint32_t)gr % 10u); } else *q++ = '0'; *q = 0;
-              knob(v, 3, "GR DB", b, gr > 120 ? 100 : gr * 100 / 120, 0); }
+              knob(v, 3, "REDUCE", b, gr > 120 ? 100 : gr * 100 / 120, 0); }
         } else if (pg == PG_COLOR) {                             /* (LoVE) GLO > COLOUR: the master's TILT, LOW, DRIVE */
             v->page = UI_GENERIC;
             const float cv[3] = { S.tilt, S.lowsh, S.odrive }; static const char *const CL[3] = { "TILT", "LOW", "DRIVE" };
@@ -2054,7 +2054,7 @@ COLD static void fill_view(ui_view *v)
                 if (x > 0 && i < 2) *q++ = '+'; else if (x < 0) *q++ = '-';
                 *put_u(q, (uint32_t)(x < 0 ? -x : x)) = 0; knob(v, i, CL[i], b, i < 2 ? (x + 100) / 2 : x, 0); }
             { int gr = gr_db10(); char *q = b; if (gr) { *q++ = '-'; q = put_u(q, (uint32_t)gr / 10u); *q++ = '.'; q = put_u(q, (uint32_t)gr % 10u); } else *q++ = '0'; *q = 0;
-              knob(v, 3, "GR DB", b, gr > 120 ? 100 : gr * 100 / 120, 0); }   /* (what DRIVE pushes the limiter to) */
+              knob(v, 3, "REDUCE", b, gr > 120 ? 100 : gr * 100 / 120, 0); }   /* (what DRIVE pushes the limiter to) */
         } else if (pg == PG_DUCK) {                              /* (LoVE) GLO > DUCK: SAMPLE PAD BASS's depth, LEN */
             v->page = UI_GENERIC;
             static const char *const DK_LBL[3] = { "DUST", "HALO", "ACID" }, *const DK_LEN[3] = { "1/16", "1/8", "1/4" };
@@ -4304,11 +4304,14 @@ COLD static void buttons(void)
         if (Q.recording) seq_record(&Q, 0, trk);
         seq_clear(&Q, trk); say_imp("TRACK ERASED");
     }
+    /* (audit 5.48, Loup) SAVE held 1 s alone, nothing else touched: the project saved (tapped: still LAUNCH) */
+    if ((held_btn & (LAYER_BITS | HOME_BIT)) == (1u << BTN_SAVE) && !locked && !menu_on && !layer_used
+        && (uint32_t)(time_ticks() - t_btn_down) > 1000000u * lsb) { layer_used = 1; home_do(HK_SAVE); }
 }
 /* what a SLOOP sound sets beside the sound: its TRANS (the basses an octave or two down), its arpeggio */
 COLD static void extras_from(int t, int trans, const uint8_t *a);
-#define SL_AMODE sloop_amode                       /* SLOOP's arpeggiator modes and rates, ours (sloopflash.c) */
-#define SL_ARATE sloop_arate
+#define SL_AMODE legacy_amode                       /* SLOOP's arpeggiator modes and rates, ours (legacyflash.c) */
+#define SL_ARATE legacy_arate
 COLD static void preset_extras(int t, int np)
 {
     if (is_drum(t)) return;
@@ -5375,10 +5378,10 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         slice_scan_all();                                 /* (SLICE's tables: BREAK, the user slots; before the sound) */
         BOOT_STEP(13);
         {                                                 /* SLOOP's FM6 bank (B1..B27): where it is, which slots hold one */
-            int n = sloop_obj(flash_read, 8, sbuf, 3840u);
+            int n = legacy_obj(flash_read, 8, sbuf, 3840u);
             const uint8_t *b = sbuf;
             if (n == 3472 && b[0] == 'F' && b[1] == 'M' && b[2] == '6' && b[3] == 'B' && (b[4] | b[5] << 8) == 1 && (b[6] | b[7] << 8) == 27) {
-                fm6_bank_at = sloop_obj_at + 16u; fm6_bank_used = (uint32_t)b[8] | (uint32_t)b[9] << 8 | (uint32_t)b[10] << 16 | (uint32_t)b[11] << 24;
+                fm6_bank_at = legacy_obj_at + 16u; fm6_bank_used = (uint32_t)b[8] | (uint32_t)b[9] << 8 | (uint32_t)b[10] << 16 | (uint32_t)b[11] << 24;
                 fm6_src = 1;
             }
         }

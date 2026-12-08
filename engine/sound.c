@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * Voices and their owners, stealing with tails, the voice layer of SLOOP's sound model (docs/sloop/SPEC-SON.md: the
+ * Voices and their owners, stealing with tails, the voice layer of SLOOP's sound model (docs/origin/SPEC-SON.md: the
  * envelope, the pitch envelope, the track's LFO, the voice modes, the glide), the track strips, the master and the
  * output. Written for this project.
  *   G1 float mix, one rounding at the output    G2 a stolen voice fades in a tail slot

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The factory sounds (presets.h), written by tools/mkpresets.py (edit the script, not this file): SLOOP 2.8.5's
- * sounds, their values as SLOOP has them (docs/sloop/facts.json), then the drum kits. The gain makes them all as
+ * sounds, their values as SLOOP has them (docs/origin/facts.json), then the drum kits. The gain makes them all as
  * loud (tools/levels.txt, from build/level_tool). */
 #include "presets.h"
 
@@ -38,9 +38,9 @@ const gb_preset gb_presets[] = {
 };
 const int gb_npresets = (int)(sizeof gb_presets / sizeof gb_presets[0]);
 /* SLOOP's sounds, engine by engine in its order: ours (0xFF: not here) */
-const uint8_t gb_sloop_n[12] = { 22, 22, 8, 8, 11, 7, 14, 8, 8, 8, 26, 11 };
-const uint8_t gb_sloop_eng[12] = { 0xFF, 0xFF, 0xFF, 0xFF, ENG_SAMPLE, 0xFF, 0xFF, 0xFF, 0xFF, ENG_FM6, 0xFF, 0xFF };
-const uint8_t gb_sloop_map[12][32] = {
+const uint8_t gb_legacy_n[12] = { 22, 22, 8, 8, 11, 7, 14, 8, 8, 8, 26, 11 };
+const uint8_t gb_legacy_eng[12] = { 0xFF, 0xFF, 0xFF, 0xFF, ENG_SAMPLE, 0xFF, 0xFF, 0xFF, 0xFF, ENG_FM6, 0xFF, 0xFF };
+const uint8_t gb_legacy_map[12][32] = {
     { 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255 },
     { 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255 },
     { 255, 255, 255, 255, 255, 255, 255, 255 },

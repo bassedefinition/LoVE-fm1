@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Writes app/engdesc.c: each engine's eight values as SLOOP 2.8.5 shows them (docs/sloop/facts.json: labels, ranges,
+# Writes app/engdesc.c: each engine's eight values as SLOOP 2.8.5 shows them (docs/origin/facts.json: labels, ranges,
 # choices; facts, not code), for the engines SLOOP 3 has (ENG below), the drums' own.   tools/mkengdesc.py app/engdesc.c
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-facts = json.load(open(os.path.join(HERE, '..', 'docs', 'sloop', 'facts.json'), encoding='utf-8'))
+facts = json.load(open(os.path.join(HERE, '..', 'docs', 'origin', 'facts.json'), encoding='utf-8'))
 # SLOOP 3's engines (engine.h ENG_* order) -> SLOOP's engine index (None: the drums, our own)
 # (LoVE: FM6, the drums and SAMPLE only; SLICE below)
 ENG = [('ENG_FM6', 9), ('ENG_DRUM', None), ('ENG_SAMPLE', 4)]
@@ -55,7 +55,7 @@ rows.append('    [ENG_SLICE] = { "SLICE", { "KIT", "PLAY" }, { { "SOURCE", PF_LI
 rows.append('    [ENG_ACID] = { "ACID", { "303", "MORE" }, { { "CUT", PF_NUM, 0, 0 }, { "RES", PF_NUM, 0, 0 }, { "ENV", PF_NUM, 0, 0 }, '
             '{ "DEC", PF_NUM, 0, 0 }, { "ACCENT", PF_NUM, 0, 0 }, { "WAVE", PF_LIST, 4, %s }, { "DRIVE", PF_NUM, 0, 0 }, { "SLIDE", PF_NUM, 0, 0 } }, 0, 1 },'
             % lst(['SAW', 'REESE', '808', 'SQR']))
-out = ['/* SPDX-License-Identifier: GPL-3.0-only', ' * The engines as the player sees them (engdesc.h), written by tools/mkengdesc.py from SLOOP 2.8.5\'s facts', ' * (docs/sloop/facts.json): its labels and choices. */', '#include "engdesc.h"', '']
+out = ['/* SPDX-License-Identifier: GPL-3.0-only', ' * The engines as the player sees them (engdesc.h), written by tools/mkengdesc.py from SLOOP 2.8.5\'s facts', ' * (docs/origin/facts.json): its labels and choices. */', '#include "engdesc.h"', '']
 for names, nm in lists.items():
     out.append('static const char *const %s[%d] = { %s };' % (nm, len(names), ', '.join('"%s"' % x for x in names)))
 out.append('const edesc gb_edesc[ENG_N] = {')

@@ -95,7 +95,7 @@ void twin_audio(const int32_t *lr, uint32_t frames)
     tw_safe_point();
 }
 static uint32_t tw_erases, tw_writes, tw_unerased;
-static int tw_sloop_writes;
+static int tw_legacy_writes;
 void twin_flash_op(int kind, uint32_t a, uint32_t n)
 {
     (void)n; if (kind == 1) tw_erases++; else tw_writes++;
@@ -103,7 +103,7 @@ void twin_flash_op(int kind, uint32_t a, uint32_t n)
      * directory's copy B, and the slot the editor sends, in its place */
     if (a >= 0x97000u && !(a >= 0xE0000u && a < 0xE5000u)) {
         int slot = (ed_sm.on || ed_sm.phase) && ((a >= ed_sm.at && a < ed_sm.at + ed_sm.size) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));
-        if (!slot && tw_sloop_writes++ < 5) printf("[%8.3f] !! TWIN: SLOOP 2.8's data written (%s at flash 0x%05X)\n", tw_s(), kind == 1 ? "an erase" : "a write", a);
+        if (!slot && tw_legacy_writes++ < 5) printf("[%8.3f] !! TWIN: SLOOP 2.8's data written (%s at flash 0x%05X)\n", tw_s(), kind == 1 ? "an erase" : "a write", a);
     }
 }
 void twin_flash_unerased(uint32_t a) { if (tw_unerased++ < 5) printf("[%8.3f] !! TWIN: a write over bits not erased at flash 0x%05X\n", tw_s(), a); }
@@ -120,7 +120,7 @@ void twin_end(int code)
     tw_save_flash();
     if (tw_unerased) { printf("TWIN: %u bytes written over bits not erased\n", tw_unerased); if (!code) code = 72; }
     if (tw_spikes) { printf("TWIN: %d halves far costlier than the usual (up to %.0f times)\n", tw_spikes, tw_spike_max); if (!code) code = 74; }
-    if (tw_sloop_writes) { printf("TWIN: SLOOP 2.8's data written %d times\n", tw_sloop_writes); if (!code) code = 73; }
+    if (tw_legacy_writes) { printf("TWIN: SLOOP 2.8's data written %d times\n", tw_legacy_writes); if (!code) code = 73; }
     if (tw_wild) { printf("TWIN: %d samples beyond full scale\n", tw_wild); }
     if (tw_underruns) { printf("TWIN: %u halves made too late (the last played again: a crackle), the last at %.3f s\n", tw_underruns, tw_underrun_at * 1e-9); if (!code && getenv("TWIN_BYTE_NS")) code = 75; }
     printf("TWIN: %.1f s simulated, %d checks, %d failed; flash: %u erases, %u writes; window: %d stale reads; core 2: %u jobs\n",
@@ -186,7 +186,7 @@ static double rms_over(double ms) { tw_sq = 0; tw_sqn = 0; wait_ms(ms); return t
 static int tw_ed_busy(int cmd, const uint8_t *raw, uint32_t n, uint8_t *rep, uint32_t *rn, double timeout_ms);
 static void wait_saved(double ms) { for (double t = 0; t < ms && (saving || save_said); t += 10) wait_ms(10); }
 
-/* ---- the web editor, as editor-sloop3.html talks to it */
+/* ---- the web editor, as editor-love.html talks to it */
 static uint8_t tw_rx[4096]; static uint32_t tw_rxn; static int tw_rx_in;
 static int tw_ed(int cmd, const uint8_t *raw, uint32_t n, uint8_t *rep, uint32_t *rn, double timeout_ms)
 {
@@ -1714,6 +1714,13 @@ static void sc_saveproj(void)
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "SONG 2/3, SELECT right: not PROJECT (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_USER, "PROJECT, SELECT right: not USER (%d)", sticky);
     tap(B_EDIT); wait_ms(200); for (int i = 0; i < 4; i++) { tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE taps: not LAUNCH (%d)", sticky); }
+    /* (audit 5.48, Loup) SAVE held 1 s alone: the project saved; held 0.7 s: nothing saved; tapped after: LAUNCH */
+    tempo(141.0f); wait_ms(1500); EXPECT(state_sig() != sig_saved, "a tempo changed: still as saved");
+    press(B_SAVE); wait_ms(700); release(B_SAVE); wait_ms(300); EXPECT(state_sig() != sig_saved && !saving, "SAVE held 0.7 s: saved");
+    tap(B_EDIT); wait_ms(200);
+    press(B_SAVE); wait_ms(1300); release(B_SAVE); for (int i = 0; i < 400 && saving; i++) wait_ms(10); wait_ms(1500);
+    EXPECT(state_sig() == sig_saved, "SAVE held 1 s: not saved");
+    tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE tapped after: not LAUNCH (%d)", sticky);
 }
 /* (3.4.5, Sam: "the crash on a big track with the PUNCH page and the FX") punch2's hands on the fullest project
  * (fill_max: every track 128 notes, 128 steps), on the drums' grid and the other pages, the tracks changed under them */
@@ -2023,8 +2030,10 @@ static void sc_tour(void)
     gb_patch_set(&S.trk[0].patch, SP_SLCR, 1); gb_patch_set(&S.trk[0].patch, SP_SLPAT, 3); base_of_track(0);
     static const struct { int b, n; const char *nm; } G[] = { { B_EDIT, 7, "EDIT" }, { B_FX, 8, "FX" }, { B_LFO, 4, "LFO" }, { B_ENV, 3, "ENV" },
         { B_SEL, 3, "SEL" }, { B_ARP, 3, "ARP" }, { B_GLO, 12, "GLO" }, { B_SAVE, 5, "SAVE" }, { B_SEQ, 4, "SEQ" } };
-    for (int pass = 0; pass < 2; pass++) {
-        if (pass) { for (int t = 0; t < NTRK; t++) if (is_drum(t)) trk = t; printf("@@ ---- the drum track (%d)\n", trk); }
+    for (int pass = 0; pass < 4; pass++) {   /* (audit 5.48) DUST, PULSE (as before), then HALO and ACID: the map of the 4 tracks */
+        if (pass == 1) { for (int t = 0; t < NTRK; t++) if (is_drum(t)) trk = t; printf("@@ ---- the drum track (%d)\n", trk); }
+        if (pass >= 2) { int e = pass == 2 ? ENG_FM6 : ENG_ACID; trk = -1; for (int t = 0; t < NTRK && trk < 0; t++) if (S.trk[t].patch.engine == e) trk = t;
+            if (trk < 0) { printf("@@ ---- no %s track\n", pass == 2 ? "HALO" : "ACID"); continue; } printf("@@ ---- the %s track (%d)\n", pass == 2 ? "HALO" : "ACID", trk); }
         dumpv("TRACKS");
         for (unsigned g = 0; g < sizeof G / sizeof *G; g++) {
             tap(B_HOME); wait_ms(200); char tg[32];
@@ -2749,7 +2758,7 @@ static void sc_sounds(void)
 {
     boot_wait();
     uint8_t raw[700], rep[700]; uint32_t rn, m;
-    /* the bank: 20 voices in B1..B20, as editor-sloop3.html writes it (begin, the bytes, end) */
+    /* the bank: 20 voices in B1..B20, as editor-love.html writes it (begin, the bytes, end) */
     static uint8_t img[XB_FM6_LEN];
     memset(img, 0, sizeof img);
     for (int k = 0; k < 20; k++) tw_vmem(img + 16 + 128 * k, k);

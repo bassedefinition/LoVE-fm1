@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * A track's SLICER and INSERT (SLOOP 2.8.5's chain of a track, docs/sloop/SPEC-SON.md), written for this project after
+ * A track's SLICER and INSERT (SLOOP 2.8.5's chain of a track, docs/origin/SPEC-SON.md), written for this project after
  * SLOOP's behaviour: voices -> SLICER -> DIST -> INSERT -> the track's filter -> level, pan, sends.
  *
  * SLICER: a 16-step gate / stutter on the transport.

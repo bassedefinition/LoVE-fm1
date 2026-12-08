@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * FM6's factory patches (F1..F8) and its init voice, written by tools/mkfm6.py from SLOOP 2.8.5's facts
- * (docs/sloop/facts.json). OP1 first. */
+ * (docs/origin/facts.json). OP1 first. */
 #include "fm6.h"
 
 const fm6_patch fm6_init_voice =
