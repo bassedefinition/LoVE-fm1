@@ -27,7 +27,7 @@ The LXR-02 drum engine: 16 sounds, each with its own shape.
 
 ## Reading this manual
 
-The four tracks are called **DUST**, **HALO**, **ACID** and **PULSE**, as on the FM-1's screen and in the web editor (before 0.9: SAMPLE, PAD, BASS and DRUMS). Each track has its colour, and this manual uses it: cobalt blue for DUST, jade green for HALO, acid yellow for ACID, coral for PULSE. LoVE pink marks what concerns the whole song (the MAIN page, the brand).
+The four tracks are called **DUST**, **HALO**, **ACID** and **PULSE**, as on the FM-1's screen and in the web editor (before 0.9: SAMPLE, PAD, BASS and DRUMS). Each track has its colour, and this manual uses it: blue for DUST, violet for HALO, magenta for ACID, peach for PULSE. LoVE pink marks what concerns the whole song (the MAIN page, the brand).
 
 The FM-1's buttons are written like this: <kbd>PLAY</kbd>, <kbd>EDIT</kbd>. The MiniLab 3's controls like this: <kbd class="ml">Pad 1</kbd>, <kbd class="ml">Encoder 3</kbd>. A button **tapped** is pressed and let go; a button **held** stays pressed during the gesture.
 
@@ -116,9 +116,9 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 
 ## At power-on
 
-<b class="st ok">AVAILABLE</b> LoVE has its own start: the pink heart grows in and beats once, the word **LoVE** fades in (the V in pink), and the four tracks' colours show beneath. A button, key or knob stops the animation.
+<b class="st ok">AVAILABLE</b> LoVE has its own start: a title screen, the pixel-art heart (the pages' own) and the word **LoVE** drawn, in the four tracks' colours. A button, key or knob stops the animation.
 
-On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks' mixer (LEVEL, PAN): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain.
+On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain.
 
 # Getting started {: .ch-love }
 
@@ -126,7 +126,7 @@ On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tra
 
 On the FM-1, every button has two lives:
 
-- **tapped**, it opens its **pages** (tapped again: its first page; <kbd>SELECT</kbd> turned walks them; at the bottom right of the screen, the page and its place, for example **GLUE 4/5**). The four knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
+- **tapped**, it opens its **pages** (tapped again: its first page; <kbd>SELECT</kbd> turned walks them; at the bottom right of the screen, the page and its place, for example **GLUE 5/9**). The four knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
 - **held**, it opens its **layer**: the 16 white keys become 16 tiles on the screen (four rows of four) and the knobs its four settings. A layer held + <kbd>HOME</kbd> tapped: the layer stays open (**LOCK**), both hands free.
 
 ## The four navigation controls
@@ -136,7 +136,7 @@ On the FM-1, every button has two lives:
 | <kbd>ALGORITHM</kbd> (turned) | picks the **track** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). It stops at track 1 and track 4 |
 | <kbd>PRESETS</kbd> (turned) | changes the track's **sound** and opens **SOUNDS** (the sounds by category), the only way into that list |
 | <kbd>SELECT</kbd> (turned) | the next or previous page of the button tapped (one button = one domain, each page has one way in) |
-| <kbd>HOME</kbd> | tapped: the **TRACKS** screen (the four tracks' mixer); held 0.7 s: the menu |
+| <kbd>HOME</kbd> | tapped: the **TRACKS** screen (the four tracks: LEVEL, PAN, LO CUT, HI CUT; <kbd>SELECT</kbd> the tempo); held 0.7 s: the menu |
 | <kbd>SAVE</kbd> | tapped, from any page: the clip **launch** screen |
 
 The chapter *The map of the controls* shows every page of every button.
@@ -159,10 +159,10 @@ The FM-1's screen (240 × 240 pixels) follows the **LoVE charte**: a black groun
 ## One colour a track, five shades
 
 <div class="swatches" markdown="1">
-<div class="sw sample"><b>DUST</b><i>Cobalt blue · #3D7BFF</i></div>
-<div class="sw pad"><b>HALO</b><i>Jade green · #22D39B</i></div>
-<div class="sw bass"><b>ACID</b><i>Acid yellow · #FFD21F</i></div>
-<div class="sw drums"><b>PULSE</b><i>Coral · #FF5A36</i></div>
+<div class="sw sample"><b>DUST</b><i>Blue · #3D8CFF</i></div>
+<div class="sw pad"><b>HALO</b><i>Violet · #7E5CFF</i></div>
+<div class="sw bass"><b>ACID</b><i>Magenta · #F046F0</i></div>
+<div class="sw drums"><b>PULSE</b><i>Peach · #FF9A8C</i></div>
 <div class="sw love"><b>MAIN</b><i>LoVE pink · #FF4FB0</i></div>
 <div class="sw rec"><b>REC</b><i>Red · #FF2A3D</i></div>
 </div>
@@ -181,14 +181,14 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values sit along the top of the screen, and **a value never shows twice**: the knob you turn goes white, where it is. The middle of the screen shows what the sound does (a filter curve, an envelope, an LFO, as one 2 px line over a faint fill); a page with no drawing shows the heart. **One colour per screen**, the track's: gauges, dials and knob names take it; values are light grey, and the knob you turn goes white. The track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat, bigger on the bar's first beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, SLICER, DUST's SLICES) keep it.
+On the settings pages, the four values sit along the top of the screen, and **a value never shows twice**: the knob you turn goes white, where it is. The middle of the screen shows what the sound does (a filter curve, an envelope, an LFO, as one 2 px line over a faint fill); a page with no drawing shows the heart. **One colour per screen**, the track's: gauges, dials and knob names take it; values and text take a pale tint of the track, and only the knob you turn goes white. The track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat, bigger on the bar's first beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, TRANCE GATE, DUST's waveform) keep it.
 
 Everything sits on one grid: the track number is centred in its box (the battery just below), each knob name lines up with its value, and the PULSE grid is centred on the screen.
 
 ## Messages
 
 - **What just changed** (a mode, a value, a sound's name) is written in the page's title line, underlined, for 1.5 s.
-- **What matters** (a save you asked for, a confirmation such as AGAIN TO ERASE, a project received from the editor) opens a window at the top, green frame; **an error**, red frame.
+- **What matters** (a save you asked for, a confirmation such as AGAIN TO ERASE, a project received from the editor) shows on a dark band underlined in the track's colour; **an error**, underlined in red.
 
 ## The planned screens <b class="st plan">PLANNED</b>
 
@@ -205,25 +205,25 @@ This chapter says **which physical button leads to which page**. The chapters af
 ## Reading the map
 
 - **One button = one domain**: each page has one way in. A button **tapped** reopens the page you left it on; **tapped again**, it goes back to its **first page**. <kbd>SELECT</kbd> **turned** goes forward or back one page. **Right after changing track**, the tapped button reopens the same page on the new track (NOTES stays NOTES, for example).
-- **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 4/5**. The numbers on this map are the same.
-- A page only shows on the tracks that have it: **FILTER** only exists on ACID, and PULSE has its own pages under each button. On ACID and DUST, <kbd>EDIT</kbd> has 4 pages; on HALO, 3. The sounds' list (**SOUNDS**) only opens from <kbd>PRESETS</kbd>.
+- **The landmark**: at the bottom right of the screen, the page's name and its place among the button's pages, for example **GLUE 5/9**. The numbers on this map are the same.
+- A page only shows on the tracks that have it: <kbd>EDIT</kbd>'s **FILTER** only exists on ACID, and PULSE has its own pages under each button. On ACID and DUST, <kbd>EDIT</kbd> has 4 pages; on HALO, 3. The sounds' list (**SOUNDS**) only opens from <kbd>PRESETS</kbd>.
 - On every page, <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values along the top of the screen, left to right, in the map's order.
 - A button **held** opens its **layer** (pink box on the map): it lasts as long as the button is held.
 
 ## Diving into the menus: the reflexes
 
 1. **Track first.** <kbd>EDIT</kbd>, <kbd>ENV</kbd>, <kbd>LFO</kbd>, <kbd>FX</kbd>, <kbd>SEL</kbd>, <kbd>ARP</kbd> and <kbd>SEQ</kbd> set **the chosen track**: turn <kbd>ALGORITHM</kbd> before you dive. The title's colour tells you which. <kbd>GLO</kbd> sets the whole song, whatever the track.
-2. **Read the landmark.** Bottom right: the page and its place (**GLUE 4/5**). That is how deep you are in the button.
+2. **Read the landmark.** Bottom right: the page and its place (**GLUE 5/9**). That is how deep you are in the button.
 3. **One tap = back to the start.** The button reopens the page you left it on; tapped again, its first page. <kbd>SELECT</kbd> turned reaches the others.
 4. **Holding = a layer, for as long as the move.** It goes when you let go. To keep it open: hold, tap <kbd>HOME</kbd> (**LOCK**); any other button closes it.
-5. **Lost? <kbd>HOME</kbd>.** Tapped: the TRACKS screen, the starting point. <kbd>SAVE</kbd> tapped: the clip launcher, wherever you are. Held 0.7 s: the machine's menu (screen, lights, audio, MIDI, DUCK, TEXTURE…); <kbd>HOME</kbd> closes it.
+5. **Lost? <kbd>HOME</kbd>.** Tapped: the TRACKS screen, the starting point. <kbd>SAVE</kbd> tapped: the clip launcher, wherever you are. Held 0.7 s: the machine's menu (screen, lights, audio, recording, MIDI…); <kbd>HOME</kbd> closes it.
 6. **Nothing is final.** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the last three writes.
 
 <div class="tip" markdown="1">
-**On PULSE**, each button has its domain: <kbd>EDIT</kbd> the sound (KIT → SOUND → SOURCE), <kbd>SEL</kbd> its filter and hit (FILTER → HIT), <kbd>ARP</kbd> its amp and mix (AMP → MIX), <kbd>SEQ</kbd> the notes (GRID → PATTERN), <kbd>ENV</kbd> the 16 sounds' envelopes (ENVELOPES → ENV), <kbd>LFO</kbd> their filters (FILTERS). Mutes are on <kbd>GLO</kbd> > **MUTE**. A knob a voice lacks shows **--**.
+**On PULSE**, <kbd>EDIT</kbd> opens all the sound (KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS); the other buttons are shortcuts: <kbd>SEL</kbd> its filter and hit (FILTER → HIT), <kbd>ARP</kbd> the **ROLL** then its amp and mix (ROLL → AMP → MIX), <kbd>LFO</kbd> the 16 sounds' filters (FILTERS), <kbd>ENV</kbd> their envelopes (ENVELOPES → ENV), <kbd>SEQ</kbd> the notes (GRID → PATTERN). Mutes: <kbd>GLO</kbd> held, or <kbd>GLO</kbd> > **MUTE**. A knob a voice lacks shows **--**.
 </div>
 
-## I want to…: 30 ways
+## I want to…: 34 ways
 
 <kbd>SELECT</kbd> notches are counted from the button's first page (the button tapped again goes back there). Trust the landmark, in the right-hand column (bottom right of the screen, or a layer's title).
 
@@ -234,29 +234,32 @@ This chapter says **which physical button leads to which page**. The chapters af
 | Open up the 303's filter | ACID track, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/4** |
 | Change the ACID filter's character | ACID track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **FILTER 3/4** |
 | Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/3** |
-| Cut a break into slices | DUST track on SLICE, <kbd>EDIT</kbd>, KNOB 2 SLICES | **SLICES 1/4** |
+| Cut a break into slices | DUST track, <kbd>EDIT</kbd>, KNOB 1 MODE to SLICE, KNOB 4 SLICES | **SLICE 1/4** |
 | Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO: MOTION, VELO; on ACID: DEC, ACCDEC, SOFT, WIDE) | **ENV** |
 | Modulate with the LFO | <kbd>LFO</kbd>: its speed; <kbd>SELECT</kbd> two notches: its depths | **LFO 1/3 · LFO DEST 3/3** |
-| Send the track to reverb | <kbd>FX</kbd>: KNOB 4 REV | **FX 1/7** |
-| Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> three notches: KNOB 1 TYPE | **INSERT 4/7** |
-| Chop the track in rhythm | <kbd>FX</kbd>, <kbd>SELECT</kbd> two notches | **SLICER 3/7** |
-| Throw an effect on the whole mix | <kbd>FX</kbd> held + a key, while it is held | **PUNCH** |
-| Set the tempo | <kbd>GLO</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 BPM | **TEMPO 2/5** |
-| Mute or solo a track | <kbd>GLO</kbd> tapped: black 1–4 mute, 5–8 solo | **MUTE 1/5** |
-| Pump under the kick | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to DUCK | **MENU · DUCK** |
-| Glue the mix | <kbd>GLO</kbd>, <kbd>SELECT</kbd> three notches: KNOB 1 GLUE | **GLUE 4/5** |
-| Colour the master | <kbd>GLO</kbd>, <kbd>SELECT</kbd> four notches: TILT, LOW, DRIVE | **COLOUR 5/5** |
+| Send the track to reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REV (or <kbd>GLO</kbd> > MIX) | **FX 2/8** |
+| Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 DST; an insert: four notches, KNOB 1 TYPE | **FX 2/8 · INSERT 5/8** |
+| Chop the track in rhythm | <kbd>FX</kbd>, <kbd>SELECT</kbd> three notches | **TRANCE GATE 4/8** |
+| Throw an effect on the whole mix | <kbd>FX</kbd> tapped, then a key, while it is held | **PUNCH 1/8** |
+| Set the tempo | <kbd>HOME</kbd>, <kbd>SELECT</kbd> turned; or <kbd>GLO</kbd>, <kbd>SELECT</kbd> two notches: KNOB 1 BPM | **TEMPO 3/9** |
+| Mute or solo a track | <kbd>GLO</kbd> held: black 1–4 mute, 5–8 solo | **MUTE** |
+| Mix the four tracks | <kbd>GLO</kbd> tapped, <kbd>SELECT</kbd>: the row (LEVEL PAN FILTER CHO DLY REV) | **MIX 1/9** |
+| Pump under the kick | <kbd>GLO</kbd>, <kbd>SELECT</kbd> six notches: KNOB 1–3 DUST HALO ACID | **DUCK 7/9** |
+| Glue the mix | <kbd>GLO</kbd>, <kbd>SELECT</kbd> four notches: KNOB 1 GLUE | **GLUE 5/9** |
+| Colour the master | <kbd>GLO</kbd>, <kbd>SELECT</kbd> five notches: TILT, LOW, DRIVE | **COLOUR 6/9** |
 | Pick the scale and key | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCALE | **SEL 1/2** |
 | Play chords from one key | <kbd>SEL</kbd> held: a chord per white key | **KEY** |
 | Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
 | Change the pattern's length | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 LEN | **PATTERN 2/2** |
 | Program the drums | PULSE track, <kbd>SEQ</kbd>: black keys = the sound, white = the steps | **GRID** |
-| Mute a drum sound | <kbd>GLO</kbd> tapped: its white key (lit = playing) | **MUTE 1/5** |
-| Shape a drum sound | PULSE track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches (then <kbd>SEL</kbd>: FILTER, HIT; <kbd>ARP</kbd>: AMP, MIX) | **SOURCE 3/3** |
-| Launch a clip or a scene | <kbd>SAVE</kbd> tapped, then a key 1–8 (15: one track or all) | **SCENES / CLIPS** |
-| Copy what plays into a pattern | same screen: key **9 COPY**, then the pattern's key | **SAVED** |
+| Mute a drum sound | <kbd>GLO</kbd> held: its white key (lit = playing) | **MUTE** |
+| Shape a drum sound | PULSE track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches, then FILTER, HIT, AMP, MIX | **SOURCE 3/8** |
+| Launch a clip or a scene | <kbd>SAVE</kbd> tapped: a white key (4 a track) launches a clip, one of the first 4 black keys a scene | **LAUNCH** |
+| Copy a clip | same screen: hold its key, tap another's | **DUST 1 → 3** |
+| Record a knob's moves | <kbd>REC</kbd> + <kbd>PLAY</kbd>, turn a setting of the track's sound | **MOTION REC** |
 | Save the project | <kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **PROJECT** |
+| Snap recording to a grid | <kbd>REC</kbd> while stopped (REC READY): KNOB 4 QUANT | **QUANT 1/16** |
 | Set the MIDI input | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to MIDI: KNOB 1 IN | **MENU · MIDI** |
 | Switch on the speaker correction | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to AUDIO | **MENU · AUDIO** |
 | Undo | <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (three levels) | **UNDONE** |
@@ -288,52 +291,68 @@ A button sent twice in a row acts as a second tap: the next page. A pad held in 
 
 # Track 1 · DUST, the sampler {: .ch-sample }
 
-The DUST track plays **your sounds**. It has two engines, chosen with the sound (<kbd>PRESETS</kbd>): **SAMPLE**, a sample played as an instrument, and **SLICE**, a sample cut into slices, one per key.
+The DUST track plays **your sounds**, three ways, chosen with <kbd>EDIT</kbd> KNOB 1 **MODE**: **SAMPLE**, a sample played as an instrument; **SLICE**, the parts of one sample or loop, one per key; **KIT**, a whole sample on each key, like a Drum Rack. The MODE stays when you change the source. The screen draws the waveform: the loop lit in SAMPLE, the cuts and the part played in SLICE, the 16 cells and the one played in KIT.
 
-## The SAMPLE engine <b class="st ok">AVAILABLE</b>
+## SAMPLE mode <b class="st ok">AVAILABLE</b>
 
 @@PATH EDIT|SAMPLE@@
 
-<kbd>EDIT</kbd> tapped, page **SAMPLE** (1/4) then **TONE** (2/4):
+<kbd>EDIT</kbd> tapped, page **SAMPLE** (1/4: MODE, SAMPLE, TUNE, LOOP) then **TONE** (2/4: CUT, BITS, DRIVE):
 
 | Setting | What it does |
 |---|---|
-| SAMPLE | the sample set: BASS, VIBES, STRGS, FLUTE, SCRCH (factory), or one of your slots |
+| SAMPLE | the sound: SUB, KEYS, CHORD, PAD, VOX (factory, made for LoVE), or one of your slots U1–U24 |
 | TUNE | the pitch, in semitones |
 | BITS | the resolution, in bits: from 16 (clean) down to 4 (most crushed); fewer bits, more lo-fi grit |
 | LOOP | OFF: the sample once; ON: looped while the note is held |
 | CUT | a low-pass filter |
 | DRIVE | drive |
 
-## The SLICE engine <b class="st ok">AVAILABLE</b>
+## SLICE mode <b class="st ok">AVAILABLE</b>
 
 SLICE plays **like an MPC**:
 
 - the **16 white keys** play slices 1 to 16, and <kbd>OCT+</kbd> gives the next 16 (17 to 32). The black keys are silent;
-- the screen's tiles read **PAD 1** to **PAD 16**;
 - a **controller's pads** (channel 10, notes 36 to 51, both MiniLab banks) play the slices while the DUST track is chosen, and the drums otherwise;
 - to **repeat a note**, use the **ROLL**: <kbd>ARP</kbd> held + a key.
 
 In MIDI on channel 1, note 60 is slice 1. The sequencer plays the slices in the order you write.
 
-@@PATH EDIT|SLICES@@
+@@PATH EDIT|SLICE@@
 
-<kbd>EDIT</kbd> tapped, page **SLICES** (1/4: SOURCE, SLICES, START, PITCH) then **PLAY** (2/4: MODE, BACK, DECAY, TONE). On **SLICES**, the screen draws the sample and its slices: the 16 played by the pads are lit, pad 1's brighter, with **PAD 1 = SLICE n**; turn START and you see them move.
+<kbd>EDIT</kbd> tapped, page **SLICE** (1/4: MODE, SOURCE, PITCH, SLICES) then **PLAY** (2/4: TRIG, BACK, DECAY, TONE); **START** (the slice on the first key) is on **VOICE 2**. The screen draws the waveform, its cuts and the slice played.
 
 | Setting | What it does |
 |---|---|
-| SOURCE | **BREAK** (a bar of drums at 120 BPM, built in) or one of your slots |
-| SLICES | **4, 8, 16, 32** equal slices, **AUTO** (one per hit, found for you) or **EDIT** (your cuts, made in the editor) |
-| START | shifts the slices along the keys |
+| SOURCE | **LOOP** (a bar of drums at 120 BPM, built in) or a sound or break from your slots U1–U24 |
+| SLICES | **4, 8, 16, 32** equal slices, **AUTO** (one per hit, found for you) or, for a break sent from the editor, its cuts |
 | PITCH | faster = higher |
-| MODE | **ONE** the slice to its end; **GATE** while the key is held; **LOOP** looped while it is held |
+| TRIG | **ONE** the slice to its end; **GATE** while the key is held; **LOOP** looped while it is held |
+| START (VOICE 2) | shifts the slices along the keys |
 | BACK | backwards |
 | DECAY | a fade over the slice (127: none) |
 | TONE | a gentle filter |
 
 <div class="tip" markdown="1">
-At 120 BPM and SLICES 16, the BREAK's slices fall on the steps: playing the 16 in order gives the bar back.
+At 120 BPM and SLICES 16, the LOOP's slices fall on the steps: playing the 16 in order gives the bar back.
 </div>
+
+## KIT mode <b class="st ok">AVAILABLE</b>
+
+@@PATH EDIT|KIT@@
+
+Like a Drum Rack: **a whole sample on each white key**. The screen shows the 16 cells, named, and lights the one playing. <kbd>EDIT</kbd> tapped, page **KIT** (1/4: MODE, SOURCE, VOLUME, PITCH) then **PLAY** (2/4: PLAY, DECAY, BACK, TONE). VOLUME, PITCH, PLAY and DECAY are **the last played cell's**: play a key, then set it.
+
+| Setting | What it does |
+|---|---|
+| SOURCE | factory **KIT** (OPERA, MEOW, GUN, HEY, drums, LASER, RISE, DROP…) or a kit from your slots U1–U24 |
+| VOLUME | the cell's level |
+| PITCH | its pitch, ±24 semitones |
+| PLAY | **ONE** played whole; **GATE** while the key is held; **LOOP** looped while held; **TOGGLE** one tap starts the loop, another stops it |
+| DECAY | its fall (OFF: whole) |
+| BACK · TONE | backwards, the filter: for the whole kit |
+
+In the web editor, **Samples** tab, each cell of a kit gets a name and settings (NAME, PLAY, VOLUME, PITCH, DECAY) and goes with the kit.
 
 ## Your samples: 24 slots <b class="st ok">AVAILABLE</b>
 
@@ -349,7 +368,7 @@ LoVE's new sampler (after MASIF) replaces SLOOP's 4 slots with **24 slots of any
 
 - cut it with **AUTO** (a slice per hit, up to 8, 12 or 16), **GRID** (4, 8 or 16 equal slices) or by hand (double-click adds or removes a cut; **SNAP 1/16** puts the cuts on the 16ths);
 - say how many bars it lasts: the tempo shows;
-- **Send to the FM-1**: the break goes into the slot and, if you leave the boxes ticked, onto the DUST track (SLICE engine) or onto **PULSE** as a kit (slice 1 on the first pad, up to 16), with the pattern that plays it back and its tempo.
+- **Send to the FM-1**: the break goes into the slot and, if you leave the boxes ticked, onto the DUST track (SLICE mode) or onto **PULSE** as a kit (slice 1 on the first pad, up to 16), with the pattern that plays it back and its tempo.
 
 ## From the MiniLab 3 <b class="st plan">PLANNED</b>
 
@@ -410,7 +429,7 @@ In the web editor, **FM6 bank** tab: **Load DX7 voices (.syx)**. If the bank is 
 
 - <kbd>SEL</kbd> tapped, page **SEL** 1/2: the key (ROOT), the scale (SCALE: CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP: wrong notes pulled into the scale, WHITE: the white keys play the scale) and **CHORD** (one key plays a chord). Page **SEL 2** 2/2: **PITCH** (transpose), **STRUM** (the chord's notes one after the other, up to 120 ms; below 0, from the top down) and **SMOOTH** (voice leading: the next chord moves as little as it can).
 - <kbd>SEL</kbd> held: chords on the white keys, the **CHORD+** (7th, sus4, 9th, inversion…) on the black ones.
-- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> opens AMP and MIX, <kbd>SEL</kbd> FILTER and HIT (PULSE chapter).
+- <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> opens ROLL, AMP and MIX, <kbd>SEL</kbd> FILTER and HIT (PULSE chapter).
 
 ## OMNI mode <b class="st plan">PLANNED</b>
 
@@ -439,7 +458,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapped, pages **303** (1/4: CUT, RES, ENV, ACCENT), **MORE** (2/4: WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/4: FILTER, TRACK, FM, MUFFLE), **VOICE** (4/4: SUB, PW, VOICES, NOTE). Its envelope under <kbd>ENV</kbd>: DEC, ACCDEC, SOFT, WIDE. On 303 and FILTER the screen draws the filter curve (CUT, RES); on VOICE 2, the envelope (SOFT, DEC).
+<kbd>EDIT</kbd> tapped, pages **303** (1/4: CUT, RES, ENV, ACCENT), **MORE** (2/4: WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/4: FILTER, TRACK, FM, MUFFLE), **VOICE** (4/4: SUB, PW, VOICES, NOTE). Its envelope under <kbd>ENV</kbd>: DEC, ACCDEC, SOFT, WIDE. On 303 and FILTER the screen draws the filter curve (CUT, RES); on ENV, the envelope (SOFT, DEC).
 
 | Setting | What it does |
 |---|---|
@@ -448,7 +467,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | **ENV** | ENV MOD: how far the envelope opens the filter on each note |
 | DEC | that envelope's length |
 | ACCENT | accent strength (accented steps open further and hit harder) |
-| WAVE | **SAW** or **SQR** (square) |
+| WAVE | **SAW**, **REESE** (two detuned saws), **808** (a sine with a long tail, set by DEC) or **SQR** (square) |
 | DRIVE | drive after the filter |
 | SLIDE | the glide time between two tied notes |
 | **FILTER** | page 3/4, KNOB 1: the filter's character. **PURE** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
@@ -456,7 +475,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | FM | the oscillator modulates the cutoff: a sharper bite |
 | MUFFLE | a soft clip on the VCA that rounds and thickens |
 | SUB | a square one octave down |
-| PW | the square's width (heard with WAVE SQR) |
+| PW | the square's width (WAVE SQR); on REESE, the detune |
 | VOICES · NOTE | the voice mode and note priority |
 | ACCDEC | the decay of accented notes |
 | SOFT | a soft attack for unaccented notes |
@@ -465,7 +484,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 **No dead knobs**: the 303 has its own envelope, so on ACID <kbd>ENV</kbd> opens its **ENV** page: DEC, ACCDEC, SOFT, WIDE (the depth, ENV, stays on the 303 page). Voice settings that do nothing on the 303 are not on its pages: the LFO to pitch and volume, GLIDE and MODE (the glide is SLIDE), DETUNE; PAN is on HOME, MUTE on GLO. In **LFO DEST**, the 4th slot is empty on ACID.
 
-The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**.
+The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**, **808 BASS**, **REESE**.
 
 ## Writing an acid line
 
@@ -520,7 +539,7 @@ Kits are **kept with the project**; **NEW** keeps them too (a new project starts
 
 ## The drum pages <b class="st ok">AVAILABLE</b>
 
-<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd>: <b>GRID → PATTERN</b>; <kbd>EDIT</kbd>: <b>KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX</b></p>
+<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd>: <b>GRID → PATTERN</b>; <kbd>EDIT</kbd>: <b>KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS</b>; shortcuts: <kbd>SEL</kbd> FILTER → HIT, <kbd>ARP</kbd> ROLL → AMP → MIX</p>
 
 <kbd>SELECT</kbd> turned moves from page to page:
 
@@ -535,7 +554,7 @@ Kits are **kept with the project**; **NEW** keeps them too (a new project starts
 | **AMP** | **ATTACK**, **CURVE** (the decay's shape, linear to exponential), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (velocity sensitivity), **CHOKE** (KIT: the hats as before; A, B, C: sounds of one group cut each other), **GRIT**, shown as **FM** (DRUM), **NOISE** (SNARE, CLAP) or **RING** (hats, cymbal) |
 
-On **FILTER** and **AMP**, the screen draws the chosen sound: its filter curve, or its envelope (rise, fall, curve), in one clean line. The bottom of the screen names the track and the sound (**PULSE SNARE**). On PULSE, <kbd>SEL</kbd> has no page (**NO SEL ON PULSE**). The sound's length (**DEC**) stays on the SOUND page. A knob the model has no use for shows **--**; on a **USR** kit, only PAN, VELO and CHOKE act.
+On **FILTER** and **AMP**, the screen draws the chosen sound: its filter curve, or its envelope (rise, fall, curve), in one clean line. The bottom of the screen names the track and the sound (**PULSE SNARE**). <kbd>SEL</kbd> leads straight to FILTER, <kbd>ARP</kbd> to the **ROLL** (KNOB 1 its rate; <kbd>ARP</kbd> held + a key repeats the sound), then AMP and MIX. The sound's length (**DEC**) stays on the SOUND page. A knob the model has no use for shows **--**; on a **USR** kit, only PAN, VELO and CHOKE act.
 
 **The 16 sounds at once** <b class="st ok">AVAILABLE</b>: on PULSE, two buttons show the whole kit, each its own domain.
 
@@ -544,7 +563,7 @@ On **FILTER** and **AMP**, the screen draws the chosen sound: its filter curve, 
 | <kbd>LFO</kbd> · **FILTERS** | the chosen sound's filter curve: TYPE its shape, TONE the cutoff, RESO a bump at the cutoff | SOUND · TONE · RESO · TYPE |
 | <kbd>ENV</kbd> · **ENVELOPES** | the chosen sound's envelope: the rise (ATTACK), the fall (DECAY), CURVE bending it (<kbd>SELECT</kbd>: the ENV page) | SOUND · ATTACK · DECAY · CURVE |
 
-**Muting a sound**: <kbd>GLO</kbd> tapped, page **MUTE**: a white key tapped mutes its sound or brings it back (lit = playing). Or <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
+**Muting a sound**: <kbd>GLO</kbd> held (or <kbd>GLO</kbd> > **MUTE**): a white key mutes its sound or brings it back (lit = playing). Or <kbd>EDIT</kbd> held + a black key: **MUTE** mode, the white keys mute their sound (not saved).
 
 **Soft or hard hits**: <kbd>OCT-</kbd> / <kbd>OCT+</kbd> held while you play.
 
@@ -564,7 +583,7 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 
 @@PATH SEQ|NOTES@@
 
-- **Step by step**: <kbd>SEQ</kbd> held, a key per step. A step held: KNOB note, velocity, ratchet, nudge; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
+- **Step by step**: <kbd>SEQ</kbd> held, a key per step; the knobs stay <kbd>SEQ</kbd>'s (NOTE, QUANT, GATE, STEPS). A step held: KNOB note, velocity, ratchet, nudge; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
 - **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE. **Erasing a note**: <kbd>EDIT</kbd> held + its key (<kbd>EDIT</kbd> tapped alone no longer erases).
 - **PATTERN**: <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch, page 2/2 (on PULSE too, after GRID): LEN (length), DIV (speed), SWING, GATE.
 
@@ -599,7 +618,8 @@ Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **l
 ## Recording as you play
 
 - <kbd>REC</kbd> then play: the notes add to the loop. **A note played again where it already is takes its place**: a chord played every loop is written once.
-- By default, recording snaps to the steps (**QUANT ON**). To keep your notes exactly where you played them: <kbd>REC</kbd> armed while stopped (REC READY), KNOB 4 **QUANT OFF**.
+- **QUANT**, the track's grid: <kbd>REC</kbd> armed while stopped (REC READY), KNOB 4: **OFF** (exactly as played), **1/16** (default), **1/8**, **1/4**, **16T**, **8T**. The take is kept as played; QUANT places it on playback, so you can change the grid afterwards. Kept with the project.
+- **MOTION REC**: recording and playing, a setting of the sound turned on the recorded track (its pages, and LEVEL, PAN, LO CUT, HI CUT on <kbd>HOME</kbd>) is written as a lock on the step playing: the move plays back step by step. 32 locks per pattern; past that, **MOTION: LOCKS FULL**.
 - **The free take**: on an empty project, <kbd>REC</kbd> then play (PLAY FREELY). The take starts on your first note. Press <kbd>REC</kbd> on the "1" after your last bar: LoVE makes a loop of 1, 2 or 4 bars at the tempo you played.
 - <kbd>REC</kbd> held 2 s: the track is erased (<kbd>EDIT</kbd> + <kbd>OCT-</kbd> brings it back).
 
@@ -619,97 +639,82 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 
 ### On the FM-1: the launch screen
 
-<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd> <b>tapped</b>, from any page <i>hands free; title SCENES (or the track's name) on screen. SAVE held gives the same keys.</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd> <b>tapped</b>, from any page <i>hands free; LAUNCH on the screen. SAVE held gives the same keys.</i></p>
+
+The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID, PULSE), a row per scene. The keyboard becomes that grid.
 
 <div class="diagram">
-<svg viewBox="0 0 640 268" role="img" aria-label="The FM-1's launch screen: SAVE tapped, keys 1 to 8 the clips, 9 COPY, 13 to 16 the song and the scope">
-<rect x="0" y="0" width="640" height="268" rx="10" fill="#1B1B20"/>
-<rect x="20" y="16" width="84" height="40" rx="8" fill="#FF4FB0"/>
-<text x="62" y="42" text-anchor="middle" class="d-t" style="fill:#0A0A0C">SAVE</text>
-<text x="116" y="33" class="d-t" style="fill:#FF4FB0">① TAP SAVE (FROM ANYWHERE)</text>
-<text x="116" y="50" class="d-s">the launch screen stays open (title SCENES)</text>
-<path d="M20 84 v-8 h302 v8" fill="none" stroke="#FF4FB0" stroke-width="2"/>
-<text x="172" y="70" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">② PATTERNS 1–8: THE CLIPS</text>
-<rect x="20" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="20" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="38.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P1</text>
-<text x="38.0" y="162" text-anchor="middle" class="d-k">1</text>
-<rect x="58" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="58" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="76.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P2</text>
-<text x="76.0" y="162" text-anchor="middle" class="d-k">2</text>
-<rect x="96" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="96" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="114.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P3</text>
-<text x="114.0" y="162" text-anchor="middle" class="d-k">3</text>
-<rect x="134" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="134" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="152.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P4</text>
-<text x="152.0" y="162" text-anchor="middle" class="d-k">4</text>
-<rect x="172" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="172" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="190.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P5</text>
-<text x="190.0" y="162" text-anchor="middle" class="d-k">5</text>
-<rect x="210" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="210" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="228.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P6</text>
-<text x="228.0" y="162" text-anchor="middle" class="d-k">6</text>
-<rect x="248" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="248" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="266.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P7</text>
-<text x="266.0" y="162" text-anchor="middle" class="d-k">7</text>
-<rect x="286" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="286" y="92" width="36" height="22" rx="3" fill="#FF4FB0"/>
-<text x="304.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">P8</text>
-<text x="304.0" y="162" text-anchor="middle" class="d-k">8</text>
-<rect x="324" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="324" y="92" width="36" height="22" rx="3" fill="#F2F1EC" stroke="#0A0A0C" stroke-width="1.5"/>
-<text x="342.0" y="108" text-anchor="middle" class="d-l" style="fill:#0A0A0C">COPY</text>
-<text x="342.0" y="162" text-anchor="middle" class="d-k">9</text>
-<rect x="362" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<text x="380.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">10</text>
-<rect x="400" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<text x="418.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">11</text>
-<rect x="438" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<text x="456.0" y="162" text-anchor="middle" class="d-k" style="fill:#B0B0B8">12</text>
-<rect x="476" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="476" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
-<text x="494.0" y="162" text-anchor="middle" class="d-k">13</text>
-<rect x="514" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="514" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
-<text x="532.0" y="162" text-anchor="middle" class="d-k">14</text>
-<rect x="552" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="552" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
-<text x="570.0" y="162" text-anchor="middle" class="d-k">15</text>
-<rect x="590" y="92" width="36" height="78" rx="3" fill="#F2F1EC"/>
-<rect x="590" y="92" width="36" height="22" rx="3" fill="#7A7A86"/>
-<text x="608.0" y="162" text-anchor="middle" class="d-k">16</text>
-<line x1="494.0" y1="172" x2="494.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
-<line x1="532.0" y1="172" x2="532.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
-<line x1="570.0" y1="172" x2="570.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
-<line x1="608.0" y1="172" x2="608.0" y2="184" stroke="#7A7A86" stroke-width="1.5"/>
-<text x="552" y="202" text-anchor="middle" class="d-s">13 LOOP/SONG · 14 SONG REC</text>
-<text x="552" y="218" text-anchor="middle" class="d-s">15 <tspan style="fill:#FF4FB0;font-weight:700">SCENES/CLIPS</tspan> · 16 LINES</text>
-<text x="620" y="256" text-anchor="end" class="d-s2">SCENES: the 4 tracks · CLIPS: the chosen track</text>
-<text x="20" y="202" class="d-s"><tspan style="fill:#fff;font-weight:700">one press:</tspan> that pattern starts on the next bar (stopped: at once)</text>
-<text x="20" y="218" class="d-s"><tspan style="fill:#fff;font-weight:700">SAVE held, several:</tspan> a chain, played in order</text>
-<text x="20" y="234" class="d-s"><tspan style="fill:#fff;font-weight:700">9 COPY then a key:</tspan> what plays is copied into that pattern</text>
+<svg viewBox="0 0 640 236" role="img" aria-label="The FM-1's keys on the launch screen: 4 white keys a track, its 4 scenes; the first 4 black keys, the whole scenes">
+<text x="94" y="24" text-anchor="middle" class="d-t" style="fill:#3D8CFF;font-size:15px">DUST</text>
+<text x="246" y="24" text-anchor="middle" class="d-t" style="fill:#7E5CFF;font-size:15px">HALO</text>
+<text x="398" y="24" text-anchor="middle" class="d-t" style="fill:#F046F0;font-size:15px">ACID</text>
+<text x="550" y="24" text-anchor="middle" class="d-t" style="fill:#FF9A8C;font-size:15px">PULSE</text>
+<rect x="20" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="1"/>
+<text x="38" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
+<rect x="58" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="0.55"/>
+<text x="76" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
+<rect x="96" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="0.55"/>
+<text x="114" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
+<rect x="134" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="0.55"/>
+<text x="152" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
+<rect x="172" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="1"/>
+<text x="190" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
+<rect x="210" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="0.55"/>
+<text x="228" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
+<rect x="248" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="0.55"/>
+<text x="266" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
+<rect x="286" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="0.55"/>
+<text x="304" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
+<rect x="324" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="1"/>
+<text x="342" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
+<rect x="362" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="0.55"/>
+<text x="380" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
+<rect x="400" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="0.55"/>
+<text x="418" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
+<rect x="438" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="0.55"/>
+<text x="456" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
+<rect x="476" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="1"/>
+<text x="494" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
+<rect x="514" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="0.55"/>
+<text x="532" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
+<rect x="552" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="0.55"/>
+<text x="570" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
+<rect x="590" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="0.55"/>
+<text x="608" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
+<rect x="47" y="34" width="20" height="72" rx="2" fill="#FF4FB0" stroke="#0A0A0C" stroke-width="1"/>
+<text x="57" y="98" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:12px">1</text>
+<rect x="85" y="34" width="20" height="72" rx="2" fill="#FF4FB0" stroke="#0A0A0C" stroke-width="1"/>
+<text x="95" y="98" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:12px">2</text>
+<rect x="123" y="34" width="20" height="72" rx="2" fill="#FF4FB0" stroke="#0A0A0C" stroke-width="1"/>
+<text x="133" y="98" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:12px">3</text>
+<rect x="199" y="34" width="20" height="72" rx="2" fill="#FF4FB0" stroke="#0A0A0C" stroke-width="1"/>
+<text x="209" y="98" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:12px">4</text>
+<rect x="237" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
+<rect x="313" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
+<rect x="351" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
+<rect x="389" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
+<rect x="465" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
+<rect x="503" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
+<rect x="579" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
+<text x="20" y="182" class="d-s" style="fill:#3A3A42">white keys 1–4 of each track: its 4 scenes (the 1st, the one at the top of the screen)</text>
+<text x="20" y="204" class="d-s" style="fill:#3A3A42">pink black keys 1–4: the whole scene, all 4 tracks; ALGORITHM scrolls the 8 scenes</text>
 </svg>
-<p class="cap">The FM-1's white keys, the launch screen open. A long press launches, it never overwrites.</p>
+<p class="cap">The FM-1's keys, launch screen open. A key launches when let go, on the bar.</p>
 </div>
 
 | I want to… | Gesture |
 |---|---|
-| **launch a scene** (all 4 tracks) | launch screen + key **1–8** (title **SCENES**, the default) |
-| **launch one track's clip** | pick the track (<kbd>ALGORITHM</kbd>), key **15 CLIPS** (the title becomes the track's name), then key **1–8** |
-| **chain clips** | <kbd>SAVE</kbd> held + several keys 1–8 tapped in a row: a **chain** (CHAIN 1→3→2) |
-| **go back to the clip as saved** | the playing pattern's key |
-| **keep what plays in a clip** | key **9 COPY** (it lights), then key **1–8**; a written pattern asks **AGAIN**: the key again |
-| **give the track's sound to its 8 clips** | key **9 COPY**, then <kbd>KNOB 1</kbd> turned right |
-| **mute a track** | <kbd>GLO</kbd> tapped, MUTE page: black **1–4** |
-| **play the song** | key **13** (LOOP ↔ SONG); **14** records it live; **16 LINES** opens the song's lines |
+| **launch a clip** | its white key, let go: it starts on the next bar |
+| **launch a scene** (all 4 tracks) | one of the first 4 black keys |
+| **see the other scenes** | <kbd>ALGORITHM</kbd> turned: the 8 scenes scroll, 4 are on the keys |
+| **a new clip** | the key of an empty cell: a new clip, kept with the project |
+| **stop a clip** | the key of the clip playing: it stops on the bar; again: it comes back |
+| **copy a clip** | hold its key, tap another clip's of the same track (a scene: on another scene); over a written clip, **AGAIN: OVER n**: the key again |
+| **get a clip back as when launched** | hold its key + the F♯ on the right; if it has changes, **CHANGES LOST**: again to confirm |
+| **cut a track** | <kbd>GLO</kbd> held: black **1–4** |
+| **play the song** | <kbd>SELECT</kbd> right: the **SONG** screen, key 1 SONG / LOOP, 2 SONG REC |
 
-**On screen**, all in the track's colour: in **CLIPS** the playing pattern is full; in **SCENES** it is framed and a strip at each tile's foot shows the 4 tracks (lit: it plays that pattern; dark: it has notes there). The one waiting for the bar **blinks**. A written pattern is grey, an empty one dark; a dot marks a pattern with another sound. On the keys: the playing one blinks, written patterns lit, empty ones faint.
+A clip left keeps its changes. **On screen**, all in the track's colour: the clip playing is full, with its progress; the one waiting for the bar **blinks**; a written clip is lit, an empty one dark.
 
 ### In the web editor: the Clips grid
 
@@ -718,41 +723,41 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 <div class="diagram">
 <svg viewBox="0 0 640 276" role="img" aria-label="The web editor's Clips grid: a column per track, a row per pattern, the scenes on the right, mutes and STOP below">
 <rect x="0" y="0" width="640" height="276" rx="10" fill="#1B1B20"/>
-<text x="99.0" y="28" text-anchor="middle" class="d-t" style="fill:#3D7BFF;font-size:15px">DUST</text>
-<text x="213.0" y="28" text-anchor="middle" class="d-t" style="fill:#22D39B;font-size:15px">HALO</text>
-<text x="327.0" y="28" text-anchor="middle" class="d-t" style="fill:#FFD21F;font-size:15px">ACID</text>
-<text x="441.0" y="28" text-anchor="middle" class="d-t" style="fill:#FF5A36;font-size:15px">PULSE</text>
+<text x="99.0" y="28" text-anchor="middle" class="d-t" style="fill:#3D8CFF;font-size:15px">DUST</text>
+<text x="213.0" y="28" text-anchor="middle" class="d-t" style="fill:#7E5CFF;font-size:15px">HALO</text>
+<text x="327.0" y="28" text-anchor="middle" class="d-t" style="fill:#F046F0;font-size:15px">ACID</text>
+<text x="441.0" y="28" text-anchor="middle" class="d-t" style="fill:#FF9A8C;font-size:15px">PULSE</text>
 <text x="552" y="28" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">SCENE</text>
 <text x="22" y="63" text-anchor="middle" class="d-s2">1</text>
-<rect x="46" y="40" width="106" height="36" rx="5" fill="#3D7BFF"/>
+<rect x="46" y="40" width="106" height="36" rx="5" fill="#3D8CFF"/>
 <rect x="52" y="68" width="56" height="4" rx="2" fill="#fff"/>
 <text x="58" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
-<rect x="160" y="40" width="106" height="36" rx="5" fill="#22D39B" opacity=".35"/>
+<rect x="160" y="40" width="106" height="36" rx="5" fill="#7E5CFF" opacity=".35"/>
 <text x="172" y="63" class="d-l" style="fill:#fff">▶ P1</text>
-<rect x="274" y="40" width="106" height="36" rx="5" fill="#FFD21F"/>
+<rect x="274" y="40" width="106" height="36" rx="5" fill="#F046F0"/>
 <rect x="280" y="68" width="56" height="4" rx="2" fill="#fff"/>
 <text x="286" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
-<rect x="388" y="40" width="106" height="36" rx="5" fill="#FF5A36"/>
+<rect x="388" y="40" width="106" height="36" rx="5" fill="#FF9A8C"/>
 <rect x="394" y="68" width="56" height="4" rx="2" fill="#fff"/>
 <text x="400" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
 <rect x="502" y="40" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="552" y="63" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 1</text>
 <text x="22" y="105" text-anchor="middle" class="d-s2">2</text>
-<rect x="46" y="82" width="106" height="36" rx="5" fill="#3D7BFF" opacity=".35"/>
+<rect x="46" y="82" width="106" height="36" rx="5" fill="#3D8CFF" opacity=".35"/>
 <text x="58" y="105" class="d-l" style="fill:#fff">▶ P2</text>
 <rect x="160" y="82" width="106" height="36" rx="5" fill="#34343C" stroke="#FF4FB0" stroke-width="2.5" stroke-dasharray="6 4"/>
 <text x="172" y="105" class="d-l" style="fill:#fff">▶ P2</text>
 <rect x="274" y="82" width="106" height="36" rx="5" fill="#26262C"/>
-<rect x="388" y="82" width="106" height="36" rx="5" fill="#FF5A36" opacity=".35"/>
+<rect x="388" y="82" width="106" height="36" rx="5" fill="#FF9A8C" opacity=".35"/>
 <text x="400" y="105" class="d-l" style="fill:#fff">▶ P2</text>
 <rect x="502" y="82" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="552" y="105" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 2</text>
 <text x="22" y="147" text-anchor="middle" class="d-s2">3</text>
 <rect x="46" y="124" width="106" height="36" rx="5" fill="#26262C"/>
 <rect x="160" y="124" width="106" height="36" rx="5" fill="#26262C"/>
-<rect x="274" y="124" width="106" height="36" rx="5" fill="#FFD21F" opacity=".35"/>
+<rect x="274" y="124" width="106" height="36" rx="5" fill="#F046F0" opacity=".35"/>
 <text x="286" y="147" class="d-l" style="fill:#fff">▶ P3</text>
-<rect x="388" y="124" width="106" height="36" rx="5" fill="#FF5A36" opacity=".35"/>
+<rect x="388" y="124" width="106" height="36" rx="5" fill="#FF9A8C" opacity=".35"/>
 <text x="400" y="147" class="d-l" style="fill:#fff">▶ P3</text>
 <rect x="502" y="124" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="552" y="147" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 3</text>
@@ -773,7 +778,7 @@ A **clip** is **one track's pattern**: each track has 8. A **scene** is **the sa
 <text x="441.0" y="231" text-anchor="middle" class="d-l" style="fill:#CFCFD8">■ MUTE</text>
 <rect x="502" y="212" width="100" height="28" rx="5" fill="#CFCFD8"/>
 <text x="552" y="231" text-anchor="middle" class="d-l" style="fill:#0A0A0C">■ STOP</text>
-<rect x="46" y="253" width="14" height="14" rx="3" fill="#3D7BFF"/><text x="66" y="264" class="d-s">playing (the bar: its loop)</text>
+<rect x="46" y="253" width="14" height="14" rx="3" fill="#3D8CFF"/><text x="66" y="264" class="d-s">playing (the bar: its loop)</text>
 <rect x="261" y="253" width="14" height="14" rx="3" fill="#34343C" stroke="#FF4FB0" stroke-width="2" stroke-dasharray="3 2"/><text x="281" y="264" class="d-s">waits for the bar, blinks</text>
 <rect x="486" y="253" width="14" height="14" rx="3" fill="#26262C" stroke="#55555E"/><text x="506" y="264" class="d-s">empty</text>
 </svg>
@@ -794,7 +799,7 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 
 ### The song
 
-**SONG**: <kbd>SAVE</kbd> tapped (the launcher), then <kbd>SELECT</kbd> one notch. The song records live (<kbd>SAVE</kbd> held + 14 SONG REC) or is written line by line (SONG: LINE, PAT, BARS).
+**SONG**: <kbd>SAVE</kbd> tapped (the launcher), then <kbd>SELECT</kbd> one notch. Key 1: SONG / LOOP; key 2: **SONG REC**, the song records live. It can also be written line by line (SONG: LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
 **What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved. While the playing pattern has unsaved changes, the screen shows a star after its number (**P1\***). The first tap that would leave it (or put it back as saved) only shows **P1 CHANGED: AGAIN TO LEAVE**; another tap within 3 s goes, and the changes are lost. To keep them, hold the key (save). <b class="st ok">AVAILABLE</b>
@@ -804,41 +809,47 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 
 ## The MIX page <b class="st ok">AVAILABLE</b>
 
-**Levels are on <kbd>HOME</kbd>**: the **TRACKS** screen, KNOB 1 **LEVEL**, 2 **PAN** of the chosen track (<kbd>ALGORITHM</kbd>).
+**The track is on <kbd>HOME</kbd>**: the **TRACKS** screen, KNOB 1 **LEVEL**, 2 **PAN**, 3 **LO CUT**, 4 **HI CUT** of the chosen track (<kbd>ALGORITHM</kbd>); LO CUT and HI CUT are the two sides of its filter, one at a time. <kbd>SELECT</kbd>: the tempo.
 
-**Live play is <kbd>GLO</kbd>**: tapped, the **MUTE** page 1/5, hands free, lit = playing.
+@@PATH GLO|MIX@@
+
+**The four tracks are on <kbd>GLO</kbd>**: tapped, the **MIX** page 1/9, the 4 tracks side by side, a fader and a meter each, one KNOB per track. <kbd>SELECT</kbd> picks the row set: **LEVEL**, **PAN**, **FILTER** (left low-pass, right high-pass), **CHO**, **DLY**, **REV**, then the next page.
+
+**Live play**: <kbd>GLO</kbd> **held**, from any page, or the **MUTE** page 2/9, keys tapped, lit = playing.
 
 | Keys | Role |
 |---|---|
 | black 1–4 | mute DUST, HALO, ACID, PULSE |
 | black 5–8 | solo the same tracks |
 | white 1–16 | mute PULSE's 16 sounds |
+| black 9 · 10 · 11 | FILL while held · a one-bar FILL · TAP tempo |
 
-<kbd>GLO</kbd> **held**, the **FILL** layer: key 11 FILL while held, 12 a one-bar FILL, 16 TAP tempo.
+<kbd>GLO</kbd> held + <kbd>OCT+</kbd>: **MIDI LEARN**.
 
 ## Track and shared effects
 
 @@PATH FX|FX@@
 
-<kbd>FX</kbd> tapped, seven pages:
+<kbd>FX</kbd> tapped, eight pages (tapped again: the next page):
 
-- **FX** 1/7: the track's sends, DST, CHO, DLY, REV;
-- **FILTER** 2/7: the track's one-knob filter (left low-pass, right high-pass);
-- **SLICER** 3/7: a 16-step rhythmic chopper (GATE or STUT);
-- **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) and **INSERT 2** 5/7, its mix;
-- **DLY** 6/7 (TIME, FDBK, COLR, MIX) and **REV/CHO** 7/7 (SIZE, DAMP, CRT, CDP), shared by the tracks.
+- **PUNCH** 1/8: the 27 punch-ins on the keys, without holding <kbd>FX</kbd> (below);
+- **FX** 2/8: the track's drive and sends, DST, CHO, DLY, REV (also on <kbd>GLO</kbd> > MIX);
+- **FILTER** 3/8: the track's one-knob filter (left low-pass, right high-pass);
+- **TRANCE GATE** 4/8: a 16-step rhythmic chopper (MODE GATE or STUT, PAT, RATE, DEPTH);
+- **INSERT** 5/8 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS) and **DRIVE** 6/8: DST (the same as on FX) and MIX, the insert's balance;
+- **DLY** 7/8 (TIME, FDBK, COLR, MIX) and **REV/CHO** 8/8 (SIZE, DAMP, CRT, CDP), shared by the tracks.
 
 **Ping-pong delay** <b class="st ok">AVAILABLE</b>: on **DLY**, turn TIME past **1/4.**: the same times come back, now in ping-pong, and the label reads **PING**. Each echo bounces from one side to the other. Turn back down for the plain delay; the time is kept. Off in new projects and in older ones; saved with the project.
 
 **The reverb** is more diffuse: the sound blooms into a cloud instead of close-spaced echoes, with no flutter. **The output** is 3 dB louder than before 0.9 B5.17; turn your volume down a little the first time.
 
-The master bus is under <kbd>GLO</kbd> > **MASTER** 3/5: VINYL, DUCK, FILT, ROLL.
+The master bus is under <kbd>GLO</kbd> > **MASTER** 4/9: VINYL, DUCK, FILTER, ROLL.
 
 ## The 27 punch-ins <b class="st ok">AVAILABLE</b>
 
-<p class="path"><span class="pl">GET THERE</span><kbd>FX</kbd> <b>held</b> <i>+ a key</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>FX</kbd> <b>tapped</b>: <b>PUNCH</b> <i>then a key; or FX held + a key</i></p>
 
-<kbd>FX</kbd> held + a key: the effect on the whole mix while the key is held. <kbd>FX</kbd> held + <kbd>HOME</kbd> locks the layer.
+<kbd>FX</kbd> tapped opens **PUNCH**: a key held plays its effect on the whole mix, hands free. <kbd>FX</kbd> held + a key does the same from any page.
 
 <div class="punch">
 <span>1/4</span><span>1/8</span><span>1/16</span><span>1/32</span><span>STUT</span><span>REV</span><span>STOP</span><span>HALF</span><span>LP</span><span>HP</span><span>PHONE</span><span>CRUSH</span><span>ALIAS</span><span>GATE</span><span>ECHO</span><span>WOBBL</span><span>-LOW</span><span>-MID</span><span>-HIGH</span><span>RWND</span><span>OCT+</span><span>FLANG</span><span>PAN</span><span>FREEZ</span><span>8T</span><span>MONO</span><span>FADE</span>
@@ -846,21 +857,21 @@ The master bus is under <kbd>GLO</kbd> > **MASTER** 3/5: VINYL, DUCK, FILT, ROLL
 
 In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **VINYL**, 3 **DUCK** (pumping under the kick), 4 the track's filter; <kbd>SELECT</kbd> the fade; <kbd>OCT-</kbd> REV THROW, <kbd>OCT+</kbd> ECHO THROW.
 
-<p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b>, <kbd>SELECT</kbd> to <b>DUCK</b></p>
+@@PATH GLO|DUCK@@
 
-**DUCK per track** <b class="st ok">AVAILABLE</b>: menu > **DUCK** (<kbd>HOME</kbd> held). KNOB 1 to 3 set how much DUST, HALO and ACID pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
+**DUCK per track** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **DUCK** 7/9. KNOB 1 to 3 set how much DUST, HALO and ACID pump under the kick (100 %: all of DUCK, 0: not at all), KNOB 4 **LEN** how long: 1/16, 1/8 (as before) or 1/4. Kept with the project.
 
 @@PATH GLO|GLUE@@
 
-**GLUE** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **GLUE** 4/5 (right after DUCK), a bus compressor that welds the four tracks together. KNOB 1 **GLUE**: the amount, from 0 (off) to 100. KNOB 2 **TRACK**: the track to set (DUST, HALO, ACID or PULSE). KNOB 3 **GLUED**: IN, the track goes through the glue; OUT, it is not compressed but still drives the compressor (PULSE set OUT makes the rest breathe while the drums stay unsquashed). KNOB 4 **GR DB**: what GLUE and the limiter take off, in dB, live. On the **TRACKS** page a small GR bar shows once reduction passes 0.5 dB. Kept with the project; an older project opens with GLUE off.
+**GLUE** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **GLUE** 5/9 (right after MASTER), a bus compressor that welds the four tracks together. KNOB 1 **GLUE**: the amount, from 0 (off) to 100. KNOB 2 **TRACK**: the track to set (DUST, HALO, ACID or PULSE). KNOB 3 **GLUED**: IN, the track goes through the glue; OUT, it is not compressed but still drives the compressor (PULSE set OUT makes the rest breathe while the drums stay unsquashed). KNOB 4 **GR DB**: what GLUE and the limiter take off, in dB, live. On the **TRACKS** page a small GR bar shows once reduction passes 0.5 dB. Kept with the project; an older project opens with GLUE off.
 
 @@PATH GLO|COLOUR@@
 
-**COLOUR** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **COLOUR** 5/5 (right after GLUE), the master's colour. KNOB 1 **TILT** (−100 to +100): leans the sound towards the lows (below 0) or the highs (above). KNOB 2 **LOW** (−100 to +100): takes away or adds bottom end. KNOB 3 **DRIVE** (0 to 100): drive on the whole mix. KNOB 4 **GR DB**: what the limiter takes off, in dB, live (DRIVE pushes it).
+**COLOUR** <b class="st ok">AVAILABLE</b>: <kbd>GLO</kbd> > **COLOUR** 6/9 (right after GLUE), the master's colour. KNOB 1 **TILT** (−100 to +100): leans the sound towards the lows (below 0) or the highs (above). KNOB 2 **LOW** (−100 to +100): takes away or adds bottom end. KNOB 3 **DRIVE** (0 to 100): drive on the whole mix. KNOB 4 **GR DB**: what the limiter takes off, in dB, live (DRIVE pushes it).
 
-<p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b>, <kbd>SELECT</kbd> to <b>TEXTURE</b></p>
+@@PATH GLO|TEXTURE@@
 
-**TEXTURE** (menu, sections **TEXTURE**: SRC, LEVEL, TONE, MOVE; **TEXTURE 2**: RATE, WHEN, DUCK): a bed of sound under the mix.
+**TEXTURE**: <kbd>GLO</kbd> > **TEXTURE** 8/9 (SRC, LEVEL, TONE, MOVE) and **TEXTURE 2** 9/9 (RATE, WHEN, DUCK): a bed of sound under the mix.
 
 <div class="tip" markdown="1">
 **On the FM-1's small speaker**: <kbd>HOME</kbd> held, <kbd>SELECT</kbd> to AUDIO, **SPEAKER LOWCUT ON**. Without it the drums sound very weak on the speaker. On headphones or speakers, leave it OFF.
@@ -870,6 +881,7 @@ In the layer: KNOB 1 the **DJ filter** (left low-pass, right high-pass), 2 **VIN
 
 - **One project** lives on the FM-1, guaranteed to fit even when full (4 tracks × 8 patterns of 128 steps, each pattern with its sound, notes and locks, the song).
 - **Autosave**: stopped, after 2.5 s without a touch, at most every 20 s, in flash, safe from a power cut. It never interrupts the sound.
+- **The <kbd>SAVE</kbd> light blinks** (once a second) while changes are not in flash yet: don't switch off then. It stops as soon as everything is saved.
 <p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Saving by hand**: page **PROJECT**, KNOB 1 **SAVE**; KNOB 2 **NEW** (an empty project), KNOB 3 **LOAD** (the saved project). NEW and LOAD ask for confirmation when something would be lost. The <kbd>HOME</kbd> held + key shortcuts are gone.
@@ -888,7 +900,7 @@ With LoVE's MIDI as it is, the MiniLab already plays every track:
 
 - **The keyboard**: set its channel to 1 (DUST), 2 (HALO), 3 (ACID) or 4 (PULSE); or set the FM-1's MIDI IN to **SEL** so it plays the track chosen.
 - **The pads**: channel 10, notes **36 to 51**, with the FM-1's drum notes on **PADS** (menu > MIDI 2): the pads play the 16 sounds in order, or the 16 slices when the DUST track is chosen in SLICE.
-- **Encoders and faders**: the standard CCs are understood directly (table below). For any other setting, **MIDI LEARN**: <kbd>GLO</kbd> + F#3, touch the setting on the FM-1, turn the encoder.
+- **Encoders and faders**: the standard CCs are understood directly (table below). For any other setting, **MIDI LEARN**: <kbd>GLO</kbd> held + <kbd>OCT+</kbd>, touch the setting on the FM-1, turn the encoder.
 - **The FM-1's buttons, remotely**: on the REMOTE channel (menu > MIDI 2), CC 102 to 115 press FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT−, OCT+ (64 and up: pressed). So a pad in CC mode can press <kbd>PLAY</kbd>.
 - **Punch-ins from the pads**: on the FX CH channel, notes F3 to G5 (53 to 79) play the 27 punch-ins like <kbd>FX</kbd> held + a key.
 
@@ -916,7 +928,7 @@ With no box and no computer, the MiniLab 3 becomes the four tracks' mixing desk.
 | Knobs 1–4 (top row) | 24–27 | the **low cut** (ACID: the 303's **resonance**) |
 | Knobs 5–8 (bottom row) | 28–31 | the **high cut** (ACID: the 303's **cutoff**) |
 
-Low cut: nothing at 0, the bass goes as you turn up. High cut: nothing at full, the treble goes as you turn down. DUST, HALO and PULSE have one track filter: the last knob turned drives it; set the other back to rest to return. On ACID, cutoff and resonance are the sound's own (saved with it). No pickup: the value jumps to the knob's position on its first move.
+Low cut: nothing at 0, the bass goes as you turn up. High cut: nothing at full, the treble goes as you turn down. DUST, HALO and PULSE have one track filter: the last knob turned drives it; set the other back to rest to return. On ACID, cutoff and resonance are the sound's own (saved with it). **Soft takeover**: a fader or knob only acts once it has passed the FM-1's current value; nothing jumps live.
 
 ## Push-style control <b class="st plan">PLANNED</b>
 
@@ -935,8 +947,8 @@ As on Ableton's Push, control is organised in **5 pages**: **MAIN** to play the 
 <g fill="#34343C"><rect x="330" y="22" width="10" height="90" rx="3"/><rect x="370" y="22" width="10" height="90" rx="3"/><rect x="410" y="22" width="10" height="90" rx="3"/><rect x="450" y="22" width="10" height="90" rx="3"/></g>
 <g fill="#CFCFD8"><rect x="325" y="60" width="20" height="10" rx="2"/><rect x="365" y="45" width="20" height="10" rx="2"/><rect x="405" y="75" width="20" height="10" rx="2"/><rect x="445" y="52" width="20" height="10" rx="2"/></g>
 <text x="395" y="128" text-anchor="middle" class="d-s">4 faders: mix / gestures</text>
-<g><rect x="490" y="24" width="30" height="30" rx="4" fill="#3D7BFF"/><rect x="526" y="24" width="30" height="30" rx="4" fill="#22D39B"/><rect x="562" y="24" width="30" height="30" rx="4" fill="#FFD21F"/><rect x="598" y="24" width="30" height="30" rx="4" fill="#FF5A36"/>
-<rect x="490" y="62" width="30" height="30" rx="4" fill="#3D7BFF" opacity=".55"/><rect x="526" y="62" width="30" height="30" rx="4" fill="#22D39B" opacity=".55"/><rect x="562" y="62" width="30" height="30" rx="4" fill="#FFD21F" opacity=".55"/><rect x="598" y="62" width="30" height="30" rx="4" fill="#FF5A36" opacity=".55"/></g>
+<g><rect x="490" y="24" width="30" height="30" rx="4" fill="#3D8CFF"/><rect x="526" y="24" width="30" height="30" rx="4" fill="#7E5CFF"/><rect x="562" y="24" width="30" height="30" rx="4" fill="#F046F0"/><rect x="598" y="24" width="30" height="30" rx="4" fill="#FF9A8C"/>
+<rect x="490" y="62" width="30" height="30" rx="4" fill="#3D8CFF" opacity=".55"/><rect x="526" y="62" width="30" height="30" rx="4" fill="#7E5CFF" opacity=".55"/><rect x="562" y="62" width="30" height="30" rx="4" fill="#F046F0" opacity=".55"/><rect x="598" y="62" width="30" height="30" rx="4" fill="#FF9A8C" opacity=".55"/></g>
 <text x="559" y="112" text-anchor="middle" class="d-s">8 pads</text>
 <text x="559" y="128" text-anchor="middle" class="d-s2">PLAY · CLIPS · STEPS</text>
 <g fill="#F2F1EC"><rect x="20" y="150" width="600" height="62" rx="4"/></g>
@@ -985,7 +997,7 @@ On a track page, the 8 encoders drive the 8 parameters of the **bank** shown; tu
 
 ### Launching clips: Session view
 
-In **CLIPS** mode, pad **bank A** is a **4 tracks × 2 rows** grid and **bank B** the command row. The pads take the tracks' colours (MiniLab preset): blue, green, yellow, coral.
+In **CLIPS** mode, pad **bank A** is a **4 tracks × 2 rows** grid and **bank B** the command row. The pads take the tracks' colours (MiniLab preset): blue, violet, magenta, peach.
 
 | Bank A | DUST | HALO | ACID | PULSE |
 |---|---|---|---|---|
@@ -1072,7 +1084,7 @@ The tabs, on the left:
 
 | Tab | What it does |
 |---|---|
-| **LIVE** | the FM-1 played from the screen: transport, **Clips** (a session grid: one column per track, a ▶ scene button at the end of each row, a row of ■ mute buttons plus STOP, and a progress bar on the clip that's playing), MORPH, mix, punch-ins (LATCH), keyboard and pads, master, set list, recording the sound as WAV, MIDI LEARN |
+| **LIVE** | the FM-1 played from the screen: transport, **Clips** (a session grid: one column per track, a ▶ scene button at the end of each row, a row of ■ mute buttons plus STOP, and a progress bar on the clip that's playing), MORPH, mix, punch-ins (LATCH), keyboard and pads, master, **Glue · Colour · Duck** (<kbd>GLO</kbd>'s GLUE, COLOUR and DUCK pages), set list, recording the sound as WAV, MIDI LEARN |
 | **Sound** | the track's sound as knobs, heard at once; A / B, COPY / PASTE, RANDOM; keep among your 32 sounds |
 | **Sequencer** | the piano roll (PULSE: the 16 sounds' grid); velocity, length, condition, ratchet, ACCENT, SLIDE; locks; MIDI files: the import and export buttons, and the pick of the pattern to export, sit in the top bar, next to the pattern and follow controls |
 | **Mixer** | the tracks, delay, reverb, chorus, master |
@@ -1098,7 +1110,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **DUCK**, **TEXTURE**, **TEXTURE 2**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.28**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.48**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## MIDI (menu)
 

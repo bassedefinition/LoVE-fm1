@@ -1078,11 +1078,13 @@ static void sc_midi2(void)
     for (int i = 0; i < ML_N; i++) ml_tab[i] = 0;
     /* (LoVE, Loup) the MiniLab's mixer, any channel: CC 20-23 the levels, 24-27 the low cuts, 28-31 the high cuts (the
      * track's one filter, 64 off); ACID's knobs its RES and CUTOFF */
-    { midi_send(0xB5, 21, 40); midi_send(0xB0, 24, 127); midi_send(0xB0, 25, 127); midi_send(0xB0, 29, 0); wait_ms(150);
+    /* (soft takeover since 5.48: a control acts once it meets the value; a sweep 0 -> 127 first picks it up) */
+#define PICK(st, c, v) do { midi_send(st, c, 0); midi_send(st, c, 127); midi_send(st, c, v); } while (0)
+    { PICK(0xB5, 21, 40); PICK(0xB0, 24, 127); PICK(0xB0, 25, 127); PICK(0xB0, 29, 0); wait_ms(150);
       float lv2 = S.trk[1].level.tgt, hp = S.trk[0].filt.tgt, lp = S.trk[1].filt.tgt;
       midi_send(0xB0, 24, 0); midi_send(0xB0, 29, 127); wait_ms(150); float off0 = S.trk[0].filt.tgt, off1 = S.trk[1].filt.tgt;
       int ec = gb_edesc[S.trk[2].patch.engine].cut, er = gb_edesc[S.trk[2].patch.engine].res;
-      midi_send(0xB0, 30, 100); midi_send(0xB0, 26, 30); wait_ms(150);
+      PICK(0xB0, 30, 100); PICK(0xB0, 26, 30); wait_ms(150);
       float ac = ec >= 0 ? S.trk[2].patch.p[ec] : -1, ar = er >= 0 ? S.trk[2].patch.p[er] : -1;
       printf("[%8.3f]    mixer CCs: level %.2f, low cut %.2f, high cut %.2f, off %.2f %.2f, ACID cutoff %.2f res %.2f, its filter %.2f\n", tw_s(), lv2, hp, lp, off0, off1, ac, ar, S.trk[2].filt.tgt);
       EXPECT(fabsf(lv2 - 40 / 127.0f) < 0.01f && hp > 0.98f && lp < -0.99f && off0 == 0.0f && off1 == 0.0f, "the mixer CCs: levels or cuts wrong");
@@ -2950,7 +2952,7 @@ static void sc_sections(void)
     /* (Loup) held + the F# on the right: back as saved, notes and sound (P1* shown before) */
     tap(B_HOME); wait_ms(200);
     EXPECT(!strcmp(V.status, "P1*"), "the changed pattern: status '%s' (P1*)", V.status);
-    { int ck = clip_key(t, 0); press(B_SAVE); wait_ms(200); keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200); release(B_SAVE); wait_ms(300); }
+    { int ck = clip_key(t, 0); press(B_SAVE); wait_ms(200); keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200); release(B_SAVE); wait_ms(300); }
     EXPECT(Q.t[t].pat[0].n == 2 && preset_of[t] == po, "held + F#: %d notes (2), sound %d (%d)", Q.t[t].pat[0].n, preset_of[t], po);
     shot("sections-back");
     /* (Loup, as in Live) changed again, then another clip played: the first keeps its change */
@@ -2999,9 +3001,9 @@ static void sc_sections(void)
       tapkey(clip_key(d, c)); wait_ms(100); EXPECT(Q.t[d].cue == 2 || !Q.t[d].mute, "LAUNCH, PULSE's stopped clip tapped: not coming back (cue %d)", Q.t[d].cue);
       for (int i = 0; i < 400 && Q.t[d].mute; i++) wait_ms(10);
       EXPECT(!Q.t[d].mute && Q.t[d].cur == c, "LAUNCH, PULSE's clip: not back on the bar");
-      /* held + the F# on the right: back as saved, at once */
+      /* held + the F# on the right: back as saved (changed: CHANGES LOST, the F# again) */
       int ck = clip_key(d, c), n0 = keep[d].n; seq_add(&Q, d, 2 * SEQ_TPS, SEQ_TPS, 1, 100);
-      keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200);
+      keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200);
       EXPECT(Q.t[d].pat[c].n == n0 && !Q.t[d].mute && Q.t[d].cue == 0, "LAUNCH, PULSE's clip held + F#: not back as saved (%d notes, %d)", Q.t[d].pat[c].n, n0); }
     { int h = POS[1];                                                 /* (Loup) an empty cell tapped: a clip made there, kept by the project */
       EXPECT(!pat_used(h, 6) && !Q.t[h].pat[6].made, "HALO's 7: not empty");
