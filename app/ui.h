@@ -88,7 +88,7 @@ typedef struct {
     uint16_t drum_row[16]; uint8_t drum_sel; int8_t drum_at, drum_cur; uint32_t drum_lvl, drum_rat; uint8_t drum_sheet;   /* UI_DRUMS: each sound's steps (bit i), its sound, the playhead,
                                                    (3.3.8) the step picked (-1 none), the sound picked's levels and ratchets (2 bits a step),
                                                    the sheet open (page_name its title) */
-    const char *const *pad_names;
+    const char *pad_names[16];                     /* (LoVE) PULSE: each cell's name, as it plays now (KICK, SNARE, U5) */
     uint16_t pad_mute;                             /* the drum sounds muted (bit = pad) */
     uint8_t shape_kind, shape_a, shape_b;           /* (LoVE) a sound's picture: 1 its filter (a cutoff, b resonance), 2 its envelope (a attack, b decay); 0..100 */
     uint8_t shape_c;                               /* (LoVE) the drawn sound's 3rd value: the filter's TYPE 0..6, the envelope's CURVE 0..100 */

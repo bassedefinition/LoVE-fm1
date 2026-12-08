@@ -343,7 +343,7 @@ static void draw_foot(const ui_view *v)
     int room = 236 - ws(ti) - 10 - (x + 10);
     const char *sn = v->sound[v->trk] ? v->sound[v->trk] : "";
     { int same = 1; for (int k = 0; same && (sn[k] || en[k]); k++) same = sn[k] == en[k];   /* (PULSE PULSE: the sound chosen instead) */
-      if (same && v->pad_names) sn = v->pad_names[v->drum_sel & 15]; }
+      if (same && v->pad_names[0]) sn = v->pad_names[v->drum_sel & 15]; }
     ts(x + 10, Y_FOOT + 20, cut(b, sn, 12, room), C_AMB);
     tsr(236, Y_FOOT + 20, ti, C_GRAY);
 }
@@ -620,7 +620,7 @@ static void page_drums(const ui_view *v)
             rect(x, y, 56, 23, lit ? dc : G1);
             if (page >= 2 && i == v->drum_sel) frame1(x, y, 56, 23, WHITE);
             if ((v->pad_mute >> i) & 1) rect(x + 3, y + 3, 4, 4, TE_RED);
-            tsc(x + 28, y + 4, v->pad_names ? cut(b, v->pad_names[i], 6, 54) : "", lit ? RGB(0, 0, 0) : i == v->drum_sel ? WHITE : G3);
+            tsc(x + 28, y + 4, v->pad_names[i] ? cut(b, v->pad_names[i], 6, 54) : "", lit ? RGB(0, 0, 0) : i == v->drum_sel ? WHITE : G3);
         }
     }
     dials(v, 184, v->toast ? v->toast : v->info, v->toast && v->toast_kind);
@@ -1122,7 +1122,7 @@ static void page_drums3(const ui_view *v)
     /* every sound of the kit, its 16 steps: the sound the keys write on in its colour, the others dim */
     if (gfx_visible(0, 0, GFX_W, 46)) {
         gfx_text(&font_l, 4, 7, v->drum_sheet ? v->page_name : "PULSE", v->col[v->trk]);
-        if (v->pad_names) gfx_text_r(&font_m, 236, 7 + font_l.cap - font_m.cap, v->pad_names[v->drum_sel & 15], TXT);
+        if (v->pad_names[0]) gfx_text_r(&font_m, 236, 7 + font_l.cap - font_m.cap, v->pad_names[v->drum_sel & 15], TXT);
         gfx_fill(0, 39, 240, 1, LINE);
     }
     for (int r = 0; r < 16; r++) {

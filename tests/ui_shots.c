@@ -148,7 +148,7 @@ int main(void)
     v.page = UI_FX; snprintf(v.page_name, sizeof v.page_name, "FX"); v.dly_beats8 = 6; v.dly_fb = 45; v.rev_size = 82; v.send_dly = 35; v.send_rev = 50;
     knob(&v, 0, "ECHO", "35", 35, 0); knob(&v, 1, "REV", "50", 50, 0); knob(&v, 2, "TIME", "1/8.", 75, 0); knob(&v, 3, "FDBK", "45", 45, 0);
     shoot(&v, "15-fx");
-    v.page = UI_KIT; v.trk = 3; v.engine = 1; v.pad_names = PADS; v.pad_hit = 2; snprintf(v.page_name, sizeof v.page_name, "KIT · 16 SOUNDS");
+    v.page = UI_KIT; v.trk = 3; v.engine = 1; memcpy(v.pad_names, PADS, sizeof v.pad_names); v.pad_hit = 2; snprintf(v.page_name, sizeof v.page_name, "KIT · 16 SOUNDS");
     knob(&v, 0, "TUNE", "0", 50, 0); knob(&v, 1, "DEC", "55", 55, 0); knob(&v, 2, "TONE", "50", 50, 0); knob(&v, 3, "DRIVE", "35", 35, 0);
     shoot(&v, "16-kit");
     v.page = UI_MIXER; v.trk = 1; snprintf(v.page_name, sizeof v.page_name, "GLOBAL");
@@ -201,7 +201,7 @@ int main(void)
     knob(&v, 0, "SWING", "0", 0, 0); knob(&v, 1, "LEVEL", "81", 81, 0); knob(&v, 2, "STEPS", "16", 12, 0); knob(&v, 3, "PAN", "0", 50, 0);
     v.info = "TAKE 3.4s · 2 BARS 96"; shoot(&v, "30-prise"); v.info = 0;
     /* beta 4: DRUMS (SEQ tapped on the drums), the arpeggiator, the sends */
-    v.toast = 0; v.playing = 1; v.trk = 3; v.page = UI_DRUMS; v.pad_names = PADS; v.drum_sel = 4; v.drum_at = 6;
+    v.toast = 0; v.playing = 1; v.trk = 3; v.page = UI_DRUMS; memcpy(v.pad_names, PADS, sizeof v.pad_names); v.drum_sel = 4; v.drum_at = 6;
     static const char *const DG[16] = { "x...x...x...x...", "", "....x.......x...", "............x..x", "..x...x...x...x.", "......x.......x.", "", "", "", "", "", "x...............", "", "", "", "" };
     for (int r = 0; r < 16; r++) { v.drum_row[r] = 0; for (int i = 0; DG[r][i]; i++) if (DG[r][i] == 'x') v.drum_row[r] |= (uint16_t)(1u << i); }
     knob(&v, 0, "SOUND", "HAT", 26, 0); knob(&v, 1, "QUANT", "100", 100, 0); knob(&v, 2, "GATE", "100", 50, 0); knob(&v, 3, "STEPS", "16", 12, 0);
