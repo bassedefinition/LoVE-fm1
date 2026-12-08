@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 31u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 32u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -357,6 +357,7 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int i = 0; i < 16; i++) w8(&w, x ? x->kvol[i] : 100u);   /* 29: DUST's KIT, each sound's volume */
     for (int i = 0; i < 16; i++) { int k = x && x->kpit; w8(&w, k ? (uint8_t)x->kpit[i] : 0u); w8(&w, k ? x->kdec[i] : 127u); w8(&w, k ? x->kply[i] : 1u); }   /* 30: each cell's PITCH DECAY PLAY */
     for (int t = 0; t < SEQ_NTRK; t++) w8(&w, q->t[t].qgrid);   /* 31: each track's QUANT grid */
+    for (int t = 0; t < SEQ_NTRK; t++) w8(&w, (uint32_t)(s->trk[t].lcut.tgt * 100.0f + 0.5f));   /* 32: HOME's LO CUT, its own high-pass */
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -470,6 +471,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     if (ver >= 29) chk.n += 16u;
     if (ver >= 30) chk.n += 48u;
     if (ver >= 31) chk.n += SEQ_NTRK;
+    if (ver >= 32) chk.n += SEQ_NTRK;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -488,7 +490,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         { float lv = clamp01(rf(&r)); if (ver < 17u && p->engine == ENG_DRUM) lv *= (1.0f / 3.0f); sm_set(&k->level, lv); }   /* (3.4.0: the kits 3 x louder; a project from before as it sounded) */
         sm_set(&k->pan, clamp01(rf(&r)));
         sm_set(&k->send_dly, clamp01(rf(&r))); sm_set(&k->send_rev, clamp01(rf(&r)));
-        sm_set(&k->filt, 0.0f);
+        sm_set(&k->filt, 0.0f); sm_set(&k->lcut, 0.0f);
         uint32_t mu = r8(&r), qu = r8(&r), cu = r8(&r);
         if (t >= SEQ_NTRK) continue;                  /* (a track this firmware does not have) */
         q->t[t].mute = (uint8_t)(mu != 0);
@@ -709,6 +711,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         if (ver >= 30) for (int i = 0; i < 16; i++) { int8_t p = (int8_t)r8(&r); uint32_t d = r8(&r), y = r8(&r);   /* 30: each cell's PITCH DECAY PLAY */
             if (x && x->kpit) { x->kpit[i] = (int8_t)(p < -24 ? -24 : p > 24 ? 24 : p); x->kdec[i] = (uint8_t)(d > 127u ? 127u : d); x->kply[i] = (uint8_t)(y < 1u || y > 4u ? 1u : y); } }
         for (int t = 0; t < SEQ_NTRK; t++) { uint32_t g = ver >= 31 ? r8(&r) : 0u; q->t[t].qgrid = (uint8_t)(g < SEQ_NQGRID ? g : 0u); }   /* 31: QUANT's grid */
+        for (int t = 0; t < SEQ_NTRK; t++) { uint32_t c = ver >= 32 ? r8(&r) : 0u; sm_set(&s->trk[t].lcut, (float)(c > 100u ? 100u : c) * 0.01f); }   /* 32: LO CUT (older: off) */
     } else if (x && x->ukit) {                        /* older: PULSE's sound, when not INIT's, as your KIT 1 */
         for (int t = 0; t < SEQ_NTRK; t++) if (s->trk[t].patch.engine == ENG_DRUM) {
             uint8_t d[GB_DV_N]; int same = 1;

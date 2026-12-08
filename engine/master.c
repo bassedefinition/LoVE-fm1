@@ -86,7 +86,7 @@ GB_SMALL void snd_panic(gb_sound *s)
     if (bad_f(s->grid)) s->grid = -1.0f;
     for (int t = 0; t < GB_NTRACK; t++) {
         gb_track *k = &s->trk[t];
-        fix_sm(&k->level, 0.7f); fix_sm(&k->pan, 0.5f); fix_sm(&k->send_dly, 0.0f); fix_sm(&k->send_rev, 0.0f); fix_sm(&k->send_cho, 0.0f); fix_sm(&k->filt, 0.0f);
+        fix_sm(&k->level, 0.7f); fix_sm(&k->pan, 0.5f); fix_sm(&k->send_dly, 0.0f); fix_sm(&k->send_rev, 0.0f); fix_sm(&k->send_cho, 0.0f); fix_sm(&k->filt, 0.0f); fix_sm(&k->lcut, 0.0f);
         fix_f(&k->bend, 0.0f); fix_f(&k->lfo, 0.0f); fix_f(&k->lfo_rnd, 0.0f); fix_f(&k->lfo_fade, 0.0f); fix_f(&k->last_pitch, 60.0f); fix_f(&k->meter, 0.0f);
     }
     /* the lines hold 16 bits: never a NaN, only a burst. Cleared once; a panic again soon after (a value that comes
@@ -105,7 +105,7 @@ states:
     s->mono_lp = 0.0f; memset(s->send_hp, 0, sizeof s->send_hp); s->glue_env = 0.0f; s->glue_gain = 1.0f; memset(s->col_st, 0, sizeof s->col_st); s->od_x[0] = s->od_x[1] = 0.0f;
     memset(s->lc, 0, sizeof s->lc); memset(s->mfilt_st, 0, sizeof s->mfilt_st);
     s->du_hold[0] = s->du_hold[1] = s->du_lp[0] = s->du_lp[1] = 0.0f; s->du_click = 0.0f;
-    for (int t = 0; t < GB_NTRACK; t++) { memset(s->trk[t].filt_st, 0, sizeof s->trk[t].filt_st); memset(s->trk[t].dist_st, 0, sizeof s->trk[t].dist_st); }
+    for (int t = 0; t < GB_NTRACK; t++) { memset(s->trk[t].filt_st, 0, sizeof s->trk[t].filt_st); memset(s->trk[t].lcut_st, 0, sizeof s->trk[t].lcut_st); memset(s->trk[t].dist_st, 0, sizeof s->trk[t].dist_st); }
     s->pk.fx = -1; s->pk.mix = 0.0f; s->pk.lend = 0; s->freeze = 0; s->hist_stop = 0;
     tfx_reset();
 }

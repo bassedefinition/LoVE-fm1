@@ -47,7 +47,7 @@ typedef struct { uint16_t tick, len; uint8_t note, vel, cond, ratchet; } seq_ev;
 typedef struct { uint8_t step, param, value; } seq_lock;                      /* value 0..255 = 0..1 */
 /* a lock's param: the sound's values (engine.h SP_*, below 48), then the track's mix (as SLOOP's lockable LEVEL, PAN,
  * CHO DLY REV sends, the track's filter: 0..255 over 0..1, the filter -1..1) */
-enum { SEQ_LK_LEVEL = 48, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_END };
+enum { SEQ_LK_LEVEL = 48, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT, SEQ_LK_END };
 typedef struct { uint16_t n, steps; uint8_t nlock, made; seq_ev ev[SEQ_PATEV]; seq_lock lk[SEQ_LOCKS]; } seq_pat;   /* events sorted by tick; made (LoVE): a clip made on LAUNCH, kept though empty */
 typedef struct { uint8_t note, on; uint32_t end; } seq_play_note;              /* a note sounding: its end, absolute */
 
