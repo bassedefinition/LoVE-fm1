@@ -295,6 +295,17 @@ async function locksWrite(t, pt, locks) {
 }
 const SEQ_SLIDE = 0x10, SEQ_ACCENT = 0x20;
 const LK_MIX = ['LEVEL', 'PAN', 'CHO', 'DLY', 'REV', 'FILT'];                 /* locks 48..53 */
+/* (LoVE) a sound value's choices, as the screen names them (fw/main.c SP_UI, pdesc_of): null = a number */
+const SP_LISTS = { 17: ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'], 24: ['OFF', '4BAR', '2BAR', '1BAR', '1/2', '1/4', '1/8', '8T', '1/16', '16T', '1/32'],
+  25: ['NOTE', 'FREE'], 26: ['BI', 'UNI'], 27: ['OFF', 'ON'], 28: ['POLY', 'MONO', 'LEG', 'UNI'], 30: ['RATE', 'TIME'], 31: ['LAST', 'LOW', 'HIGH'],
+  34: ['LP', 'BP', 'HP'], 36: ['OFF', 'SOFT', 'HARD', 'FOLD', 'FUZZ', 'CRUSH', 'PHASR', 'FLANG', 'CHOR'], 41: ['OFF', 'GATE', 'STUT'], 43: ['1/8', '1/16', '1/32', '8T', '16T', '32T'] };
+const ACID_WAVES = ['SAW', 'REESE', '808', 'SQR'];
+function spList(eng, k) {
+  if (eng === 'ACID') { if (k === 5) return ACID_WAVES; if (k === 34) return ['PURE', 'ANALOG', 'ANALOG+']; if (k === 27) return ['303', 'WIDE']; }
+  return SP_LISTS[k] || null;
+}
+/* (LoVE) the 16 patterns of the TRANCE GATE (engine/trackfx.c SL_PAT: bit i = step i), PAT 1..16 */
+const SL_PAT = [0x5555, 0xB6DB, 0x5249, 0xB777, 0x6D6D, 0x0F0F, 0x1111, 0x54A5, 0x5333, 0xA929, 0xAAFF, 0xD501, 0xAAAA, 0xAB6B, 0xBB5D, 0x7597];
 /* a step's condition, as words */
 function condName(c) {
   if (!c) return L('always'); if (c === 1) return 'FILL'; if (c === 2) return '!FILL';

@@ -77,6 +77,15 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(after.some((v, i) => v !== before[i]), 'SOUND: RANDOM heard on the FM-1');
   const nItems = await pg.$$eval('#tab_sound .list div:not(.hd)', d => d.length); check(nItems > 20, 'SOUND: the browser lists sounds (' + nItems + ')');
   await pg.click('#tab_sound .list div:not(.hd) >> nth=3'); await pg.waitForTimeout(900);
+  /* (LoVE) ACID: WAVE by its names, PW named DETUNE on REESE; the TRANCE GATE's patterns, one chosen by a click */
+  await pg.evaluate(() => { SND.t = 2; drawSound(); return soundLoad(); }); await pg.waitForTimeout(900);
+  const aw = await pg.evaluate(() => { const k = SND.knobs[5]; return SND.s.d.name === 'ACID' && k ? k.querySelector('.l').textContent + '=' + k.querySelector('.v').textContent : ''; });
+  check(/^WAVE=(SAW|REESE|808|SQR)$/.test(aw), 'SOUND: ACID WAVE by its name (' + aw + ')');
+  await pg.evaluate(() => { SND.s.v[5] = 1; setParam(5, 1); drawSoundParams(); }); await pg.waitForTimeout(500);
+  check(await pg.evaluate(() => SND.knobs[10].querySelector('.l').textContent === 'DETUNE'), 'SOUND: REESE: PW shown as DETUNE');
+  const gc = await pg.$('#tab_sound canvas'); await gc.scrollIntoViewIfNeeded(); const gb = await gc.boundingBox(); await pg.mouse.click(gb.x + 20, gb.y + 5 * 6 + 2); await pg.waitForTimeout(700);
+  check((await pg.evaluate(async () => (await getSound(2)).v[42])) === 7, 'SOUND: TRANCE GATE pattern 7 chosen on its picture');
+  await shot('sound-acid'); await pg.evaluate(() => { document.scrollingElement.scrollTop = 0; for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; });
   /* keep among yours, then the lists know it */
   await pg.evaluate(() => keepSound(5, 'E2E SOUND', 3)); await pg.waitForTimeout(3500);
   check(await pg.evaluate(() => NAMES.user[5] && NAMES.user[5].used && NAMES.user[5].name === 'E2E SOUND'), 'SOUND: kept among your sounds (place 6)');
@@ -96,6 +105,8 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     check(same, 'SEQ: the inspector\'s lists stay while it plays (#31)'); }
   await pg.evaluate(() => { const n = R.P.notes[0]; snapshot(); n.cond = 0x45; n.rat = 3 | SEQ_ACCENT; R.P.locks = [{ step: 1, param: 48, value: 99 }]; rollSend(true); }); await pg.waitForTimeout(900);
   P = await pg.evaluate(async () => await patRead(R.t, 5)); check(P.notes.some(n => n.cond === 0x45 && n.rat === (3 | 0x20)) && P.locks.length === 1 && P.locks[0].value === 99, 'SEQ: condition, ratchet, accent and a lock on the FM-1');
+  await pg.evaluate(() => { R.lockP = 50; rollLoad(); }); await pg.waitForTimeout(700);
+  check(await pg.evaluate(() => R.lockP === 48 && [...document.querySelectorAll('#tab_seq select option')].some(o => o.textContent === '● LEVEL · 1')), 'SEQ: the locked value shown and marked in the list (MOTION REC)');
   /* (LoVE, Loup: "the box to choose a note's probability was broken") the inspector's own lists, as a hand uses them,
    * while it plays: 30 %, then x2, on the FM-1; the list shows what was chosen */
   { await pg.evaluate(async () => { await live(5, 2); R.sel = new Set([R.P.notes[0]]); R.inspKey = null; drawInspector(); });

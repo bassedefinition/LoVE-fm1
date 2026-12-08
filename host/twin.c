@@ -3192,7 +3192,7 @@ static void sc_shape(void)
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);                                       /* (the grid: a black key picks SNARE) */
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 2); wait_ms(200);   /* (LoVE 5.27: EDIT = KIT; SELECT: SOUND, SOURCE) */
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 3); wait_ms(200);   /* (EDIT = KIT; SELECT: KIT (TUNE DEC, PR #30), SOUND, SOURCE) */
     EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not the 1st sound page (page %d, view %d %d)", sticky, V.page, V.dpage);
     gb_patch *p = &S.trk[dt].patch;
     int n = V.drum_sel, pi0 = drum_knob_get(p, n, GB_DK_PITCH), k0 = drum_knob_get(p, 0, GB_DK_PITCH);
@@ -3241,7 +3241,7 @@ static void sc_dsample(void)
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 2); wait_ms(200);   /* (LoVE 5.27: EDIT = KIT; SELECT: SOUND, SOURCE) */
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 3); wait_ms(200);   /* (EDIT = KIT; SELECT: KIT (TUNE DEC, PR #30), SOUND, SOURCE) */
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
     turn(ENC_KNOB1, 9); wait_ms(100); turn(ENC_KNOB4, 4); wait_ms(100);
     EXPECT(p->dv[n][0] == DRUM_M_SAMPLE && drum_knob_get(p, n, GB_DK_RATIO) == 4, "SAMPLE U5: model %d slot %d", p->dv[n][0], drum_knob_get(p, n, GB_DK_RATIO));
@@ -3261,7 +3261,7 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 2); wait_ms(200);   /* (LoVE 5.27: EDIT = KIT; SELECT: SOUND, SOURCE) */
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 3); wait_ms(200);   /* (EDIT = KIT; SELECT: KIT (TUNE DEC, PR #30), SOUND, SOURCE) */
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
     EXPECT(pkit == 0, "a new project not on INIT (%d)", pkit);
     turn(ENC_KNOB1, 9); wait_ms(100);
