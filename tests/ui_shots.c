@@ -81,7 +81,7 @@ int main(void)
     knob(&v, 0, "SWING", "0", 0, 0); knob(&v, 1, "LEVEL", "81", 81, 0); knob(&v, 2, "STEPS", "16", 12, 0); knob(&v, 3, "PAN", "0", 50, 0);
     v.batt = 72;                                   /* (3.3.6) the battery's line along the bottom */
     v.page = UI_TRACKS; shoot(&v, "01-tracks");
-    { ui_view u = v; u.batt = 22; shoot(&u, "01b-batt-22"); u.batt = 5; shoot(&u, "01c-batt-5"); u.batt_usb = 3; shoot(&u, "01d-batt-usb"); }
+    { ui_view u = v; u.batt = 22; shoot(&u, "01b-batt-22"); u.batt = 5; shoot(&u, "01c-batt-5"); u.batt = 40; u.batt_usb = 1; shoot(&u, "01d-batt-usb"); }
     v.recording = 1; v.rec[0] = 1; snprintf(v.status, sizeof v.status, "REC"); v.status_col = RGB(255, 80, 80);
     shoot(&v, "02-tracks-rec"); v.recording = 0; v.rec[0] = 0; snprintf(v.status, sizeof v.status, "P1→3"); v.status_col = RGB(255, 210, 60);
 

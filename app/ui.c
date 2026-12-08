@@ -121,10 +121,11 @@ static void disc(int cx, int cy, int r, uint16_t c)
 static int is_drum_v(const ui_view *v) { return v->kind[v->trk] && v->kind[v->trk][0] == 'D' && v->kind[v->trk][1] == 'R'; }
 static uint16_t tcol(const ui_view *v) { return v->col[v->trk] ? v->col[v->trk] : ui_knob_col[0]; }
 static int hot(const ui_view *v, int k) { return v->knob[k].hot || v->hot_k == k; }
-/* the battery: three bars, a host there (USB) they fill in turn; x the right edge (4.0.2, Sam: the icon only) */
+/* the battery: three bars; charging, the bars it holds and the next one blinking (full: none); x the right edge */
 static void battery(const ui_view *v, int rx, int y)
 {
-    int bx = rx - 19, lvl = v->batt_usb ? 1 + (v->batt_usb - 1) % 3 : v->batt > 100 ? 0 : v->batt >= 60 ? 3 : v->batt >= 30 ? 2 : v->batt >= 8 ? 1 : 0;
+    int bx = rx - 19, lvl = v->batt > 100 ? 0 : v->batt >= 60 ? 3 : v->batt >= 30 ? 2 : v->batt >= 8 ? 1 : 0;
+    if (v->batt_usb && v->batt < 95) { if (lvl > 2) lvl = 2; if (v->blink) lvl++; }
     uint16_t c = C_GRAY;
     rect(bx, y + 4, 17, 1, c); rect(bx, y + 12, 17, 1, c); rect(bx, y + 4, 1, 9, c); rect(bx + 16, y + 4, 1, 9, c);
     rect(bx + 17, y + 6, 2, 5, c);

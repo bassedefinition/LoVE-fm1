@@ -1455,25 +1455,30 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
     for (int i = 0; i < 4; i++) v->knob[i].dial = 0;
 }
 /* (3.3.6) the battery: ADC channel 3 through the FM-1's divider, 147.7 a volt (M-VAVE's own three bars sit at 531 /
- * 561 / 591: 3.6 / 3.8 / 4.0 V), smoothed; then the charge a Li-ion cell holds at that voltage (at rest: playing, it
- * reads a few % low), shown with 2 % of hysteresis */
-static int32_t batt_raw; static int8_t batt_pct = -1;
+ * 561 / 591: 3.6 / 3.8 / 4.0 V), smoothed (x16); then the charge a Li-ion cell holds at that voltage (at rest).
+ * (Loup 5.49: charging, the level jumped) On the cell the level only falls: the lowest smoothed reading (playing, a
+ * few % low). Charging (a computer, or a charger: the reading 10 steps over that floor) the level only climbs, from the
+ * reading less what the charger lifts it (~0.1 V); the reading 8 steps under its top = the charger gone. */
+static int32_t batt_raw, batt_lo, batt_hi; static int8_t batt_pct = -1; static uint8_t batt_chg;
 COLD static int batt_of(int32_t raw)
 {
     static const uint16_t MV[12] = { 3300, 3400, 3500, 3600, 3650, 3700, 3750, 3800, 3900, 4000, 4100, 4200 };
     static const uint8_t PC[12] = { 0, 2, 5, 12, 20, 30, 40, 50, 65, 80, 90, 100 };
-    int32_t mv = raw * 677 / 100;
+    int32_t mv = raw * 677 / 1600;
     if (mv <= MV[0]) return 0;
     for (int i = 1; i < 12; i++) if (mv < MV[i]) return PC[i - 1] + (PC[i] - PC[i - 1]) * (mv - MV[i - 1]) / (MV[i] - MV[i - 1]);
     return 100;
 }
 COLD static void batt_poll(void)
 {
-    int32_t b = adc_read(ADC_CH_BATT);
+    int32_t b = adc_read(ADC_CH_BATT) * 16;
     if (b <= 0) return;
-    batt_raw = batt_raw ? batt_raw + (b - batt_raw) / 8 : b;
-    int p = batt_of(batt_raw);
-    if (batt_pct < 0 || p > batt_pct + 1 || p < batt_pct - 1) batt_pct = (int8_t)p;
+    int usb = usb_host_live(), was = batt_chg, init = !batt_raw;
+    if (!batt_raw) batt_raw = batt_lo = batt_hi = b; else batt_raw += (b - batt_raw) / 8;
+    if (!batt_chg) { if (batt_raw < batt_lo) batt_lo = batt_raw; if (usb || batt_raw > batt_lo + 10 * 16) batt_chg = 1, batt_hi = batt_raw; }
+    else { if (batt_raw > batt_hi) batt_hi = batt_raw; if (!usb && batt_raw < batt_hi - 8 * 16) batt_chg = 0, batt_lo = batt_raw; }
+    int p = batt_of(batt_chg ? batt_raw - 15 * 16 : batt_lo);
+    if (batt_pct < 0 || init || was != batt_chg || (batt_chg ? p > batt_pct : p < batt_pct)) batt_pct = (int8_t)p;
 }
 static uint32_t ft_us(void);
 static uint8_t hot_k = 255; static uint32_t t_hot;          /* (4.0) the knob turned last, when: its value white a moment */
@@ -1490,8 +1495,8 @@ COLD static void fill_view(ui_view *v)
     /* (a computer: it powers and charges) (3.3.8) a host still there (hal/fm1/usb.c: its frame number moving): the
      * cable pulled, the battery's level at once (measured afresh), not at the next start */
     { int usb_live = usb_host_live();
-      static int was_live; if (was_live && !usb_live) batt_raw = 0; was_live = usb_live;
-      v->batt_usb = usb_live ? (uint8_t)(1u + ((now / (250000u * lsb)) & 7u)) : 0u; }
+      static int was_live; if (was_live && !usb_live) batt_raw = 0, batt_chg = 0; was_live = usb_live;
+      v->batt_usb = (uint8_t)(usb_live || batt_chg); }
     v->bpm = (uint16_t)(Q.bpm + 0.5f);
     { int g = gr_db10(); v->gr10 = (uint16_t)(g < 5 ? 0 : g);   /* (under half a dB: no meter) */ }
     v->octave = (int8_t)(is_drum(trk) ? 0 : oct); v->hot_k = (uint8_t)((uint32_t)(now - t_hot) < 1000000u * lsb ? hot_k : 255u);
