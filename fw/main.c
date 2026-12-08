@@ -214,7 +214,7 @@ static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_SAVE[5] = { PG_SONG, PG_PROJ, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (LoVE 5.27) LAUNCH first, from anywhere */
                      GRP_SEQ[2] = { PG_NOTES, PG_PAT },                              /* a synth track */
                      GRP_DSEQ[8] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX },   /* the drums' screen: GRID KIT SOUND SOURCE FILTER HIT AMP MIX */
-                     GRP_DEDIT[8] = { PG_KIT, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX, PG_DFLTS },   /* PULSE: EDIT, all the sound (5.44: a button = its domain on every track) */
+                     GRP_DEDIT[9] = { PG_KIT, PG_ENV, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX, PG_DFLTS },   /* PULSE: EDIT, all the sound (5.44: a button = its domain on every track) */
                      GRP_DGRID[2] = { PG_STEPS, PG_PAT },                            /* PULSE: SEQ, the notes */
                      GRP_DENV[1] = { PG_DENVS },   /* (audit 5.48, Loup: the old kit selector gone; EDIT > KIT) */
                      GRP_DARP[1] = { PG_ROLL };   /* (audit 5.48, Loup: PULSE's sound pages on EDIT only; SEL, LFO: into EDIT, open_page) */   /* (5.47, Loup: 5.35's shortcuts kept, also on EDIT) */   /* PULSE: the 16 sounds' envelopes (no LFO, SEL, ARP page on PULSE: said) */
@@ -272,6 +272,9 @@ static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E
                     P_SLC[4] = { SP_SLCR, SP_SLPAT, SP_SLRATE, SP_SLDEPTH };
 /* the track's own effects (the drum track's too): INSERT, its MIX, SLICER */
 #define FX_TRACK_PG(pg) ((pg) == PG_INS || (pg) == PG_INSMIX || (pg) == PG_SLC)
+/* (Loup, after the audit) PULSE: EDIT > KIT's 2nd page, the whole kit's TUNE and DEC (was ENV 2, with the old kit selector) */
+static const int8_t P_DKIT2[4] = { SP_E1, SP_E2, -1, -1 };
+#define DRUM_PI(pg, i, other) (is_drum(trk) && (pg) == PG_ENV ? P_DKIT2[i] : is_drum(trk) && !FX_TRACK_PG(pg) ? (i) : (other))
 /* the track's values every engine shares: how each reads (engdesc.h PF_*) and its choices */
 static const char *const N_VOICE[4] = { "POLY", "MONO", "LEG", "UNI" }, *const N_PRIO[3] = { "LAST", "LOW", "HIGH" };
 static const char *const N_GLMODE[2] = { "RATE", "TIME" }, *const N_FTYPE[3] = { "LP", "BP", "HP" }, *const N_ONOFF[2] = { "OFF", "ON" };
@@ -1098,7 +1101,7 @@ COLD static void pg_title(char *b, int pg)
     const uint8_t *l; int n = grp_of(group_of(pg), &l), k = 0, m = 0;
     char *p = b;
     if (pg == PG_OSC || pg == PG_FILTER) p = put_s(p, pg == PG_OSC && dust_slice(&S.trk[trk].patch) ? "SLICE" : gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER]);   /* (5.39: SLICE's first page, KIT's) */
-    else p = put_s(p, PG_NAME[pg]);
+    else p = put_s(p, is_drum(trk) && pg == PG_ENV ? "KIT" : PG_NAME[pg]);
     for (int i = 0; i < n; i++) {
         if (!pg_shown(l[i]) || l[i] == PG_SONG2 || (is_drum(trk) && dpg(l[i]) >= 0)) continue;
         m++; if (l[i] == pg) k = m;
@@ -2149,7 +2152,7 @@ COLD static void fill_view(ui_view *v)
             }
             const int8_t *P = params_of(pg, trk);
             for (int i = 0; i < 4; i++) {
-                int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? i : P[i];
+                int pi = DRUM_PI(pg, i, P[i]);
                 if (pi <= -4) { int c = kit_cell(trk, last_notes[trk] >= 60 ? last_notes[trk] : 60); c = c < 0 ? 0 : c;   /* (5.39) the cell last played: its own */
                     static const char *const PLY[4] = { "ONE", "GATE", "LOOP", "TOGGLE" }; char *p = b;
                     if (pi == -4) { p = put_u(b, kvol[c]); *p = 0; knob(v, i, "VOLUME", b, kvol[c], 0); }
@@ -5194,7 +5197,7 @@ COLD static void encoders(void)
         }
         if (e == ENC_PRESETS) { choose_preset(d); continue; }
         if (kn < 0 || (is_drum(trk) && pg == PG_ENVDEST) || ACID_NOENV(pg) || !((pg >= PG_OSC && pg <= PG_KIT && pg != PG_FX) || pg == PG_PLAY || pg == PG_AFLT || (pg == PG_VOICE2 && S.trk[trk].patch.engine == ENG_ACID) || FX_TRACK_PG(pg) || ((pg == PG_LFO || pg == PG_LFODEST || pg == PG_LFO3) && !is_drum(trk)))) continue;
-        int pi = is_drum(trk) && !FX_TRACK_PG(pg) ? kn : params_of(pg, trk)[kn];
+        int pi = DRUM_PI(pg, kn, params_of(pg, trk)[kn]);
         if (pi == -3) { dust_mode(d); continue; }
         if (pi <= -4) { int c = kit_cell(trk, last_notes[trk] >= 60 ? last_notes[trk] : 60); if (c < 0) continue;   /* (5.39) the cell played's own */
             if (pi == -4) { int x = kvol[c] + da; kvol[c] = (uint8_t)(x < 0 ? 0 : x > 100 ? 100 : x); }

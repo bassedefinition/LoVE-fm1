@@ -49,8 +49,8 @@ BUTTONS = [
         ("VOICE 2", ["TRIM", "DETUNE", "START", ""], "DUST en SLICE ou KIT : le niveau, le désaccord, la partie ou la case sur la 1re touche",
          "DUST as SLICE or KIT: level, detune, the part or cell on the first key", ("DUST",)),
 ],
-         drums=("KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS", "sur PULSE, EDIT ouvre tout le son : le kit, le son choisi, sa source, son filtre, son attaque, son ampli, son mix, puis les filtres des 16 sons",
-                "on PULSE, EDIT opens all the sound: the kit, the chosen sound, its source, filter, hit, amp, mix, then the 16 sounds' filters"),
+         drums=("KIT → KIT 2 → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS", "sur PULSE, EDIT ouvre tout le son : le kit, puis TUNE et DEC de tout le kit, le son choisi, sa source, son filtre, son attaque, son ampli, son mix, puis les filtres des 16 sons",
+                "on PULSE, EDIT opens all the sound: the kit, then the whole kit's TUNE and DEC, the chosen sound, its source, filter, hit, amp, mix, then the 16 sounds' filters"),
          hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "
                         "PULSE : + touche noire, MUTE d'un son",
                "a key erases its notes; KNOB shift, length, transpose; OCT− undoes, OCT+ redoes. PULSE: + a black key, a sound's MUTE")),
