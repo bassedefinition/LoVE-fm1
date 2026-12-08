@@ -2742,6 +2742,22 @@ static void ed_w16(uint8_t *b, int v) { b[0] = (uint8_t)v; b[1] = (uint8_t)((uns
 static void ed_w32(uint8_t *b, uint32_t v) { for (int i = 0; i < 4; i++) b[i] = (uint8_t)(v >> (8 * i)); }
 static uint32_t ed_r32(const uint8_t *b) { return b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24; }
 static const gb_pd *ed_pd(int e, int k) { static const gb_pd none = { 0, 0, 0 }; return k < 8 ? &gb_engines[e < gb_nengines ? e : 0]->ed[k] : k < SP_N ? &gb_sp[k] : &none; }
+/* (LoVE) the editor's GLUE COLOUR DUCK: one set (a which, b its value), or (q) the 9 bytes of the LIVE state
+ * (a function of its own: ed_request's frame is on the main stack's worst path) */
+COLD __attribute__((noinline)) static void ed_tone(int a, int b, uint8_t *q)
+{
+    if (q) {
+        q[0] = (uint8_t)(S.glue * 100.0f + 0.5f); q[1] = (uint8_t)S.glue_excl;
+        q[2] = (uint8_t)(S.tilt * 100.0f + 100.5f); q[3] = (uint8_t)(S.lowsh * 100.0f + 100.5f); q[4] = (uint8_t)(S.odrive * 100.0f + 0.5f);
+        for (int i = 0; i < 3; i++) q[5 + i] = S.duck_trk[i];
+        q[8] = S.duck_len; return;
+    }
+    if (a == 0 && b <= 100) S.glue = (float)b * 0.01f;
+    else if (a == 1) S.glue_excl = b & 15u;
+    else if (a < 4 && b <= 200) { float x = ((float)b - 100.0f) * 0.01f; if (a == 2) S.tilt = x; else S.lowsh = x; }
+    else if (a == 4 && b <= 100) S.odrive = (float)b * 0.01f;
+    else if (a < 8 && b <= 100) S.duck_trk[a - 5] = (uint8_t)b; else if (a == 8 && b <= 2) S.duck_len = (uint8_t)b;
+}
 COLD static void ed_request(void);
 COLD static int us_bank(void);
 /* (LoVE) a slot of the sample pool (app/pool.h) written from the editor, in SLOOP's "FSMP" layout: BEGIN finds it a
@@ -3577,13 +3593,8 @@ COLD static void ed_request(void)
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; if (!drum_is_pulse(p)) { gb_patch_set(p, SP_E0, GB_KIT_LXR); base[dt][SP_E0] = p->p[SP_E0]; }
                      dk_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
         case 20: if (a <= UKIT_N) { if (b == 1 && a) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
-        case 21: song_key(a); break;
-        case 22: if (a == 0 && b <= 100) S.glue = (float)b * 0.01f;                                       /* (LoVE) GLUE COLOUR DUCK */
-                 else if (a == 1) S.glue_excl = b & 15u;
-                 else if (a < 4 && b <= 200) { float x = ((float)b - 100.0f) * 0.01f; if (a == 2) S.tilt = x; else S.lowsh = x; }
-                 else if (a == 4 && b <= 100) S.odrive = (float)b * 0.01f;
-                 else if (a < 8 && b <= 100) S.duck_trk[a - 5] = (uint8_t)b; else if (a == 8 && b <= 2) S.duck_len = (uint8_t)b;
-                 break;                                                                       /* (LoVE) SONG / SONG REC */
+        case 21: song_key(a); break;                                                                       /* (LoVE) SONG / SONG REC */
+        case 22: ed_tone(a, b, 0); break;                                                                 /* (LoVE) GLUE COLOUR DUCK */
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
         case 13: { int bp = a | b << 8; if (bp >= 300 && bp <= 3000) seq_set_bpm(&Q, (float)bp * 0.1f); if (c <= 100) Q.swing = (uint8_t)c; } break;
         case 14: if (a <= 100) S.dust = (float)a * 0.01f; if (b <= 100) S.duck = (float)b * 0.01f; if (c <= 200) sm_set(&S.mfilt, ((float)c - 100.0f) * 0.01f); break;
@@ -3622,10 +3633,7 @@ COLD static void ed_request(void)
             for (int i = 0; i < 16; i++) q[i] = dt < 0 ? 0x84 : (uint8_t)((S.trk[dt].patch.dtune[i] + 8) << 4 | (GB_DDEC(S.trk[dt].patch.ddec[i]) + 4));
         }
         q[16] = pkit; for (int k = 0; k < UKIT_N; k++) q[16] |= (uint8_t)(!kit_blank(k) << (4 + k));   /* (28) the kit played, yours used */
-        q += 17; q[0] = (uint8_t)(S.glue * 100.0f + 0.5f); q[1] = (uint8_t)S.glue_excl;              /* (LoVE) GLUE COLOUR DUCK, as op 22 */
-        q[2] = (uint8_t)(S.tilt * 100.0f + 100.5f); q[3] = (uint8_t)(S.lowsh * 100.0f + 100.5f); q[4] = (uint8_t)(S.odrive * 100.0f + 0.5f);
-        for (int i = 0; i < 3; i++) q[5 + i] = S.duck_trk[i];
-        q[8] = S.duck_len;
+        ed_tone(0, 0, q + 17);                                                                            /* (LoVE) GLUE COLOUR DUCK, as op 22 */
         r[0] = (uint8_t)op;
         ed_send(cmd, 1 + 45 + 22 * NTRK + 17 + 9); return;
     }
