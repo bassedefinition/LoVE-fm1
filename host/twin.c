@@ -961,7 +961,7 @@ static void sc_midi(void)
      * the right track */
     static const int CH[5] = { 0, 1, 2, 3, 9 }, TK[5] = { 0, 1, 2, 3, 3 };
     for (int i = 0; i < 5; i++) {
-        int nn = TK[i] == 3 ? 36 : 48;               /* (LoVE: the drums' kick, X-INIT's loudest; its tom is over in ~45 ms) */
+        int nn = TK[i] == 3 ? 36 : 48;               /* (LoVE: the drums' kick, PULSE's loudest; its tom is over in ~45 ms) */
         midi_send((uint8_t)(0x90 | CH[i]), (uint8_t)nn, 100); wait_ms(20);
         int on = -1; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) on = S.v[v].track;
         double pk = peak_over(300); midi_send((uint8_t)(0x80 | CH[i]), (uint8_t)nn, 0); wait_ms(400);
@@ -2014,8 +2014,8 @@ static void sc_tour(void)
         tap(B_HOME); wait_ms(300);
         for (unsigned g = 0; g < sizeof G / sizeof *G; g++) { char tg[32]; press(G[g].b); wait_ms(700); snprintf(tg, sizeof tg, "%s held", G[g].nm); dumpv(tg); release(G[g].b); wait_ms(400); }
         press(B_HOME); wait_ms(1200); dumpv("HOME held");
-        for (int i = 0; i < 6; i++) { turn(ENC_SELECT, 1); wait_ms(200); char tg[32]; snprintf(tg, sizeof tg, "HOME sel+%d", i + 1); dumpv(tg); }
-        turn(ENC_SELECT, -8); wait_ms(200); dumpv("HOME sel-8"); release(B_HOME); wait_ms(400); tap(B_HOME); wait_ms(300);
+        for (int i = 0; i < 12; i++) { turn(ENC_SELECT, 1); wait_ms(200); char tg[32]; snprintf(tg, sizeof tg, "HOME sel+%d", i + 1); dumpv(tg); }
+        turn(ENC_SELECT, -14); wait_ms(200); dumpv("HOME sel-14"); release(B_HOME); wait_ms(400); tap(B_HOME); wait_ms(300);
     }
 }
 /* (4.0.2) the low end through the whole firmware: a sub bass at A0..A2 and the kicks, OUT/low-*.wav (tools: the
@@ -2046,7 +2046,7 @@ static void sc_lowend(void)
 static void sc_inst(void)
 {
     boot_wait(); wait_ms(3000);
-    static const char *L[] = { "PULSE", "X-BUD", "X-BLOOM", "SUB BASS", "SOFT KEYS", "CHORD STAB", "WARM PAD", "VOX AAH" };
+    static const char *L[] = { "PULSE", "PULSE 2", "PULSE 3", "SUB BASS", "SOFT KEYS", "CHORD STAB", "WARM PAD", "VOX AAH" };
     for (unsigned n = 0; n < sizeof L / sizeof *L; n++) {
         int np = preset_named(L[n]); if (np < 0) { printf("no %s\n", L[n]); continue; }
         int t = gb_presets[np].engine == ENG_DRUM ? 3 : 0;
@@ -2096,7 +2096,7 @@ static void sc_film2(void)
          * soundtrack, on SLOOP 3's own sounds: a soft sampled piano with the pedal down, a pad, a music box, a low
          * sine; D major with major 7ths and 9ths, 72 BPM, no drums, a long dark reverb. 16 bars, then a last chord */
         seg_reset(72, 0);
-        set_sound(0, "DEEP SUB"); set_sound(1, "TINE EP"); set_sound(2, "ACID 303"); set_sound(3, "X-BUD");
+        set_sound(0, "DEEP SUB"); set_sound(1, "TINE EP"); set_sound(2, "ACID 303"); set_sound(3, "PULSE 2");
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 128);
         static const int BS[4] = { 43, 42, 40, 45 };                                   /* G, F#, E, A (under D/F#) */
         static const int CH[4][4] = { { 59, 62, 66, 69 }, { 57, 62, 64, 69 }, { 55, 59, 62, 66 }, { 52, 57, 59, 64 } };   /* Gmaj7 D/F# Em9 Asus2 */
@@ -2161,7 +2161,7 @@ static void sc_film2(void)
          * brass hook in the chorus only. FM bass in octaves, a poly synth on a pushed 3-3-2, the 80S kit with a big
          * reverb, a glass pad. 16 sections, then the last chord. Only the sound is written (film.wav, marks.txt) */
         seg_reset(116, 0);
-        set_sound(0, "DEEP SUB"); set_sound(1, "BRASS SECT"); set_sound(2, "ACID SQR"); set_sound(3, "X-BLOOM");
+        set_sound(0, "DEEP SUB"); set_sound(1, "BRASS SECT"); set_sound(2, "ACID SQR"); set_sound(3, "PULSE 3");
         static const int CHV[6][3] = { { 57, 60, 64 }, { 57, 60, 65 }, { 55, 60, 64 }, { 55, 59, 62 }, { 57, 60, 65 }, { 55, 59, 62 } };   /* Am F C G F G */
         static const int CHC[6][3] = { { 57, 60, 65 }, { 55, 59, 62 }, { 57, 60, 64 }, { 57, 60, 64 }, { 57, 60, 65 }, { 56, 59, 64 } };   /* F G Am Am F E */
         static const int RTV[6] = { 45, 41, 48, 43, 41, 43 }, RTC[6] = { 41, 43, 45, 45, 41, 40 };
@@ -2286,7 +2286,7 @@ static void sc_film2(void)
          * C major 9, a sampled piano, an upright bass, vibes, a soft pad, the BOOMBAP kit. 64 bars arranged by
          * bringing tracks in and out on 4-bar boundaries, then a last chord. Only the sound is written (film.wav). */
         seg_reset(76, 18);
-        set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
+        set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "DEEP 303"); set_sound(3, "PULSE 2");
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 64);
         seq_set_len(&Q, 3, 32);
         static const int CH[4][5] = { { 53, 57, 60, 64, 67 }, { 52, 55, 59, 62, 64 }, { 50, 53, 57, 60, 64 }, { 48, 52, 55, 59, 62 } };
@@ -2350,7 +2350,7 @@ static void sc_film2(void)
     if (!strcmp(seg, "engine")) {
         /* jazz-hop, 84: Rhodes chords that ring over each other, a deep bass, a flute line, the LO-FI kit */
         seg_reset(84, 30);
-        set_sound(0, "DEEP SUB"); set_sound(1, "TINE EP"); set_sound(2, "SCREAM 303"); set_sound(3, "X-BUD2");
+        set_sound(0, "DEEP SUB"); set_sound(1, "TINE EP"); set_sound(2, "SCREAM 303"); set_sound(3, "PULSE 4");
         lvl(0, .6f); lvl(1, .5f); lvl(2, .26f); lvl(3, .85f); lvl(4, .2f);
         static const int CH[4][5] = { { 50, 57, 60, 64, 67 }, { 55, 58, 62, 65, 69 }, { 52, 55, 59, 62, 66 }, { 57, 61, 64, 67, 71 } };   /* Dm9 Gm9 Em7b5 A7(9) */
         static const int RT[4] = { 38, 43, 40, 45 };
@@ -2371,7 +2371,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "tracks5")) {
         /* g-funk, 94: a funk bass, the whiny lead, a clavinet, a warm pad and the 4th synth: five tracks */
         seg_reset(94, 18);
-        set_sound(0, "SUB BASS"); set_sound(1, "WOOD BARS"); set_sound(2, "ACID 303"); set_sound(3, "X-BLOOM");
+        set_sound(0, "SUB BASS"); set_sound(1, "WOOD BARS"); set_sound(2, "ACID 303"); set_sound(3, "PULSE 3");
         lvl(0, .62f); lvl(1, .36f); lvl(2, .3f); lvl(3, .85f); lvl(4, .22f);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 59, 62, 65 } };    /* Am7, G7 */
         for (int t = 0; t < NTRK; t++) if (t != 3) seq_set_len(&Q, t, 32);
@@ -2394,7 +2394,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "patterns")) {
         /* trap, 140: pattern 1 the intro, pattern 2 the drop, each with its own sound (bell, then pluck) */
         seg_reset(140, 0);
-        set_sound(0, "DEEP SUB"); set_sound(1, "GLASS BELL"); set_sound(2, "DEEP 303"); set_sound(3, "X-BLOOM2");
+        set_sound(0, "DEEP SUB"); set_sound(1, "GLASS BELL"); set_sound(2, "DEEP 303"); set_sound(3, "PULSE 5");
         lvl(0, .7f); lvl(1, .3f); lvl(2, .24f); lvl(3, .85f); lvl(4, .16f);
         static const int BL[] = { 0, 75, 3, 72, 6, 70, 8, 72, 11, 67, 14, 70, -1 };
         /* pattern 1: the bells, the pad, hats and a soft kick */
@@ -2447,7 +2447,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "rec96")) {
         /* dilla, 88: the drums late and loose, chords played in by hand, a little behind the beat: kept where they fell */
         seg_reset(88, 40);
-        set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
+        set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "DEEP 303"); set_sound(3, "PULSE 2");
         lvl(0, .6f); lvl(1, .5f); lvl(2, .2f); lvl(3, .9f); lvl(4, .14f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32);
         static const int RT[2] = { 41, 43 };
@@ -2500,7 +2500,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "slice")) {
         /* breakbeat, 95: the BREAK cut in 16, its slices played out of order, a double bass, horn stabs */
         seg_reset(95, 10);
-        set_sound(0, "KIT 16"); set_sound(1, "SUB BASS"); set_sound(2, "BRASS SECT"); set_sound(3, "X-BUD");
+        set_sound(0, "KIT 16"); set_sound(1, "SUB BASS"); set_sound(2, "BRASS SECT"); set_sound(3, "PULSE 2");
         lvl(0, .85f); lvl(1, .6f); lvl(2, .3f); lvl(3, .0f); lvl(4, .16f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 2, 32); seq_set_len(&Q, 4, 32);
         static const int SL[32] = { 0, 1, 2, 3, 4, 5, 2, 7, 8, 9, 10, 11, 12, 13, 4, 15, 0, 1, 2, 3, 4, 0, 6, 7, 8, 9, 4, 11, 12, 4, 14, 15 };
@@ -2522,7 +2522,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "save")) {
         /* golden era, 92: BOOMBAP, an organ, an upright bass; the song, the 8 projects, a save */
         seg_reset(92, 26);
-        set_sound(0, "SUB BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
+        set_sound(0, "SUB BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "PULSE 2");
         lvl(0, .62f); lvl(1, .3f); lvl(2, .2f); lvl(3, .9f); lvl(4, .2f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32); seq_set_len(&Q, 2, 32);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 58, 62, 65 } };
@@ -2540,7 +2540,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "hands")) {
         /* (launch video 3.3.6) the golden-era beat: HOME, SAVE and REC held (the keys that light) */
         seg_reset(92, 26);
-        set_sound(0, "SUB BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
+        set_sound(0, "SUB BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "PULSE 2");
         lvl(0, .62f); lvl(1, .3f); lvl(2, .2f); lvl(3, .9f); lvl(4, .2f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32); seq_set_len(&Q, 2, 32);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 58, 62, 65 } };
@@ -2561,7 +2561,7 @@ static void sc_film2(void)
     } else if (!strcmp(seg, "screen")) {
         /* the same golden-era beat: SOUNDS turned through, the pictures of a sound */
         seg_reset(92, 26);
-        set_sound(0, "SUB BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "X-BUD");
+        set_sound(0, "SUB BASS"); set_sound(1, "JAZZ ORGAN"); set_sound(2, "DEEP 303"); set_sound(3, "PULSE 2");
         lvl(0, .62f); lvl(1, .3f); lvl(2, .2f); lvl(3, .9f); lvl(4, .2f);
         seq_set_len(&Q, 0, 32); seq_set_len(&Q, 1, 32); seq_set_len(&Q, 3, 32); seq_set_len(&Q, 2, 32);
         static const int CH[2][4] = { { 57, 60, 64, 67 }, { 55, 58, 62, 65 } };
@@ -2589,7 +2589,7 @@ static void sc_film(void)
     { snprintf(fn, sizeof fn, "%s/film.txt", tw_out); FILE *f = fopen(fn, "w"); if (f) { fprintf(f, "%.6f %.6f\n", f0, w0); fclose(f); } }
     /* the beat, while the logo draws itself */
     for (int t = 0; t < NTRK; t++) seq_clear(&Q, t);
-    set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "VOX AAH"); set_sound(3, "X-BUD");
+    set_sound(0, "SUB BASS"); set_sound(1, "TINE EP"); set_sound(2, "VOX AAH"); set_sound(3, "PULSE 2");
     base_from_sound(); ps_all();
     seq_set_bpm(&Q, 90.0f); Q.swing = 22;
     sm_set(&S.trk[0].level, 0.62f); sm_set(&S.trk[1].level, 0.42f); sm_set(&S.trk[2].level, 0.34f); sm_set(&S.trk[3].level, 0.9f); sm_set(&S.trk[4].level, 0.22f);
@@ -3542,8 +3542,8 @@ static void sc_duck(void)
     boot_wait();
     new_project(0); wait_ms(200);
     trk = 1; tap(B_HOME); wait_ms(200);
-    open_menu(9);
-    EXPECT(menu_on && home_sec == 9 && V.page == UI_MENU && V.knob[3].label && !strcmp(V.knob[3].label, "LEN"), "MENU: no DUCK section (%d)", home_sec);
+    for (int i = 0; i < 10 && sticky != PG_DUCK; i++) { tap(B_GLO); wait_ms(150); }   /* (5.48, the controls map: GLO > DUCK, from the MENU) */
+    EXPECT(sticky == PG_DUCK && V.knob[3].label && !strcmp(V.knob[3].label, "LEN"), "GLO: no DUCK page (%d)", sticky);
     shot("duck");
     turn(ENC_KNOB1 + 1, -60); turn(ENC_KNOB1 + 3, 1); wait_ms(200);
     EXPECT(S.duck_trk[1] < 100 && S.duck_trk[0] == 100 && S.duck_len == 2, "DUCK: PAD %d, SAMPLE %d, LEN %d", S.duck_trk[1], S.duck_trk[0], S.duck_len);
