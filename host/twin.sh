@@ -24,6 +24,7 @@ run reboot reboot $O/boot/flash.bin
 same boot reboot
 run pages pages -
 run record record -
+run groove groove -                      # (Loup) motion rec as locks, faders taken over softly, SAVE flashes while unsaved, GLUE COLOUR DUCK from the editor
 run drums285 drums285 -                  # 3.3.8: SLOOP 2.8.5's drum gestures, the hits lit, HOME held: the menu
 run shape shape -                        # (LoVE) each drum sound's TONE RESO DRIVE PUNCH: the SHAPE page, kept by the project
 run dmixer dmixer -                      # (LoVE, Loup) ARP on PULSE: the MIXER (LEVEL PAN MUTE)
