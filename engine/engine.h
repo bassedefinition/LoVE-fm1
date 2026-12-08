@@ -250,6 +250,8 @@ typedef struct {
     gb_smooth level, pan, send_dly, send_rev, send_cho;
     gb_smooth filt;                         /* its one-knob filter: -1 low-pass .. 0 off .. 1 high-pass */
     float filt_st[4];
+    gb_smooth lcut;                         /* (LoVE, HOME LO CUT) a high-pass of its own: 0 off .. 1, with the filter's low-pass side at once */
+    float lcut_st[4];
     uint8_t mute;
     float bend;                             /* the pitch bend, semitones (MIDI: +-2), on every voice of the track */
     /* MONO / LEGATO: the notes held, oldest first, and the one sounding (-1 none) */

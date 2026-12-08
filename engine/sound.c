@@ -159,6 +159,7 @@ GB_SMALL void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem)
         sm_init(&k->send_rev, 0.0f, 20.0f);
         sm_init(&k->send_cho, 0.0f, 20.0f);
         sm_init(&k->filt, 0.0f, 40.0f);
+        sm_init(&k->lcut, 0.0f, 40.0f);
         k->mono_cur = -1; k->lfo_fade = 1.0f; k->last_pitch = -1.0f;
         gb_patch_default(&k->patch, ENG_FM6);
         for (int l = 0; l < 16; l++) drum_dv_default(k->patch.dv[l], l);   /* (LoVE) PULSE's sounds as the init kit's */
@@ -811,7 +812,7 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
     for (int t = 0; t < GB_NTRACK; t++) {
         gb_track *k = &s->trk[t];
         if (k->mute) sm_set(&k->level, 0.0f);
-        float sl = sm_step(&k->level), sp = sm_step(&k->pan), sd = sm_step(&k->send_dly), sr = sm_step(&k->send_rev), sf = sm_step(&k->filt), sc = sm_step(&k->send_cho);
+        float sl = sm_step(&k->level), sp = sm_step(&k->pan), sd = sm_step(&k->send_dly), sr = sm_step(&k->send_rev), sf = sm_step(&k->filt), sc = sm_step(&k->send_cho), su = sm_step(&k->lcut);
         int run = (live >> t) & 1u;
         /* 3.1.8: voices that sound, but below anything heard (-180 dB: a sample ended and held, its filter settled): the
          * track gets silence, not their trace. A trace so small, kept up for as long as the key, took the track's
@@ -829,6 +830,7 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
             if (dv > 0.0f && k->patch.engine != ENG_DRUM) dist_block(trk_l[t], trk_r[t], dv, k->dist_st);
             tfx_insert(s, t, trk_l[t], trk_r[t]);
             if (gb_absf(k->filt.cur + sf * GB_BLOCK) > 1e-4f) gb_svf_dj(trk_l[t], trk_r[t], k->filt.cur + sf * GB_BLOCK, k->filt_st, s->flt_q);
+            if (k->lcut.cur + su * GB_BLOCK > 1e-4f) gb_svf_dj(trk_l[t], trk_r[t], k->lcut.cur + su * GB_BLOCK, k->lcut_st, s->flt_q);
             if (s->lowcut && k->patch.engine == ENG_DRUM) drum_speaker(trk_l[t], trk_r[t], spk_st[t]);
             float lv0 = k->level.cur, lv1 = lv0 + sl * GB_BLOCK, pn0 = k->pan.cur, pn1 = pn0 + sp * GB_BLOCK;
             if (k->patch.engine != ENG_DRUM && s->duck_trk[t]) {   /* (LoVE: each track its own depth) */
@@ -864,9 +866,9 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
                 GB_UNROLL4
                 for (int n = 0; n < GB_BLOCK; n++) { cs += sc; cl[n] += (tl[n] + tr[n]) * 0.5f * cs; }
             }
-        } else { k->filt_st[0] = k->filt_st[1] = k->filt_st[2] = k->filt_st[3] = 0.0f; }
+        } else { for (int i = 0; i < 4; i++) k->filt_st[i] = k->lcut_st[i] = 0.0f; }
         k->meter = gb_flush(k->meter * 0.97f);
-        sm_end(&k->level, sl); sm_end(&k->pan, sp); sm_end(&k->send_dly, sd); sm_end(&k->send_rev, sr); sm_end(&k->filt, sf); sm_end(&k->send_cho, sc);
+        sm_end(&k->level, sl); sm_end(&k->pan, sp); sm_end(&k->send_dly, sd); sm_end(&k->send_rev, sr); sm_end(&k->filt, sf); sm_end(&k->send_cho, sc); sm_end(&k->lcut, su);
     }
     sm_end(&s->throw_dly, std_); sm_end(&s->throw_rev, str_);
     if (glue_on) glue_block(s, ml, mr, xl, xr, x_any);

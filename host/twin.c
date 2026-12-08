@@ -1375,13 +1375,16 @@ static void sc_vis(void)
     EXPECT(Q.playing, "PLAY");
     double c0 = cost20();                                /* (the PC's own time, a half's: its median over 20, x 20) */
     for (int k = 0; k < 4; k++) { tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.page == UI_TRACKS && !menu_on, "HOME on TRACKS: not TRACKS (page %d)", V.page); }
-    {   /* (5.29) LO CUT / HI CUT: the track's filter, its high-pass then its low-pass side; down to OFF */
-        gb_smooth *f = &S.trk[trk].filt;
-        turn(ENC_KNOB3, 3); wait_ms(100); EXPECT(f->tgt > 0.0f && V.knob[2].label, "LO CUT: no high-pass (%f)", (double)f->tgt);
-        turn(ENC_KNOB4, -3); wait_ms(100); EXPECT(f->tgt > 0.0f, "HI CUT down from OFF: the LO CUT lost (%f)", (double)f->tgt);
+    {   /* (5.29) LO CUT / HI CUT, together (Loup, 5.50): LO CUT the track's own high-pass, HI CUT its filter's low-pass side */
+        gb_smooth *f = &S.trk[trk].filt, *lc = &S.trk[trk].lcut;
+        turn(ENC_KNOB3, 3); wait_ms(100); EXPECT(lc->tgt > 0.0f && V.knob[2].label, "LO CUT: no high-pass (%f)", (double)lc->tgt);
+        turn(ENC_KNOB4, -3); wait_ms(100); EXPECT(lc->tgt > 0.0f && f->tgt == 0.0f, "HI CUT down from OFF: the LO CUT lost (%f)", (double)lc->tgt);
         turn(ENC_KNOB4, 5); wait_ms(100); EXPECT(f->tgt < 0.0f, "HI CUT: no low-pass (%f)", (double)f->tgt);
+        EXPECT(lc->tgt > 0.0f, "HI CUT turned: the LO CUT lost (%f)", (double)lc->tgt);
+        turn(ENC_KNOB3, 2); wait_ms(100); EXPECT(f->tgt < 0.0f, "LO CUT turned: the HI CUT lost (%f)", (double)f->tgt);
         shot("home-cut");
         turn(ENC_KNOB4, -50); wait_ms(300); EXPECT(f->tgt == 0.0f, "HI CUT down: not OFF (%f)", (double)f->tgt);
+        turn(ENC_KNOB3, -50); wait_ms(300); EXPECT(lc->tgt == 0.0f, "LO CUT down: not OFF (%f)", (double)lc->tgt);
     }
     {   /* (5.46, Loup) GLO > MIX: the 4 tracks, a KNOB a track; row FILTER: the DJ filter, HP right, LP left, a stop at OFF */
         gb_smooth *f = &S.trk[trk].filt; int kb = ENC_KNOB1 + POS[trk];
@@ -3544,6 +3547,7 @@ static void sc_groove(void)
     mix_cc(20, 10); EXPECT(gb_absf(S.trk[0].level.tgt - 10.0f / 127.0f) < 0.01f, "fader 1 taken: does not follow (%.2f)", S.trk[0].level.tgt);
     sm_set(&S.trk[1].filt, 0.0f); mix_cc(29, 127); EXPECT(S.trk[1].filt.tgt == 0.0f, "HI CUT fader at the top, the filter off: moved");
     mix_cc(29, 64); EXPECT(S.trk[1].filt.tgt < -0.3f, "HI CUT fader down: not taken (%.2f)", S.trk[1].filt.tgt);
+    sm_set(&S.trk[1].lcut, 0.0f); mix_was[5] = 0; mix_cc(25, 0); mix_cc(25, 90); EXPECT(S.trk[1].lcut.tgt > 0.6f && S.trk[1].filt.tgt < -0.3f, "LO CUT fader up: not taken, or the HI CUT lost (%.2f)", S.trk[1].lcut.tgt);
     /* not yet saved: SAVE flashes once a second; written: no more */
     save_project(1); while (saving) wait_ms(10); wait_ms(1200);
     EXPECT(!unsaved, "just saved, still shown unsaved");

@@ -294,7 +294,7 @@ async function locksWrite(t, pt, locks) {
   return ask(ED.LOCKS, raw);
 }
 const SEQ_SLIDE = 0x10, SEQ_ACCENT = 0x20;
-const LK_MIX = ['LEVEL', 'PAN', 'CHO', 'DLY', 'REV', 'FILT'];                 /* locks 48..53 */
+const LK_MIX = ['LEVEL', 'PAN', 'CHO', 'DLY', 'REV', 'FILT', 'LO CUT'];       /* locks 48..54 */
 /* (LoVE) a sound value's choices, as the screen names them (fw/main.c SP_UI, pdesc_of): null = a number */
 const SP_LISTS = { 17: ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'], 24: ['OFF', '4BAR', '2BAR', '1BAR', '1/2', '1/4', '1/8', '8T', '1/16', '16T', '1/32'],
   25: ['NOTE', 'FREE'], 26: ['BI', 'UNI'], 27: ['OFF', 'ON'], 28: ['POLY', 'MONO', 'LEG', 'UNI'], 30: ['RATE', 'TIME'], 31: ['LAST', 'LOW', 'HIGH'],

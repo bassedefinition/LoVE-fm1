@@ -342,9 +342,9 @@ COLD static const pdesc *pdesc_of(int engine, int k)
 static const int8_t LOCKABLE[] = { SP_E4, SP_E5, SP_EFLT, SP_ATK, SP_DEC, SP_SUS, SP_REL, SP_E0, SP_E1, SP_E2, SP_E3, SP_E6, SP_E7,
                                    SP_EPIT, SP_ESHP, SP_DIST, SP_LRATE, SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP, SP_GLIDE, SP_DETUNE,
                                    SP_IA, SP_IB, SP_IC, SP_IMIX, SP_SLCR, SP_SLPAT, SP_SLRATE, SP_SLDEPTH,
-                                   SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT };
-static const int8_t DLOCKABLE[] = { 0, 1, 2, 3, SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT };   /* the drums: their four, the mix */
-static const char *const LK_NAME[6] = { "LEVEL", "PAN", "CHO", "DLY", "REV", "FILT" };
+                                   SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT };
+static const int8_t DLOCKABLE[] = { 0, 1, 2, 3, SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT };   /* the drums: their four, the mix */
+static const char *const LK_NAME[7] = { "LEVEL", "PAN", "CHO", "DLY", "REV", "FILT", "LO CUT" };
 COLD static const pdesc *pdesc_of(int engine, int k);
 COLD static const char *lock_name(int k) { return k >= SEQ_LK_LEVEL && k < SEQ_LK_END ? LK_NAME[k - SEQ_LK_LEVEL] : pdesc_of(S.trk[trk].patch.engine, k)->name; }
 /* the punch-ins' names, in the keys' order (engine.h PK_*): the white keys, then the black */
@@ -672,13 +672,13 @@ static void sq_on(seq_t *s, int t, int n, int v)
 }
 static void sq_off(seq_t *s, int t, int n) { (void)s; play_off(GB_OWNER(OWN_SEQ, t), t, n); sq_mark(t, n, 0); }
 /* the track's mix under a lock (SEQ_LK_*): its own value kept while a lock holds it */
-static float mix_own[NTRK][6]; static uint8_t mix_held[NTRK];
-RAMCONST static const uint16_t MIX_AT[6] = { __builtin_offsetof(gb_track, level), __builtin_offsetof(gb_track, pan),
-    __builtin_offsetof(gb_track, send_cho), __builtin_offsetof(gb_track, send_dly), __builtin_offsetof(gb_track, send_rev), __builtin_offsetof(gb_track, filt) };
+static float mix_own[NTRK][7] __attribute__((section(".lowbss"))); static uint8_t mix_held[NTRK];   /* (mix_own: read only where mix_held says it was written) */
+RAMCONST static const uint16_t MIX_AT[7] = { __builtin_offsetof(gb_track, level), __builtin_offsetof(gb_track, pan),
+    __builtin_offsetof(gb_track, send_cho), __builtin_offsetof(gb_track, send_dly), __builtin_offsetof(gb_track, send_rev), __builtin_offsetof(gb_track, filt), __builtin_offsetof(gb_track, lcut) };
 static gb_smooth *mix_of(int t, int k) { return (gb_smooth *)((uint8_t *)&S.trk[t] + MIX_AT[k]); }
 static void mix_back(int t)                                  /* its own values back */
 {
-    for (int k = 0; k < 6; k++) if ((mix_held[t] >> k) & 1u) sm_set(mix_of(t, k), mix_own[t][k]);
+    for (int k = 0; k < 7; k++) if ((mix_held[t] >> k) & 1u) sm_set(mix_of(t, k), mix_own[t][k]);
     mix_held[t] = 0;
 }
 static float mix_val(int k, int v) { return k == 5 ? (float)v * (2.0f / 255.0f) - 1.0f : (float)v * (1.0f / 255.0f); }
@@ -919,7 +919,7 @@ COLD static void new_project(int with_loop)
     S.tilt = S.lowsh = S.odrive = 0.0f;              /* (LoVE: the master's colour flat) */
     { static const uint8_t TX0[7] = { 0, 64, 0, 40, 2, 0, 0 }; for (int i = 0; i < 7; i++) S.tx[i] = TX0[i]; }   /* (TEXTURE off) */
     for (int t = 0; t < NTRK; t++) { arpc[t] = (arp_cfg){ 0, 3, 1, 50, 0, 100, 0, 0 }; strum[t] = 0; vlead[t] = 0; }
-    for (int t = 0; t < GB_NTRACK; t++) sm_set(&S.trk[t].filt, 0.0f);
+    for (int t = 0; t < GB_NTRACK; t++) { sm_set(&S.trk[t].filt, 0.0f); sm_set(&S.trk[t].lcut, 0.0f); }
     for (int t = 0; t < NTRK; t++) { harm[t].root = 0; harm[t].scale = 0; harm[t].keys = KEYS_OFF; harm[t].chord = CH_OFF; harm[t].transpose = 0; }
     if (!ukit_ok) { for (int k = 0; k < UKIT_N; k++) kit_clear(k); ukit_ok = 1; }   /* (your kits: NEW keeps them) */
     pkit = 0; kcell_reset();
@@ -1880,8 +1880,8 @@ COLD static void fill_view(ui_view *v)
             v->page = UI_TRACKS; v->mx_row = 0;
             knob_n(v, 0, "LEVEL", level_of(trk), level_of(trk));   /* (LoVE 5.27: the mixer; SWING is GLOBAL's, STEPS PATTERN's) */
             { int pan = (int)(S.trk[trk].pan.tgt * 100.0f + 0.5f) - 50; *put_i(b, pan) = 0; knob(v, 1, "PAN", b, pan + 50, 0); }
-            {   /* (5.29, Loup) the track's one filter as two knobs: LO CUT its high-pass side, HI CUT its low-pass (one at a time) */
-                float f = S.trk[trk].filt.tgt; int hp = f > 0.0f ? (int)(f * 100.0f + 0.5f) : 0, lp = f < 0.0f ? (int)(-f * 100.0f + 0.5f) : 0;
+            {   /* (5.29, Loup) LO CUT and HI CUT together: LO CUT the track's own high-pass, HI CUT its filter's low-pass side */
+                float f = S.trk[trk].filt.tgt; int hp = (int)(S.trk[trk].lcut.tgt * 100.0f + 0.5f), lp = f < 0.0f ? (int)(-f * 100.0f + 0.5f) : 0;
                 if (hp) *put_u(b, (uint32_t)hp) = 0; knob(v, 2, "LO CUT", hp ? b : "OFF", hp, 0);
                 if (lp) *put_u(b, (uint32_t)lp) = 0; knob(v, 3, "HI CUT", lp ? b : "OFF", lp, 0);
             }
@@ -2965,7 +2965,7 @@ COLD static void midi_control(int ch, int t, int cc, int val)
     }
 }
 /* (LoVE, Loup) a controller's mixer, any channel (MiniLab 3: faders, top knobs, bottom knobs): CC 20-23 the 4 tracks'
- * levels; CC 24-27 their low cut, CC 28-31 their high cut, on the track's one filter (the last moved; channel 16+: that
+ * levels; CC 24-27 their LO CUT (its own high-pass), CC 28-31 their HI CUT (the filter's low-pass side; channel 16+: that
  * filter, not the engine's); ACID's: its RES, its CUTOFF */
 static uint8_t mix_was[12];                       /* (pickup) each fader's last place, 0: not seen yet */
 COLD static int mix_cc(int c, int v)
@@ -2976,14 +2976,15 @@ COLD static int mix_cc(int c, int v)
         const gb_track *k = &S.trk[t]; float f = k->filt.tgt; int e = -1, now;
         if (c < 24) now = (int)(k->level.tgt * 127.0f + 0.5f);
         else if (t == 2) { e = c < 28 ? gb_edesc[k->patch.engine].res : gb_edesc[k->patch.engine].cut; now = e >= 0 ? (int)(base[t][e] * 127.0f + 0.5f) : v; }
-        else now = c < 28 ? (f > 0.0f ? (int)(f * 127.0f + 0.5f) : 0) : (f < 0.0f ? (int)((f + 1.0f) * 127.0f + 0.5f) : 127);
+        else now = c < 28 ? (int)(k->lcut.tgt * 127.0f + 0.5f) : (f < 0.0f ? (int)((f + 1.0f) * 127.0f + 0.5f) : 127);
         int w = mix_was[c - 20] ? mix_was[c - 20] - 1 : v, lo = (w < v ? w : v) - 2, hi = (w > v ? w : v) + 2;
         mix_was[c - 20] = (uint8_t)(v + 1);
         if (now < lo || now > hi) return 1;
     }
     if (c < 24) c = 7;
     else if (t == 2) c = c < 28 ? 71 : 74;
-    else { v = (v + (c < 28 ? 128 : 1)) >> 1; c = 74; ch = 16; }   /* (64: off) */
+    else if (c < 28) { sm_set(&S.trk[t].lcut, (float)v * (1.0f / 127.0f)); return 1; }   /* LO CUT */
+    else { v = (v + 1) >> 1; c = 74; ch = 16; }   /* (64: off) */
     midi_control(ch, t, c, v); return 1;
 }
 static void apply_preset(int t, int np);
@@ -4986,11 +4987,12 @@ COLD static void encoders(void)
         if (pg == PG_TRACKS) {
             if (kn == 0) { gb_smooth *l = &S.trk[trk].level; sm_set(l, clamp01(l->tgt + 0.01f * (float)da)); }
             if (kn == 1) sm_set(&S.trk[trk].pan, clamp01(S.trk[trk].pan.tgt + 0.01f * (float)da));
-            if (kn >= 2) {                                   /* LO CUT (+) / HI CUT (-): up takes the filter over, down to OFF */
-                gb_smooth *f = &S.trk[trk].filt; float s = kn == 2 ? 1.0f : -1.0f, x = f->tgt * s;
-                if (x > 0.0f || da > 0) sm_set(f, s * clamp01((x > 0.0f ? x : 0.0f) + 0.01f * (float)da));
+            if (kn == 2) sm_set(&S.trk[trk].lcut, clamp01(S.trk[trk].lcut.tgt + 0.01f * (float)da));   /* LO CUT: its own high-pass */
+            if (kn == 3) {                                   /* HI CUT: the filter's low-pass side (up takes it over from MIX's high-pass, down to OFF) */
+                gb_smooth *f = &S.trk[trk].filt; float x = -f->tgt;
+                if (x > 0.0f || da > 0) sm_set(f, -clamp01((x > 0.0f ? x : 0.0f) + 0.01f * (float)da));
             }
-            if (kn >= 0) motion_rec(SEQ_LK_LEVEL + (kn == 0 ? 0 : kn == 1 ? 1 : 5));   /* (LEVEL PAN, the filter: locks too) */
+            if (kn >= 0) motion_rec(SEQ_LK_LEVEL + (kn == 0 ? 0 : kn == 1 ? 1 : kn == 2 ? 6 : 5));   /* (LEVEL PAN, the filter: locks too) */
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
