@@ -207,7 +207,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
 /* (LoVE 5.27, Loup: one button = one domain, no page reached two ways) SOUNDS only through PRESETS; SONG behind LAUNCH;
  * SYSTEM in the MENU only (GLO's is SYNC now); GLO > DRUMS gone (the mixer is HOME's) */
 static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2 },
-                     GRP_FX[8] = { PG_PUNCH, PG_FX, PG_TFLT, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },   /* (5.47, Loup: the sends and FILTER back, as in 5.35; also on GLO's MIX) */
+                     GRP_FX[7] = { PG_PUNCH, PG_FX, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },   /* (audit 5.48, Loup: FILT gone, the track filter is PUNCH's KNOB 1) */   /* (5.47, Loup: the sends and FILTER back, as in 5.35; also on GLO's MIX) */
                      GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[2] = { PG_ENV, PG_ENVDEST },
                      GRP_SEL[2] = { PG_SEL, PG_SEL2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
                      GRP_GLO[9] = { PG_MIX, PG_MUTE, PG_GLOBAL, PG_MASTER, PG_GLUE, PG_COLOR, PG_DUCK, PG_TEX1, PG_TEX2 },   /* (5.48, the controls map: DUCK TEXTURE from the MENU) */   /* (5.46, Loup: HOME's view kept as it was; the 4-track mix live on GLO; the mutes: GLO held) */
@@ -216,13 +216,13 @@ static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_DSEQ[8] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX },   /* the drums' screen: GRID KIT SOUND SOURCE FILTER HIT AMP MIX */
                      GRP_DEDIT[8] = { PG_KIT, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX, PG_DFLTS },   /* PULSE: EDIT, all the sound (5.44: a button = its domain on every track) */
                      GRP_DGRID[2] = { PG_STEPS, PG_PAT },                            /* PULSE: SEQ, the notes */
-                     GRP_DENV[2] = { PG_DENVS, PG_ENV },
-                     GRP_DSEL[2] = { PG_DFILT, PG_DMOTION }, GRP_DARP[3] = { PG_ROLL, PG_DAMP, PG_DMIX }, GRP_DLFO[1] = { PG_DFLTS };   /* (5.47, Loup: 5.35's shortcuts kept, also on EDIT) */   /* PULSE: the 16 sounds' envelopes (no LFO, SEL, ARP page on PULSE: said) */
+                     GRP_DENV[1] = { PG_DENVS },   /* (audit 5.48, Loup: the old kit selector gone; EDIT > KIT) */
+                     GRP_DARP[1] = { PG_ROLL };   /* (audit 5.48, Loup: PULSE's sound pages on EDIT only; SEL, LFO: into EDIT, open_page) */   /* (5.47, Loup: 5.35's shortcuts kept, also on EDIT) */   /* PULSE: the 16 sounds' envelopes (no LFO, SEL, ARP page on PULSE: said) */
 /* the one table: a button, the tracks (1 synths, 2 PULSE), its pages */
 #define G_(b, m, l) { b, m, sizeof l, l }
 static const struct { uint8_t btn, trks, n; const uint8_t *l; } GRPS[] = {
     G_(BTN_EDIT, 1, GRP_EDIT), G_(BTN_EDIT, 2, GRP_DEDIT), G_(BTN_SEQ, 1, GRP_SEQ), G_(BTN_SEQ, 2, GRP_DGRID),
-    G_(BTN_ENV, 1, GRP_ENV), G_(BTN_ENV, 2, GRP_DENV), G_(BTN_LFO, 1, GRP_LFO), G_(BTN_LFO, 2, GRP_DLFO), G_(BTN_SEL, 2, GRP_DSEL), G_(BTN_ARP, 2, GRP_DARP),
+    G_(BTN_ENV, 1, GRP_ENV), G_(BTN_ENV, 2, GRP_DENV), G_(BTN_LFO, 1, GRP_LFO), G_(BTN_ARP, 2, GRP_DARP),
     G_(BTN_ARP, 1, GRP_ARP), G_(BTN_SEL, 1, GRP_SEL), G_(BTN_FX, 3, GRP_FX),
     G_(BTN_GLO, 3, GRP_GLO), G_(BTN_SAVE, 3, GRP_SAVE) };
 /* the drums' own screen: GRID KIT SOUND SOURCE FILTER HIT AMP MIX (its place 0..7, -1: another page) */
@@ -1234,11 +1234,9 @@ COLD static void bip_text(char *b, float x)               /* a one-knob filter: 
 }
 COLD static void fx_knobs(ui_view *v)                     /* FX held, FX 2/2: the master bus and the track's filter */
 {
-    char b[12];
-    bip_text(b, S.mfilt.tgt); knob(v, 0, "FILTER", b, (int)(50.0f + 50.0f * S.mfilt.tgt), 0);
-    knob_n(v, 1, "VINYL", (int)(S.dust * 100.0f + 0.5f), (int)(S.dust * 100.0f + 0.5f));
-    knob_n(v, 2, "DUCK", (int)(S.duck * 100.0f + 0.5f), (int)(S.duck * 100.0f + 0.5f));
-    bip_text(b, S.trk[trk].filt.tgt); knob(v, 3, "TRK FLT", b, (int)(50.0f + 50.0f * S.trk[trk].filt.tgt), 0);
+    char b[12];   /* (audit 5.48, Loup: the master's FILTER VINYL DUCK on GLO > MASTER only) */
+    bip_text(b, S.trk[trk].filt.tgt); knob(v, 0, "FILTER", b, (int)(50.0f + 50.0f * S.trk[trk].filt.tgt), 0);
+    for (int i = 1; i < 4; i++) v->knob[i].label = 0;
     v->mfilt = (int8_t)(S.mfilt.tgt * 100.0f + (S.mfilt.tgt >= 0.0f ? 0.5f : -0.5f));
     v->tfilt = (int8_t)(S.trk[trk].filt.tgt * 100.0f + (S.trk[trk].filt.tgt >= 0.0f ? 0.5f : -0.5f));
     v->dust = (uint8_t)(S.dust * 100.0f + 0.5f); v->duck = (uint8_t)(S.duck * 100.0f + 0.5f);
@@ -1791,8 +1789,7 @@ COLD static void fill_view(ui_view *v)
             put_s(v->title, "ROLL")[0] = 0; v->title_col = LV_ROSE;
             put_s(v->sub, (L & (1u << BTN_ARP)) ? "KEY HELD · REPEATS" : "HOLD ARP + KEY · REPEATS")[0] = 0;
             for (int i = 0; i < 16; i++) { int n = is_drum(trk) ? i : note_of_key(white_key[i]); note_name(b, trk, n); tile(v, i, b, key_nn[white_key[i]] ? T_WHITE : T_EMPTY, 0, 0); }
-            knob(v, 0, "RATE", ROLL_NAME[roll_rate], roll_rate * 25, 0);
-            for (int i = 1; i < 4; i++) v->knob[i].label = 0;
+            for (int i = 0; i < 4; i++) v->knob[i].label = 0;   /* (audit 5.48, Loup: its RATE on GLO > MASTER only) */
         } else if (is_drum(trk) && dm_mode) {                    /* (3.3.8) EDIT, the drums' MUTE: a muted sound red, OFF */
             put_s(v->title, "MUTE")[0] = 0; v->title_col = LV_REC;
             put_s(v->sub, "KEY: ITS SOUND · BLACK KEY: ERASE")[0] = 0;
@@ -2894,7 +2891,7 @@ static uint8_t grp_last[16]; COLD static void select_track(int t);
 COLD __attribute__((noinline)) static void ed_follow(int t, int k)
 {
     static const uint8_t L[] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2, PG_ENV, PG_ENVDEST, PG_LFO, PG_LFO3, PG_LFODEST,
-                                 PG_TFLT, PG_SLC, PG_INS, PG_INSMIX };
+                                 PG_SLC, PG_INS, PG_INSMIX };
     if (is_drum(t)) return;                              /* (the drums' pages are a sound's, chosen on the grid) */
     for (unsigned i = 0; i < sizeof L; i++) {
         int pg = L[i];
@@ -4166,6 +4163,10 @@ COLD static void open_page(int b)
     }
     if (sticky == PG_SND) sb_back = -1;                  /* (LoVE 5.27, Loup: EDIT never leads back to the sounds' list) */
     if (b == BTN_SAVE) { sticky = PG_SONG; grp_last[b] = 0; return; }   /* (LoVE 5.27, Loup) LAUNCH, one tap from anywhere; (5.44) tapped again too: the launcher never lost (PROJECT...: SELECT) */
+    if (is_drum(trk) && (b == BTN_SEL || b == BTN_LFO)) {   /* (audit 5.48, Loup) PULSE: SEL opens EDIT > FILTER, LFO EDIT > FILTERS; again: EDIT's next */
+        int t = b == BTN_SEL ? PG_DFILT : PG_DFLTS; b = BTN_EDIT;
+        if (sticky != t) { const uint8_t *e; int ne = grp_of(b, &e); for (int i = 0; i < ne; i++) if (e[i] == t) grp_last[b] = (uint8_t)i; open_btn = (int8_t)b; pg_trk = (int8_t)trk; sticky = (uint8_t)t; return; }
+    }
     const uint8_t *l; int n = grp_of(b, &l);
     if (!n) return;
     open_btn = (int8_t)b;
@@ -4757,15 +4758,12 @@ COLD static void encoders(void)
                 else pg_walk(d);
                 continue;
             }
-            if (!L && sticky == PG_TFLT && kn != 0) continue;
-            if (kn == 0 || kn == 3) {
-                gb_smooth *f = kn == 0 && (L || sticky == PG_PUNCH) ? &S.mfilt : &S.trk[trk].filt;
+            if (kn == 0) {                                   /* (audit 5.48) the track's filter; the master's: GLO > MASTER */
+                gb_smooth *f = &S.trk[trk].filt;
                 float x = f->tgt + 0.02f * (float)da; x = x < -1.0f ? -1.0f : x > 1.0f ? 1.0f : x;
                 if ((f->tgt < 0.0f && x > 0.0f) || (f->tgt > 0.0f && x < 0.0f) || gb_absf(x) < 0.01f) x = 0.0f;   /* (a stop at OFF) */
                 sm_set(f, x);
             }
-            if (kn == 1) S.dust = clamp01(S.dust + 0.01f * (float)da);
-            if (kn == 2) S.duck = clamp01(S.duck + 0.01f * (float)da);
             continue;
         }
         if ((L & (1u << BTN_SEL)) || (!L && sticky == PG_SEL)) {    /* KEY: the key, scale, keys, chords */
@@ -4810,7 +4808,6 @@ COLD static void encoders(void)
             if (L) layer_used = 1;
             if (e == ENC_SELECT) { if (L) tempo(Q.bpm + (float)da); else pg_walk(d); continue; }
             if (e == ENC_PRESETS && !L) { choose_preset(d); continue; }
-            if (kn == 0) { roll_rate += d; roll_rate = roll_rate < 0 ? 0 : roll_rate > 4 ? 4 : roll_rate; }
             continue;
         }
         if (!L && grid_on()) {                               /* (3.3.8) the DRUMS grid: SOUND, STEP, HIT, LEVEL; the sheet */
