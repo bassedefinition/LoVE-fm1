@@ -1717,11 +1717,10 @@ COLD static void fill_view(ui_view *v)
                   *cond_name(b, c) = 0; knob(v, 3, "PROB", c ? b : "100 %", i < 8 ? i * 100 / 7 : 0, 0); }
             }
         } else if (layer == BTN_SEQ) {
-            put_s(v->title, "STEPS")[0] = 0; v->title_col = TRK_COL[trk];
-            int pages = (k->pat[k->cur].steps + 15) / 16;
-            p = put_s(v->sub, "TRACK "); p = put_u(p, (uint32_t)POS[trk] + 1); p = put_s(p, " · ");
-            if (is_drum(trk)) p = put_s(p, PAD[last_note & 15]); else { p = put_u(p, (uint32_t)page + 1); *p++ = '/'; p = put_u(p, (uint32_t)pages); }
+            p = put_s(v->title, "STEPS"); v->title_col = TRK_COL[trk];   /* (5.50, Loup) the block shown, SELECT walks it */
+            if (k->pat[k->cur].steps > 16) { *p++ = ' '; p = put_u(p, (uint32_t)page * 16 + 1); *p++ = '-'; p = put_u(p, (uint32_t)page * 16 + 16); }
             *p = 0;
+            *put_u(put_s(v->sub, "TRACK "), (uint32_t)POS[trk] + 1) = 0;   /* (the sound: on KNOB 1) */
             step_tiles(v);
             note_name(b, trk, last_note); knob(v, 0, is_drum(trk) ? "SOUND" : "NOTE", b, is_drum(trk) ? (last_note & 15) * 100 / 15 : last_note * 100 / 127, 0);
             knob_n(v, 1, "QUANT", k->quant, k->quant); knob_n(v, 2, "GATE", k->gate, k->gate / 2);   /* (5.48, the controls map: held as tapped; DIV SWING on PATTERN) */
@@ -4866,7 +4865,12 @@ COLD static void encoders(void)
         if ((L & (1u << BTN_SEQ)) || (!L && sticky == PG_STEPS)) {   /* STEPS */
             if (L) layer_used = 1;
             seq_track *k = &Q.t[trk];
-            if (e == ENC_SELECT) { if (L) tempo(Q.bpm + (float)d); else pg_walk(d); continue; }   /* (5.42) GRID, SELECT: PATTERN */
+            if (e == ENC_SELECT) {                           /* (5.50, Loup) held: the 16 steps' block (1-16 .. 49-64); tapped: PATTERN */
+                if (!L) { pg_walk(d); continue; }
+                int np = page + (d > 0 ? 1 : -1);
+                if (np >= 0 && np * 16 < k->pat[k->cur].steps) page = np;
+                continue;
+            }
             if (kn == 0) { if (is_drum(trk)) shown_note(((last_note & 15) + d + 16) % 16); else { int n = last_note + d; shown_note(n < 0 ? 0 : n > 127 ? 127 : n); } }
             if (kn == 1) { int q = k->quant + 5 * d; k->quant = (uint8_t)(q < 0 ? 0 : q > 100 ? 100 : q); }   /* (5.48: held as tapped; DIV SWING: PATTERN) */
             if (kn == 2) seq_set_gate(&Q, trk, k->gate + 5 * d);

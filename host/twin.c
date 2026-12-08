@@ -718,6 +718,34 @@ static void sc_patlen(void)                   /* (5.42, Loup) the pattern's leng
         tap(B_HOME); wait_ms(200); turn(ENC_ALGORITHM, 1); wait_ms(300);
     }
 }
+/* (5.50, Loup) SEQ held: SELECT walks the blocks of 16 steps (1-16 .. 49-64), bounded by the length; the tempo stays */
+static void sc_seqblocks(void)
+{
+    boot_wait();
+    for (int t = 0; t < 2; t++) {                    /* a synth track, then PULSE */
+        if (t) { while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); } }
+        seq_set_len(&Q, trk, 64); page = 0; float bpm = Q.bpm;
+        press(B_SEQ); wait_ms(200);
+        turn(ENC_SELECT, 1); wait_ms(150);
+        EXPECT(page == 1, "track %d: SEQ + SELECT is not 17-32 (%d)", trk + 1, page);
+        turn(ENC_SELECT, 5); wait_ms(150);
+        EXPECT(page == 3, "track %d: not bounded at 49-64 (%d)", trk + 1, page);
+        shot(t ? "seqblocks-drums-49" : "seqblocks-49");
+        turn(ENC_SELECT, -1); wait_ms(150);
+        EXPECT(page == 2, "track %d: SELECT back is not 33-48 (%d)", trk + 1, page);
+        tapkey(0); wait_ms(150);
+        EXPECT(t || seq_step_get(&Q, trk, 32, 0, 0, 0), "track %d: key 1 did not place step 33", trk + 1);
+        shot(t ? "seqblocks-drums-33" : "seqblocks-33");
+        EXPECT(Q.bpm == bpm, "SEQ + SELECT changed the tempo");
+        release(B_SEQ); wait_ms(200);
+        seq_set_len(&Q, trk, 40); page = 0;
+        press(B_SEQ); wait_ms(200); turn(ENC_SELECT, 6); wait_ms(150);
+        EXPECT(page == 2, "track %d: 40 steps, not bounded at 33-48 (%d)", trk + 1, page);
+        turn(ENC_SELECT, -6); wait_ms(150);
+        EXPECT(page == 0, "track %d: not bounded at 1-16 (%d)", trk + 1, page);
+        release(B_SEQ); wait_ms(300);
+    }
+}
 /* (5.42, Loup) a KIT of yours sent by the editor with its cells' sheet: their names on the screen, their settings taken */
 static void sc_kitsheet(void)
 {
@@ -3748,7 +3776,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };
 static void (*tw_sc)(void);
