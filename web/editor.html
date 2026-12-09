@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LoVE editor</title>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAAwCAYAAABe6Vn9AAAA7klEQVR42u2YsQ3CMBBFbcQQFDQMQUHLBkDJBoyAKGkZgzIZgRKKSEyBBB0jhJorfDrZJHZ4v4uUfOkr78lRvFOynixaZ0j9unnL/an7R25gYVDu8RrT1e4UbmjeX5eb5hhkXu0XfTJaP8gxqGuHVKZXs3DD/m5i3uqMFtkPcgzqOGPzE4ozMtX8kNSZ+nkFOQaV5ZDRGd4Qg/7eochzInW0cwfkGJT9PwX5LdazM+fHhX8KDMraoa6dinUG5BiUu0OpnUrtDMgxqDSHYp2SDsU6A3IMKt0hzantdPlTZ0COQUNzSHMqtTMgx6Ce8wGpO2UY6dzQPgAAAABJRU5ErkJggg==">
 <style>
 /* (LoVE) the charte (app/charte.h, the FM-1's screen the same: tools/chartecheck.py): N0..N5 the neutrals, the tracks'
  * four colours (one a track only), the signals: ROSE (LoVE's mark, chosen, queued), REC (records, erases) */
@@ -15,7 +16,7 @@ button,select,input{font:inherit;color:inherit}
 .dim{color:var(--dim)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 /* the top bar */
 #top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
-#logo{font-family:var(--head);font-weight:800;letter-spacing:.02em;font-size:24px;display:flex;align-items:center;gap:6px}#logo b{font-weight:800}#logo span{color:var(--acc)}#logo svg{width:16px;height:16px;fill:var(--acc)}
+#logo{font-family:var(--head);font-weight:800;letter-spacing:.02em;font-size:24px;display:flex;align-items:center;gap:6px}#logo img{image-rendering:pixelated;display:block}#logo .lh{width:26px;height:24px}#logo .lt{height:40px;margin-right:4px}
 #tbar{display:flex;gap:4px;align-items:center}#tbar .btn.on{background:var(--ok);color:#000}#t_rec.on{background:var(--bad)}#t_bpm{cursor:ns-resize;user-select:none}
 #stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .chip{background:var(--panel2);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--dim)}.chip b{color:var(--ink)}
@@ -122,7 +123,7 @@ body.simple .adv{display:none}
 </style></head>
 <body>
 <div id="top">
-  <div id="logo"><b>Lo<span>V</span>E</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg> <small class="dim" data-t="editor"></small></div>
+  <div id="logo"><img class="lh" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAAwCAYAAABe6Vn9AAAA7klEQVR42u2YsQ3CMBBFbcQQFDQMQUHLBkDJBoyAKGkZgzIZgRKKSEyBBB0jhJorfDrZJHZ4v4uUfOkr78lRvFOynixaZ0j9unnL/an7R25gYVDu8RrT1e4UbmjeX5eb5hhkXu0XfTJaP8gxqGuHVKZXs3DD/m5i3uqMFtkPcgzqOGPzE4ozMtX8kNSZ+nkFOQaV5ZDRGd4Qg/7eochzInW0cwfkGJT9PwX5LdazM+fHhX8KDMraoa6dinUG5BiUu0OpnUrtDMgxqDSHYp2SDsU6A3IMKt0hzantdPlTZ0COQUNzSHMqtTMgx6Ce8wGpO2UY6dzQPgAAAABJRU5ErkJggg==" alt=""><img class="lt" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGIAAAAoCAYAAAAFZi8EAAAEAElEQVR42u1bPUhbURQ+edxAHrgIHV5GR4UMARcLXSpdHAWnhx06Ng9BKB2ajjoLQsaOmYRs2kGabn2DQodIMtotGQo6BCIopNOVl5f7c+7vS6RnzLv3vnO+7/zcc5KUQCIVEk1Fzx+eRiUoWGQ6inTF7KX7sO/BSlafEsbAyeOQ+TwsVxeCjAqJppPerXBNWFtj6irbS/dR4WGhKnnsAtkG3ou33xzD7soGuPAU25LUY6auMr2z+2ySwMIuMD10Wcjg6SqLpOw+WyREN905fQKbBi6DYB0nqcdwV7l3biM9NzAtgMssmGjwJUS3PtDweomSjwYAgPbdD2G60ZXOuC8nAgBg8Af+iwCLZN/cKR+eRiXyopD6PlBLS4z1yZejuWgoPDWphperRqzoXkXXPmMidAq1ClAz10fE3TwsV6FCoqkOGb49XJc0IirULnJivlvH1KDJ49CIDJO01Bn3lbHQ0VGYmrpXdj0pS0LrDH9298o+GapiG4u8BL4M0SWBSuvs/jmKTHocXuooqkhziVA1EpMTTUkQzWhspSUb+Z6ur5Boqqof4eVkFmCd05Z2ThSR0Dltzbb9Bw3pWKAz7ltLU7rRsHvQgMZe08oFg/hKSVwvYpDb2GtKI4eSoSLt9Fw5GmRRzHNYVWfx0tCZpiS0/Bwqr0kuvzmrDSpkEJGn2syhvPN4V2HM+331Aia6YCM38NnIFdnFttNzgM+LO6gkrDTCmyaqNnK+R+kXv38pPb/4O2A2cBgsRKLT8DJT01Zta+6ztJdq14evH7uoM2kXy1qf9lJvo/eHp1GJOhFPb9u6BEWFoi9gd16tQzs9h4t3R9JoKFICl43cokieBJ82Yc8krDSC9d5lHU2LoiGblmzpUmgfoWMMzxGwBu7UX+OIuBxIwfTtlE5rhKoxPuqJqIErMsID32lhEWUR7CH5NJJ8eDvvkYeptvdgz9Ndb/PKqoOFLRJJNo2Mru3UABlJ7ZMmRJtNiFe3Z+oD9v26xrPSEussVSxEeFidvlLgMELHv7J1o+vZ3wrxDI8Pj53f2FTO0sHC6q0J4yHx4bHSeFp2Jo8Eruyv86Ph/SdrDZwqFhgyAhfzIBu/E1UmYUGLNPYbxUA3J2IUCMtViDbtkmAbvKynuhpSYhzT+RdDYbn6PMVsnzSF4FORkaBaH1hpiUeoC6dEF+ssWCbCAzAsV2F3ZQOizab2iF1GQlhbg0nvFpJ6PPdMpYFzjQWXCDpboWC5uJ9XSDTtjPsQr25DZJDLeSQ821BbM7LBNRbSGkENdFW8TM7HpiOVd4jWuMaCJyVWU2LDG1gAZouh6B15EHR+V8s7H0usayyERNi+OfBerPKXWh2x9ZdkH1hQ+Qfvehz9oP9cOgAAAABJRU5ErkJggg==" alt="LoVE"> <small class="dim" data-t="editor"></small></div>
   <button class="btn pri" id="con" data-t="connect"></button>
   <div id="stat">
     <span class="chip"><span data-t="fw"></span> <b id="s_ver">-</b></span>

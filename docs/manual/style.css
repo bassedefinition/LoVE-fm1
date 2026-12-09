@@ -28,16 +28,12 @@ code { font: 500 8.4pt/1 ui-monospace, "DejaVu Sans Mono", monospace; background
          font-family: "Barlow Condensed", sans-serif; }
 .cv-top { position: absolute; top: 18mm; left: 18mm; right: 18mm; font-weight: 700; font-size: 11pt; letter-spacing: .12em;
           color: var(--n3); }
-.cv-mark { display: flex; align-items: flex-start; gap: 4mm; }
-.cv-mark .wm { font-weight: 800; font-size: 120pt; line-height: .9; letter-spacing: -2pt; }
-.cv-mark .wm b { color: var(--love); font-weight: 800; }
-.cv-mark .heart { width: 30mm; height: 27mm; margin-top: 2mm; }
-.cv-bars { display: flex; gap: 4mm; margin: 12mm 0 18mm; }
-.cv-bars i, .cbar i { display: block; width: 22mm; height: 3.2mm; border-radius: 2mm; }
-.cv-bars i:nth-child(1), .cbar i:nth-child(1) { background: var(--sample); }
-.cv-bars i:nth-child(2), .cbar i:nth-child(2) { background: var(--pad); }
-.cv-bars i:nth-child(3), .cbar i:nth-child(3) { background: var(--bass); }
-.cv-bars i:nth-child(4), .cbar i:nth-child(4) { background: var(--drums); }
+.cv-logo { width: 120mm; image-rendering: pixelated; margin-bottom: 14mm; }
+.cbar i { display: block; width: 22mm; height: 3.2mm; border-radius: 2mm; }
+.cbar i:nth-child(1) { background: var(--sample); }
+.cbar i:nth-child(2) { background: var(--pad); }
+.cbar i:nth-child(3) { background: var(--bass); }
+.cbar i:nth-child(4) { background: var(--drums); }
 .cv-title { font-weight: 800; font-size: 44pt; letter-spacing: .04em; text-transform: uppercase; }
 .cv-sub { font: 400 12pt/1.5 Inter, sans-serif; color: var(--n4); text-align: center; margin-top: 4mm; }
 .cv-tracks { margin-top: 16mm; font-weight: 700; font-size: 14pt; letter-spacing: .16em; color: var(--n4); }
@@ -188,3 +184,4 @@ h2 .st { font-size: 7pt; }
 .kindex li > b { font: 700 9pt "Barlow Condensed", sans-serif; letter-spacing: .04em; margin-right: 1mm; }
 .kindex kbd { font-size: 6.8pt; padding: .6mm 1.1mm .5mm; }
 h2.newpage { break-before: page; margin-top: 0; }
+.cv-tracks b { font-weight: 700; } .cv-tracks .t1 { color: var(--sample); } .cv-tracks .t2 { color: var(--pad); } .cv-tracks .t3 { color: var(--bass); } .cv-tracks .t4 { color: var(--drums); }
