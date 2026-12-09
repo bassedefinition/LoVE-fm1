@@ -267,7 +267,8 @@ FK_TAB static const uint8_t FKIT_808[] = {
     4, R_D, 5, 4, R_TY, 2, 4, R_TN, 112, 4, R_RS, 80, 4, R_DR, 75,   /* HAT: the 808's metal, a band-pass (~8 kHz), darker than the 606's */
     5, R_D, 40, 5, R_TY, 2, 5, R_TN, 112, 5, R_RS, 80, 5, R_DR, 74,
     6, R_D, 3, 6, R_TY, 2, 6, R_TN, 112, 6, R_RS, 80, 6, R_DR, 86,
-    7, R_P, 64, 7, R_D, 2, 7, R_SN, 60, 7, R_PU, 0,   /* RIM: the rimshot */
+    3, MDL, LLXR_M_CLAP, 3, R_TN, 42, 3, R_PU, 50, 3, R_SW, 33, 3, R_D, 30,   /* CLAP: ~1 kHz, 4 hands ~10 ms apart, a ~0.25 s room */
+    7, R_P, 85, 7, R_D, 4, 7, R_SN, 0, 7, R_PU, 0,   /* RIM: the rimshot's ~1.7 kHz ring, ~20 ms, no click on top */
     8, R_P, 56, 8, R_G, 80, 8, R_D, 16, 8, R_TN, 100, 8, R_TY, 1,
     9, R_P, 45, 9, R_PU, 15, 9, R_SW, 40, 9, R_D, 40,   /* TOM-L: sung: 94 -> 80 Hz, ~0.5 s */
     10, R_P, 47, 10, R_PU, 15, 10, R_SW, 40, 10, R_D, 36,   /* TOM-H: sung: 190 -> 165 Hz */
