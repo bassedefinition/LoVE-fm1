@@ -8,7 +8,24 @@
 import re, struct, subprocess, sys
 
 elf, tc = sys.argv[1], sys.argv[2]
-dis = subprocess.run([f"{tc}/llvm-objdump", "-d", "--no-show-raw-insn", elf], capture_output=True, text=True).stdout
+raw = subprocess.run([f"{tc}/llvm-objdump", "-d", elf], capture_output=True, text=True).stdout
+# (LoVE) a switch's table (tbh/tbb) sits after its jump: its entries are data, not pushes. Entry e jumps to the table
+# + 2e, so the table ends at the first case: its halfwords (bytes) skipped up to there, the rest read as code
+dis, tb = [], None
+for line in raw.splitlines():
+    m = re.match(r"^\s*([0-9a-f]+):\s((?:[0-9a-f]{2} )+)\s*(.*)$", line)
+    if not m: dis.append(line); tb = None if re.match(r"^[0-9a-f]+ <", line) else tb; continue
+    a, by = int(m.group(1), 16), bytes.fromhex(m.group(2).replace(" ", ""))
+    if tb:
+        base, w, end = tb
+        for i in range(0, len(by) - w + 1, w):
+            e = by[i] | (by[i + 1] << 8 if w == 2 else 0)
+            if e: end = min(end, base + 2 * e)
+        tb = (base, w, end) if a + len(by) < end else None
+        continue
+    if re.match(r"tb[hb]\b", m.group(3)): tb = (a + len(by), 2 if m.group(3).startswith("tbh") else 1, 1 << 40)
+    dis.append(f"{a:x}:\t{m.group(3)}")
+dis = "\n".join(dis)
 F, cur = {}, None
 REGS = re.compile(r"r(\d+)(?:-r(\d+))?|rets|reti|psr|rete|retx")
 def nregs(s):

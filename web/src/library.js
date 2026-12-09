@@ -8,7 +8,8 @@ words({
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (EDIT 6 on the FM-1). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', addFav: '+ favourite', favFull: '16 favourites already.',
   lists: 'The FM-1\'s lists', listsHelp: 'Its factory sounds (by kind, with their engine) and its drum kits. ▶: on the track chosen. ★: into your favourites.',
   kitsTitle: 'Drum kit', kitsHelp: 'PULSE is all synthesis (a kit of samples goes to DUST, as a KIT: Samples tab). PULSE PLAYS: INIT, the factory kits 606 707 808 909, or one of your 4 kits. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
-  tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0'
+  tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0',
+  cellTitle: 'Kit sounds, in depth', cellHelp: 'Each cell of PULSE with all of its engine, as the FM-1\'s SOUND pages (PULSE EDIT): SOURCE FILTER HIT AMP MIX. Choose a cell, then its MODEL (DRUM SNARE CLAP HAT OPEN HAT CYMBAL BELL: a new model starts from its own values) and every knob it has (only the model\'s own are shown). Heard after each change. On INIT or a factory kit, the first change makes the first empty KIT a copy of it, as on the FM-1. PAN VELO CHOKE belong to the sound\'s place, not to the kit.', cellPlay: '▶ PLAY'
 }, {
   libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris), comme la FM-1 les garde.',
   read: 'LIRE', send: 'ENVOYER AU FM-1', toFile: 'VERS UN FICHIER', fromFile: 'D\'UN FICHIER', erase: 'effacer', onTrack: '▶ piste', empty: '(vide)',
@@ -16,7 +17,8 @@ words({
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (EDIT 6 sur le FM-1). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', addFav: '+ favori', favFull: 'Déjà 16 favoris.',
   lists: 'Les listes du FM-1', listsHelp: 'Ses sons d\'usine (par catégorie, avec leur moteur) et ses kits de batterie. ▶ : sur la piste choisie. ★ : dans tes favoris.',
   kitsTitle: 'Kit batterie', kitsHelp: 'PULSE est tout en synthèse (un kit d\'échantillons va sur DUST, en KIT : onglet Échantillons). PULSE JOUE : INIT, les kits d\'usine 606 707 808 909, ou un de tes 4 kits. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
-  tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0'
+  tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0',
+  cellTitle: 'Sons du kit, en profondeur', cellHelp: 'Chaque case de PULSE avec tout son moteur, comme les pages SOUND du FM-1 (PULSE EDIT) : SOURCE FILTER HIT AMP MIX. Choisis une case, puis son MODEL (DRUM SNARE CLAP HAT OPEN HAT CYMBAL BELL : un nouveau modèle part de ses propres valeurs) et chaque bouton qu\'il a (seuls ceux du modèle sont montrés). Entendu après chaque réglage. Sur INIT ou un kit d\'usine, le premier réglage fait du premier KIT vide sa copie, comme sur le FM-1. PAN VELO CHOKE sont à la place du son, pas au kit.', cellPlay: '▶ JOUER'
 });
 const US_N = 32, US_REC = 80, US_LEN = 8 + US_N * US_REC, US_FV = US_LEN + 2 + 32, US_FILE = US_FV + 40;
 /* your sounds' bank as the FM-1 keeps it; (LoVE) none yet (a new FM-1: "nothing there"): an empty one, all places free */
@@ -121,8 +123,61 @@ function drawKits() {
     KIT.knobs.push([t, d]); const ks = el('div', 'knobs'); ks.style.justifyContent = 'center'; ks.append(t, d); w.append(pl, ks); g.appendChild(w);
   });
   c.appendChild(button(L('resetPads'), async () => { for (let p = 0; p < 16; p++) await live(11, p, 0, 0); }, 'sm'));
+  if (LV && LV.pkit >= 0) drawCell(cards);
   if (LV) KIT.upd(LV);
 }
+/* (LoVE) a PULSE cell in depth: its MODEL and every knob of its engine (ED_LIVE op 19 sets one, 23 reads; fw/main.c
+ * ed_cell), laid out as the FM-1's pages (fw/main.c DKP; DECAY, the SOUND page's, with AMP) */
+const DK_MODELS = ['DRUM', 'SNARE', 'CLAP', 'HAT', 'OPEN HAT', 'CYMBAL', 'BELL'];
+const DK_PAGES = [['SOURCE', [1, 2, 3]], ['FILTER', [4, 5, 6, 7]], ['HIT', [8, 9, 10, 11]], ['AMP', [12, 13, 19, 15, 20]], ['MIX', [16, 18, 17, 14]]];
+const PAD_MODEL = [0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3, 0, 5];
+const DK_MOD7 = ['DRUM', 'SNARE', 'CLAP', 'HAT', 'OPEN', 'CYMBAL', 'BELL'];
+const cellName = (i, m) => m !== undefined && m !== PAD_MODEL[i] && m < 7 ? DK_MOD7[m] : PADS[i];   /* (as the FM-1's fill_view) */
+function dkFmt(f, v, clap) {                           /* a value as the FM-1 writes it (engine/drum.c drum_knob_text) */
+  if (f === 2) return ['SINE', 'TRI', 'SAW', 'SQUARE', 'NOISE', 'PWM'][v] || v;
+  if (f === 6) return ['LP', 'HP', 'BP', 'BP2', 'NOTCH', 'PEAK', 'LP2'][v] || v;
+  if (f === 17) return ['KIT', 'A', 'B', 'C'][v] || v;
+  if (f === 11) return v < 2 ? (v ? 'OFFSET' : 'SNAP') : 'T' + (v - 1);
+  if (f === 16) return v ? (v < 0 ? 'L' : 'R') + Math.abs(v) : 'C';
+  if (f === 8 && clap) return String(1 + Math.floor((v * 5 + 63) / 127));
+  return String(v);
+}
+KIT.sel = 0; KIT.sig = '';
+KIT.cellPoll = () => $('tab_kits') && $('tab_kits').classList.contains('on') && KIT.cellBox ? KIT.sel : -1;
+function drawCell(cards) {
+  const c = card(cards, L('cellTitle'), '', L('cellHelp'), 'wide'); KIT.sig = '';
+  const row = el('div', 'drumpads'); c.appendChild(row); KIT.cellBtns = [];
+  for (let i = 0; i < 16; i++) { const b = button(PADS[i], () => { KIT.sel = i; KIT.sig = ''; live(23, i).then(() => hit(i)).catch(fail); }, 'sm'); row.appendChild(b); KIT.cellBtns.push(b); }
+  const top = el('div', 'tools'); top.style.marginTop = '10px'; c.appendChild(top);
+  KIT.model = select(DK_MODELS.map((n, i) => [i, n]), 0, v => live(19, KIT.sel, 0, +v).then(() => hit(KIT.sel)).catch(fail));
+  top.append(el('span', 'dim', 'MODEL'), KIT.model, button(L('cellPlay'), () => hit(KIT.sel), 'sm'));
+  KIT.cellBox = el('div', 'cells'); c.appendChild(KIT.cellBox);
+  live(23, KIT.sel).catch(fail);
+}
+const hit = p => { noteOut(DRUM_T, p, 110, 1); setTimeout(() => noteOut(DRUM_T, p, 0, 0), 200); };
+KIT.cell = st => {
+  const x = st.cell; if (!x || !KIT.cellBox || !document.body.contains(KIT.cellBox) || x.lane !== KIT.sel) return;
+  KIT.cellBtns.forEach((b, i) => { b.textContent = cellName(i, x.models[i]); b.classList.toggle('cellon', i === KIT.sel); });
+  if (document.activeElement !== KIT.model) KIT.model.value = x.models[KIT.sel];
+  const clap = x.models[KIT.sel] === 2, sig = KIT.sel + ':' + x.models[KIT.sel] + ':' + x.k.map(k => k.name + k.max).join();
+  if (sig !== KIT.sig) {                                 /* (another cell or model: its knobs, their names and ranges) */
+    KIT.sig = sig; KIT.cellBox.innerHTML = ''; KIT.cellKnobs = [];
+    const w = el('div', 'cellpages'); KIT.cellBox.appendChild(w);
+    for (const [title, fs] of DK_PAGES) {
+      if (!fs.some(f => x.k[f].name)) continue;          /* (a page this model has nothing on: not shown) */
+      const g = el('div', 'pgroup'), h = el('h4', '', title), ks = el('div', 'knobs'); g.append(h, ks); w.appendChild(g);
+      for (const f of fs) {
+        const k = x.k[f], bip = f === 16 || f === 18, lo = bip ? -64 : 0;
+        if (!k.name) continue;                           /* (a knob the model has not: left out) */
+        const kn = knob({ label: k.name, min: lo, max: k.max, value: k.v, def: bip ? 0 : undefined, bip, color: TCOL[DRUM_T], id: 'cell.' + f,
+          fmt: v => dkFmt(f, v, clap), onChange: v => soon('cell' + f, () => live(19, KIT.sel, f, v & 255).then(() => soon('cellhit', () => hit(KIT.sel), 220)).catch(fail)) });
+        kn.dataset.f = f; ks.appendChild(kn); KIT.cellKnobs.push([f, kn]);
+      }
+    }
+  }
+  for (const [f, kn] of KIT.cellKnobs) kn.set(x.k[f].v);
+};
+liveHooks.push(st => KIT.cell(st));
 KIT.upd = st => {
   if (!$('tab_kits').classList.contains('on') || !KIT.knobs.length) return;
   st.pads.forEach((x, p) => { KIT.knobs[p][0].set(x.tune); KIT.knobs[p][1].set(x.dec); });

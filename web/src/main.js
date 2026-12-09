@@ -59,7 +59,7 @@ liveHooks.push(st => {
 /* polled: ~6 times a second while the page is seen and nothing is being sent */
 let polling = 0;
 async function poll() {
-  if (out && P2() && !liveBusy && !(typeof document !== 'undefined' && document.hidden)) { try { await live(0); } catch (e) { /* again next time */ } }
+  if (out && P2() && !liveBusy && !(typeof document !== 'undefined' && document.hidden)) { try { const c = typeof KIT !== 'undefined' && KIT.cellPoll ? KIT.cellPoll() : -1; await (c >= 0 ? live(23, c) : live(0)); } catch (e) { /* again next time */ } }
   polling = setTimeout(poll, 160);
 }
 async function connect() {

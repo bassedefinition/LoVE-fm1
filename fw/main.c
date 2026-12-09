@@ -431,6 +431,7 @@ COLD static void kit_sheet_load(int src)              /* its settings into the c
 __attribute__((noinline)) COLD static void kit_sheet_sent(int src);
 static uint8_t ukit[UKIT_N][16][GB_DV_N], pkit, ukit_ok;     /* pkit: the kit played, 0 INIT, 1.. yours, then 606 707 808 909 */
 COLD static void dk_turn(gb_patch *p, int lane, int f, int d);
+COLD __attribute__((noinline)) static void ed_cell(int a, int b, int c, uint8_t *q);
 COLD static void kit_choose(int k);
 /* the KIT knob's order: INIT, the factory kits, yours */
 COLD static int kit_pos(int k) { return k > UKIT_N ? k - UKIT_N : k ? k + DRUM_NFKIT : 0; }
@@ -3614,9 +3615,6 @@ COLD static void ed_request(void)
                  } } break;
         case 11: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* a drum pad's TUNE, DECAY */
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; int tu = (int8_t)b, de = (int8_t)c; p->dtune[a] = (int8_t)(tu < -8 ? -8 : tu > 7 ? 7 : tu); p->ddec[a] = gb_dpack(de, gb_dlev(p->ddec[a])); } } break;   /* (3.4.2: its level kept) */
-        case 19: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* (LoVE) a PULSE cell's knob f (b) to c */
-                 if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch;
-                     dk_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
         case 20: if (a <= UKIT_N + DRUM_NFKIT) { if (b == 1 && a && a <= UKIT_N) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
         case 21: song_key(a); break;                                                                       /* (LoVE) SONG / SONG REC */
         case 22: ed_tone(a, b, 0); break;                                                                 /* (LoVE) GLUE COLOUR DUCK */
@@ -3630,6 +3628,7 @@ COLD static void ed_request(void)
                  else if (b == 4 && c >= 1 && c <= SEQ_MAXSTEPS) st->pat[st->cur].steps = (uint16_t)c; } break;
         default: break;
         }
+        if (op == 19 || op == 23) ed_cell(a, op == 19 ? b : -1, c, r + 1 + 45 + 22 * NTRK + 26);   /* (LoVE) a PULSE cell: set, then read (its kit in the state) */
         /* the state */
         uint8_t *o = r + 1;
         o[0] = (uint8_t)((Q.playing ? 1 : 0) | (Q.recording ? 2 : 0) | (recording_armed ? 4 : 0) | (Q.song_play ? 8 : 0) | (Q.song_rec ? 16 : 0) | (Q.fill ? 32 : 0) | (countin ? 64 : 0));
@@ -3660,6 +3659,7 @@ COLD static void ed_request(void)
         q[16] = pkit; for (int k = 0; k < UKIT_N; k++) q[16] |= (uint8_t)(!kit_blank(k) << (4 + k));   /* (28) the kit played, yours used */
         ed_tone(0, 0, q + 17);                                                                            /* (LoVE) GLUE COLOUR DUCK, as op 22 */
         r[0] = (uint8_t)op;
+        if (op == 19 || op == 23) { ed_send(cmd, 1 + 45 + 22 * NTRK + 17 + 9 + 1 + 16 + 8 * GB_DK_N); return; }
         ed_send(cmd, 1 + 45 + 22 * NTRK + 17 + 9); return;
     }
     default: ed_err(ED_ERR_BAD); return;
@@ -4398,6 +4398,28 @@ COLD static void dk_turn(gb_patch *p, int lane, int f, int d)
         return;
     }
     memcpy(ukit[pkit - 1][lane & 15], p->dv[lane & 15], GB_DV_N);
+}
+/* (LoVE) the editor's PULSE cell a: its knob b (-1: none) to c, as the FM-1's (a kit of yours too); then (q) the cell, the
+ * 16 MODELs, and each knob (GB_DK_*): its name for that sound (6 bytes, none: 0), value (PAN VELO signed), max.
+ * PAN VELO CHOKE (not the kit's: the sound's place) are set as asked, the rest turned as by the knob */
+COLD __attribute__((noinline)) static void ed_cell(int a, int b, int c, uint8_t *q)
+{
+    int dt = drum_trk(); a &= 15;
+    if (dt < 0) { for (int i = 0; i < 1 + 16 + 8 * GB_DK_N; i++) q[i] = 0; return; }
+    gb_patch *p = &S.trk[dt].patch;
+    if (b >= 0 && b < GB_DK_N && drum_knob_name(p, a, b)) {
+        int y = b == GB_DK_PAN ? GB_DY_PAN : b == GB_DK_VELO ? GB_DY_VELO : b == GB_DK_CHOKE ? GB_DY_CHOKE : -1;
+        if (y >= 0) { int v = (int8_t)c, lo = drum_knob_min(b), hi = drum_knob_max(p, a, b); p->dy[a][y] = (int8_t)(v < lo ? lo : v > hi ? hi : v); }
+        else dk_turn(p, a, b, c - drum_knob_get(p, a, b));
+    }
+    q[0] = (uint8_t)a; for (int i = 0; i < 16; i++) q[1 + i] = p->dv[i][0];
+    q += 17;
+    for (int f = 0; f < GB_DK_N; f++, q += 8) {
+        const char *nm = drum_knob_name(p, a, f); int j = 0;
+        for (; j < 6 && nm && nm[j]; j++) q[j] = (uint8_t)nm[j];
+        for (; j < 6; j++) q[j] = 0;
+        q[6] = (uint8_t)drum_knob_get(p, a, f); q[7] = (uint8_t)drum_knob_max(p, a, f);
+    }
 }
 /* a DX7 voice of your bank on track t (3.2): FM6 at its defaults, PTCH on the voice, read at once when it can be */
 COLD static int apply_bank(int t, int k)
