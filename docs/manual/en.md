@@ -220,7 +220,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 6. **Nothing is final.** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the last three writes.
 
 <div class="tip" markdown="1">
-**On PULSE**, <kbd>EDIT</kbd> opens all the sound (KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS; the 2nd KIT page: the whole kit's TUNE and DEC); the other buttons are shortcuts into EDIT: <kbd>SEL</kbd> its filter (FILTER, then EDIT's next pages), <kbd>LFO</kbd> the 16 sounds' filters (FILTERS); on their own: <kbd>ARP</kbd> the **ROLL**, <kbd>ENV</kbd> the 16 sounds' envelopes (ENVELOPES), <kbd>SEQ</kbd> the notes (GRID → PATTERN). Mutes: <kbd>GLO</kbd> held, or <kbd>GLO</kbd> > **MUTE**. A knob a voice lacks shows **--**.
+**On PULSE**, <kbd>EDIT</kbd> opens all the sound (KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS; the 2nd KIT page: the whole kit's TUNE and DEC); the other buttons are shortcuts into EDIT: <kbd>SEL</kbd> its filter (FILTER, then EDIT's next pages), <kbd>LFO</kbd> the 16 sounds' filters (FILTERS); on their own: <kbd>ARP</kbd> the **ROLL**, <kbd>ENV</kbd> the 16 sounds' envelopes (ENVELOPES), <kbd>SEQ</kbd> the notes (GRID → PATTERN → SWING). Mutes: <kbd>GLO</kbd> held, or <kbd>GLO</kbd> > **MUTE**. A knob a voice lacks shows **--**.
 </div>
 
 ## I want to…: 34 ways
@@ -523,14 +523,15 @@ A closed or pedal hat chokes the open hat. The sounds of one LXR engine play one
 
 ## Kits
 
-Like a Drum Rack, PULSE has **five kits**: **INIT** and your **KIT 1 to KIT 4**. On the **KIT** page, KNOB 1 goes from one to the next (INIT, KIT 1… KIT 4). PULSE is **all synthesis** (the LXR engines): a kit of **samples** is played on DUST, in **KIT** mode (DUST chapter).
+Like a Drum Rack, PULSE has **nine kits**: **INIT**, four factory kits **606**, **707**, **808**, **909**, and your **KIT 1 to KIT 4**. On the **KIT** page, KNOB 1 goes from one to the next (INIT, 606, 707, 808, 909, KIT 1… KIT 4). PULSE is **all synthesis** (the LXR engines): a kit of **samples** is played on DUST, in **KIT** mode (DUST chapter).
 
 | Kit | |
 |---|---|
 | **INIT** | LoVE's base kit (its 16 LXR engines). It never changes: always the same starting point |
+| **606 707 808 909** | the classic drum machines' character with PULSE's engines, tuned sound by sound: **808** long booming kick, singing toms, rimshot, maracas, cowbell; **909** punchy kick, noisy snare, bright clap, long crash; **606** small dry kit; **707** tight, clicky kick, big clap, tambourine. They never change either |
 | **KIT 1 to KIT 4** | your kits, each a copy of INIT that you sculpt cell by cell |
 
-**Sculpt without losing INIT**: if you touch a cell while INIT plays, LoVE copies INIT into the first KIT still blank, makes the change there and switches to it; the screen shows **KIT 2 · FROM INIT** (for example). With all four taken: **INIT EDITED: 4 KITS USED**, and nothing changes. On a KIT, every setting is kept in that kit.
+**Sculpt without losing INIT**: if you touch a cell while INIT or a factory kit plays, LoVE copies it into the first KIT still blank, makes the change there and switches to it; the screen shows **KIT 2 · FROM INIT** or **KIT 2 · FROM 808** (for example). With all four taken: **INIT EDITED: 4 KITS USED**, and nothing changes. On a KIT, every setting is kept in that kit.
 
 Kits are **kept with the project**; **NEW** keeps them too (a new project starts on INIT, your kits stay). A project from before 0.9 B5.20 whose drums had been edited opens on **KIT 1**, which holds its sounds. Each sound's **PAN**, **CHOKE** and **VELO**, and the drums' level, reverb and pan stay with the track: changing kit leaves them alone.
 
@@ -538,17 +539,17 @@ Kits are **kept with the project**; **NEW** keeps them too (a new project starts
 
 ## The drum pages <b class="st ok">AVAILABLE</b>
 
-<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd>: <b>GRID → PATTERN</b>; <kbd>EDIT</kbd>: <b>KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS</b>; shortcuts: <kbd>SEL</kbd> EDIT > FILTER, <kbd>LFO</kbd> EDIT > FILTERS; <kbd>ARP</kbd> ROLL, <kbd>ENV</kbd> ENVELOPES</p>
+<p class="path"><span class="pl">GET THERE</span>on PULSE, <kbd>SEQ</kbd>: <b>GRID → PATTERN → SWING</b>; <kbd>EDIT</kbd>: <b>KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS</b>; shortcuts: <kbd>SEL</kbd> EDIT > FILTER, <kbd>LFO</kbd> EDIT > FILTERS; <kbd>ARP</kbd> ROLL, <kbd>ENV</kbd> ENVELOPES</p>
 
 <kbd>SELECT</kbd> turned moves from page to page:
 
 | Page | What it sets |
 |---|---|
-| **GRID** (the grid) | the **black keys** pick the sound, the **white keys** are the page's 16 steps for that sound. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF: no hit, GHOST, SOFT, NORM, HARD), 4 **PROB** in notches (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2: every other loop); <kbd>OCT-</kbd> / <kbd>OCT+</kbd> the page; <kbd>OCT+</kbd> held: the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
-| **KIT** | KNOB 1 **KIT** the kit (**INIT**, **KIT 1** to **KIT 4**), 2 **LEVEL** the drums' level, 3 **REVERB** their send, 4 **PAN** |
+| **GRID** (the grid) | the **black keys** pick the sound, the **white keys** are the page's 16 steps for that sound. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF: no hit, then 7 notches GHOST, LIGHT, SOFT, MEDIUM, NORM, STRONG, HARD), 4 **PROB** in notches (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2: every other loop); <kbd>OCT-</kbd> / <kbd>OCT+</kbd> the page; <kbd>OCT+</kbd> held: the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
+| **KIT** | KNOB 1 **KIT** the kit (**INIT**, **606**, **707**, **808**, **909**, **KIT 1** to **KIT 4**), 2 **LEVEL** the drums' level, 3 **REVERB** their send, 4 **PAN** |
 | **KIT** (2/9) | the whole kit's **TUNE** and **DEC**: the 16 sounds higher or lower, shorter or longer in one move |
 | **SOUND** | KNOB 1 the sound, 2 its TUNE, 3 its **DECAY**: its length against the kit's, from X0.06 to X15 (X1.0: the kit's own; 8 steps up double it, 8 down halve it), 4 its LEVEL (−12 to +6 dB) |
-| **SOURCE** | KNOB 1 **MODEL** the sound's model: DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL (a new model starts from its own values); 2 **PITCH**; 3 **WAVE**: SINE, TRI, SAW, SQUARE, NOISE, PWM; 4 **RATIO**, shown as **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) or **METAL** (hats, cymbal) |
+| **SOURCE** | KNOB 1 **MODEL** the sound's model: DRUM, SNARE, CLAP (LoVE's own clap: filtered noise, a few close strikes then the room; it has its own voice and plays along with the snare), HAT, OPEN HAT, CYMBAL, BELL (LoVE's bell, a cowbell: two squares, a strike then the ring) (a new model starts from its own values); 2 **PITCH**; 3 **WAVE**: SINE, TRI, SAW, SQUARE, NOISE, PWM; 4 **RATIO**, shown as **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) or **METAL** (hats, cymbal) |
 | **FILTER** | **TONE** (the cutoff), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
 | **HIT** | the attack: **PUNCH** (the pitch envelope), **SWEEP** (how long it falls), **SNAP** (the attack click), **CLICK** (SNAP, OFFSET or a transient T1, T2…) |
 | **AMP** | **ATTACK**, **CURVE** (the decay's shape, linear to exponential), **BEND**, **LOFI** |
@@ -585,7 +586,7 @@ SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each p
 
 - **Step by step**: <kbd>SEQ</kbd> held, a key per step; <kbd>SELECT</kbd> goes from one block of 16 steps to the next (1–16, 17–32, 33–48, 49–64, up to the length; the title says **STEPS 17-32**), as <kbd>OCT-</kbd> / <kbd>OCT+</kbd> do; the knobs stay <kbd>SEQ</kbd>'s (NOTE, QUANT, GATE, STEPS). A step held: KNOB note, velocity, ratchet, nudge, and <kbd>SELECT</kbd> the tempo; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
 - **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE. **Erasing a note**: <kbd>EDIT</kbd> held + its key (<kbd>EDIT</kbd> tapped alone no longer erases).
-- **PATTERN**: <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch, page 2/2 (on PULSE too, after GRID): LEN (length), DIV (speed), SWING, GATE.
+- **PATTERN**: <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch, page 2/2 (on PULSE too, after GRID): LEN (length), DIV (speed), SWING, GATE. On PULSE, one notch more: **SWING**, each sound's own swing (KNOB 1 **SOUND**, or a key; KNOB 2 **SWING**: **AUTO** follows the pattern's, else 0 to 100): a hat that sways over a straight kick.
 
 ## The web editor's piano roll <b class="st ok">AVAILABLE</b>
 
@@ -1091,7 +1092,7 @@ The tabs, on the left:
 | **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
 | **Generators** | the generators by genre (chapter *The generators*) <b class="st ok">AVAILABLE</b> |
 | **Samples** | your slots: sending, slicing, recording (DUST chapter) |
-| **Kit from samples** | up to 16 WAVs on the pads, placed by their names; **INTO DUST** writes them to a U slot and DUST plays them as its **KIT** (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME, PITCH, PLAY, DECAY); **SEND** only writes the slot. At the bottom, **PULSE plays**: the **INIT**, **KIT 1** to **KIT 4** buttons pick PULSE's kit (as KNOB 1 on the KIT page does); **Back to INIT** resets the chosen KIT to INIT (its cells are lost, after a confirmation) |
+| **Kit from samples** | up to 16 WAVs on the pads, placed by their names; **INTO DUST** writes them to a U slot and DUST plays them as its **KIT** (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME, PITCH, PLAY, DECAY); **SEND** only writes the slot. At the bottom, **PULSE plays**: the **INIT**, **606**, **707**, **808**, **909**, **KIT 1** to **KIT 4** buttons pick PULSE's kit (as KNOB 1 on the KIT page does); **Back to INIT** resets the chosen KIT to INIT (its cells are lost, after a confirmation) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
 | **FM6 bank** | B1–B27 and your .syx files (HALO chapter) |
 | **Projects** | the project, the library, the full backup |
@@ -1109,7 +1110,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.51**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.52**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
 
 ## MIDI (menu)
 
