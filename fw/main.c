@@ -184,7 +184,7 @@ static const char *const PAD[16] = { "KICK", "KICK2", "SNARE", "CLAP", "HAT", "O
                                      "SNR 2", "TOM L", "TOM H", "CRASH", "RIDE", "SHAKE", "CONGA", "BELL" };
 /* each pad's own MODEL in the init kit (engine/drum.c drum_dv_default; the twin's padname checks they agree): read here,
  * not asked, to keep the RAM slot's code as it is (a call more and the compiler groups the globals otherwise: +148 B) */
-static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 0, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3, 0, 5 };
+static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3, 0, 5 };
 /* the pages; what KNOB 1..4 turn on each sound page (SLOOP 3: the VA engine's parameters, engine/va.c, cut in LoVE; -2: the unison's
  * voices, -1: nothing); a drum kit has four */
 enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_FX, PG_KIT, PG_GLOBAL, PG_SONG,
