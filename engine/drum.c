@@ -223,21 +223,21 @@ void drum_dv_default(uint8_t dv[GB_DV_N], int lane) { drum_dv_model(dv, lane, (l
 #define FK_CODE
 #endif
 enum { R_P = LLXR_PITCH, R_W = LLXR_WAVE, R_RA = LLXR_RATIO, R_TN = LLXR_TONE, R_RS = LLXR_RESO, R_TY = LLXR_TYPE,
-       R_DR = LLXR_DRIVE, R_PU = LLXR_PUNCH, R_SW = LLXR_SWEEP, R_SN = LLXR_SNAP, R_G = LLXR_GRIT, R_LO = LLXR_LOFI, R_D = LLXR_DEC };
+       R_DR = LLXR_DRIVE, R_CU = LLXR_CURVE, R_PU = LLXR_PUNCH, R_SW = LLXR_SWEEP, R_SN = LLXR_SNAP, R_G = LLXR_GRIT, R_LO = LLXR_LOFI, R_D = LLXR_DEC };
 FK_TAB static const uint8_t FKIT_606[] = {
     0, R_P, 38, 0, R_PU, 15, 0, R_SW, 15, 0, R_D, 14,   /* KICK: small, short, little sweep (~75 Hz) */
     1, R_P, 41, 1, R_PU, 15, 1, R_SW, 12, 1, R_D, 10,
     2, R_P, 62, 2, R_G, 105, 2, R_D, 10, 2, R_TN, 110, 2, R_TY, 1,   /* SNARE: mostly noise (~290 Hz) */
     3, MDL, LLXR_M_CLAP, 3, R_TN, 62, 3, R_PU, 25, 3, R_SW, 20, 3, R_G, 35, 3, R_D, 30,   /* CLAP: two hands, dry */
-    4, R_D, 3, 4, R_TN, 116,   /* HAT: thin, bright */
-    5, R_D, 36, 5, R_TN, 116,
-    6, R_D, 2, 6, R_TN, 116,
+    4, R_D, 3, 4, R_TY, 2, 4, R_TN, 118, 4, R_RS, 70, 4, R_DR, 72,   /* HAT: thin, bright: the metal through a band-pass (~9.6 kHz centre of mass) */
+    5, R_D, 36, 5, R_TY, 2, 5, R_TN, 118, 5, R_RS, 70, 5, R_DR, 72,
+    6, R_D, 2, 6, R_TY, 2, 6, R_TN, 118, 6, R_RS, 70,
     7, R_P, 72, 7, R_D, 1, 7, R_SN, 50, 7, R_PU, 0,   /* RIM: a tick */
     8, R_P, 66, 8, R_G, 120, 8, R_D, 8, 8, R_TN, 118, 8, R_TY, 1,
     9, R_P, 52, 9, R_PU, 10, 9, R_SW, 15, 9, R_D, 22,   /* TOM-L: ~125 Hz, short */
     10, R_P, 50, 10, R_PU, 10, 10, R_SW, 15, 10, R_D, 18,   /* TOM-H: ~195 Hz, short */
-    11, R_D, 90, 11, R_TN, 112,   /* CRASH: short metal */
-    12, R_D, 92, 12, R_RA, 40, 12, R_G, 80,
+    11, R_D, 72, 11, R_CU, 4, 11, R_TN, 112,   /* CYMBAL: ~1 s of metal (CURVE: INIT's 0 dropped it 40 dB in 0.2 s) */
+    12, R_D, 84, 12, R_CU, 4, 12, R_DR, 20, 12, R_RA, 40, 12, R_G, 80,
     13, R_D, 2, 13, R_TN, 124,
     14, R_P, 57, 14, R_PU, 10, 14, R_SW, 10, 14, R_D, 12,
     15, MDL, LLXR_M_BELL, 15, R_P, 66, 15, R_TN, 62, 15, R_D, 34,   /* BELL: a small cowbell */
@@ -247,15 +247,15 @@ FK_TAB static const uint8_t FKIT_707[] = {
     1, R_P, 32, 1, R_PU, 75, 1, R_SW, 18, 1, R_SN, 90, 1, R_DR, 90, 1, R_D, 20, 1, R_LO, 8,
     2, R_P, 55, 2, R_G, 80, 2, R_SN, 60, 2, R_TN, 120, 2, R_D, 15, 2, R_LO, 8, 2, R_PU, 25, 2, R_SW, 12,   /* SNARE: crisp (~195 Hz) */
     3, MDL, LLXR_M_CLAP, 3, R_TN, 60, 3, R_PU, 76, 3, R_SW, 40, 3, R_SN, 85, 3, R_G, 85, 3, R_D, 48, 3, R_LO, 10,   /* CLAP: big, roomy */
-    4, R_D, 5, 4, R_TN, 108, 4, R_LO, 8,
-    5, R_D, 42, 5, R_LO, 8,
-    6, R_D, 2, 6, R_LO, 8,
+    4, R_D, 5, 4, R_TY, 2, 4, R_TN, 114, 4, R_RS, 50, 4, R_DR, 92, 4, R_LO, 8,   /* HAT: a band-pass (~9 kHz) */
+    5, R_D, 42, 5, R_TY, 2, 5, R_TN, 114, 5, R_RS, 50, 5, R_DR, 88, 5, R_LO, 8,
+    6, R_D, 2, 6, R_TY, 2, 6, R_TN, 114, 6, R_RS, 50, 6, R_DR, 88, 6, R_LO, 8,
     7, R_P, 70, 7, R_D, 2, 7, R_SN, 50, 7, R_PU, 0, 7, R_LO, 8,   /* RIM: a click */
     8, R_P, 60, 8, R_G, 95, 8, R_SN, 80, 8, R_TN, 124, 8, R_D, 12, 8, R_LO, 8, 8, R_PU, 25, 8, R_SW, 12,
     9, R_P, 48, 9, R_PU, 35, 9, R_SW, 30, 9, R_D, 34, 9, R_LO, 8,   /* TOM-L: ~100 Hz, a drop */
     10, R_P, 49, 10, R_PU, 35, 10, R_SW, 30, 10, R_D, 30, 10, R_LO, 8,
-    11, R_D, 108, 11, R_LO, 10,
-    12, R_RA, 40, 12, R_G, 80, 12, R_D, 100, 12, R_LO, 10, 12, R_TN, 100,
+    11, R_D, 82, 11, R_CU, 3, 11, R_DR, 45, 11, R_LO, 10,   /* CRASH: -20 dB at ~0.7 s, gone by ~2 s */
+    12, R_RA, 40, 12, R_G, 80, 12, R_D, 90, 12, R_CU, 5, 12, R_DR, 20, 12, R_LO, 10, 12, R_TN, 100,   /* RIDE: longer, steadier */
     13, R_D, 16, 13, R_TN, 120, 13, R_RS, 40, 13, R_LO, 8,   /* SHAKE: a tambourine */
     14, R_P, 50, 14, R_PU, 20, 14, R_SW, 15, 14, R_D, 16, 14, R_LO, 8,
     15, MDL, LLXR_M_BELL, 15, R_P, 65, 15, R_TN, 62, 15, R_SN, 50, 15, R_D, 38, 15, R_LO, 10,   /* BELL: the cowbell */
@@ -264,15 +264,15 @@ FK_TAB static const uint8_t FKIT_808[] = {
     0, R_P, 31, 0, R_PU, 20, 0, R_SW, 30, 0, R_D, 50,   /* KICK: the long boom: 60 -> 50 Hz, ~0.9 s */
     1, R_P, 33, 1, R_PU, 30, 1, R_SW, 25, 1, R_D, 30,
     2, R_P, 54, 2, R_G, 60, 2, R_D, 14, 2, R_TN, 90, 2, R_TY, 1,   /* SNARE: tone (~185 Hz) and snap */
-    4, R_D, 5, 4, R_TN, 98,
-    5, R_D, 40, 5, R_TN, 98,
-    6, R_D, 3, 6, R_TN, 98,
+    4, R_D, 5, 4, R_TY, 2, 4, R_TN, 112, 4, R_RS, 80, 4, R_DR, 75,   /* HAT: the 808's metal, a band-pass (~8 kHz), darker than the 606's */
+    5, R_D, 40, 5, R_TY, 2, 5, R_TN, 112, 5, R_RS, 80, 5, R_DR, 74,
+    6, R_D, 3, 6, R_TY, 2, 6, R_TN, 112, 6, R_RS, 80, 6, R_DR, 86,
     7, R_P, 64, 7, R_D, 2, 7, R_SN, 60, 7, R_PU, 0,   /* RIM: the rimshot */
     8, R_P, 56, 8, R_G, 80, 8, R_D, 16, 8, R_TN, 100, 8, R_TY, 1,
     9, R_P, 45, 9, R_PU, 15, 9, R_SW, 40, 9, R_D, 40,   /* TOM-L: sung: 94 -> 80 Hz, ~0.5 s */
     10, R_P, 47, 10, R_PU, 15, 10, R_SW, 40, 10, R_D, 36,   /* TOM-H: sung: 190 -> 165 Hz */
-    11, R_D, 110,
-    12, R_D, 100, 12, R_RA, 40, 12, R_G, 80, 12, R_TN, 90,
+    11, R_D, 84, 11, R_CU, 3, 11, R_DR, 45,   /* CYMBAL: the 808's long wash */
+    12, R_D, 92, 12, R_CU, 5, 12, R_DR, 20, 12, R_RA, 40, 12, R_G, 80, 12, R_TN, 90,
     13, R_D, 2, 13, R_TN, 124,   /* SHAKE: maracas */
     14, R_P, 54, 14, R_PU, 10, 14, R_SW, 20, 14, R_D, 16,   /* CONGA: the conga (~330 Hz) */
     15, MDL, LLXR_M_BELL, 15, R_SN, 50, 15, R_D, 40,   /* BELL: the cowbell: 540 + 800 Hz */
@@ -282,15 +282,15 @@ FK_TAB static const uint8_t FKIT_909[] = {
     1, R_P, 31, 1, R_PU, 100, 1, R_SW, 15, 1, R_SN, 90, 1, R_DR, 105, 1, R_D, 20,   /* KICK2: harder, shorter */
     2, R_P, 55, 2, R_PU, 20, 2, R_SW, 10, 2, R_G, 85, 2, R_SN, 40, 2, R_TN, 120, 2, R_D, 16,   /* SNARE: noisy, bright (~195 Hz) */
     3, MDL, LLXR_M_CLAP, 3, R_TN, 70, 3, R_PU, 76, 3, R_SW, 20, 3, R_SN, 100, 3, R_G, 64, 3, R_D, 42,   /* CLAP: bright, tight */
-    4, R_D, 6, 4, R_TN, 112,
-    5, R_D, 45, 5, R_TN, 112,
-    6, R_D, 3, 6, R_TN, 112,
+    4, R_D, 6, 4, R_TY, 2, 4, R_TN, 116, 4, R_RS, 60, 4, R_DR, 78,   /* HAT: a band-pass (~9.3 kHz) */
+    5, R_D, 45, 5, R_TY, 2, 5, R_TN, 116, 5, R_RS, 60, 5, R_DR, 80,
+    6, R_D, 3, 6, R_TY, 2, 6, R_TN, 116, 6, R_RS, 60, 6, R_DR, 79,
     7, R_P, 74, 7, R_W, 1, 7, R_D, 2, 7, R_SN, 50, 7, R_PU, 0,
     8, R_P, 58, 8, R_G, 105, 8, R_SN, 70, 8, R_D, 12, 8, R_TN, 124, 8, R_PU, 25, 8, R_SW, 12,
     9, R_P, 50, 9, R_PU, 30, 9, R_SW, 30, 9, R_D, 38,   /* TOM-L: 150 -> 110 Hz */
     10, R_P, 52, 10, R_PU, 30, 10, R_SW, 30, 10, R_D, 32,   /* TOM-H: 300 -> 220 Hz */
-    11, R_D, 112, 11, R_TN, 110,   /* CRASH: long, bright */
-    12, R_RA, 40, 12, R_G, 80, 12, R_TN, 100, 12, R_D, 104,   /* RIDE: darker, pingier */
+    11, R_D, 82, 11, R_CU, 4, 11, R_TN, 110,   /* CRASH: bright, -20 dB at ~0.8 s */
+    12, R_RA, 40, 12, R_G, 80, 12, R_TN, 100, 12, R_D, 92, 12, R_CU, 6, 12, R_DR, 20,   /* RIDE: darker, pingier, rings on */
     13, R_D, 3, 13, R_TN, 124,
     14, R_P, 41, 14, R_PU, 30, 14, R_SW, 30, 14, R_D, 30,
     15, MDL, LLXR_M_BELL, 15, R_P, 70, 15, R_TN, 60, 15, R_SN, 60, 15, R_D, 36,   /* BELL: a cowbell (no 909 has one) */
