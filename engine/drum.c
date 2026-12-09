@@ -49,6 +49,68 @@ static void lxr_start(gb_voice *v, int lane, int tune, int ds, const uint8_t *dv
                                                                                                SLOOP's, the level) */
     pan_to(v, (float)(llxr_pan(eng) + pan) * (1.0f / 127.0f));   /* the kit's pan, (LoVE) and the sound's */
 }
+/* (LoVE, Loup 2026-12-09) CLAP: LoVE's own clap, on its voice (no LXR engine: it plays with the snare, and over
+ * itself). Hands as the analogue machines clap them: white noise through a band-pass (TONE, RESO), struck CLAPS times
+ * SPREAD apart (a little loose, as hands), each strike sharp then gone in SNAP's time, the last one a little longer;
+ * from it the ROOM, the same noise fading in DECAY. DRIVE rounds it, LOFI holds its samples. Its rows are the CLAP's
+ * (dv, as the LXR's): TONE RESO DRIVE, CLAPS = PUNCH, SPREAD = SWEEP, SNAP, ROOM = GRIT, LOFI, DECAY */
+typedef struct {
+    uint8_t smp, n, k, hold, hc;          /* smp 4; the strikes, the next one's number; LOFI's hold, its count */
+    uint16_t gap;                         /* SPREAD, samples */
+    uint32_t t, next, rnd;                /* samples since the hit; the next strike's; the noise */
+    float a1, a2, a3, kq, ic1, ic2;       /* the band-pass (a TPT state-variable filter), its states */
+    float eb, kb, kl, er, kr, room, drv, dn, gain, y;
+} clap_st;
+_Static_assert(sizeof(clap_st) <= sizeof(((gb_voice *)0)->s), "the clap's state in a voice's");
+GB_INLINE uint32_t clap_rnd(uint32_t x) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return x; }
+GB_SMALL static void clap_start(gb_voice *v, const uint8_t *r, int semis, int ds, int pan, float gain)
+{
+    clap_st *c = (clap_st *)(void *)&v->s;
+    memset(c, 0, sizeof *c);
+    c->smp = 4; c->rnd = v->seed ^ (v->age * 2654435761u) ^ 0x9E3779B9u; if (!c->rnd) c->rnd = 1;
+    float fc = 400.0f * fm_exp2f((float)r[LLXR_TONE] * (4.0f / 127.0f) + (float)semis * (1.0f / 12.0f));   /* 400 Hz .. 6.4 kHz */
+    fc = fc > 15000.0f ? 15000.0f : fc;
+    float q = 0.7f + (float)r[LLXR_RESO] * (7.3f / 127.0f), g = fm_tanf(GB_PI * fc * GB_ISR);
+    c->kq = 1.0f / q; c->a1 = 1.0f / (1.0f + g * (g + c->kq)); c->a2 = g * c->a1; c->a3 = g * c->a2;
+    c->n = (uint8_t)(1 + ((int)r[LLXR_PUNCH] * 5 + 63) / 127);                       /* 1 .. 6 strikes */
+    c->gap = (uint16_t)(GB_SR * (0.003f + (float)r[LLXR_SWEEP] * (0.027f / 127.0f)));   /* 3 .. 30 ms apart */
+    float tau = 0.012f - (float)r[LLXR_SNAP] * (0.0105f / 127.0f);                     /* a strike: 12 .. 1.5 ms */
+    c->kb = fm_expf(-GB_ISR / tau); c->kl = fm_expf(-GB_ISR / (tau * 1.6f));
+    int d = llxr_decay(r[LLXR_DEC], ds, 0);
+    c->kr = fm_expf(-GB_ISR / (0.015f * fm_expf((float)d * 0.042f)));                 /* the room: 15 ms .. 1.6 s */
+    c->room = (float)r[LLXR_GRIT] * (1.2f / 127.0f);
+    c->drv = 1.0f + (float)r[LLXR_DRIVE] * (8.0f / 127.0f);
+    c->dn = (1.0f + c->drv) / c->drv;                                                  /* (DRIVE: as loud at full) */
+    c->hold = (uint8_t)(1 + ((int)r[LLXR_LOFI] * 15 + 63) / 127);
+    c->gain = gain * gb_clampf(v->vel, 0.0f, 1.25f) * 0.5f;   /* (level: tests/level_tool.c drums, as the snare) */
+    pan_to(v, (float)(64 + pan) * (1.0f / 127.0f));
+}
+static int clap_render(gb_voice *v, float *out)
+{
+    clap_st *c = (clap_st *)(void *)&v->s;
+    float ic1 = c->ic1, ic2 = c->ic2, eb = c->eb, er = c->er, y = c->y, kb = c->k > c->n ? c->kl : c->kb;
+    uint32_t rnd = c->rnd, t = c->t;
+    for (int i = 0; i < GB_BLOCK; i++, t++) {
+        if (c->k <= c->n && t >= c->next) {               /* a strike: the next hand, a little early or late */
+            eb = 1.0f;
+            if (c->k == c->n) { er = 1.0f; kb = c->kl; }  /* (the last, longer: the room from it) */
+            rnd = clap_rnd(rnd);
+            c->next = t + c->gap - c->gap / 8 + (uint32_t)(((rnd >> 8) & 255u) * c->gap) / 1024u;
+            c->k++;
+        }
+        rnd = clap_rnd(rnd);
+        float x = (float)(int32_t)rnd * (1.0f / 2147483648.0f);
+        float v3 = x - ic2, v1 = c->a1 * ic1 + c->a2 * v3, v2 = ic2 + c->a2 * ic1 + c->a3 * v3;
+        ic1 = 2.0f * v1 - ic1; ic2 = 2.0f * v2 - ic2;
+        float e = eb + c->room * er, s = v1 * c->kq * e * c->drv;
+        s = s / (1.0f + fm_fabsf(s)) * c->dn;
+        if (++c->hc >= c->hold) { c->hc = 0; y = s; }
+        out[i] = y * c->gain;
+        eb *= kb; er *= c->kr;
+    }
+    c->ic1 = ic1; c->ic2 = ic2; c->eb = eb; c->er = er; c->y = y; c->rnd = rnd; c->t = t;
+    return c->k <= c->n || eb + c->room * er > 1e-4f;
+}
 static int lxr_render(gb_voice *v, float *out)
 {
     int e = v->s.dlxr.eng;
@@ -75,7 +137,9 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
         v->vel = fm_powf(v->vel, e);
     }
     int dl = gb_dlev(p->ddec[lane]);                        /* (3.4.2, #25) the sound's own level */
-    lxr_start(v, lane, tune, gb_ev(p, 2), p->dv[lane], dy[GB_DY_PAN], LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f));
+    float g = LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f);
+    if (p->dv[lane][0] == LLXR_M_CLAP) clap_start(v, p->dv[lane] + 1, LXR_OFS[lane] + tune, gb_ev(p, 2), dy[GB_DY_PAN], g);
+    else lxr_start(v, lane, tune, gb_ev(p, 2), p->dv[lane], dy[GB_DY_PAN], g);
 }
 /* the choke: (LoVE, PULSE) a HAT sound ends an OPEN HAT one (the same engine: as before) */
 int drum_is_kick(int note) { return (note & 15) < 2; }
@@ -112,7 +176,11 @@ void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model)
     const uint8_t *r = INIT_ROWS[model_trig(model, lane)];
     dv[0] = (uint8_t)model;
     for (int k = 0; k < LLXR_NROW; k++) dv[1 + k] = r[k];
-    if (model == LLXR_M_CLAP) { dv[1 + LLXR_DEC] = 30; dv[1 + LLXR_TONE] = 96; dv[1 + LLXR_TYPE] = 2; dv[1 + LLXR_GRIT] = 127; }   /* (a clap: noise, band-passed, longer) */
+    if (model == LLXR_M_CLAP) {                       /* (LoVE's own clap: its rows, clap_start) */
+        static const uint8_t C[LLXR_NROW] = { [LLXR_TONE] = 55, [LLXR_RESO] = 12, [LLXR_DRIVE] = 24, [LLXR_PUNCH] = 76,
+                                              [LLXR_SWEEP] = 30, [LLXR_SNAP] = 70, [LLXR_GRIT] = 70, [LLXR_DEC] = 46 };
+        for (int k = 0; k < LLXR_NROW; k++) dv[1 + k] = C[k];
+    }
 }
 /* (LoVE, Loup 2026-12-09) the CLAP key plays the CLAP model: on drum 3 (a tom's FM sine) its tail rang as a pitch */
 void drum_dv_default(uint8_t dv[GB_DV_N], int lane) { drum_dv_model(dv, lane, (lane & 15) == 3 ? LLXR_M_CLAP : llxr_model_of(LXR_TRIG[lane & 15])); }
@@ -164,9 +232,18 @@ const char *drum_knob_name(const gb_patch *p, int lane, int f)
     if (dk_dy(f) >= 0) return N[f];                                                     /* (any kit) */
     int m = p->dv[lane & 15][0];
     if (f == GB_DK_MODEL) return N[f];
+    if (m == LLXR_M_CLAP) {                            /* (LoVE's own clap: its knobs) */
+        switch (f) {
+        case GB_DK_TONE: case GB_DK_RESO: case GB_DK_DRIVE: case GB_DK_SNAP: case GB_DK_LOFI: case GB_DK_DECAY: return N[f];
+        case GB_DK_PUNCH: return "CLAPS";
+        case GB_DK_SWEEP: return "SPREAD";
+        case GB_DK_GRIT: return "ROOM";
+        default: return 0;
+        }
+    }
     if (!llxr_row_has(m, dk_row(f))) return 0;
-    if (f == GB_DK_RATIO) return m == LLXR_M_DRUM ? "FM RAT" : m == LLXR_M_SNARE || m == LLXR_M_CLAP ? "COLOUR" : "METAL";
-    if (f == GB_DK_GRIT) return m == LLXR_M_DRUM ? "FM" : m == LLXR_M_SNARE || m == LLXR_M_CLAP ? "NOISE" : "RING";
+    if (f == GB_DK_RATIO) return m == LLXR_M_DRUM ? "FM RAT" : m == LLXR_M_SNARE ? "COLOUR" : "METAL";
+    if (f == GB_DK_GRIT) return m == LLXR_M_DRUM ? "FM" : m == LLXR_M_SNARE ? "NOISE" : "RING";
     return N[f];
 }
 const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8])
@@ -178,6 +255,9 @@ const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8])
     int v = drum_knob_get(p, lane, f);
     switch (f) {
     case GB_DK_MODEL: return MOD[v < DRUM_NMODEL ? v : 0];
+    case GB_DK_PUNCH:                                         /* (the CLAP's CLAPS: how many hands) */
+        if (p->dv[lane & 15][0] != LLXR_M_CLAP) return 0;
+        buf[0] = (char)('1' + (v * 5 + 63) / 127); buf[1] = 0; return buf;
     case GB_DK_WAVE: return WAV[v < 6 ? v : 0];
     case GB_DK_TYPE: return TYP[v < 7 ? v : 0];
     case GB_DK_CHOKE: return CHK[v < GB_DY_NCHOKE ? v : 0];
@@ -201,6 +281,7 @@ GB_HOT static int drum_render(gb_voice *v, const gb_patch *p, const gb_mod *m, f
     (void)m;
     (void)p;
     if (v->s.dlxr.smp == 3) return lxr_render(v, out);
+    if (v->s.dlxr.smp == 4) return clap_render(v, out);
     for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f;           /* (smp 2: a hit during a save, silent) */
     return 0;
 }

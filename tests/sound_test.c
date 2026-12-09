@@ -931,6 +931,17 @@ static void pulse_test(void)
     CHECK(ms < 0.15, "the kick as a SNARE: not the snare (%.3f)", ms);   /* (two hits of noise: never alike) */
     dm_run(0, GB_DK_MODEL, LLXR_M_CLAP, 1.0f); double mc = dm_diff(ref, dm_buf[0]);
     CHECK(mc > 0.2, "the CLAP is the snare (%.3f)", mc);
+    /* (Loup 2026-12-09) the CLAP on its own voice: with the SNARE, both ring */
+    {
+        reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
+        CHECK(p->dv[3][0] == LLXR_M_CLAP && !strcmp(drum_knob_name(p, 3, GB_DK_PUNCH), "CLAPS") && !drum_knob_name(p, 3, GB_DK_WAVE), "the CLAP key: the CLAP, its knobs");
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 2, 1.0f); snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 3, 1.0f);
+        for (int b = 0; b < 20; b++) snd_render(&S, out);
+        int nv = snd_voices(&S), b = 0;
+        for (; b < 3000 && snd_voices(&S); b++) snd_render(&S, out);
+        CHECK(nv == 2 && b < 3000, "SNARE and CLAP together: %d voices, ended %d", nv, b < 3000);
+    }
     /* a shaped sound leaves nothing on its engine for the next: the toms shaped, then the rim key (DECAY 40: its
      * oscillator's phase at the hit, free running, matters little) as it is alone */
     double c0 = dm_run(7, GB_DK_DECAY, 40, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
