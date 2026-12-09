@@ -218,11 +218,11 @@ static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_SAVE[5] = { PG_SONG, PG_PROJ, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (LoVE 5.27) LAUNCH first, from anywhere */
                      GRP_SEQ[2] = { PG_NOTES, PG_PAT },                              /* a synth track */
                      GRP_DSEQ[8] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX },   /* the drums' screen: GRID KIT SOUND SOURCE FILTER HIT AMP MIX */
-                     GRP_DEDIT[6] = { PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX },   /* PULSE: EDIT, the sound chosen (Loup 5.54: one button = one page, no page twice) */
+                     GRP_DEDIT[4] = { PG_DSOUND, PG_DSHAPE, PG_DMOTION, PG_DMIX },   /* PULSE: EDIT, the sound chosen (Loup 5.54: one button = one page, no page twice) */
                      GRP_DSEL[2] = { PG_KIT, PG_ENV },                                 /* PULSE: SEL, the kit (KIT, then its TUNE DEC) */
-                     GRP_DLFO[1] = { PG_DFLTS },                                       /* PULSE: LFO, FILTERS of the 16 sounds */
+                     GRP_DLFO[1] = { PG_DFILT },                                       /* PULSE: LFO, the sound's FILTER (5.55, Loup: FILTERS merged in it) */
                      GRP_DGRID[3] = { PG_STEPS, PG_PAT, PG_GROOVE },                            /* PULSE: SEQ, the notes */
-                     GRP_DENV[1] = { PG_DENVS },   /* (audit 5.48, Loup: the old kit selector gone; EDIT > KIT) */
+                     GRP_DENV[1] = { PG_DAMP },    /* PULSE: ENV, the sound's AMP envelope (5.55, Loup: ENVELOPES merged in it) */
                      GRP_DARP[1] = { PG_ROLL };   /* PULSE: ARP = ROLL; SEL = the kit, EDIT = the sound, LFO = FILTERS, ENV = ENVELOPES (5.54) */
 /* the one table: a button, the tracks (1 synths, 2 PULSE), its pages */
 #define G_(b, m, l) { b, m, sizeof l, l }
@@ -235,7 +235,7 @@ static const struct { uint8_t btn, trks, n; const uint8_t *l; } GRPS[] = {
 #define DPG_N 8
 /* (LoVE, project 24) a PULSE sound's pages: SOURCE FILTER HIT AMP MIX, the knob used most first (engine.h GB_DK_*; DECAY on SOUND) */
 static const uint8_t DKP[5][4] = { { GB_DK_MODEL, GB_DK_PITCH, GB_DK_WAVE, GB_DK_RATIO }, { GB_DK_TONE, GB_DK_RESO, GB_DK_TYPE, GB_DK_DRIVE },
-    { GB_DK_PUNCH, GB_DK_SWEEP, GB_DK_SNAP, GB_DK_CLICK }, { GB_DK_ATTACK, GB_DK_CURVE, GB_DK_BEND, GB_DK_LOFI }, { GB_DK_PAN, GB_DK_VELO, GB_DK_CHOKE, GB_DK_GRIT } };
+    { GB_DK_PUNCH, GB_DK_SWEEP, GB_DK_SNAP, GB_DK_CLICK }, { GB_DK_ATTACK, GB_DK_DECAY, GB_DK_CURVE, GB_DK_BEND }, { GB_DK_PAN, GB_DK_VELO, GB_DK_CHOKE, GB_DK_GRIT } };
 /* (LoVE, Loup) ARP's FILTERS and ENVELOPES: each sound's 3 knobs; a knob's place in its range, 255: the sound has none */
 static const uint8_t DOV[2][3] = { { GB_DK_TONE, GB_DK_RESO, GB_DK_TYPE }, { GB_DK_ATTACK, GB_DK_DECAY, GB_DK_CURVE } };
 static int dk_pct(const gb_patch *p, int i, int f)
@@ -1961,23 +1961,11 @@ COLD static void fill_view(ui_view *v)
             v->drum_sel = (uint8_t)n;                            /* (LoVE: the frame on the sound edited; was always on KICK) */
             knob(v, 0, "SOUND", v->pad_names[n & 15], n * 100 / 15, 0);
             *put_i(b, dp->dtune[n]) = 0; knob(v, 1, "TUNE", b, (dp->dtune[n] + 8) * 100 / 15, 0);
-            { int x = drum_knob_get(dp, n, GB_DK_DECAY);         /* (LoVE, PULSE) the sound's own DECAY */
-                *put_i(b, x) = 0; knob(v, 2, "DECAY", b, x * 100 / drum_knob_max(dp, n, GB_DK_DECAY), 0); }
+            { int x = drum_knob_get(dp, n, GB_DK_LOFI);          /* (5.55) LOFI here, DECAY on AMP with its envelope */
+                *put_i(b, x) = 0; knob(v, 2, "LOFI", b, x * 100 / drum_knob_max(dp, n, GB_DK_LOFI), 0); }
             { int dl = gb_dlev(dp->ddec[n]); char *e = put_i(b, dl); *e++ = 'D'; *e++ = 'B'; *e = 0;   /* (3.4.2, #25) the sound's own level */
               knob(v, 3, "LEVEL", b, (dl - GB_DLEV_MIN) * 100 / (GB_DLEV_MAX - GB_DLEV_MIN), 0); }
             v->dpage = 2;
-        } else if ((pg == PG_DFLTS || pg == PG_DENVS) && is_drum(trk)) {   /* (LoVE, Loup) the 16 sounds' FILTERS, ENVELOPES; one edited */
-            const uint8_t *f = DOV[pg == PG_DENVS];
-            int n = last_note & 15; const gb_patch *dp = &S.trk[trk].patch;
-            v->page = UI_KIT; v->dpage = (uint8_t)(pg == PG_DFLTS ? 9 : 10); v->drum_sel = (uint8_t)n;
-            dk_shape(v, dp, n, pg == PG_DENVS);
-            knob(v, 0, "SOUND", v->pad_names[n & 15], n * 100 / 15, 0);
-            for (int k = 1; k < 4; k++) {
-                const char *nm = drum_knob_name(dp, n, f[k - 1]), *tx; char tb[8];
-                if (!nm) { knob(v, k, "--", "--", 0, 0); continue; }
-                if ((tx = drum_knob_text(dp, n, f[k - 1], tb))) p = put_s(b, tx); else p = put_i(b, drum_knob_get(dp, n, f[k - 1]));
-                *p = 0; knob(v, k, nm, b, dk_pct(dp, n, f[k - 1]), 0);
-            }
         } else if (dpg(pg) >= 3 && is_drum(trk)) {           /* (LoVE) the drums: each sound's SHAPE (TONE RESO DRIVE PUNCH), MOTION
                                                                  * (SWP T SNAP ATTACK CURVE), MIX (PAN CHOKE VELO, its FM NOISE or METAL),
                                                                  * as an Elektron track; a knob the sound has not: -- */
@@ -5076,19 +5064,9 @@ COLD static void encoders(void)
             gb_patch *dp = &S.trk[trk].patch; int n = last_note & 15;
             if (kn == 0) shown_note(((last_note & 15) + d + 16) % 16);
             if (kn == 1) { int t2 = dp->dtune[n] + d; dp->dtune[n] = (int8_t)(t2 < -8 ? -8 : t2 > 7 ? 7 : t2); }
-            if (kn == 2) dk_turn(dp, n, GB_DK_DECAY, d);     /* (LoVE) PULSE: the sound's own DECAY */
+            if (kn == 2) dk_turn(dp, n, GB_DK_LOFI, d);      /* (5.55) PULSE: the sound's LOFI (DECAY: AMP) */
             if (kn == 3) dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]), gb_dlev(dp->ddec[n]) + d);   /* (3.4.2, issue #25: this sound alone; the kit's level: MIX) */
             if (hs[HS_DPREV]) { int m = last_note & 15; play_on(GB_OWNER(OWN_PREVIEW, 0), trk, m, 0.8f); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, m); }   /* (DRUM PREVIEW: heard) */
-            if (e == ENC_PRESETS) choose_preset(d);
-            continue;
-        }
-        if ((pg == PG_DFLTS || pg == PG_DENVS) && is_drum(trk)) {   /* (LoVE) FILTERS, ENVELOPES: SOUND, then the sound's 3 */
-            gb_patch *dp = &S.trk[trk].patch; int n = last_note & 15;
-            if (kn == 0) shown_note((n + d + 16) % 16);
-            if (kn > 0 && kn < 4) {
-                dk_turn(dp, n, DOV[pg == PG_DENVS][kn - 1], d);
-                if (hs[HS_DPREV]) { play_on(GB_OWNER(OWN_PREVIEW, 0), trk, n, 0.8f); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, n); }
-            }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }

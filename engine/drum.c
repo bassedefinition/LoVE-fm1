@@ -250,7 +250,7 @@ FK_TAB static const uint8_t FKIT_707[] = {
     4, R_D, 5, 4, R_TY, 2, 4, R_TN, 114, 4, R_RS, 50, 4, R_DR, 92, 4, R_LO, 8,   /* HAT: a band-pass (~9 kHz) */
     5, R_D, 42, 5, R_TY, 2, 5, R_TN, 114, 5, R_RS, 50, 5, R_DR, 88, 5, R_LO, 8,
     6, R_D, 2, 6, R_TY, 2, 6, R_TN, 114, 6, R_RS, 50, 6, R_DR, 88, 6, R_LO, 8,
-    7, R_P, 70, 7, R_D, 2, 7, R_SN, 50, 7, R_PU, 0, 7, R_LO, 8,   /* RIM: a click */
+    7, R_P, 78, 7, R_D, 3, 7, R_SN, 0, 7, R_PU, 0, 7, R_LO, 8,   /* RIM: a woody ~1.1 kHz knock (the transient's 12 kHz click off) */
     8, R_P, 60, 8, R_G, 95, 8, R_SN, 80, 8, R_TN, 124, 8, R_D, 12, 8, R_LO, 8, 8, R_PU, 25, 8, R_SW, 12,
     9, R_P, 48, 9, R_PU, 35, 9, R_SW, 30, 9, R_D, 34, 9, R_LO, 8,   /* TOM-L: ~100 Hz, a drop */
     10, R_P, 49, 10, R_PU, 35, 10, R_SW, 30, 10, R_D, 30, 10, R_LO, 8,
@@ -270,7 +270,7 @@ FK_TAB static const uint8_t FKIT_808[] = {
     3, MDL, LLXR_M_CLAP, 3, R_TN, 42, 3, R_PU, 50, 3, R_SW, 33, 3, R_D, 30,   /* CLAP: ~1 kHz, 4 hands ~10 ms apart, a ~0.25 s room */
     7, R_P, 85, 7, R_D, 4, 7, R_SN, 0, 7, R_PU, 0,   /* RIM: the rimshot's ~1.7 kHz ring, ~20 ms, no click on top */
     8, R_P, 56, 8, R_G, 80, 8, R_D, 16, 8, R_TN, 100, 8, R_TY, 1,
-    9, R_P, 45, 9, R_PU, 15, 9, R_SW, 40, 9, R_D, 40,   /* TOM-L: sung: 94 -> 80 Hz, ~0.5 s */
+    9, R_P, 45, 9, R_PU, 15, 9, R_SW, 40, 9, R_D, 40,   /* TOM-L: sung: 104 -> 82 Hz, ~0.5 s */
     10, R_P, 47, 10, R_PU, 15, 10, R_SW, 40, 10, R_D, 36,   /* TOM-H: sung: 190 -> 165 Hz */
     11, R_D, 84, 11, R_CU, 3, 11, R_DR, 45,   /* CYMBAL: the 808's long wash */
     12, R_D, 92, 12, R_CU, 5, 12, R_DR, 20, 12, R_RA, 40, 12, R_G, 80, 12, R_TN, 90,
@@ -282,11 +282,11 @@ FK_TAB static const uint8_t FKIT_909[] = {
     0, R_P, 34, 0, R_PU, 85, 0, R_SW, 22, 0, R_SN, 60, 0, R_DR, 85, 0, R_D, 28,   /* KICK: punch: 380 -> 50 Hz in 25 ms, a click, drive */
     1, R_P, 31, 1, R_PU, 100, 1, R_SW, 15, 1, R_SN, 90, 1, R_DR, 105, 1, R_D, 20,   /* KICK2: harder, shorter */
     2, R_P, 55, 2, R_PU, 20, 2, R_SW, 10, 2, R_G, 85, 2, R_SN, 40, 2, R_TN, 120, 2, R_D, 16,   /* SNARE: noisy, bright (~195 Hz) */
-    3, MDL, LLXR_M_CLAP, 3, R_TN, 70, 3, R_PU, 76, 3, R_SW, 20, 3, R_SN, 100, 3, R_G, 64, 3, R_D, 42,   /* CLAP: bright, tight */
+    3, MDL, LLXR_M_CLAP, 3, R_TN, 62, 3, R_PU, 76, 3, R_SW, 20, 3, R_SN, 100, 3, R_G, 64, 3, R_D, 42,   /* CLAP: tight, ~1.5 kHz (above the 808's 1 kHz) */
     4, R_D, 6, 4, R_TY, 2, 4, R_TN, 116, 4, R_RS, 60, 4, R_DR, 78,   /* HAT: a band-pass (~9.3 kHz) */
     5, R_D, 45, 5, R_TY, 2, 5, R_TN, 116, 5, R_RS, 60, 5, R_DR, 80,
     6, R_D, 3, 6, R_TY, 2, 6, R_TN, 116, 6, R_RS, 60, 6, R_DR, 79,
-    7, R_P, 74, 7, R_W, 1, 7, R_D, 2, 7, R_SN, 50, 7, R_PU, 0,
+    7, R_P, 82, 7, R_W, 1, 7, R_D, 3, 7, R_SN, 0, 7, R_PU, 0,   /* RIM: a bright ~1.4 kHz knock, its harmonics (the 12 kHz click off) */
     8, R_P, 58, 8, R_G, 105, 8, R_SN, 70, 8, R_D, 12, 8, R_TN, 124, 8, R_PU, 25, 8, R_SW, 12,
     9, R_P, 50, 9, R_PU, 30, 9, R_SW, 30, 9, R_D, 38,   /* TOM-L: 150 -> 110 Hz */
     10, R_P, 52, 10, R_PU, 30, 10, R_SW, 30, 10, R_D, 32,   /* TOM-H: 300 -> 220 Hz */

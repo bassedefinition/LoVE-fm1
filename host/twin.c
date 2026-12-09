@@ -1365,8 +1365,8 @@ static void sc_kept(void)
     tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_ENV, "PULSE SEL again: not KIT 2 (%d)", sticky);
     tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_ROLL, "PULSE ARP: not ROLL (%d)", sticky);
     tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_ROLL, "PULSE ARP again: not ROLL, its only page (%d)", sticky);
-    tap(B_LFO); wait_ms(250); EXPECT(sticky == PG_DFLTS, "PULSE LFO: not FILTERS (%d)", sticky);
-    tap(B_ENV); wait_ms(250); tap(B_ENV); wait_ms(250); EXPECT(sticky == PG_DENVS, "PULSE ENV twice: not ENVELOPES, its only page (%d)", sticky);
+    tap(B_LFO); wait_ms(250); EXPECT(sticky == PG_DFILT, "PULSE LFO: not FILTER (%d)", sticky);   /* (5.55, Loup: FILTERS in FILTER, ENVELOPES in AMP) */
+    tap(B_ENV); wait_ms(250); tap(B_ENV); wait_ms(250); EXPECT(sticky == PG_DAMP, "PULSE ENV twice: not AMP, its only page (%d)", sticky);
     tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_DSOUND, "PULSE EDIT: not SOUND (%d)", sticky);
     tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_DSHAPE, "PULSE EDIT again: not SOURCE (%d)", sticky);
     tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_ENV, "PULSE SEL: not the page it showed last, KIT 2 (%d)", sticky);
@@ -3209,29 +3209,30 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     for (int i = 0; i < 6; i++) { tap(B_FX); wait_ms(150); }   /* (audit 5.48: 7 FX pages, FILT gone) */
     EXPECT(sticky == PG_PUNCH, "FX x 8: not back on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.54: EDIT = SOUND SOURCE FILTER HIT AMP MIX) */
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.55: EDIT = SOUND SOURCE HIT MIX) */
     EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: SOUND SOURCE, not on SOURCE (%d)", sticky);
-    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_DFILT, "PULSE EDIT: not FILTER after SOURCE (%d)", sticky);   /* (5.44: all the sound on EDIT) */
-    turn(ENC_SELECT, 2); wait_ms(200); EXPECT(sticky == PG_DAMP, "PULSE EDIT: not AMP (%d)", sticky);
+    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_DMOTION, "PULSE EDIT: not HIT after SOURCE (%d)", sticky);
+    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_DMIX, "PULSE EDIT: not MIX (%d)", sticky);
     tap(B_SEL); wait_ms(200); EXPECT(sticky == PG_KIT, "PULSE SEL: not KIT (%d)", sticky);   /* (5.54, Loup: SEL = the kit, no EDIT page twice) */
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_ENV, "PULSE SEL: not KIT 2 (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_ENV, "PULSE SEL past KIT 2: not KIT 2 (%d)", sticky);
-    tap(B_EDIT); wait_ms(200); EXPECT(sticky == PG_DAMP, "PULSE EDIT from SEL: not the page shown last, AMP (%d)", sticky);
+    tap(B_EDIT); wait_ms(200); EXPECT(sticky == PG_DMIX, "PULSE EDIT from SEL: not the page shown last, MIX (%d)", sticky);
     int n = V.drum_sel;
-    tap(B_LFO); wait_ms(300);                           /* (5.54) LFO: FILTERS of the 16 sounds, its only page */
-    EXPECT(sticky == PG_DFLTS && V.dpage == 9 && V.knob[1].label && !strcmp(V.knob[1].label, "TONE"), "LFO: not FILTERS (page %d)", sticky);
+    tap(B_LFO); wait_ms(300);                           /* (5.55) LFO: the sound's FILTER (FILTERS merged in it) */
+    EXPECT(sticky == PG_DFILT && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "LFO: not FILTER (page %d)", sticky);
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
-    turn(ENC_KNOB2, -6); wait_ms(100);
-    EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 6, "FILTERS: TONE %d (%d)", drum_knob_get(p, n, GB_DK_TONE), t0 - 6);
-    turn(ENC_KNOB2, -50); turn(ENC_KNOB3, 80); wait_ms(2500); shot("dfilters");   /* (a cutoff lower, a resonance: its shape) */
-    tap(B_ENV); wait_ms(300);
-    EXPECT(sticky == PG_DENVS && V.dpage == 10 && V.knob[2].label && !strcmp(V.knob[2].label, "DECAY"), "ENV: not ENVELOPES (page %d)", sticky);
-    int a0 = drum_knob_get(p, n, GB_DK_ATTACK);
-    turn(ENC_KNOB2, 4); wait_ms(100);
-    EXPECT(drum_knob_get(p, n, GB_DK_ATTACK) == a0 + 4, "ENVELOPES: ATTACK %d (%d)", drum_knob_get(p, n, GB_DK_ATTACK), a0 + 4);
+    turn(ENC_KNOB1, -6); wait_ms(100);
+    EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 6, "FILTER: TONE %d (%d)", drum_knob_get(p, n, GB_DK_TONE), t0 - 6);
+    turn(ENC_KNOB1, -50); turn(ENC_KNOB2, 80); wait_ms(2500); shot("dfilters");   /* (a cutoff lower, a resonance: its shape) */
+    tap(B_ENV); wait_ms(300);                           /* (5.55) ENV: AMP, the envelope (ENVELOPES merged in it) */
+    EXPECT(sticky == PG_DAMP && V.knob[1].label && !strcmp(V.knob[1].label, "DECAY"), "ENV: not AMP with DECAY (page %d)", sticky);
+    int a0 = drum_knob_get(p, n, GB_DK_ATTACK), d0 = drum_knob_get(p, n, GB_DK_DECAY);
+    turn(ENC_KNOB1, 4); turn(ENC_KNOB2, -3); wait_ms(100);
+    EXPECT(drum_knob_get(p, n, GB_DK_ATTACK) == a0 + 4 && drum_knob_get(p, n, GB_DK_DECAY) == d0 - 3, "AMP: ATTACK %d (%d), DECAY %d (%d)",
+           drum_knob_get(p, n, GB_DK_ATTACK), a0 + 4, drum_knob_get(p, n, GB_DK_DECAY), d0 - 3);
     wait_ms(2500); shot("denvs");
     turn(ENC_ALGORITHM, -1); wait_ms(300);
-    EXPECT(V.page != UI_KIT, "a synth track on the drums' ENVELOPES: its own page (view %d)", V.page);
+    EXPECT(V.page != UI_KIT, "a synth track on the drums' AMP: its own page (view %d)", V.page);
 }
 static void sc_shape(void)
 {
@@ -3250,22 +3251,22 @@ static void sc_shape(void)
            drum_knob_get(p, n, GB_DK_PITCH), pi0 + 3, drum_knob_get(p, 0, GB_DK_PITCH), k0);
     EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "MODEL") && V.knob[1].label && !strcmp(V.knob[1].label, "PITCH"), "the 1st page's knobs' names");
     shot("shape");
-    turn(ENC_SELECT, 1); wait_ms(200);                            /* (5.44: FILTER HIT AMP MIX on EDIT, after SOURCE) */
+    tap(B_LFO); wait_ms(200);                                     /* (5.55: FILTER on LFO, AMP on ENV) */
     EXPECT(sticky == PG_DFILT && V.dpage == 4 && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "SEL: not FILTER (page %d, view %d)", sticky, V.dpage);
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
     turn(ENC_KNOB1, -4); wait_ms(100);
     shot("filter");
-    turn(ENC_SELECT, 1); wait_ms(200);
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sticky == PG_DMOTION && V.dpage == 5 && V.knob[0].label && !strcmp(V.knob[0].label, "PUNCH"), "SEL: not HIT (page %d)", sticky);
     int u0 = drum_knob_get(p, n, GB_DK_PUNCH);
     turn(ENC_KNOB1, 3); wait_ms(100);
     EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 4 && drum_knob_get(p, n, GB_DK_PUNCH) == u0 + 3, "TONE %d (%d), PUNCH %d (%d)",
            drum_knob_get(p, n, GB_DK_TONE), t0 - 4, drum_knob_get(p, n, GB_DK_PUNCH), u0 + 3);
     shot("hit");
-    turn(ENC_SELECT, 1); wait_ms(200);
-    EXPECT(sticky == PG_DAMP && V.dpage == 6, "ARP: not AMP (page %d)", sticky);
+    tap(B_ENV); wait_ms(200);
+    EXPECT(sticky == PG_DAMP && V.dpage == 6, "ENV: not AMP (page %d)", sticky);
     shot("amp");
-    turn(ENC_SELECT, 1); wait_ms(200);
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sticky == PG_DMIX && V.dpage == 7 && V.knob[0].label && !strcmp(V.knob[0].label, "PAN"), "ARP: not MIX (page %d)", sticky);
     shot("mix");
     gb_patch keep = *p;
