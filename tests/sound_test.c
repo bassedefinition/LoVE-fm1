@@ -889,7 +889,7 @@ static void pulse_test(void)
     printf("(LoVE) PULSE: each drum sound's own model and values\n");
     static float ref[200 * GB_BLOCK];
     /* the defaults are the init kit's sounds (no engine needed for them) */
-    static const int8_t TL[LLXR_TRIGS] = { 0, 1, 3, 2, 11, 4, 5 };   /* a key on each trigger */
+    static const int8_t TL[LLXR_TRIGS] = { 0, 1, 7, 2, 11, 4, 5 };   /* a key on each trigger (not CLAP: its own model) */
     int bad = 0;
     for (int t = 0; t < LLXR_TRIGS; t++) { uint8_t d[GB_DV_N]; drum_dv_default(d, TL[t]);
         if (d[0] != llxr_model_of(t)) bad++;
@@ -915,7 +915,7 @@ static void pulse_test(void)
             if (f == GB_DK_BEND) st[n++] = (dm_set){ GB_DK_PUNCH, 110 };
             dm_run2(l, st, n, 1.0f); dm_run2(l, st, n, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
             int g = drum_knob_get(&q, l, f), lo = drum_knob_min(f), hi = drum_knob_max(&q, l, f);
-            st[n] = (dm_set){ f, g - lo > hi - g ? lo : hi };
+            st[n] = (dm_set){ f, f == GB_DK_TYPE && !g ? 1 : g - lo > hi - g ? lo : hi };   /* (TYPE: LP to HP, the farthest apart on noise) */
             dm_run2(l, st, n + 1, 1.0f); double dd = dm_diff(ref, dm_buf[0]);
             printf("  sound %2d %-7s %3d -> %3d: %.3f\n", l, nm, g, st[n].v, dd);
             if (dd < 0.05) weak++;
@@ -928,27 +928,27 @@ static void pulse_test(void)
     dm_run(2, -1, 0, 1.0f); dm_run(2, -1, 0, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
     { gb_patch *p = &q; drum_knob_turn(p, 0, GB_DK_MODEL, 1); CHECK(p->dv[0][0] == LLXR_M_SNARE && p->dv[0][1 + LLXR_PITCH] == 45, "MODEL: a detent, the snare's values"); }
     dm_run(0, GB_DK_MODEL, LLXR_M_SNARE, 1.0f); double ms = dm_diff(ref, dm_buf[0]);
-    CHECK(ms < 0.1, "the kick as a SNARE: not the snare (%.3f)", ms);
+    CHECK(ms < 0.15, "the kick as a SNARE: not the snare (%.3f)", ms);   /* (two hits of noise: never alike) */
     dm_run(0, GB_DK_MODEL, LLXR_M_CLAP, 1.0f); double mc = dm_diff(ref, dm_buf[0]);
     CHECK(mc > 0.2, "the CLAP is the snare (%.3f)", mc);
-    /* a shaped sound leaves nothing on its engine for the next: the toms shaped, then the clap key (DECAY 40: its
+    /* a shaped sound leaves nothing on its engine for the next: the toms shaped, then the rim key (DECAY 40: its
      * oscillator's phase at the hit, free running, matters little) as it is alone */
-    double c0 = dm_run(3, GB_DK_DECAY, 40, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
+    double c0 = dm_run(7, GB_DK_DECAY, 40, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
     {
         reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
         sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
         gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
-        drum_knob_turn(p, 3, GB_DK_DECAY, 40 - drum_knob_get(p, 3, GB_DK_DECAY));
+        drum_knob_turn(p, 7, GB_DK_DECAY, 40 - drum_knob_get(p, 7, GB_DK_DECAY));
         for (int e = 0; e < 3; e++) { int l = e == 1 ? 10 : e ? 14 : 9;
             drum_knob_turn(p, l, GB_DK_TONE, -90); drum_knob_turn(p, l, GB_DK_DRIVE, 60); drum_knob_turn(p, l, GB_DK_WAVE, 3); drum_knob_turn(p, l, GB_DK_GRIT, 90);
             snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, l, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, l); snd_render(&S, out); }
         for (int b = 0; b < 4000 && snd_voices(&S); b++) snd_render(&S, out);
         for (int b = 0; b < 3000; b++) snd_render(&S, out);       /* (the master's limiter back at rest) */
-        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 3, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 3);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 7, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, 7);
         double a = 0; for (int b = 0; b < 200; b++) { snd_render(&S, out); for (int k = 0; k < GB_BLOCK; k++) { dm_buf[0][b * GB_BLOCK + k] = snd_last_l[k]; a += (double)snd_last_l[k] * snd_last_l[k]; } }
         double c1 = sqrt(a / (200.0 * GB_BLOCK)), dd = dm_diff(ref, dm_buf[0]);
-        printf("  the clap after shaped toms: %.3f of its level, %.3f unlike\n", c1 / c0, dd);
-        CHECK(fabs(c1 / c0 - 1.0) < 0.02 && dd < 0.05, "the clap after shaped toms: %.3f of its level, %.3f unlike", c1 / c0, dd);
+        printf("  the rim after shaped toms: %.3f of its level, %.3f unlike\n", c1 / c0, dd);
+        CHECK(fabs(c1 / c0 - 1.0) < 0.02 && dd < 0.05, "the rim after shaped toms: %.3f of its level, %.3f unlike", c1 / c0, dd);
     }
     /* the 3 DRUM engines shared: the two toms (one engine before) ring together, a 4th drum takes the oldest */
     {

@@ -114,7 +114,8 @@ void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model)
     for (int k = 0; k < LLXR_NROW; k++) dv[1 + k] = r[k];
     if (model == LLXR_M_CLAP) { dv[1 + LLXR_DEC] = 30; dv[1 + LLXR_TONE] = 96; dv[1 + LLXR_TYPE] = 2; dv[1 + LLXR_GRIT] = 127; }   /* (a clap: noise, band-passed, longer) */
 }
-void drum_dv_default(uint8_t dv[GB_DV_N], int lane) { drum_dv_model(dv, lane, llxr_model_of(LXR_TRIG[lane & 15])); }
+/* (LoVE, Loup 2026-12-09) the CLAP key plays the CLAP model: on drum 3 (a tom's FM sine) its tail rang as a pitch */
+void drum_dv_default(uint8_t dv[GB_DV_N], int lane) { drum_dv_model(dv, lane, (lane & 15) == 3 ? LLXR_M_CLAP : llxr_model_of(LXR_TRIG[lane & 15])); }
 void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine)
 {
     drum_dv_default(dv, lane);
