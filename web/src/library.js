@@ -7,7 +7,7 @@ words({
   sent: 'Your sounds sent: the FM-1 saves them.', notUs: 'Not a file of your sounds (.s3u).', sureUs: 'Replace your 32 sounds and your favourites on the FM-1 by these?',
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (EDIT 6 on the FM-1). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', addFav: '+ favourite', favFull: '16 favourites already.',
   lists: 'The FM-1\'s lists', listsHelp: 'Its factory sounds (by kind, with their engine) and its drum kits. ▶: on the track chosen. ★: into your favourites.',
-  yourKits: 'Your kits:', kitsTitle: 'Drum kit', kitsHelp: 'Click a kit: the PULSE track plays it. YOUR KITS: a sample slot as a kit (a break sent to the drums: its slices on the pads), by its sample\'s name; on the FM-1, SOUNDS > YOUR KITS. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
+  kitsTitle: 'Drum kit', kitsHelp: 'PULSE is all synthesis (a kit of samples goes to DUST, as a KIT: Samples tab). PULSE PLAYS: INIT or one of your 4 kits. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0'
 }, {
   libTitle: 'Tes sons', libHelp: 'Tes 32 places (EDIT 5 sur le FM-1). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris), comme la FM-1 les garde.',
@@ -15,7 +15,7 @@ words({
   sent: 'Tes sons envoyés : le FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).', sureUs: 'Remplacer tes 32 sons et tes favoris sur le FM-1 par ceux-ci ?',
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (EDIT 6 sur le FM-1). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', addFav: '+ favori', favFull: 'Déjà 16 favoris.',
   lists: 'Les listes du FM-1', listsHelp: 'Ses sons d\'usine (par catégorie, avec leur moteur) et ses kits de batterie. ▶ : sur la piste choisie. ★ : dans tes favoris.',
-  yourKits: 'Tes kits :', kitsTitle: 'Kit batterie', kitsHelp: 'Clic sur un kit : la piste PULSE le joue. TES KITS : une case d\'échantillons comme kit (un break envoyé à la batterie : ses tranches sur les pads), au nom de son échantillon ; sur le FM-1, SOUNDS > YOUR KITS. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
+  kitsTitle: 'Kit batterie', kitsHelp: 'PULSE est tout en synthèse (un kit d\'échantillons va sur DUST, en KIT : onglet Échantillons). PULSE JOUE : INIT ou un de tes 4 kits. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0'
 });
 const US_N = 32, US_REC = 80, US_LEN = 8 + US_N * US_REC, US_FV = US_LEN + 2 + 32, US_FILE = US_FV + 40;
@@ -96,20 +96,20 @@ function drawLibrary() {
 }
 function addFav(v) { if (!LIB.f) { log(L('read') + '…', 'bad'); return; } if (LIB.fav.length >= 16) { log(L('favFull'), 'bad'); return; } if (!LIB.fav.includes(v)) LIB.fav.push(v); drawLibrary(); }
 /* the drum kit */
-const KIT = { knobs: [] }, UK_BASE = 3000, KIT_USR = 5;   /* (fw/main.c UK_BASE; engine/drum.h GB_KIT_USR) */
+const KIT = { knobs: [] };
 function drawKits() {
   const P = $('tab_kits'); P.innerHTML = '';
   const cards = el('div', 'cards'); P.appendChild(cards);
   const c = card(cards, L('kitsTitle'), '', L('kitsHelp'), 'wide');
   const kl = el('div', 'row'); c.appendChild(kl); KIT.btns = [];
   for (const p of NAMES.presets.filter(p => !p.hidden && (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
-  /* (3.3.6) your kits: the pool's slots holding one (a sample slot as a kit, by its sample's name), as on the FM-1 (SOUNDS, YOUR KITS) */
-  const ul = el('div', 'row'); ul.style.marginTop = '8px'; ul.append(el('span', 'dim', L('yourKits'))); c.appendChild(ul);
-  const ukBtn = (kit, name, ok) => { const v = UK_BASE + kit, b = button(name, () => act(10, DRUM_T, v & 255, v >> 8), 'sm'); b.dataset.i = v; b.disabled = !ok; ul.appendChild(b); KIT.btns.push(b); };
-  (async () => { await readPool();
-    let any = 0; POOL.slots.forEach((s, k) => { if (s.nz) { any++; ukBtn(KIT_USR + k, s.name + ' (U' + (k + 1) + ')', true); } });
-    if (!any) ul.append(el('span', 'dim', ' ' + L('empty')));
-    if (LV) KIT.upd(LV); })();
+  if (LV && LV.pkit >= 0) {                            /* (LoVE, project 28) PULSE's kit: INIT, or one of your 4 (5.51: moved here from the samples' kit page) */
+    const rk = el('div', 'tools'), kn = k => k ? L('mkKitN').replace('{n}', k) : 'INIT';
+    rk.appendChild(el('span', 'dim', L('mkKits')));
+    for (let k = 0; k <= 4; k++) rk.appendChild(button(kn(k), () => live(20, k, 0).then(drawKits).catch(fail), 'sm' + (LV.pkit === k ? ' pri' : '')));
+    if (LV.pkit > 0) rk.appendChild(button(L('mkKitClr'), () => { if (confirm(L('mkKitSure').replace('{x}', kn(LV.pkit)))) live(20, LV.pkit, 1).then(drawKits).catch(fail); }, 'sm red'));
+    c.append(rk, el('div', 'dim', L('mkKitHelp')));
+  }
   const g = el('div', 'drumpads'); g.style.marginTop = '12px'; c.appendChild(g); KIT.knobs = [];
   PADS.forEach((n, p) => {
     const w = el('div', 'pgroup'); w.style.textAlign = 'center';

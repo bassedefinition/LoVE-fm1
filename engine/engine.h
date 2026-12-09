@@ -157,13 +157,6 @@ typedef struct gb_voice {
     uint32_t seed;
     union {                             /* the engine's own state (LoVE: SLOOP 3's cut engines gone; FM6 and ACID use raw) */
         struct { uint8_t smp, eng; uint32_t gen; float gain; } dlxr;   /* (LoVE) DRUM, an LXR kit's sound (smp 3, drum.c) */
-        struct {                        /* DRUM, your kit's sound (smp 1, drum.c) */
-            uint8_t smp, idx, ended;
-            uint16_t zone; int16_t pred;
-            uint32_t pos;
-            float frac, s0, s1, step, denv, dkf, gain;
-            float lpk, lp, drv, hv; uint8_t hold, hn;   /* (LoVE) a PULSE SAMPLE cell's TONE DRIVE LOFI */
-        } dsmp;
         struct { uint32_t pos; float frac, s0, s1, lp; int16_t pred; uint16_t zone; uint8_t idx, ended, primed; } smp;
         struct {                        /* SLICE (slice.c): a slice of the material, forwards or backwards */
             uint32_t pos, a, b, tgt, ws;    /* the decoder's position; the slice [a, b); where the seek goes; the window */
@@ -417,14 +410,10 @@ void drum_knob_turn(gb_patch *p, int lane, int f, int d);
 int drum_knob_min(int f);
 int drum_knob_max(const gb_patch *p, int lane, int f);
 const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8]);
-int drum_is_pulse(const gb_patch *p);                    /* the kit is PULSE (not one of your sample kits) */
 void drum_dv_default(uint8_t dv[GB_DV_N], int lane);     /* a key's sound as the init kit plays it */
 void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model);   /* a sound to another model, its values that model's */
-/* (LoVE, project 27) PULSE's 7th MODEL, SAMPLE: a sound of your slots (U1..U24) in the cell, as in a Drum Rack. Its dv
- * rows: PITCH (64: as recorded, a semitone a step), RATIO (the slot), TONE DRIVE LOFI, DECAY (LLXR_DEC_MAX: to its end).
- * The slot's zone at the cell's key, else its first (one sound) */
-#define DRUM_M_SAMPLE 6
-#define DRUM_NMODEL 7
+/* PULSE's models (LLXR_M_*); (5.51) the 7th, SAMPLE (projects 27..32: 6), is gone: samples are DUST's KIT */
+#define DRUM_NMODEL 6
 /* (project 24) an older project's sound into PULSE's: its kit's shape offsets (TONE RESO DRIVE PUNCH; SWP T SNAP
  * ATTACK CURVE GRIT, 0 none) on the init kit's values, its decay steps and fine decay into its DECAY */
 void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine);

@@ -2760,8 +2760,8 @@ static void tw_vmem(uint8_t *m, int k)        /* a voice that sounds: six carrie
 }
 static int preset_named(const char *n);
 static int sb_goto(int cat) { for (int i = 0; i < SB_NCAT + 2 && sb_cat != cat; i++) turn(ENC_KNOB1, 1); return sb_cat == cat; }
-/* 3.3.6: YOUR KITS: a sample slot as the drum track's kit, by its sample's name; another kit, then found again with
- * PRESETS; saved with the project (the reboot after compares it) */
+/* (5.51, Loup) PULSE is all synthesis: a sample slot sent is no kit of the drum track's (YOUR KITS gone, kits of
+ * samples are DUST's KIT); PRESETS on the drums walks PULSE's kits only, and the drums still play */
 static void sc_ukit(void)
 {
     boot_wait();
@@ -2770,24 +2770,13 @@ static void sc_ukit(void)
     wait_ms(1500);
     int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;
     trk = dt; tap(B_HOME); wait_ms(200);
-    int want = UK_BASE + GB_KIT_USR + 1, found = 0, kits = 0;
-    for (int i = 0; i < 60 && !found; i++) { turn(ENC_PRESETS, 1); if (preset_of[trk] == want) found = 1; else if (preset_of[trk] >= 0 && preset_of[trk] < gb_npresets) kits++; }
-    EXPECT(found, "PRESETS on the drums: USR2 not among the kits (%d kits walked)", kits);   /* (LoVE: PULSE, one kit: YOUR KITS next) */
-    EXPECT(sticky == PG_SND && sb_cat == SB_UKIT && !strcmp(snd_name(preset_of[trk]), "TWIN"), "YOUR KITS: '%s' (cat %d)", snd_name(preset_of[trk]), sb_cat);
-    EXPECT((int)gb_ev(&S.trk[trk].patch, 0) == GB_KIT_USR + 1, "the kit is not USR2 (%d)", (int)gb_ev(&S.trk[trk].patch, 0));
+    int bad = 0;
+    for (int i = 0; i < 60; i++) { turn(ENC_PRESETS, 1); if (preset_of[trk] >= UK_BASE || (sticky == PG_SND && sb_cat != K_KIT + 1)) bad++; }
+    EXPECT(!bad, "PRESETS on the drums: %d steps out of PULSE's kits (category %d)", bad, sb_cat);
+    EXPECT(!snd_ok(UK_BASE + 6) && !preset_valid(UK_BASE + 6, ENG_DRUM), "a slot as a kit still taken");
     shot("ukit");
-    char pt[24]; param_text(pt, ENG_DRUM, 0, S.trk[trk].patch.p[SP_E0]);
-    EXPECT(!strcmp(pt, "TWIN"), "the KIT value shows '%s', not the sample's name", pt);
-    turn(ENC_PRESETS, 3);                                  /* (on, past it: a factory kit) */
-    EXPECT(preset_of[trk] != want, "PRESETS stayed on USR2");
-    for (int i = 0; i < 60 && preset_of[trk] != want; i++) turn(ENC_PRESETS, -1);
-    EXPECT(preset_of[trk] == want && (int)gb_ev(&S.trk[trk].patch, 0) == GB_KIT_USR + 1, "USR2 not found again (%d)", preset_of[trk]);
-    /* the drum track plays it: a pad heard */
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), trk, 0, 1.0f); double pk = peak_over(300);
-    EXPECT(pk > 0.01, "the kit USR2 silent (peak %.4f)", pk);
-    wait_ms(2600);
-    save_and_wait();
-    EXPECT(preset_of[trk] == want, "the save changed the kit");
+    EXPECT(pk > 0.01, "the drums silent (peak %.4f)", pk);
 }
 static void sc_sounds(void)
 {
@@ -2914,7 +2903,7 @@ static void sc_sounds(void)
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }
     EXPECT(is_drum(trk), "no drum track chosen");
     int k0 = preset_of[trk]; turn(ENC_PRESETS, 1); wait_ms(200);
-    EXPECT(sticky == PG_SND && (sb_cat == K_KIT + 1 || sb_cat == SB_UKIT) && (k0 >= 0 || preset_of[trk] != k0), "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);   /* (LoVE: one kit, PULSE: then YOUR KITS) */
+    EXPECT(sticky == PG_SND && sb_cat == K_KIT + 1 && (k0 >= 0 || preset_of[trk] != k0), "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);   /* (LoVE: one kit, PULSE; 5.51: no YOUR KITS) */
     shot("sounds-kits");
     turn(ENC_KNOB2, 1); turn(ENC_KNOB2, -1); wait_ms(100); EXPECT(sticky == PG_SND && sb_back < 0, "a knob did not keep SOUNDS");   /* (LoVE 5.27) */
     tapkey(white_key[0]); wait_ms(100);   /* (LoVE: one kit, PULSE) */
@@ -3262,8 +3251,8 @@ static void sc_shape(void)
     tap(B_EDIT); wait_ms(200);
     EXPECT(sticky == PG_KIT, "EDIT again on its last page: not round to KIT (page %d)", sticky);
 }
-/* (LoVE, project 27) a PULSE cell on MODEL SAMPLE (Drum Rack): the SNARE's SOURCE page, MODEL to SAMPLE, the slot U5;
- * its knobs PITCH SAMPLE, then FILTER: TONE DRIVE only */
+/* (LoVE, project 27 .. 5.50: MODEL SAMPLE; 5.51: gone, PULSE all synthesis) the SNARE's SOURCE page: MODEL goes no
+ * further than CYMBAL; the cell's name follows its MODEL */
 static void sc_dsample(void)
 {
     boot_wait();
@@ -3274,21 +3263,13 @@ static void sc_dsample(void)
     tapkey(3); wait_ms(150);
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 3); wait_ms(200);   /* (EDIT = KIT; SELECT: KIT (TUNE DEC, PR #30), SOUND, SOURCE) */
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
-    turn(ENC_KNOB1, 9); wait_ms(100); turn(ENC_KNOB4, 4); wait_ms(100);
-    EXPECT(p->dv[n][0] == DRUM_M_SAMPLE && drum_knob_get(p, n, GB_DK_RATIO) == 4, "SAMPLE U5: model %d slot %d", p->dv[n][0], drum_knob_get(p, n, GB_DK_RATIO));
-    EXPECT(V.knob[1].label && !strcmp(V.knob[1].label, "PITCH") && V.knob[2].label && !strcmp(V.knob[2].label, "--") && V.knob[3].label && !strcmp(V.knob[3].label, "SAMPLE"), "SAMPLE's knobs");
-    EXPECT(V.pad_names[n] && !strcmp(V.pad_names[n], "U5") && V.pad_names[0] && !strcmp(V.pad_names[0], "KICK"), "the cell's name not its sound now: %s (U5), the kick's %s",
-           V.pad_names[n] ? V.pad_names[n] : "-", V.pad_names[0] ? V.pad_names[0] : "-");   /* (Loup: the name at the foot follows) */
+    turn(ENC_KNOB1, 9); wait_ms(150);
+    EXPECT(p->dv[n][0] == 5 && V.pad_names[n] && !strcmp(V.pad_names[n], "CYMBAL") && V.pad_names[0] && !strcmp(V.pad_names[0], "KICK"),
+           "MODEL past CYMBAL (5): model %d, the cell's name %s, the kick's %s", p->dv[n][0], V.pad_names[n] ? V.pad_names[n] : "-", V.pad_names[0] ? V.pad_names[0] : "-");
     for (int i = 0; i < 16; i++) { uint8_t d[GB_DV_N]; drum_dv_default(d, i); EXPECT(d[0] == PAD_MODEL[i], "PAD_MODEL[%d] %d, the engine's %d", i, PAD_MODEL[i], d[0]); }
-    shot("dsample");
-    tap(B_EDIT); wait_ms(200);
-    EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "TONE") && V.knob[1].label && !strcmp(V.knob[1].label, "--") && V.knob[3].label && !strcmp(V.knob[3].label, "DRIVE"), "SAMPLE's FILTER");
-    turn(ENC_KNOB1, -40); wait_ms(100);
-    shot("dsample-filter");
-    turn(ENC_SELECT, -1); wait_ms(200);                           /* (back on SOURCE: MODEL CYMBAL) */
-    turn(ENC_KNOB1, -1); wait_ms(150);
-    EXPECT(p->dv[n][0] == 5 && V.pad_names[n] && !strcmp(V.pad_names[n], "CYMBAL"), "MODEL CYMBAL: the cell's name %s", V.pad_names[n] ? V.pad_names[n] : "-");
     shot("dsample-cym");
+    turn(ENC_KNOB1, -1); wait_ms(150);
+    EXPECT(p->dv[n][0] == 4 && V.pad_names[n] && !strcmp(V.pad_names[n], "OPEN"), "MODEL OPEN HAT: the cell's name %s", V.pad_names[n] ? V.pad_names[n] : "-");
 }
 static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never changed, 4 kits of yours from it */
 {
@@ -3303,7 +3284,7 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
     EXPECT(pkit == 0, "a new project not on INIT (%d)", pkit);
     turn(ENC_KNOB1, 9); wait_ms(100);
-    EXPECT(pkit == 1 && ukit[0][n][0] == DRUM_M_SAMPLE && p->dv[n][0] == DRUM_M_SAMPLE, "INIT edited: not KIT 1 (%d)", pkit);
+    EXPECT(pkit == 1 && ukit[0][n][0] == 5 && p->dv[n][0] == 5, "INIT edited: not KIT 1 (%d)", pkit);
     sticky = PG_KIT; wait_ms(200);
     EXPECT(V.knob[0].value && !strcmp(V.knob[0].value, "KIT 1"), "KIT shows '%s'", V.knob[0].value ? V.knob[0].value : "");
     shot("ukits");
@@ -3311,16 +3292,16 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     { uint8_t d[GB_DV_N]; drum_dv_default(d, n); EXPECT(pkit == 0 && !memcmp(d, p->dv[n], GB_DV_N), "INIT not INIT's"); }
     shot("ukits-init");
     turn(ENC_KNOB1, 1); wait_ms(100);
-    EXPECT(pkit == 1 && p->dv[n][0] == DRUM_M_SAMPLE, "KIT 1 not back");
+    EXPECT(pkit == 1 && p->dv[n][0] == 5, "KIT 1 not back");
     turn(ENC_KNOB1, 1); wait_ms(100);
-    EXPECT(pkit == 2 && p->dv[n][0] != DRUM_M_SAMPLE, "KIT 2 not INIT's copy");
+    EXPECT(pkit == 2 && p->dv[n][0] != 5, "KIT 2 not INIT's copy");
     turn(ENC_KNOB1, -1); wait_ms(100);
     wait_ms(2600);
     save_and_wait();
     new_project(0); wait_ms(200);
-    EXPECT(pkit == 0 && ukit[0][n][0] == DRUM_M_SAMPLE, "NEW: your kits lost");
+    EXPECT(pkit == 0 && ukit[0][n][0] == 5, "NEW: your kits lost");
     load_project(0); wait_ms(300);
-    EXPECT(pkit == 1 && ukit[0][n][0] == DRUM_M_SAMPLE && S.trk[dt].patch.dv[n][0] == DRUM_M_SAMPLE, "opened again: KIT 1 lost (%d)", pkit);
+    EXPECT(pkit == 1 && ukit[0][n][0] == 5 && S.trk[dt].patch.dv[n][0] == 5, "opened again: KIT 1 lost (%d)", pkit);
 }
 /* (Loup 5.49: "en charge l'indicateur est erratique") on the cell the level never climbs with the noise; a charger
  * (no computer) seen, the level only climbs; the charger out, the level of the cell again */

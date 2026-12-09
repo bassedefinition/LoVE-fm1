@@ -34,7 +34,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   const LVs = () => pg.evaluate(() => LV && { playing: LV.playing, bpm: LV.bpm, trk: LV.trk, cur: LV.t.map(t => t.cur), level: LV.t.map(t => t.level), mute: LV.t.map(t => t.mute), punch: LV.punch, pads: LV.pads });
   await pg.click('#con'); await pg.waitForTimeout(1500);
   check(await pg.evaluate(() => !!info && info.proto === 2), 'connected, protocol 2');
-  check(await pg.evaluate(() => NAMES.presets.length > 20 && NAMES.kits.length === 29 && NAMES.user.length === 32 && NAMES.kinds.length >= 9), 'the lists read (NAMES)');
+  check(await pg.evaluate(() => NAMES.presets.length > 20 && NAMES.kits.length === 5 && NAMES.user.length === 32 && NAMES.kinds.length >= 9), 'the lists read (NAMES)');
   /* LIVE */
   await tab('live'); await shot('live-0');
   await pg.click('#tab_live .btn.big.grn'); await pg.waitForTimeout(900);
@@ -287,26 +287,13 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(kt.nz === 3 && kt.magic === 'KCEL' && kt.c1 === 'CLAP' && kt.c1s.join() === '70,251,40,2' && kt.c2p === 4, 'KIT: sent with its sheet: names, VOLUME PITCH DECAY PLAY (' + JSON.stringify(kt) + ')');
   check(kt.eng === 'SLICE' && kt.src === 6, 'KIT: DUST plays it (' + kt.eng + ', SRC ' + kt.src + ')');
   await shot('samples-kit'); await pg.evaluate(() => { Object.assign(SM, window.__was); drawSamples(); });
-  /* the same break to the drum track instead: U3 as its kit, the pattern on its pads (slice k on pad k) */
-  const bd2 = await pg.evaluate(async () => {
-    SM.slot = 2; SM.tgt = DRUM_T; drawSamples(); await uploadSamples(); await sleep(1500); await readSlots();
-    const s = await getSound(DRUM_T), P = await patRead(DRUM_T, 255), s2 = await getSound(0);
-    /* (3.3.6) one of YOUR KITS, named by the sample: another kit chosen, then this one found again */
-    const nameNow = s.name, pre = LV.t[DRUM_T].preset & 0x7FFF;
-    const techno = NAMES.presets.find(p => p.name === 'PULSE 2'); await live(10, DRUM_T, techno.i & 255, techno.i >> 8);
-    const away = (await getSound(DRUM_T)).v[0]; await live(10, DRUM_T, (3000 + KIT_USR + 2) & 255, (3000 + KIT_USR + 2) >> 8);
-    const back = await getSound(DRUM_T);
-    return { nameNow, pre, away, backKit: back.v[0], backName: back.name, nz: SM.slots[2].nz, kit: NAMES.kits[s.v[0]] && NAMES.kits[s.v[0]].name, notes: P.notes.length, n5: P.notes[5] && P.notes[5].note, at5: P.notes[5] && P.notes[5].at, synth: ENGINES[s2.e], src: s2.v[0],
-      opts: [...document.querySelectorAll('#tab_samples select')].some(x => [...x.options].some(o => /pads/.test(o.textContent))) };
-  });
-  console.log('  break on the drums:', JSON.stringify(bd2));
-  check(bd2.opts && bd2.nz === 16 && bd2.kit === 'U3', 'BREAK: on the drum track, U3 its kit (' + bd2.kit + ')');
-  check(bd2.notes === 16 && bd2.n5 === 5 && Math.abs(bd2.at5 - 960) <= 6, 'BREAK: the drums\' pattern, slice k on pad k (' + bd2.notes + ', pad ' + bd2.n5 + ' at ' + bd2.at5 + ')');
-  check(bd2.synth === 'SLICE' && bd2.src === 2, 'BREAK: track 1 kept as it was (SLICE, U2)');
-  check(bd2.pre === 3000 + 5 + 2 && bd2.nameNow === 'AMEN TES', 'BREAK: the drums play one of YOUR KITS, named by the sample (' + bd2.pre + ', ' + bd2.nameNow + ')');
-  check(bd2.away !== 7 && bd2.backKit === 7 && bd2.backName === 'AMEN TES', 'BREAK: PULSE 2 chosen, then the break\'s kit found again (' + bd2.away + ' -> ' + bd2.backKit + ', ' + bd2.backName + ')');
+  /* (5.51, Loup) PULSE is all synthesis: a break goes to a synth track (SLICE) only, the drums are no target; DRUM KIT lists no YOUR KITS */
+  const bd2 = await pg.evaluate(async () => { SM.mode = 2; SM.tgt = DRUM_T; drawSamples();
+    const o = [...document.querySelectorAll('#tab_samples select')].some(x => [...x.options].some(o => /pads|PULSE/.test(o.textContent)));
+    const t = SM.tgt; Object.assign(SM, window.__was); drawSamples(); return { o, t }; });
+  check(!bd2.o && bd2.t !== 3, 'BREAK: the drums no longer a target (' + JSON.stringify(bd2) + ')');
   await tab('kits'); await pg.waitForTimeout(800);
-  check(await pg.evaluate(() => KIT.btns.some(b => b.textContent.startsWith('AMEN TES') && !b.disabled)), 'DRUM KIT: YOUR KITS shows the break by its name');
+  check(await pg.evaluate(() => !document.querySelector('#tab_kits').textContent.includes('AMEN TES') && [...document.querySelectorAll('#tab_kits button')].some(b => b.textContent === 'INIT')), 'DRUM KIT: no YOUR KITS, PULSE\'s INIT / KIT 1..4 here');
   await shot('kits-yours');
   /* 4.0.3: A KIT FROM SAMPLES (as SLOOP 2.8.5's Drum kit page): files onto the pads by their names, PITCH, MATCH LEVELS,
    * (LoVE) the kit into one slot of the pool as long as it needs (U4), the drum track on it, FIT THE SLOT, a ZIP out and back */
@@ -328,18 +315,18 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     for (const p of KD.pads) if (p) p.len = 0;                      /* (back to whole: 125 KB, more than SLOOP's slot) */
     KD.dest = 3; KD.name = 'E2E KIT'; const split = !kOver() && kBytes(KD.pads) > 0x14000;
     window.confirm = () => true; await kSend(); await sleep(800); await kReadSlots();
-    await kUse(); await sleep(300); await live(0); const s = await getSound(DRUM_T);
+    await kUse(); await sleep(300); await live(0); const s = await getSound(0);
     const z = await zipIn(zipOut([{ name: 'K/01 KICK.wav', data: kWav(await kRender(KD.pads[0])) }, { name: 'K/03 SNARE.wav', data: kWav(await kRender(KD.pads[2])) }]));
     const back = Array(16).fill(null), save_ = KD.pads; KD.pads = back; await kAdd(z.map(x => new File([x.data], x.name.split('/').pop()))); const zback = KD.pads.map(p => p && p.fname); KD.pads = save_; drawMkKit();
-    return { at, l0, l1, gains, over1, over1b, split, n3: KD.slots[3].nz, n4: 0, name3: KD.slots[3].name, pre: LV.t[DRUM_T].preset & 0x7FFF, kit: s.v[0], zn: z.length, zback };
+    return { at, l0, l1, gains, over1, over1b, split, n3: KD.slots[3].nz, last: KD.pads.reduce((m, p, l) => p ? l : m, -1), name3: KD.slots[3].name, eng: ENGINES[s.e], src: s.v[0], zn: z.length, zback };
   });
   console.log('  kit from samples:', JSON.stringify(mk));
   check(mk.at[0] === 'BD 808.wav' && mk.at[2] === 'Snare_01.wav' && mk.at[4] === 'hh closed.wav' && mk.at[5] === 'OH open.wav' && mk.at[3] === 'clap.wav' && mk.at[1] === 'pad one.wav', 'KIT FROM SAMPLES: the files on the pads by their names');
   check(Math.abs(mk.l1 - mk.l0 / 2) < 3, 'KIT FROM SAMPLES: PITCH +12, the sound half as long (' + mk.l0 + ' -> ' + mk.l1 + ')');
   check(mk.gains.every(g => g <= 0 && g >= -24) && mk.gains.some(g => g === 0) && mk.gains.some(g => g < 0), 'KIT FROM SAMPLES: MATCH LEVELS (' + mk.gains.join(' ') + ')');
   check(mk.over1 && !mk.over1b, 'KIT FROM SAMPLES: FIT THE SLOT to a small room');
-  check(mk.split && mk.n3 === 7 && mk.name3 === 'E2E KIT', 'KIT FROM SAMPLES: the 7 pads in U4, longer than SLOOP\'s slot (' + mk.n3 + ')');
-  check(mk.kit === 0, 'KIT FROM SAMPLES: INTO PULSE, the drum track back on the PULSE kit, its cells SAMPLE U4 (kit ' + mk.kit + ')');   /* (LoVE, project 27: live 19, a Drum Rack) */
+  check(mk.split && mk.n3 === mk.last + 1 && mk.name3 === 'E2E KIT', 'KIT FROM SAMPLES: the pads in U4, a cell each up to the last, longer than SLOOP\'s slot (' + mk.n3 + ')');
+  check(mk.eng === 'SLICE' && mk.src === 4, 'KIT FROM SAMPLES: INTO DUST, DUST plays U4 as its KIT (' + mk.eng + ', SRC ' + mk.src + ')');   /* (5.51: PULSE all synthesis) */
   check(mk.zn === 2 && mk.zback[0] === '01 KICK.wav' && mk.zback[2] === '03 SNARE.wav', 'KIT FROM SAMPLES: a ZIP out and back on its pads');
   await shot('mkkit');
   /* (LoVE) PROJECTS: the library in the browser: the FM-1's project kept twice (two tempos), the first sent back (its

@@ -197,9 +197,14 @@ static void dv_put(wr *w, const uint8_t (*dv)[GB_DV_N])
 static void dv_get(rd *r, uint8_t (*dv)[GB_DV_N])
 {
     uint32_t m = r16(r);
-    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DV_N; k++) {
-        int v = r8(r), hi = k ? llxr_row_max(k - 1) : DRUM_NMODEL - 1;
-        if (dv) dv[l][k] = (uint8_t)(v > hi ? hi : v);
+    for (int l = 0; l < 16; l++) if ((m >> l) & 1u) {
+        int gone = 0;
+        for (int k = 0; k < GB_DV_N; k++) {
+            int v = r8(r), hi = k ? llxr_row_max(k - 1) : DRUM_NMODEL - 1;
+            if (!k) gone = v > hi;                       /* (27..32) a SAMPLE cell (5.51: gone): its key's own sound */
+            if (dv) dv[l][k] = (uint8_t)(v > hi ? hi : v);
+        }
+        if (dv && gone) drum_dv_default(dv[l], l);
     }
 }
 /* (older than 24) a drum sound's offsets from its kit's values: 18's TONE RESO DRIVE PUNCH (n 4), 23's SWP T SNAP

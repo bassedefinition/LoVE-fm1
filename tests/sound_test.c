@@ -983,9 +983,10 @@ static void pulse_test(void)
     dm_run(2, -1, 0, 1.0f);
     double L0 = 0, R0 = 0; for (int i = 0; i < 200 * GB_BLOCK; i++) { L0 += (double)dm_buf[0][i] * dm_buf[0][i]; R0 += (double)dm_buf[1][i] * dm_buf[1][i]; }
     CHECK(R < 0.25 * L && R0 > 0.5 * L0, "PAN left: L %.4f R %.4f", L, R);
-    gb_patch_set(&q, SP_E0, GB_KIT_USR);
-    CHECK(drum_knob_name(&q, 2, GB_DK_PAN) && !drum_knob_name(&q, 2, GB_DK_SNAP) && !drum_knob_name(&q, 2, GB_DK_MODEL), "your kit: PAN yes, SNAP MODEL no");
-    gb_patch_set(&q, SP_E0, GB_KIT_LXR);
+    {   /* (5.51) PULSE is all synthesis: no SAMPLE model left; an older project's SAMPLE cell (6) read back as its key's sound */
+        gb_patch q3; gb_patch_default(&q3, ENG_DRUM); drum_knob_turn(&q3, 1, GB_DK_MODEL, 20);
+        CHECK(q3.dv[1][0] == DRUM_NMODEL - 1 && DRUM_NMODEL == 6 && drum_knob_max(&q3, 1, GB_DK_MODEL) == 5, "MODEL past CYMBAL (%d)", q3.dv[1][0]);
+    }
     /* VELO: -64 flat, +63 steeper */
     double h0 = dm_run(2, -1, 0, 1.0f), s0 = dm_run(2, -1, 0, 0.4f);
     double hf = dm_run(2, GB_DK_VELO, -64, 1.0f), sf = dm_run(2, GB_DK_VELO, -64, 0.4f);
@@ -1076,34 +1077,8 @@ static void usr_test(void)
     char nm[9];
     CHECK(smp_user_nz(1) == 2 && !strcmp(smp_user_name(1, nm), "MYSET"), "the user slot was not taken (%d)", smp_user_nz(1));
     double a = play_rms(ENG_SAMPLE, smp_nsets() + 1, 1, 60, 200);
-    double k = play_rms(ENG_DRUM, GB_KIT_USR + 1, 3, 0, 200);   /* (the kick key: GM 36) */
-    double k0 = play_rms(ENG_DRUM, GB_KIT_USR + 1, 3, 2, 200);  /* (the snare: none in the slot) */
-    printf("  SAMPLE %.4f, kit: kick %.4f, snare %.6f\n", a, k, k0);
-    CHECK(a > 0.01 && k > 0.01 && k0 < 1e-6, "the user slot: SAMPLE %.4f kick %.4f snare %.6f", a, k, k0);
-    {   /* (LoVE, project 27) a PULSE cell on MODEL SAMPLE: the slot's zone at its key (KICK: GM 36), else its first
-         * (SNARE); TONE down dulls it, DRIVE makes it louder; the cell's PITCH +12 an octave up (half as long) */
-        double r[6];
-        for (int c = 0; c < 6; c++) {
-            reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
-            gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM);
-            int l = c == 1 ? 2 : 0; uint8_t *dv = p->dv[l];
-            drum_knob_turn(p, l, GB_DK_MODEL, DRUM_M_SAMPLE - dv[0]); drum_knob_turn(p, l, GB_DK_RATIO, 1);
-            if (c == 2) dv[1 + LLXR_TONE] = 30;
-            if (c == 3) dv[1 + LLXR_DRIVE] = 127;
-            if (c == 4) dv[1 + LLXR_LOFI] = 127;
-            if (c == 5) dv[1 + LLXR_DEC] = 40;
-            snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, l, 0.3f);
-            double e = 0; for (int bk = 0; bk < 200; bk++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) e += (double)snd_last_l[n] * snd_last_l[n]; }
-            r[c] = sqrt(e / (200.0 * GB_BLOCK));
-        }
-        printf("  PULSE SAMPLE cell: kick %.4f snare %.4f, TONE 30 %.4f, DRIVE %.4f, LOFI %.4f, DECAY 40 %.4f\n", r[0], r[1], r[2], r[3], r[4], r[5]);
-        gb_patch q2; gb_patch_default(&q2, ENG_DRUM); drum_knob_turn(&q2, 1, GB_DK_MODEL, DRUM_M_SAMPLE); drum_knob_turn(&q2, 1, GB_DK_RATIO, 30);
-        char tb[8];
-        CHECK(r[0] > 0.01 && r[1] > 0.01 && r[2] < r[0] * 0.8 && r[3] > r[0] * 1.1 && fabs(r[4] - r[0]) > r[0] * 0.01 && r[5] < r[0] * 0.8
-              && q2.dv[1][0] == DRUM_M_SAMPLE && q2.dv[1][1 + LLXR_RATIO] == 23 && !strcmp(drum_knob_text(&q2, 1, GB_DK_RATIO, tb), "U24")
-              && !strcmp(drum_knob_name(&q2, 1, GB_DK_RATIO), "SAMPLE") && !drum_knob_name(&q2, 1, GB_DK_PUNCH) && !strcmp(drum_knob_name(&q2, 1, GB_DK_LOFI), "LOFI"),
-              "PULSE's SAMPLE cell: %.4f %.4f %.4f %.4f %.4f %.4f", r[0], r[1], r[2], r[3], r[4], r[5]);
-    }
+    printf("  SAMPLE %.4f\n", a);
+    CHECK(a > 0.01, "the user slot: SAMPLE %.4f", a);
     smp_user_scan(1, 0, 0);
 }
 
@@ -1204,21 +1179,6 @@ static void break_slots_test(void)
     double cr = corr(o + 128, rv + 127, m5 - 400);
     printf("  slice 5 backwards: correlation %.4f with its part reversed\n", cr);
     CHECK(cr > 0.95, "REV: a break's slice not reversed (%.3f)", cr);
-    /* the same slot as the drum track's kit (USR1): pad k plays slice k */
-    int dbad = 0; double dmin = 1;
-    for (int j = 0; j < nz; j++) {
-        reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
-        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_USR);
-        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, j, 1.0f);
-        for (int b = 0; b < 120; b++) { if (b == 2) snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, j); snd_render(&S, out); for (int q = 0; q < GB_BLOCK; q++) o[b * GB_BLOCK + q] = snd_last_l[q]; }
-        int m = cut[j + 1] - cut[j]; double c = -1; int lag = 0;
-        for (int l = 0; l < 1500; l++) { double cc = corr(o + l, brk_pcm + cut[j], m - 1600); if (cc > c) { c = cc; lag = l; } }
-        if (j == 0) { double e = 0; for (int q = 0; q < 120 * GB_BLOCK; q++) e += fabs(o[q]); printf("  (pad 0: energy %.2f, best lag %d, correlation %.4f)\n", e, lag, c); }
-        if (c < dmin) dmin = c;
-        if (c < 0.9) dbad++;
-    }
-    printf("  the drums, USR1 as the kit: pad k is slice k (lowest correlation %.4f)\n", dmin);
-    CHECK(!dbad, "the drums' USR kit: %d pads not their slice", dbad);
     /* a single zone: as before (cut by DIV, its hits) */
     uslot[6] = 1; smp_user_scan(0, uslot, sizeof uslot);
     CHECK(slc_tabs[1].brk == 0 && slc_tabs[1].len == (uint32_t)(cut[1] - cut[0]), "one zone taken as slices (brk %d)", slc_tabs[1].brk);
