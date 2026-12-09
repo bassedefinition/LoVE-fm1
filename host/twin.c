@@ -2930,13 +2930,11 @@ static void sc_sounds(void)
     tap(B_HOME); wait_ms(200);
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }
     EXPECT(is_drum(trk), "no drum track chosen");
-    int k0 = preset_of[trk]; turn(ENC_PRESETS, 1); wait_ms(200);
-    EXPECT(sticky == PG_SND && sb_cat == K_KIT + 1 && (k0 >= 0 || preset_of[trk] != k0), "the drum track's PRESETS: page %d, category %d", sticky, sb_cat);   /* (LoVE: one kit, PULSE; 5.51: no YOUR KITS) */
+    int k0 = pkit, s0 = sticky; turn(ENC_PRESETS, 1); wait_ms(200);   /* (5.53, Loup) on PULSE, PRESETS walks the kits */
+    EXPECT(kit_pos(pkit) == kit_pos(k0) + 1 && sticky == s0, "the drum track's PRESETS: kit %d (from %d), page %d", pkit, k0, sticky);
     shot("sounds-kits");
-    turn(ENC_KNOB2, 1); turn(ENC_KNOB2, -1); wait_ms(100); EXPECT(sticky == PG_SND && sb_back < 0, "a knob did not keep SOUNDS");   /* (LoVE 5.27) */
-    tapkey(white_key[0]); wait_ms(100);   /* (LoVE: one kit, PULSE) */
-    EXPECT(preset_of[trk] == sb_o[0], "the first key did not choose its kit");
-    wait_ms(6000); EXPECT(sticky == PG_SND, "SOUNDS kept went away by itself");
+    turn(ENC_PRESETS, -1); wait_ms(200);
+    EXPECT(pkit == k0, "PRESETS back: kit %d (%d)", pkit, k0);
     for (int i = 0; i < NTRK && is_drum(trk); i++) { turn(ENC_ALGORITHM, -1); wait_ms(100); }
     /* the lights: HOME > LIGHTS on, every button glows faint in every frame, none is ever a full light for it */
     tap(B_HOME); wait_ms(200);
@@ -3323,6 +3321,11 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     turn(ENC_KNOB1, -4); wait_ms(100);
     { uint8_t d[GB_DV_N]; drum_dv_default(d, n); EXPECT(pkit == 0 && !memcmp(d, p->dv[n], GB_DV_N), "INIT not INIT's"); }
     shot("ukits-init");
+    turn(ENC_PRESETS, 3); wait_ms(100);                 /* (5.53, Loup) PRESETS walks the kits too */
+    EXPECT(pkit == UKIT_N + 3 && sticky == PG_KIT, "PRESETS right 3 from INIT: not 808 (%d, page %d)", pkit, sticky);
+    shot("ukits-presets-808");
+    turn(ENC_PRESETS, -5); wait_ms(100);
+    EXPECT(pkit == 0, "PRESETS left past INIT: not INIT (%d)", pkit);
     turn(ENC_KNOB1, 5); wait_ms(100);
     EXPECT(pkit == 1 && p->dv[n][0] == 6, "KIT 1 not back");
     turn(ENC_KNOB1, 1); wait_ms(100);

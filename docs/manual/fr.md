@@ -523,7 +523,7 @@ Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur
 
 ## Les kits
 
-Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606**, **707**, **808**, **909**, et vos **KIT 1 à KIT 4**. Page **KIT**, KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, KIT 1… KIT 4). PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
+Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606**, **707**, **808**, **909**, et vos **KIT 1 à KIT 4**. Page **KIT**, KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, KIT 1… KIT 4) ; **PRESETS** tourné fait de même depuis n'importe quelle page de PULSE (l'écran dit **PULSE · 808 · 4/9**). PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
 
 | Kit | |
 |---|---|
@@ -1110,7 +1110,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.52** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.53** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Le MIDI (menu)
 
