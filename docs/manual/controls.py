@@ -57,8 +57,10 @@ BUTTONS = [
     dict(key="SEQ", count=True, pages=[
         ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "le piano roll ; OCT+ tenu : la fiche de la note", "the piano roll; OCT+ held: the note's sheet", SYNTH),
         ("PATTERN", ["LEN", "DIV", "SWING", "GATE"], "la longueur, la vitesse, le swing, la durée des notes", "length, speed, swing, note length", None),
+        ("SWING", ["SOUND", "SWING"], "le swing propre d'un son (AUTO : celui du pattern ; une touche choisit le son)", "a sound's own swing (AUTO: the pattern's; a key picks the sound)", ("PULSE",)),
 ],
-         drums=("GRID → PATTERN", "sur PULSE : la grille, puis PATTERN", "on PULSE: the grid, then PATTERN"),
+         drums=("GRID → PATTERN → SWING", "sur PULSE : la grille (LEVEL : OFF puis 7 crans GHOST LIGHT SOFT MEDIUM NORM STRONG HARD), puis PATTERN, puis le swing de chaque son",
+                "on PULSE: the grid (LEVEL: OFF then 7 notches GHOST LIGHT SOFT MEDIUM NORM STRONG HARD), then PATTERN, then each sound's swing"),
          hold=("STEPS", "une touche par pas ; SELECT les blocs de 16 pas (1–16, 17–32, 33–48, 49–64, selon la longueur ; aussi OCT− OCT+) ; KNOB NOTE QUANT GATE STEPS, comme SEQ tapé (DIV et SWING : sur PATTERN) ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
                "one key a step; SELECT the blocks of 16 steps (1–16, 17–32, 33–48, 49–64, up to the length; also OCT− OCT+); KNOB NOTE QUANT GATE STEPS, as SEQ tapped (DIV and SWING: on PATTERN); a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
     dict(key="FX", count=True, pages=[

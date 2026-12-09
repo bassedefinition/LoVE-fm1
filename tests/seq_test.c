@@ -349,6 +349,13 @@ static void legacy_test(void)
     CHECK(t1 >= SEQ_TPS + SEQ_TPS / 2 && t1 < SEQ_TPS + SEQ_TPS / 2 + 8 && t2 >= 2 * SEQ_TPS && t2 < 2 * SEQ_TPS + 8, "swing 100: steps at %d, %d", t1, t2);
     seq_set_swing(&S, -1, 30); seq_set_swing(&S, 2, 90);
     CHECK(S.swing == 30 && S.t[2].swing == 90, "swing kept");
+    /* (LoVE) a drum sound's own swing: note 1 swung at 100 on a straight track, note 0 as the track */
+    reset(120.0f);
+    for (int st = 0; st < 4; st++) { seq_step_toggle(&S, 3, st, 0, 100); seq_step_toggle(&S, 3, st, 1, 100); }
+    S.nsw_trk = 3; seq_set_nswing(&S, 1, 100); seq_play(&S, 1); nlog = 0; run_to(SEQ_BAR);
+    { int a0 = -1, a1 = -1; for (int i = 0; i < nlog; i++) if (log_[i].on && log_[i].trk == 3 && log_[i].tick >= SEQ_TPS && log_[i].tick < 2 * SEQ_TPS) { if (log_[i].note == 0 && a0 < 0) a0 = (int)log_[i].tick; if (log_[i].note == 1 && a1 < 0) a1 = (int)log_[i].tick; }
+      CHECK(a0 >= SEQ_TPS && a0 < SEQ_TPS + 8 && a1 >= SEQ_TPS + SEQ_TPS / 2 && a1 < SEQ_TPS + SEQ_TPS / 2 + 8, "a sound's own swing: %d %d", a0, a1); }
+    seq_set_nswing(&S, 1, -1); CHECK(S.nsw[1] == 0, "the sound back to the track's swing");
     /* a gesture: several edits, one undo */
     reset(120.0f);
     seq_step_toggle(&S, 0, 2, 50, 100);
