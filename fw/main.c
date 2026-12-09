@@ -218,16 +218,18 @@ static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_SAVE[5] = { PG_SONG, PG_PROJ, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (LoVE 5.27) LAUNCH first, from anywhere */
                      GRP_SEQ[2] = { PG_NOTES, PG_PAT },                              /* a synth track */
                      GRP_DSEQ[8] = { PG_STEPS, PG_KIT, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX },   /* the drums' screen: GRID KIT SOUND SOURCE FILTER HIT AMP MIX */
-                     GRP_DEDIT[9] = { PG_KIT, PG_ENV, PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX, PG_DFLTS },   /* PULSE: EDIT, all the sound (5.44: a button = its domain on every track) */
+                     GRP_DEDIT[6] = { PG_DSOUND, PG_DSHAPE, PG_DFILT, PG_DMOTION, PG_DAMP, PG_DMIX },   /* PULSE: EDIT, the sound chosen (Loup 5.54: one button = one page, no page twice) */
+                     GRP_DSEL[2] = { PG_KIT, PG_ENV },                                 /* PULSE: SEL, the kit (KIT, then its TUNE DEC) */
+                     GRP_DLFO[1] = { PG_DFLTS },                                       /* PULSE: LFO, FILTERS of the 16 sounds */
                      GRP_DGRID[3] = { PG_STEPS, PG_PAT, PG_GROOVE },                            /* PULSE: SEQ, the notes */
                      GRP_DENV[1] = { PG_DENVS },   /* (audit 5.48, Loup: the old kit selector gone; EDIT > KIT) */
-                     GRP_DARP[1] = { PG_ROLL };   /* (audit 5.48, Loup: PULSE's sound pages on EDIT only; SEL, LFO: into EDIT, open_page) */   /* (5.47, Loup: 5.35's shortcuts kept, also on EDIT) */   /* PULSE: the 16 sounds' envelopes (no LFO, SEL, ARP page on PULSE: said) */
+                     GRP_DARP[1] = { PG_ROLL };   /* PULSE: ARP = ROLL; SEL = the kit, EDIT = the sound, LFO = FILTERS, ENV = ENVELOPES (5.54) */
 /* the one table: a button, the tracks (1 synths, 2 PULSE), its pages */
 #define G_(b, m, l) { b, m, sizeof l, l }
 static const struct { uint8_t btn, trks, n; const uint8_t *l; } GRPS[] = {
     G_(BTN_EDIT, 1, GRP_EDIT), G_(BTN_EDIT, 2, GRP_DEDIT), G_(BTN_SEQ, 1, GRP_SEQ), G_(BTN_SEQ, 2, GRP_DGRID),
     G_(BTN_ENV, 1, GRP_ENV), G_(BTN_ENV, 2, GRP_DENV), G_(BTN_LFO, 1, GRP_LFO), G_(BTN_ARP, 2, GRP_DARP),
-    G_(BTN_ARP, 1, GRP_ARP), G_(BTN_SEL, 1, GRP_SEL), G_(BTN_FX, 3, GRP_FX),
+    G_(BTN_ARP, 1, GRP_ARP), G_(BTN_SEL, 1, GRP_SEL), G_(BTN_SEL, 2, GRP_DSEL), G_(BTN_LFO, 2, GRP_DLFO), G_(BTN_FX, 3, GRP_FX),
     G_(BTN_GLO, 3, GRP_GLO), G_(BTN_SAVE, 3, GRP_SAVE) };
 /* the drums' own screen: GRID KIT SOUND SOURCE FILTER HIT AMP MIX (its place 0..7, -1: another page) */
 #define DPG_N 8
@@ -4185,10 +4187,6 @@ COLD static void open_page(int b)
     }
     if (sticky == PG_SND) sb_back = -1;                  /* (LoVE 5.27, Loup: EDIT never leads back to the sounds' list) */
     if (b == BTN_SAVE) { sticky = PG_SONG; grp_last[b] = 0; return; }   /* (LoVE 5.27, Loup) LAUNCH, one tap from anywhere; (5.44) tapped again too: the launcher never lost (PROJECT...: SELECT) */
-    if (is_drum(trk) && (b == BTN_SEL || b == BTN_LFO)) {   /* (audit 5.48, Loup) PULSE: SEL opens EDIT > FILTER, LFO EDIT > FILTERS; again: EDIT's next */
-        int t = b == BTN_SEL ? PG_DFILT : PG_DFLTS; b = BTN_EDIT;
-        if (sticky != t) { const uint8_t *e; int ne = grp_of(b, &e); for (int i = 0; i < ne; i++) if (e[i] == t) grp_last[b] = (uint8_t)i; open_btn = (int8_t)b; pg_trk = (int8_t)trk; sticky = (uint8_t)t; return; }
-    }
     const uint8_t *l; int n = grp_of(b, &l);
     if (!n) return;
     open_btn = (int8_t)b;

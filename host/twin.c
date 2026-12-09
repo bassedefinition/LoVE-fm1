@@ -1361,14 +1361,15 @@ static void sc_kept(void)
     tap(B_FX); wait_ms(250); EXPECT(sticky == PG_SLC, "FX 3rd tap: not TRANCE GATE (%d)", sticky);   /* (audit 5.48: FILT gone) */
     tap(B_HOME); wait_ms(200);
     while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
-    tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_DFILT, "PULSE SEL: not FILTER (%d)", sticky);
-    tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_DMOTION, "PULSE SEL again: not EDIT's next, HIT (%d)", sticky);   /* (audit 5.48: SEL, LFO into EDIT) */
+    tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_KIT, "PULSE SEL: not KIT (%d)", sticky);   /* (5.54, Loup: SEL = the kit, EDIT = the sound) */
+    tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_ENV, "PULSE SEL again: not KIT 2 (%d)", sticky);
     tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_ROLL, "PULSE ARP: not ROLL (%d)", sticky);
     tap(B_ARP); wait_ms(250); EXPECT(sticky == PG_ROLL, "PULSE ARP again: not ROLL, its only page (%d)", sticky);
     tap(B_LFO); wait_ms(250); EXPECT(sticky == PG_DFLTS, "PULSE LFO: not FILTERS (%d)", sticky);
     tap(B_ENV); wait_ms(250); tap(B_ENV); wait_ms(250); EXPECT(sticky == PG_DENVS, "PULSE ENV twice: not ENVELOPES, its only page (%d)", sticky);
-    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_DFLTS, "PULSE EDIT: not the EDIT page shown last, FILTERS (%d)", sticky);
-    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_KIT, "PULSE EDIT again: not KIT (%d)", sticky);
+    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_DSOUND, "PULSE EDIT: not SOUND (%d)", sticky);
+    tap(B_EDIT); wait_ms(250); EXPECT(sticky == PG_DSHAPE, "PULSE EDIT again: not SOURCE (%d)", sticky);
+    tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_ENV, "PULSE SEL: not the page it showed last, KIT 2 (%d)", sticky);
 }
 static void sc_mixui(void)
 {
@@ -2064,8 +2065,8 @@ static void sc_selwalk(void)
         else { set_sound(0, "SUB BASS"); trk = 0; }
         for (unsigned g = 0; g < sizeof BT; g++) {
             const uint8_t *l; int n = grp_of(BT[g], &l), want[12], m = 0;
-            for (int i = 0; i < n; i++) if (pg_shown(l[i]) && l[i] != PG_SONG2 && !(is_drum(trk) && (l[i] == PG_STEPS || l[i] == PG_KIT || l[i] == PG_DSOUND || l[i] == PG_DSHAPE))) want[m++] = l[i];
-            if (is_drum(trk) && (BT[g] == BTN_EDIT || BT[g] == BTN_SEQ || BT[g] == BTN_ARP || !m)) continue;   /* (PULSE: no LFO, no SEL) */   /* (the drums: their own screen, drums285; LoVE: no ARP on PULSE) */
+            for (int i = 0; i < n; i++) if (pg_shown(l[i]) && l[i] != PG_SONG2 && !(is_drum(trk) && (l[i] == PG_STEPS || l[i] == PG_DSOUND || l[i] == PG_DSHAPE))) want[m++] = l[i];
+            if (is_drum(trk) && (BT[g] == BTN_EDIT || BT[g] == BTN_SEQ || BT[g] == BTN_ARP || !m)) continue;   /* (5.54 PULSE: SEL = KIT, KIT 2; LFO = FILTERS) */   /* (the drums: their own screen, drums285; LoVE: no ARP on PULSE) */
             tap(B_HOME); wait_ms(150); tap(BT[g]); wait_ms(150);
             for (int k = 0; k < m + 1; k++) { turn(ENC_SELECT, -1); wait_ms(80); }
             EXPECT(sticky == want[0], "button %d track %d: SELECT left to the end: page %d, not %d", BT[g], trk, sticky, want[0]);
@@ -3208,14 +3209,16 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     for (int i = 0; i < 6; i++) { tap(B_FX); wait_ms(150); }   /* (audit 5.48: 7 FX pages, FILT gone) */
     EXPECT(sticky == PG_PUNCH, "FX x 8: not back on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 3); wait_ms(200);   /* (Loup, after the audit: KIT, its TUNE DEC page, SOUND, SOURCE) */
-    EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: KIT KIT2 SOUND SOURCE, not on SOURCE (%d)", sticky);
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.54: EDIT = SOUND SOURCE FILTER HIT AMP MIX) */
+    EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: SOUND SOURCE, not on SOURCE (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_DFILT, "PULSE EDIT: not FILTER after SOURCE (%d)", sticky);   /* (5.44: all the sound on EDIT) */
     turn(ENC_SELECT, 2); wait_ms(200); EXPECT(sticky == PG_DAMP, "PULSE EDIT: not AMP (%d)", sticky);
-    tap(B_SEL); wait_ms(200); EXPECT(sticky == PG_DFILT, "PULSE SEL: not FILTER (%d)", sticky);   /* (5.47, Loup: 5.35's shortcuts back: SEL = FILTER MOTION) */
-    tap(B_EDIT); wait_ms(200);
+    tap(B_SEL); wait_ms(200); EXPECT(sticky == PG_KIT, "PULSE SEL: not KIT (%d)", sticky);   /* (5.54, Loup: SEL = the kit, no EDIT page twice) */
+    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_ENV, "PULSE SEL: not KIT 2 (%d)", sticky);
+    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_ENV, "PULSE SEL past KIT 2: not KIT 2 (%d)", sticky);
+    tap(B_EDIT); wait_ms(200); EXPECT(sticky == PG_DAMP, "PULSE EDIT from SEL: not the page shown last, AMP (%d)", sticky);
     int n = V.drum_sel;
-    turn(ENC_SELECT, 9); wait_ms(300);                  /* (5.44) EDIT's last page: FILTERS of the 16 sounds */
+    tap(B_LFO); wait_ms(300);                           /* (5.54) LFO: FILTERS of the 16 sounds, its only page */
     EXPECT(sticky == PG_DFLTS && V.dpage == 9 && V.knob[1].label && !strcmp(V.knob[1].label, "TONE"), "LFO: not FILTERS (page %d)", sticky);
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
     turn(ENC_KNOB2, -6); wait_ms(100);
@@ -3238,7 +3241,7 @@ static void sc_shape(void)
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);                                       /* (the grid: a black key picks SNARE) */
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 3); wait_ms(200);   /* (EDIT = KIT; SELECT: KIT (TUNE DEC, PR #30), SOUND, SOURCE) */
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.54: EDIT = SOUND; SELECT: SOURCE) */
     EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not the 1st sound page (page %d, view %d %d)", sticky, V.page, V.dpage);
     gb_patch *p = &S.trk[dt].patch;
     int n = V.drum_sel, pi0 = drum_knob_get(p, n, GB_DK_PITCH), k0 = drum_knob_get(p, 0, GB_DK_PITCH);
@@ -3273,9 +3276,7 @@ static void sc_shape(void)
     tap(B_ENV); wait_ms(200); tap(B_EDIT); wait_ms(200);
     EXPECT(sticky == PG_DMIX, "EDIT from ENV: not the page it showed last, MIX (page %d)", sticky);
     tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_DFLTS, "EDIT again: not its next page, FILTERS (page %d)", sticky);   /* (5.44: tapped again, the next page) */
-    tap(B_EDIT); wait_ms(200);
-    EXPECT(sticky == PG_KIT, "EDIT again on its last page: not round to KIT (page %d)", sticky);
+    EXPECT(sticky == PG_DSOUND, "EDIT again on its last page: not round to SOUND (page %d)", sticky);   /* (5.54: KIT on SEL, FILTERS on LFO) */
 }
 /* (LoVE, project 27 .. 5.50: MODEL SAMPLE; 5.51: gone, PULSE all synthesis) the SNARE's SOURCE page: MODEL goes no
  * further than BELL (5.52); the cell's name follows its MODEL */
@@ -3287,7 +3288,7 @@ static void sc_dsample(void)
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 3); wait_ms(200);   /* (EDIT = KIT; SELECT: KIT (TUNE DEC, PR #30), SOUND, SOURCE) */
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.54: EDIT = SOUND; SELECT: SOURCE) */
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
     turn(ENC_KNOB1, 9); wait_ms(150);                  /* (5.52: BELL last, LoVE's cowbell) */
     EXPECT(p->dv[n][0] == 6 && V.pad_names[n] && !strcmp(V.pad_names[n], "BELL") && V.pad_names[0] && !strcmp(V.pad_names[0], "KICK"),
@@ -3306,7 +3307,7 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);
-    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 3); wait_ms(200);   /* (EDIT = KIT; SELECT: KIT (TUNE DEC, PR #30), SOUND, SOURCE) */
+    tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.54: EDIT = SOUND; SELECT: SOURCE) */
     gb_patch *p = &S.trk[dt].patch; int n = V.drum_sel;
     EXPECT(pkit == 0, "a new project not on INIT (%d)", pkit);
     turn(ENC_KNOB1, 9); wait_ms(100);

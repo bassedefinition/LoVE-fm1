@@ -49,8 +49,8 @@ BUTTONS = [
         ("VOICE 2", ["TRIM", "DETUNE", "START", ""], "DUST en SLICE ou KIT : le niveau, le désaccord, la partie ou la case sur la 1re touche",
          "DUST as SLICE or KIT: level, detune, the part or cell on the first key", ("DUST",)),
 ],
-         drums=("KIT → KIT 2 → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS", "sur PULSE, EDIT ouvre tout le son : le kit, puis TUNE et DEC de tout le kit, le son choisi, sa source, son filtre, son attaque, son ampli, son mix, puis les filtres des 16 sons",
-                "on PULSE, EDIT opens all the sound: the kit, then the whole kit's TUNE and DEC, the chosen sound, its source, filter, hit, amp, mix, then the 16 sounds' filters"),
+         drums=("SOUND → SOURCE → FILTER → HIT → AMP → MIX", "sur PULSE, EDIT ouvre le son choisi : son réglage, sa source, son filtre, son attaque, son ampli, son mix (le kit : SEL)",
+                "on PULSE, EDIT opens the chosen sound: its settings, source, filter, hit, amp, mix (the kit: SEL)"),
          hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "
                         "PULSE : + touche noire, MUTE d'un son",
                "a key erases its notes; KNOB shift, length, transpose; OCT− undoes, OCT+ redoes. PULSE: + a black key, a sound's MUTE")),
@@ -86,11 +86,12 @@ BUTTONS = [
         ("LFO", ["RATE", "WAVE", "PHASE", "FADE"], "le LFO", "the LFO", None),
         ("LFO 2", ["SYNC", "TRIG", "POL", ""], "calé au tempo, redéclenché, polarité", "tempo sync, retrigger, polarity", None),
         ("LFO DEST", ["PITCH", "FILTER", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)],
-         drums=("EDIT > FILTERS", "sur PULSE : ouvre EDIT à FILTERS, les filtres des 16 sons (tapé encore : la page suivante d'EDIT)", "on PULSE: opens EDIT at FILTERS, the 16 sounds' filters (tapped again: EDIT's next page)")),
+         drums=("FILTERS", "sur PULSE : les filtres des 16 sons (SOUND, TONE, RESO, TYPE)", "on PULSE: the 16 sounds' filters (SOUND, TONE, RESO, TYPE)")),
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
         ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
-         drums=("EDIT > FILTER", "sur PULSE : ouvre EDIT au filtre du son choisi (tapé encore : la page suivante d'EDIT, HIT…)", "on PULSE: opens EDIT at the chosen sound's filter (tapped again: EDIT's next page, HIT…)"),
+         drums=("KIT → KIT 2", "sur PULSE : le kit (INIT, 606, 707, 808, 909, KIT 1–4), puis TUNE et DEC de tout le kit",
+                "on PULSE: the kit (INIT, 606, 707, 808, 909, KIT 1–4), then the whole kit's TUNE and DEC"),
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),
