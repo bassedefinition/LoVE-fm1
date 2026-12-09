@@ -58,9 +58,7 @@ same settings settings-reboot
 run sounds sounds -                        # 3.2: a DX7 bank's voices by name, SOUNDS, the favourites, the lights
 run sounds-reboot reboot $O/sounds/flash.bin
 same sounds sounds-reboot
-run ukit ukit -                            # 3.3.6: YOUR KITS: a slot as the drums' kit, by its name, found again, kept
-run ukit-reboot reboot $O/ukit/flash.bin
-same ukit ukit-reboot
+run ukit ukit -                            # (5.51) PULSE is all synthesis: a sample slot is never a drum kit (nothing saved: no reboot)
 run calib calib -
 run calib-reboot reboot $O/calib/flash.bin
 same calib calib-reboot

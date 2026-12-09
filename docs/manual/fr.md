@@ -523,19 +523,18 @@ Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur
 
 ## Les kits
 
-Comme un Drum Rack, PULSE a **cinq kits** : **INIT** et vos **KIT 1 à KIT 4**. Page **KIT**, KNOB 1 passe de l'un à l'autre (INIT, KIT 1… KIT 4).
+Comme un Drum Rack, PULSE a **cinq kits** : **INIT** et vos **KIT 1 à KIT 4**. Page **KIT**, KNOB 1 passe de l'un à l'autre (INIT, KIT 1… KIT 4). PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
 
 | Kit | |
 |---|---|
 | **INIT** | le kit de base de LoVE (ses 16 moteurs LXR). Il ne change jamais : c'est toujours le même point de départ |
-| **KIT 1 à KIT 4** | vos kits, chacun une copie de l'INIT que vous sculptez case par case (moteur ou sample) |
-| **USR** | vos cases de samples jouées comme un kit (16 pads) |
+| **KIT 1 à KIT 4** | vos kits, chacun une copie de l'INIT que vous sculptez case par case |
 
 **Sculpter sans perdre l'INIT** : si vous touchez une case alors que l'INIT joue, LoVE copie l'INIT dans le premier KIT encore vierge, y fait la modification et passe dessus ; l'écran affiche **KIT 2 · FROM INIT** (par exemple). Les quatre déjà pris : **INIT EDITED: 4 KITS USED**, rien ne change. Sur un KIT, chaque réglage est gardé dans ce kit.
 
 Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau projet repart sur l'INIT, vos kits restent là). Un projet d'avant la 0.9 B5.20 dont la batterie avait été modifiée s'ouvre sur **KIT 1**, qui reprend ses sons. Le **PAN**, le **CHOKE** et la **VELO** de chaque son, le niveau, la reverb et le pan de la batterie restent liés à la piste : changer de kit ne les touche pas.
 
-**Un sample dans une case, comme un Drum Rack** <b class="st ok">DISPONIBLE</b> : dans un kit PULSE, chaque case peut jouer un de vos samples au lieu d'un moteur LXR. Page **SOURCE**, tournez **MODEL** jusqu'à **SAMPLE** : KNOB 2 **PITCH** (en demi-tons, ±0 : tel qu'enregistré), KNOB 4 **SAMPLE** la case **U1 à U24**. Si la case U est un kit, le son joué est celui de la même touche ; sinon, son seul son. Il garde **TONE** et **DRIVE** (page FILTER), **LOFI** (page AMP), **DECAY** (page SOUND et vue ENVELOPES : tout en haut, le sample jusqu'au bout), et PAN, VELO, CHOKE (page MIX). Les autres cases gardent leur moteur : un kick gabber à vous en 1, la caisse LXR en 3. Depuis l'éditeur web, onglet **Kit d'échantillons**, **DANS PULSE** le fait pour tous les pads d'un coup.
+**Et vos samples ?** Depuis la 0.9 B5.51, PULSE ne joue plus de samples : le modèle SAMPLE et les kits USR sont partis, pour que chaque case reste un vrai moteur. Un kit de samples (un kick gabber, vos frappes) va sur **DUST**, mode **KIT** : un sample par touche, chacun avec VOLUME, PITCH, PLAY et DECAY. Dans l'éditeur web, onglet **Kit d'échantillons**, **DANS DUST** l'y met d'un coup. Un ancien projet s'ouvre sans perte de piste : une case SAMPLE reprend le son de sa touche, une batterie sur un kit USR repart sur PULSE.
 
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
@@ -549,13 +548,13 @@ Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau p
 | **KIT** | KNOB 1 **KIT** le kit (**INIT**, **KIT 1** à **KIT 4**), 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
 | **KIT** (2/9) | **TUNE** et **DEC** de tout le kit : les 16 sons plus aigus ou plus graves, plus courts ou plus longs d'un seul geste |
 | **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DECAY** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
-| **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL, **SAMPLE** (un de vos samples, ci-dessus) (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
+| **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP, HAT, OPEN HAT, CYMBAL (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
 | **FILTER** | **TONE** (la coupure), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
 | **HIT** | l'attaque : **PUNCH** (l'enveloppe de hauteur), **SWEEP** (la durée de sa descente), **SNAP** (le clic d'attaque), **CLICK** (SNAP, OFFSET ou un transitoire T1, T2…) |
 | **AMP** | **ATTACK**, **CURVE** (la forme de la chute, de linéaire à exponentielle), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou **RING** (charleys, cymbale) |
 
-Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). <kbd>SEL</kbd> ouvre EDIT droit sur FILTER, <kbd>LFO</kbd> sur FILTERS. <kbd>ARP</kbd> ouvre le **ROLL** (<kbd>ARP</kbd> tenu + une touche répète le son ; sa vitesse : <kbd>GLO</kbd> > **MASTER**). La durée du son (**DECAY**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--** ; sur un kit **USR**, seuls PAN, VELO et CHOKE agissent.
+Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). Une case garde le nom de son pad (KICK, SNARE…) tant qu'elle joue son modèle d'origine ; changée de MODEL, elle prend le nom de ce qu'elle joue (par exemple **CYMBAL**), au pied de l'écran, sur les pads et au potard SOUND. <kbd>SEL</kbd> ouvre EDIT droit sur FILTER, <kbd>LFO</kbd> sur FILTERS. <kbd>ARP</kbd> ouvre le **ROLL** (<kbd>ARP</kbd> tenu + une touche répète le son ; sa vitesse : <kbd>GLO</kbd> > **MASTER**). La durée du son (**DECAY**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--**.
 
 **Les 16 sons d'un coup** <b class="st ok">DISPONIBLE</b> : sur PULSE, deux boutons montrent tout le kit, chacun son domaine.
 
@@ -584,7 +583,7 @@ Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas
 
 @@PATH SEQ|NOTES@@
 
-- **Pas à pas** : <kbd>SEQ</kbd> tenu, une touche par pas ; les potards gardent ceux de <kbd>SEQ</kbd> (NOTE, QUANT, GATE, STEPS). Un pas tenu : KNOB note, vélocité, ratchet, nudge ; <kbd>PRESETS</kbd> un lock ; <kbd>OCT+</kbd> sa condition, <kbd>OCT-</kbd> l'efface.
+- **Pas à pas** : <kbd>SEQ</kbd> tenu, une touche par pas ; <kbd>SELECT</kbd> passe d'un bloc de 16 pas au suivant (1–16, 17–32, 33–48, 49–64, selon la longueur ; le titre dit **STEPS 17-32**), comme <kbd>OCT-</kbd> / <kbd>OCT+</kbd> ; les potards gardent ceux de <kbd>SEQ</kbd> (NOTE, QUANT, GATE, STEPS). Un pas tenu : KNOB note, vélocité, ratchet, nudge, et <kbd>SELECT</kbd> le tempo ; <kbd>PRESETS</kbd> un lock ; <kbd>OCT+</kbd> sa condition, <kbd>OCT-</kbd> l'efface.
 - **NOTES**, le piano roll plein écran : <kbd>SEQ</kbd> tapé, page **NOTES** 1/2. Les touches écrivent le pas ; KNOB STEP, NOTE, LEN, FORCE ; <kbd>PRESETS</kbd> le zoom (8, 16, 32, 64 pas) ; <kbd>OCT+</kbd> tenu, la fiche de la note : SLIDE, NUDGE, FILL, MOVE, COPY, DELETE. **Effacer une note** : <kbd>EDIT</kbd> tenu + sa touche (<kbd>EDIT</kbd> tapé seul n'efface plus).
 - **PATTERN** : <kbd>SEQ</kbd>, <kbd>SELECT</kbd> un cran, page 2/2 (sur PULSE aussi, après GRID) : LEN (longueur), DIV (vitesse), SWING, GATE.
 
@@ -1092,7 +1091,7 @@ Les onglets, à gauche :
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
 | **Générateurs** | les générateurs par genre (chapitre *Les générateurs*) <b class="st ok">DISPONIBLE</b> |
 | **Samples** | vos cases : envoi, découpe, enregistrement (chapitre DUST) |
-| **Kit d'échantillons** | jusqu'à 16 WAV sur les pads, rangés d'après leur nom ; **DANS PULSE** les écrit dans une case U et met chaque pad qui a un son en case **SAMPLE** du kit PULSE (les autres gardent leur moteur) ; **ENVOYER** écrit seulement la case. En bas, **PULSE joue** : les boutons **INIT**, **KIT 1** à **KIT 4** choisissent le kit joué (comme KNOB 1 de la page KIT) ; **Revenir à INIT** remet le KIT choisi à l'INIT (ses cases sont perdues, après confirmation) |
+| **Kit d'échantillons** | jusqu'à 16 WAV sur les pads, rangés d'après leur nom ; **DANS DUST** les écrit dans une case U et DUST les joue en **KIT** (pad 1 = case 1, la touche blanche la plus grave ; chaque case se règle ensuite sur la FM-1 : VOLUME, PITCH, PLAY, DECAY) ; **ENVOYER** écrit seulement la case. En bas, **PULSE joue** : les boutons **INIT**, **KIT 1** à **KIT 4** choisissent le kit de PULSE (comme KNOB 1 de la page KIT) ; **Revenir à INIT** remet le KIT choisi à l'INIT (ses cases sont perdues, après confirmation) |
 | **Drum kit** | les kits, TUNE et DECAY par pad |
 | **FM6 bank** | B1–B27 et vos fichiers .syx (chapitre HALO) |
 | **Projects** | le projet, la bibliothèque, la sauvegarde complète |
@@ -1102,7 +1101,7 @@ Les onglets, à gauche :
 
 Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un transfert interrompu est abandonné après 10 s : renvoyez-le.
 
-<b class="st ok">DISPONIBLE</b> L'éditeur web passe sur la charte LoVE : logo LoVE ♥, mêmes couleurs et mêmes noms que l'écran de la FM-1, la piste choisie dans sa couleur, l'accent rose LoVE des deux côtés. La case de note « probabilité / condition » règle la chance ou la condition d'un pas.
+<b class="st ok">DISPONIBLE</b> L'éditeur web passe sur la charte LoVE : le logo de l'allumage (le cœur et le titre LoVE en pixel art, aussi en icône d'onglet), mêmes couleurs et mêmes noms que l'écran de la FM-1, la piste choisie dans sa couleur, l'accent rose LoVE des deux côtés. La case de note « probabilité / condition » règle la chance ou la condition d'un pas.
 
 # Réglages, MIDI et secours {: .ch-love }
 
@@ -1110,7 +1109,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.50** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.51** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Le MIDI (menu)
 

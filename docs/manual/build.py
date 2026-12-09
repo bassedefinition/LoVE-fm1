@@ -19,19 +19,14 @@ OUT = os.path.join(ROOT, "build", "manual")
 
 LANG = {
     "fr": dict(file="LoVE-manuel-FR.pdf", title="Manuel", sub="Groovebox live à 4 pistes pour la M-VAVE FM-1,<br>jouée au MiniLab 3",
-               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.50 · ÉDITION 9 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
+               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.51 · ÉDITION 10 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
                fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0",
                nobank="*La liste arrive avec la banque (PR en attente).*"),
     "en": dict(file="LoVE-manual-EN.pdf", title="Manual", sub="A 4-track live groovebox for the M-VAVE FM-1,<br>played from the MiniLab 3",
-               toc="Contents", ed="LoVE 0.9 · BETA 5.50 · EDITION 9 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
+               toc="Contents", ed="LoVE 0.9 · BETA 5.51 · EDITION 10 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
                fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
                nobank="*The list comes with the bank (pull request pending).*"),
 }
-
-HEART = ('<svg class="heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C5 15.5 1 11.8 1 7.2 C1 3.8 3.6 1.2 '
-         '6.8 1.2 C9 1.2 10.9 2.4 12 4.3 C13.1 2.4 15 1.2 17.2 1.2 C20.4 1.2 23 3.8 23 7.2 C23 11.8 19 15.5 12 21 Z" '
-         'fill="#FF4FB0"/></svg>')
-
 
 def pads():
     """the three banks' names, in order, from docs/PADS-DX7.md"""
@@ -86,11 +81,10 @@ def page(lang, toc_pages=None):
                     f'<span class="tp">{pg}</span></a></li>')
     cover = f'''<section class="cover">
   <div class="cv-top">{L["ed"]}</div>
-  <div class="cv-mark"><span class="wm">Lo<b>V</b>E</span>{HEART}</div>
-  <div class="cv-bars"><i></i><i></i><i></i><i></i></div>
+  <img class="cv-logo" src="love-logo.png" alt="LoVE">
   <div class="cv-title">{L["title"]}</div>
   <div class="cv-sub">{L["sub"]}</div>
-  <div class="cv-tracks">DUST · HALO · ACID · PULSE</div>
+  <div class="cv-tracks"><b class="t1">DUST</b> · <b class="t2">HALO</b> · <b class="t3">ACID</b> · <b class="t4">PULSE</b></div>
   <div class="cv-foot">{L["fork"]}</div>
 </section>'''
     tocs = f'<section class="toc"><h2 class="toch">{L["toc"]}</h2><ol>{"".join(rows)}</ol></section>'
