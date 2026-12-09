@@ -413,7 +413,7 @@ const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8]);
 void drum_dv_default(uint8_t dv[GB_DV_N], int lane);     /* a key's sound as the init kit plays it */
 void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model);   /* a sound to another model, its values that model's */
 /* PULSE's models (LLXR_M_*); (5.51) the 7th, SAMPLE (projects 27..32: 6), is gone: samples are DUST's KIT */
-#define DRUM_NMODEL 6
+#define DRUM_NMODEL 7
 #define DRUM_NFKIT 4                                      /* (LoVE) PULSE's factory kits: 606 707 808 909 */
 extern const char *const drum_fkit_names[DRUM_NFKIT];
 void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit);  /* a factory kit's 16 sounds (from INIT's) */

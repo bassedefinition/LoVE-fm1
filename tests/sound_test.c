@@ -1012,7 +1012,7 @@ static void pulse_test(void)
     CHECK(R < 0.25 * L && R0 > 0.5 * L0, "PAN left: L %.4f R %.4f", L, R);
     {   /* (5.51) PULSE is all synthesis: no SAMPLE model left; an older project's SAMPLE cell (6) read back as its key's sound */
         gb_patch q3; gb_patch_default(&q3, ENG_DRUM); drum_knob_turn(&q3, 1, GB_DK_MODEL, 20);
-        CHECK(q3.dv[1][0] == DRUM_NMODEL - 1 && DRUM_NMODEL == 6 && drum_knob_max(&q3, 1, GB_DK_MODEL) == 5, "MODEL past CYMBAL (%d)", q3.dv[1][0]);
+        CHECK(q3.dv[1][0] == DRUM_NMODEL - 1 && DRUM_NMODEL == 7 && drum_knob_max(&q3, 1, GB_DK_MODEL) == 6, "MODEL past BELL (%d)", q3.dv[1][0]);
     }
     /* VELO: -64 flat, +63 steeper */
     double h0 = dm_run(2, -1, 0, 1.0f), s0 = dm_run(2, -1, 0, 0.4f);

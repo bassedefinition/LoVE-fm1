@@ -1553,7 +1553,7 @@ COLD static void fill_view(ui_view *v)
     v->send_dly = (uint8_t)(S.trk[trk].send_dly.tgt * 100.0f + 0.5f); v->send_rev = (uint8_t)(S.trk[trk].send_rev.tgt * 100.0f + 0.5f);
     {   /* (LoVE, Loup: "changer le preset de la case 1, le nom en bas ne change pas") each PULSE cell's name: its pad's
          * (KICK..) while it keeps its own MODEL, else what it plays now (SNARE, CYMBAL) */
-        static const char MOD[DRUM_NMODEL][7] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN", "CYMBAL" };
+        static const char MOD[DRUM_NMODEL][7] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN", "CYMBAL", "BELL" };
         const gb_patch *dp = &S.trk[MIDI_DRUM_TRACK].patch; int pl = dp->engine == ENG_DRUM;
         for (int i = 0; i < 16; i++) {
             int m = dp->dv[i][0];                                /* (MODEL) */
