@@ -115,3 +115,6 @@ body.simple .adv{display:none}
 .clip .snd{font-size:10px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.clip.cur .snd{color:#111}
 .menu .mi.on{background:var(--panel3);color:var(--acc)}
 .clip:not(.has):not(.cur) .snd{opacity:.3}
+.cellpages{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:start}
+.cellpages .knobs{display:grid;grid-template-columns:repeat(4,auto)}
+.btn.cellon{background:var(--t4);border-color:var(--t4);color:#0A0A0C}

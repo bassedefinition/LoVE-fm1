@@ -295,6 +295,30 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await tab('kits'); await pg.waitForTimeout(800);
   check(await pg.evaluate(() => !document.querySelector('#tab_kits').textContent.includes('AMEN TES') && [...document.querySelectorAll('#tab_kits button')].some(b => b.textContent === 'INIT')), 'DRUM KIT: no YOUR KITS, PULSE\'s INIT / KIT 1..4 here');
   await shot('kits-yours');
+  /* (LoVE, Loup) a PULSE cell in depth: MODEL and every knob of its engine, set on the FM-1 (op 19), read back (op 23) */
+  { await pg.evaluate(() => live(20, 0, 0).then(drawKits)); await pg.waitForTimeout(900);
+    const a = await pg.evaluate(() => ({ g: [...document.querySelectorAll('#tab_kits .cellpages .pgroup h4')].map(h => h.textContent).join(),
+      lab: [...document.querySelectorAll('#tab_kits .cellpages .knob .l')].map(l => l.textContent), want: LV.cell && DK_PAGES.flatMap(([, fs]) => fs).map(f => LV.cell.k[f].name).filter(Boolean),
+      model: KIT.model.value, btn: KIT.cellBtns[0].textContent, n: KIT.cellBtns.length }));
+    check(a.g === 'SOURCE,FILTER,HIT,AMP,MIX' && a.n === 16 && a.model === '0' && a.btn === 'KICK' && a.want && a.lab.join() === a.want.join(), 'CELL: KICK, its pages and knobs as the FM-1 names them (' + JSON.stringify(a) + ')');
+    let r = await pg.evaluate(() => live(19, 0, 4, 90).then(s => ({ v: s.cell.k[4].v, kit: s.pkit })));
+    check(r.v === 90 && r.kit === 1, 'CELL: TONE set on INIT, the first KIT its copy (' + JSON.stringify(r) + ')');
+    r = await pg.evaluate(async () => { const k = [...document.querySelectorAll('#tab_kits .knob')].find(k => k.dataset.f === '5'), b = k.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + 15, v: LV.cell.k[5].v }; });
+    await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await pg.mouse.move(r.x, r.y - 40, { steps: 5 }); await pg.mouse.up(); await pg.waitForTimeout(700);
+    const r2 = await pg.evaluate(() => LV.cell.k[5].v); check(r2 > r.v, 'CELL: RESO dragged up, the FM-1 follows (' + r.v + ' -> ' + r2 + ')');
+    r = await pg.evaluate(() => Promise.all([live(19, 0, 16, -20 & 255), live(19, 0, 17, 2), live(19, 0, 18, -10 & 255), live(19, 0, 6, 1)]).then(() => LV.cell.k));
+    check(r[16].v === -20 && r[17].v === 2 && r[18].v === -10 && r[6].v === 1, 'CELL: PAN L20, CHOKE B, VELO -10, TYPE HP (' + [16, 17, 18, 6].map(f => r[f].v) + ')');
+    await pg.waitForTimeout(500);
+    const t = await pg.evaluate(() => [...document.querySelectorAll('#tab_kits .knob')].filter(k => ['16', '17', '6'].includes(k.dataset.f)).map(k => k.querySelector('.v').textContent).join());
+    check(t === 'HP,L20,B', 'CELL: values in words as on the FM-1 (' + t + ')');
+    await pg.selectOption('#tab_kits .tools select', '1'); await pg.waitForTimeout(800);
+    r = await pg.evaluate(() => ({ m: LV.cell.models[0], grit: LV.cell.k[14].name, btn: KIT.cellBtns[0].textContent, lab: [...document.querySelectorAll('#tab_kits .cellpages .knob .l')].map(l => l.textContent).join() }));
+    check(r.m === 1 && r.grit === 'NOISE' && r.btn === 'SNARE' && r.lab.includes('NOISE'), 'CELL: MODEL SNARE, its own knobs (' + JSON.stringify(r) + ')');
+    await pg.evaluate(() => KIT.cellBtns[3].click()); await pg.waitForTimeout(800);
+    r = await pg.evaluate(() => ({ sel: KIT.sel, m: KIT.model.value, lab: [...document.querySelectorAll('#tab_kits .cellpages .knob .l')].map(l => l.textContent).join(), pages: [...document.querySelectorAll('#tab_kits .cellpages h4')].map(h => h.textContent).join() }));
+    check(r.sel === 3 && r.m === '2' && r.lab.includes('CLAPS') && r.lab.includes('SPREAD') && !r.lab.includes('PITCH') && r.pages === 'FILTER,HIT,AMP,MIX', 'CELL: CLAP chosen, its knobs only (no SOURCE) (' + JSON.stringify(r) + ')');
+    await shot('kits-cell');
+    await pg.evaluate(() => live(20, 1, 1).then(() => live(20, 0, 0)).then(drawKits)); await pg.waitForTimeout(500); }
   /* 4.0.3: A KIT FROM SAMPLES (as SLOOP 2.8.5's Drum kit page): files onto the pads by their names, PITCH, MATCH LEVELS,
    * (LoVE) the kit into one slot of the pool as long as it needs (U4), the drum track on it, FIT THE SLOT, a ZIP out and back */
   await tab('mkkit'); await pg.waitForTimeout(400);
