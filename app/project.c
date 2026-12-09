@@ -715,7 +715,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     if (ver >= 28) {                                  /* 28: PULSE's kits */
         uint32_t pk = r8(&r), nk = r8(&r);
         for (uint32_t k = 0; k < nk; k++) dv_get(&r, x && x->ukit && k < PRJ_NUKIT ? x->ukit[k] : 0);
-        if (x && x->ukit) x->pkit = (uint8_t)(pk <= nk && pk <= PRJ_NUKIT ? pk : 0);
+        if (x && x->ukit) x->pkit = (uint8_t)((pk <= nk && pk <= PRJ_NUKIT) || (pk > PRJ_NUKIT && pk <= PRJ_NUKIT + DRUM_NFKIT) ? pk : 0);   /* (5..8: a factory kit) */
         for (int i = 0; i < 16; i++) { uint32_t v = ver >= 29 ? r8(&r) : 100u; if (x) x->kvol[i] = (uint8_t)(v > 100u ? 100u : v); }   /* 29: DUST's KIT volumes */
         if (ver >= 30) for (int i = 0; i < 16; i++) { int8_t p = (int8_t)r8(&r); uint32_t d = r8(&r), y = r8(&r);   /* 30: each cell's PITCH DECAY PLAY */
             if (x && x->kpit) { x->kpit[i] = (int8_t)(p < -24 ? -24 : p > 24 ? 24 : p); x->kdec[i] = (uint8_t)(d > 127u ? 127u : d); x->kply[i] = (uint8_t)(y < 1u || y > 4u ? 1u : y); } }

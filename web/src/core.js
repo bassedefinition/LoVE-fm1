@@ -93,7 +93,7 @@ function parseLive(b) {
       eng: o[q + 10], preset: u16(o, q + 11), meter: o[q + 13], used: u16(o, q + 14), step: o[q + 16], steps: o[q + 17], div: o[q + 18], gate: o[q + 19], swing: o[q + 20], quant: o[q + 21] }); }
   s.pads = []; for (let i = 0; i < 16; i++) { const x = o[45 + 22 * NTRK + i]; s.pads.push(x === undefined ? { tune: 0, dec: 0 } : { tune: (x >> 4) - 8, dec: (x & 15) - 4 }); }
   { const g = 45 + 22 * NTRK + 17; s.tone = o[g + 8] === undefined ? null : { glue: o[g], excl: o[g + 1], tilt: o[g + 2] - 100, low: o[g + 3] - 100, drive: o[g + 4], duck: [o[g + 5], o[g + 6], o[g + 7]], len: o[g + 8] }; }   /* (LoVE) GLUE COLOUR DUCK */
-  { const x = o[45 + 22 * NTRK + 16]; s.pkit = x === undefined ? -1 : x & 15; s.kitsUsed = x === undefined ? 0 : x >> 4; }   /* (28) PULSE's kit: 0 INIT, 1..4 yours */
+  { const x = o[45 + 22 * NTRK + 16]; s.pkit = x === undefined ? -1 : x & 15; s.kitsUsed = x === undefined ? 0 : x >> 4; }   /* (28) PULSE's kit: 0 INIT, 1..4 yours, 5..8 606 707 808 909 */
   return s;
 }
 const liveHooks = [];                                  /* the pages drawn from the state */

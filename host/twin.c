@@ -3316,10 +3316,14 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     sticky = PG_KIT; wait_ms(200);
     EXPECT(V.knob[0].value && !strcmp(V.knob[0].value, "KIT 1"), "KIT shows '%s'", V.knob[0].value ? V.knob[0].value : "");
     shot("ukits");
-    turn(ENC_KNOB1, -1); wait_ms(100);
+    turn(ENC_KNOB1, -1); wait_ms(100);                  /* (the KIT knob: INIT 606 707 808 909 KIT 1..4) */
+    { uint8_t fk[16][GB_DV_N]; drum_kit_factory(fk, 3);
+      EXPECT(pkit == UKIT_N + 4 && !memcmp(fk, p->dv, sizeof fk) && V.knob[0].value && !strcmp(V.knob[0].value, "909"), "KIT 1, left: not 909 (%d)", pkit); }
+    shot("ukits-909");
+    turn(ENC_KNOB1, -4); wait_ms(100);
     { uint8_t d[GB_DV_N]; drum_dv_default(d, n); EXPECT(pkit == 0 && !memcmp(d, p->dv[n], GB_DV_N), "INIT not INIT's"); }
     shot("ukits-init");
-    turn(ENC_KNOB1, 1); wait_ms(100);
+    turn(ENC_KNOB1, 5); wait_ms(100);
     EXPECT(pkit == 1 && p->dv[n][0] == 5, "KIT 1 not back");
     turn(ENC_KNOB1, 1); wait_ms(100);
     EXPECT(pkit == 2 && p->dv[n][0] != 5, "KIT 2 not INIT's copy");

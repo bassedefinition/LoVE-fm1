@@ -16,7 +16,7 @@ words({
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
   mkSend: 'Send to {x}', mkUse: 'Into DUST (from {x})', mkUsed: '{s} s of {t} s', mkOver: 'too long',
   mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'DUST plays {x} as its KIT: {p}.',
-  mkKits: 'PULSE plays', mkKitN: 'KIT {n}', mkKitHelp: 'INIT never changes. A cell changed on INIT (here or on the FM-1) goes into the first KIT still empty, a copy of INIT. Kept with the project.', mkKitClr: 'Back to INIT', mkKitSure: 'Put {x} back to INIT? Its cells are lost.',
+  mkKits: 'PULSE plays', mkKitN: 'KIT {n}', mkKitHelp: 'INIT and the factory kits never change. A cell changed on one of them (here or on the FM-1) makes the first KIT still empty a copy of it. Kept with the project.', mkKitClr: 'Back to INIT', mkKitSure: 'Put {x} back to INIT? Its cells are lost.',
   mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
 }, {
   tab_mkkit: 'Kit d\'échantillons', mkTitle: 'Un kit de batterie avec tes échantillons, pour DUST',
@@ -25,7 +25,7 @@ words({
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
   mkSend: 'Envoyer dans {x}', mkUse: 'Dans DUST (depuis {x})', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
   mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'DUST joue {x} en KIT : {p}.',
-  mkKits: 'PULSE joue', mkKitN: 'KIT {n}', mkKitHelp: 'INIT ne change jamais. Une case changée sur INIT (ici ou sur la FM-1) va dans le premier KIT encore vide, copie de l\'INIT. Gardé avec le projet.', mkKitClr: 'Revenir à INIT', mkKitSure: 'Remettre {x} à INIT ? Ses cases sont perdues.',
+  mkKits: 'PULSE joue', mkKitN: 'KIT {n}', mkKitHelp: 'INIT et les kits d\'usine ne changent jamais. Une case changée sur l\'un d\'eux (ici ou sur la FM-1) fait du premier KIT encore vide sa copie. Gardé avec le projet.', mkKitClr: 'Revenir à INIT', mkKitSure: 'Remettre {x} à INIT ? Ses cases sont perdues.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
 const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */

@@ -184,6 +184,70 @@ void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model)
 }
 /* (LoVE, Loup 2026-12-09) the CLAP key plays the CLAP model: on drum 3 (a tom's FM sine) its tail rang as a pitch */
 void drum_dv_default(uint8_t dv[GB_DV_N], int lane) { drum_dv_model(dv, lane, (lane & 15) == 3 ? LLXR_M_CLAP : llxr_model_of(LXR_TRIG[lane & 15])); }
+/* (LoVE, Loup 2026-12-09) PULSE's factory kits after the classic drum machines, from INIT's sounds: each line a key,
+ * a row and its value (MDL: the key's MODEL first, from that model's values). Sounds made with PULSE's engines, the
+ * machines' character (pitch, length, sweep, noise), not copies of them. Rows: engine/lxr/love_lxr.h */
+#define MDL LLXR_NROW
+enum { R_P = LLXR_PITCH, R_W = LLXR_WAVE, R_TN = LLXR_TONE, R_RS = LLXR_RESO, R_TY = LLXR_TYPE, R_DR = LLXR_DRIVE,
+       R_PU = LLXR_PUNCH, R_SW = LLXR_SWEEP, R_SN = LLXR_SNAP, R_CK = LLXR_CLICK, R_G = LLXR_GRIT, R_D = LLXR_DEC };
+static const uint8_t FKIT_606[] = {
+    0, R_P, 38, 0, R_D, 14, 0, R_PU, 25, 0, R_SW, 20,                      /* KICK: small, short */
+    1, R_P, 42, 1, R_D, 10, 1, R_PU, 20, 1, R_SW, 15,
+    2, R_P, 55, 2, R_G, 110, 2, R_D, 9, 2, R_TN, 110, 2, R_TY, 1,           /* SNARE: mostly noise */
+    3, R_TN, 62, 3, R_PU, 25, 3, R_SW, 20, 3, R_G, 35, 3, R_D, 30,         /* CLAP: two hands, dry */
+    4, R_D, 3, 4, R_TN, 112, 5, R_D, 40, 5, R_TN, 112, 6, R_D, 2,          /* HATS: thin */
+    7, R_P, 74, 7, R_D, 2, 7, R_SN, 50, 7, R_PU, 0,                         /* RIM */
+    8, R_P, 58, 8, R_G, 120, 8, R_D, 6, 8, R_TN, 118, 8, R_TY, 1,
+    9, R_P, 45, 9, R_D, 14, 9, R_PU, 20, 9, R_SW, 20, 10, R_P, 53, 10, R_D, 12, 10, R_PU, 20, 10, R_SW, 20,   /* TOMS */
+    11, R_D, 82, 12, R_D, 86, 13, R_D, 2, 13, R_TN, 120,
+    14, R_P, 58, 14, R_D, 7, 14, R_PU, 15, 14, R_SW, 10,
+    15, MDL, LLXR_M_DRUM, 15, R_W, 3, 15, R_P, 60, 15, R_TY, 2, 15, R_TN, 92, 15, R_D, 8, 15, R_PU, 0, 255 };
+static const uint8_t FKIT_707[] = {
+    0, R_P, 32, 0, R_D, 20, 0, R_PU, 55, 0, R_SW, 18, 0, R_SN, 70, 0, R_DR, 72,   /* KICK: tight, a click */
+    1, R_P, 34, 1, R_D, 14, 1, R_PU, 60, 1, R_SW, 15, 1, R_SN, 90, 1, R_DR, 80,
+    2, R_P, 54, 2, R_G, 80, 2, R_D, 14, 2, R_SN, 60, 2, R_TN, 120,              /* SNARE: crisp */
+    3, R_TN, 62, 3, R_PU, 76, 3, R_SW, 40, 3, R_SN, 85, 3, R_G, 80, 3, R_D, 52,  /* CLAP: big, roomy */
+    4, R_D, 4, 4, R_TN, 108, 5, R_D, 42, 6, R_D, 2,
+    7, R_P, 78, 7, R_D, 1, 7, R_SN, 100, 7, R_PU, 0,
+    8, R_P, 58, 8, R_G, 95, 8, R_D, 10, 8, R_SN, 80, 8, R_TN, 124,
+    9, R_P, 43, 9, R_D, 26, 9, R_PU, 35, 9, R_SW, 30, 10, R_P, 50, 10, R_D, 22, 10, R_PU, 35, 10, R_SW, 30,
+    11, R_D, 106, 12, R_D, 96, 13, R_D, 8, 13, R_TN, 118, 13, R_RS, 40,     /* SHAKE: a tambourine */
+    14, R_P, 56, 14, R_D, 9, 14, R_PU, 25, 14, R_SW, 10,
+    15, MDL, LLXR_M_DRUM, 15, R_W, 3, 15, R_P, 62, 15, R_TY, 2, 15, R_TN, 96, 15, R_D, 12, 15, R_PU, 0, 255 };
+static const uint8_t FKIT_808[] = {
+    0, R_P, 31, 0, R_D, 46, 0, R_PU, 30, 0, R_SW, 30,                      /* KICK: the long boom */
+    1, R_P, 35, 1, R_D, 26, 1, R_PU, 35, 1, R_SW, 25,
+    2, R_P, 52, 2, R_G, 60, 2, R_D, 12, 2, R_TN, 80, 2, R_TY, 1,            /* SNARE: tone and snap */
+    4, R_D, 4, 5, R_D, 30, 6, R_D, 3,
+    7, R_P, 76, 7, R_D, 1, 7, R_SN, 60, 7, R_PU, 0,
+    8, R_P, 56, 8, R_G, 75, 8, R_D, 9, 8, R_TN, 90, 8, R_TY, 1,
+    9, R_P, 40, 9, R_D, 34, 9, R_PU, 25, 9, R_SW, 40, 10, R_P, 47, 10, R_D, 30, 10, R_PU, 25, 10, R_SW, 40,   /* TOMS: sung */
+    11, R_D, 110, 12, R_D, 100, 13, R_D, 2, 13, R_TN, 124,                   /* SHAKE: maracas */
+    14, R_P, 58, 14, R_D, 14, 14, R_PU, 15, 14, R_SW, 20,                  /* CONGA */
+    15, MDL, LLXR_M_DRUM, 15, R_W, 3, 15, R_P, 60, 15, R_TY, 2, 15, R_TN, 90, 15, R_D, 14, 15, R_PU, 0, 255 };   /* BELL: the cowbell */
+static const uint8_t FKIT_909[] = {
+    0, R_P, 33, 0, R_D, 26, 0, R_PU, 70, 0, R_SW, 30, 0, R_SN, 60, 0, R_DR, 82,   /* KICK: punch, a click, drive */
+    1, R_P, 31, 1, R_D, 18, 1, R_PU, 90, 1, R_SW, 20, 1, R_SN, 80, 1, R_DR, 100,
+    2, R_P, 50, 2, R_G, 90, 2, R_D, 16, 2, R_SN, 50, 2, R_TN, 100,         /* SNARE: noisy, bright */
+    3, R_TN, 70, 3, R_PU, 51, 3, R_SW, 18, 3, R_SN, 95, 3, R_G, 50, 3, R_D, 40,   /* CLAP: bright, tight */
+    4, R_D, 4, 4, R_TN, 116, 5, R_D, 34, 5, R_TN, 116, 6, R_D, 2,
+    7, R_P, 80, 7, R_D, 1, 7, R_SN, 80, 7, R_PU, 0,
+    8, R_P, 54, 8, R_G, 105, 8, R_D, 12, 8, R_SN, 70, 8, R_TN, 112,
+    9, R_P, 41, 9, R_D, 22, 9, R_PU, 50, 9, R_SW, 25, 10, R_P, 48, 10, R_D, 20, 10, R_PU, 50, 10, R_SW, 25,
+    11, R_D, 112, 12, R_D, 104, 13, R_D, 3, 13, R_TN, 122,
+    14, R_P, 57, 14, R_D, 8, 14, R_PU, 30, 14, R_SW, 12,
+    15, MDL, LLXR_M_DRUM, 15, R_W, 3, 15, R_P, 63, 15, R_TY, 2, 15, R_TN, 100, 15, R_D, 10, 15, R_PU, 0, 255 };
+static const uint8_t *const FKITS[DRUM_NFKIT] = { FKIT_606, FKIT_707, FKIT_808, FKIT_909 };
+const char *const drum_fkit_names[DRUM_NFKIT] = { "606", "707", "808", "909" };
+GB_SMALL void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit)
+{
+    for (int l = 0; l < 16; l++) drum_dv_default(dv[l], l);
+    if (kit < 0 || kit >= DRUM_NFKIT) return;
+    for (const uint8_t *q = FKITS[kit]; *q != 255; q += 3) {
+        if (q[1] == MDL) drum_dv_model(dv[q[0] & 15], q[0], q[2]);
+        else dv[q[0] & 15][1 + q[1]] = (uint8_t)(q[2] > llxr_row_max(q[1]) ? llxr_row_max(q[1]) : q[2]);
+    }
+}
 void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine)
 {
     drum_dv_default(dv, lane);
