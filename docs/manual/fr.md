@@ -220,7 +220,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 6. **Rien n'est grave.** <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> annule les trois dernières écritures.
 
 <div class="tip" markdown="1">
-**Sur PULSE**, <kbd>EDIT</kbd> ouvre tout le son (KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS ; la 2e page KIT : TUNE et DEC de tout le kit) ; les autres boutons sont des raccourcis vers EDIT : <kbd>SEL</kbd> son filtre (FILTER, puis la suite d'EDIT), <kbd>LFO</kbd> les filtres des 16 sons (FILTERS) ; à eux seuls : <kbd>ARP</kbd> le **ROLL**, <kbd>ENV</kbd> les enveloppes des 16 sons (ENVELOPES), <kbd>SEQ</kbd> les notes (GRID → PATTERN → SWING). Les mutes : <kbd>GLO</kbd> tenu, ou <kbd>GLO</kbd> > **MUTE**. Un potard qu'une voix n'a pas affiche **--**.
+**Sur PULSE**, chaque bouton a son domaine, sans doublon : <kbd>EDIT</kbd> le son choisi (SOUND → SOURCE → FILTER → HIT → AMP → MIX), <kbd>SEL</kbd> le kit (KIT → KIT 2 : TUNE et DEC de tout le kit), <kbd>LFO</kbd> les filtres des 16 sons (FILTERS), <kbd>ARP</kbd> le **ROLL**, <kbd>ENV</kbd> les enveloppes des 16 sons (ENVELOPES), <kbd>SEQ</kbd> les notes (GRID → PATTERN → SWING). Les mutes : <kbd>GLO</kbd> tenu, ou <kbd>GLO</kbd> > **MUTE**. Un potard qu'une voix n'a pas affiche **--**.
 </div>
 
 ## Je veux… : 34 chemins
@@ -254,7 +254,7 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Changer la longueur du pattern | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 LEN | **PATTERN 2/2** |
 | Programmer la batterie | piste PULSE, <kbd>SEQ</kbd> : noires = le son, blanches = les pas | **GRID** |
 | Muter un son de batterie | <kbd>GLO</kbd> tenu : sa touche blanche (allumée = joue) | **MUTE** |
-| Sculpter un son de batterie | piste PULSE, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> trois crans, puis FILTER, HIT, AMP, MIX | **SOURCE 4/9** |
+| Sculpter un son de batterie | piste PULSE, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> un cran, puis FILTER, HIT, AMP, MIX | **SOURCE 2/6** |
 | Lancer un clip ou une scène | <kbd>SAVE</kbd> tapé : une blanche (4 par piste) lance un clip, une des 4 premières noires une scène | **LAUNCH** |
 | Copier un clip | même écran : tenir sa touche, taper celle d'un autre | **DUST 1 → 3** |
 | Enregistrer les mouvements d'un potard | <kbd>REC</kbd> + <kbd>PLAY</kbd>, tournez un réglage du son de la piste | **MOTION REC** |
@@ -429,7 +429,7 @@ Dans l'éditeur web, onglet **FM6 bank** : **Load DX7 voices (.syx)**. Si la ban
 
 - <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCALE : CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **PITCH** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **SMOOTH** (conduite des voix : l'accord suivant bouge le moins possible).
 - <kbd>SEL</kbd> tenu : les accords sur les touches blanches, les **CHORD+** (7e, sus4, 9e, renversement…) sur les noires.
-- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre le ROLL, <kbd>SEL</kbd> ouvre EDIT au FILTER du son (chapitre PULSE).
+- <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre le ROLL, <kbd>SEL</kbd> ouvre le KIT (chapitre PULSE).
 
 ## Le mode OMNI <b class="st plan">PRÉVU</b>
 
@@ -523,12 +523,12 @@ Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur
 
 ## Les kits
 
-Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606**, **707**, **808**, **909**, et vos **KIT 1 à KIT 4**. Page **KIT**, KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, KIT 1… KIT 4) ; **PRESETS** tourné fait de même depuis n'importe quelle page de PULSE (l'écran dit **PULSE · 808 · 4/9**). PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
+Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606**, **707**, **808**, **909**, et vos **KIT 1 à KIT 4**. Page **KIT** (<kbd>SEL</kbd>), KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, KIT 1… KIT 4) ; **PRESETS** tourné fait de même depuis n'importe quelle page de PULSE (l'écran dit **PULSE · 808 · 4/9**). PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
 
 | Kit | |
 |---|---|
 | **INIT** | le kit de base de LoVE (ses 16 moteurs LXR). Il ne change jamais : c'est toujours le même point de départ |
-| **606 707 808 909** | le caractère des boîtes à rythmes classiques avec les moteurs de PULSE, réglé son par son : **808** kick long qui gronde, toms chantants, rimshot, maracas, cowbell ; **909** kick qui cogne, caisse claire bruitée, clap brillant, longue crash ; **606** petit kit sec ; **707** serré, kick qui claque, gros clap, tambourin. Ils ne changent jamais non plus |
+| **606 707 808 909** | le caractère des boîtes à rythmes classiques avec les moteurs de PULSE, réglé son par son : **808** kick long qui gronde, toms chantants, rimshot, maracas, cowbell ; **909** kick qui cogne, caisse claire bruitée, clap brillant, longue crash ; **606** petit kit sec ; **707** serré, kick qui claque, gros clap, tambourin. Depuis la 0.9 B5.54, leurs charleys et cymbales sonnent plus près des machines, et la 808 a son propre clap (quatre mains rapprochées puis une petite salle) et un rimshot qui sonne au lieu de cliquer. Ils ne changent jamais non plus |
 | **KIT 1 à KIT 4** | vos kits, chacun une copie de l'INIT que vous sculptez case par case |
 
 **Sculpter sans perdre l'INIT** : si vous touchez une case alors que l'INIT ou un kit d'usine joue, LoVE le copie dans le premier KIT encore vierge, y fait la modification et passe dessus ; l'écran affiche **KIT 2 · FROM INIT** ou **KIT 2 · FROM 808** (par exemple). Les quatre déjà pris : **INIT EDITED: 4 KITS USED**, rien ne change. Sur un KIT, chaque réglage est gardé dans ce kit.
@@ -539,15 +539,15 @@ Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau p
 
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
-<p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> : <b>GRID → PATTERN → SWING</b> ; <kbd>EDIT</kbd> : <b>KIT → KIT → SOUND → SOURCE → FILTER → HIT → AMP → MIX → FILTERS</b> ; raccourcis : <kbd>SEL</kbd> EDIT > FILTER, <kbd>LFO</kbd> EDIT > FILTERS ; <kbd>ARP</kbd> ROLL, <kbd>ENV</kbd> ENVELOPES</p>
+<p class="path"><span class="pl">Y ALLER</span>sur PULSE, <kbd>SEQ</kbd> : <b>GRID → PATTERN → SWING</b> ; <kbd>EDIT</kbd> : <b>SOUND → SOURCE → FILTER → HIT → AMP → MIX</b> ; <kbd>SEL</kbd> : <b>KIT → KIT 2</b> ; <kbd>LFO</kbd> FILTERS ; <kbd>ARP</kbd> ROLL, <kbd>ENV</kbd> ENVELOPES</p>
 
 <kbd>SELECT</kbd> tourné passe d'une page à l'autre :
 
 | Page | Ce qu'elle règle |
 |---|---|
 | **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF : pas de frappe, puis 7 crans GHOST, LIGHT, SOFT, MEDIUM, NORM, STRONG, HARD), 4 **PROB** par crans (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2 : une boucle sur deux) ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
-| **KIT** | KNOB 1 **KIT** le kit (**INIT**, **606**, **707**, **808**, **909**, **KIT 1** à **KIT 4**), 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
-| **KIT** (2/9) | **TUNE** et **DEC** de tout le kit : les 16 sons plus aigus ou plus graves, plus courts ou plus longs d'un seul geste |
+| **KIT** (<kbd>SEL</kbd>) | KNOB 1 **KIT** le kit (**INIT**, **606**, **707**, **808**, **909**, **KIT 1** à **KIT 4**), 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
+| **KIT 2** (<kbd>SEL</kbd>, 2/2) | **TUNE** et **DEC** de tout le kit : les 16 sons plus aigus ou plus graves, plus courts ou plus longs d'un seul geste |
 | **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **DECAY** : sa durée par rapport au kit, de X0.06 à X15 (X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), 4 son LEVEL (de −12 à +6 dB) |
 | **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP (le clap de LoVE : du bruit filtré, plusieurs frappes rapprochées puis la salle ; il a sa propre voix et sonne en même temps que la caisse claire), HAT, OPEN HAT, CYMBAL, BELL (la cloche de LoVE, une cowbell : deux carrés, une frappe puis la résonance) (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
 | **FILTER** | **TONE** (la coupure), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
@@ -555,13 +555,13 @@ Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau p
 | **AMP** | **ATTACK**, **CURVE** (la forme de la chute, de linéaire à exponentielle), **BEND**, **LOFI** |
 | **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou **RING** (charleys, cymbale) |
 
-Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). Une case garde le nom de son pad (KICK, SNARE…) tant qu'elle joue son modèle d'origine ; changée de MODEL, elle prend le nom de ce qu'elle joue (par exemple **CYMBAL**), au pied de l'écran, sur les pads et au potard SOUND. <kbd>SEL</kbd> ouvre EDIT droit sur FILTER, <kbd>LFO</kbd> sur FILTERS. <kbd>ARP</kbd> ouvre le **ROLL** (<kbd>ARP</kbd> tenu + une touche répète le son ; sa vitesse : <kbd>GLO</kbd> > **MASTER**). La durée du son (**DECAY**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--**.
+Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). Une case garde le nom de son pad (KICK, SNARE…) tant qu'elle joue son modèle d'origine ; changée de MODEL, elle prend le nom de ce qu'elle joue (par exemple **CYMBAL**), au pied de l'écran, sur les pads et au potard SOUND. <kbd>ARP</kbd> ouvre le **ROLL** (<kbd>ARP</kbd> tenu + une touche répète le son ; sa vitesse : <kbd>GLO</kbd> > **MASTER**). La durée du son (**DECAY**) reste sur la page SOUND. Un potard dont le modèle n'a pas l'usage affiche **--**.
 
 **Les 16 sons d'un coup** <b class="st ok">DISPONIBLE</b> : sur PULSE, deux boutons montrent tout le kit, chacun son domaine.
 
 | Bouton · page | Ce qu'elle montre | KNOB 1 · 2 · 3 · 4 |
 |---|---|---|
-| <kbd>EDIT</kbd> · **FILTERS** (ou <kbd>LFO</kbd>) | la courbe du filtre du son choisi : TYPE sa forme, TONE la coupure, RESO une bosse à la coupure | SOUND · TONE · RESO · TYPE |
+| <kbd>LFO</kbd> · **FILTERS** | la courbe du filtre du son choisi : TYPE sa forme, TONE la coupure, RESO une bosse à la coupure | SOUND · TONE · RESO · TYPE |
 | <kbd>ENV</kbd> · **ENVELOPES** | l'enveloppe du son choisi : la montée (ATTACK), la descente (DECAY), CURVE qui la courbe | SOUND · ATTACK · DECAY · CURVE |
 
 **Muter un son** : <kbd>GLO</kbd> tenu (ou <kbd>GLO</kbd> > **MUTE**) : une touche blanche mute son son ou le rend (allumée = joue). Ou <kbd>EDIT</kbd> tenu + une touche noire : mode **MUTE**, les touches blanches mutent leur son (non sauvegardé).
@@ -1110,7 +1110,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.53** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.54** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
 
 ## Le MIDI (menu)
 
