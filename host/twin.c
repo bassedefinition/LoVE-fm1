@@ -3406,9 +3406,9 @@ static void sc_drums285(void)
     turn(ENC_KNOB3, 1); wait_ms(100);
     EXPECT(seq_step_has(&Q, dt, 7, 2), "KNOB 3 (LEVEL) right: no hit on step 8");
     { int v = 0; seq_hit_get(&Q, dt, 7, 2, &v, 0); EXPECT(v < 50, "LEVEL from OFF: not GHOST (%d)", v); }
-    turn(ENC_KNOB3, 3); wait_ms(100);
-    { int v = 0; seq_hit_get(&Q, dt, 7, 2, &v, 0); EXPECT(v > 115, "LEVEL right 3 more: not HARD (%d)", v); }
-    turn(ENC_KNOB3, -4); wait_ms(100);
+    turn(ENC_KNOB3, 6); wait_ms(100);
+    { int v = 0; seq_hit_get(&Q, dt, 7, 2, &v, 0); EXPECT(v > 115, "LEVEL right 6 more: not HARD (%d)", v); }
+    turn(ENC_KNOB3, -7); wait_ms(100);
     EXPECT(!seq_step_has(&Q, dt, 7, 2), "LEVEL to OFF: the hit stays");
     turn(ENC_KNOB3, 1); wait_ms(100);
     turn(ENC_KNOB4, 3); wait_ms(100);
@@ -3429,7 +3429,7 @@ static void sc_drums285(void)
     turn(ENC_KNOB1, 1); wait_ms(150);
     EXPECT((last_note & 15) == 2 || (last_note & 15) == 4, "a step held, KNOB 1: sound %d", last_note & 15);
     while ((last_note & 15) != 4) { turn(ENC_KNOB1, 1); wait_ms(100); }
-    turn(ENC_KNOB2, -2); wait_ms(150);
+    turn(ENC_KNOB2, -4); wait_ms(150);   /* 7 notches: NORM -> GHOST */
     keyup(white_key[0]); wait_ms(100); release(B_SEQ); wait_ms(200);
     { int vk = 0, vh = 0; seq_hit_get(&Q, dt, 0, 0, &vk, 0); seq_hit_get(&Q, dt, 0, 4, &vh, 0);
       EXPECT(vk == 100 && vh < 50 && seq_step_has(&Q, dt, 0, 0) && seq_step_has(&Q, dt, 0, 4), "a step held, the hat's LEVEL: kick %d hat %d (100, ghost)", vk, vh); }
