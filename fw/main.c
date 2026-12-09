@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.52"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.53"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -4597,6 +4597,15 @@ COLD static void sb_move(int d)                          /* KNOB 3 on FAVS: the 
 COLD static void choose_preset(int d)
 {
     uint32_t L = lay();
+    if (is_drum(trk) && sticky != PG_SND) {                /* (5.53, Loup) PULSE: PRESETS walks the kits, as KNOB 1 on KIT (INIT 606 707 808 909 KIT 1..4) */
+        int k = kit_pos(pkit) + (d > 0 ? 1 : -1);
+        if (k < 0 || k > UKIT_N + DRUM_NFKIT) return;
+        kit_choose(kit_at(k));
+        char b[24], *q = put_s(b, "PULSE · ");
+        if (pkit > UKIT_N) q = put_s(q, drum_fkit_names[pkit - UKIT_N - 1]); else if (pkit) { q = put_s(q, "KIT "); q = put_u(q, pkit); } else q = put_s(q, "INIT");
+        q = put_s(q, " · "); q = put_u(q, (uint32_t)k + 1u); q = put_s(q, "/9"); *q = 0;
+        say(b); return;
+    }
     int c = sb_cat, i = sb_where(preset_origin(preset_of[trk]), &c), n, first = -1;
     int16_t o[16];
     if (sticky == PG_SND && sb_was && sb_trk == trk) {     /* (SOUNDS shows another page than the sound's: from the page shown) */
