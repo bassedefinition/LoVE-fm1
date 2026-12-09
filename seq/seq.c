@@ -11,7 +11,7 @@ static float tick_per_frame(const seq_t *s) { return s->bpm * 4.0f * (float)SEQ_
 SEQ_COLD void seq_init(seq_t *s, float rate, float bpm, seq_hist *hist)
 {
     memset(s, 0, sizeof *s);
-    s->rate = rate; s->bpm = bpm; s->hist = hist; s->rnd = 0x2545F491u;
+    s->rate = rate; s->bpm = bpm; s->hist = hist; s->rnd = 0x2545F491u; s->nsw_trk = -1;
     if (hist) hist->n_undo = hist->n_redo = 0;
     for (int t = 0; t < SEQ_NTRK; t++) {
         s->t[t].next = SEQ_NONE; s->t[t].lock_step = -1; s->t[t].div = SEQ_DIV_16; s->t[t].gate = 100;
@@ -543,6 +543,7 @@ void seq_set_swing(seq_t *s, int trk, int swing)
     swing = swing < 0 ? 0 : swing > 100 ? 100 : swing;
     if (trk < 0) s->swing = (uint8_t)swing; else s->t[trk].swing = (uint8_t)swing;
 }
+void seq_set_nswing(seq_t *s, int n, int v) { if (n >= 0 && n < 16) s->nsw[n] = (uint8_t)(v < 0 ? 0 : v > 100 ? 101 : v + 1); }
 
 /* ---------------------------------------------------------------- transport */
 static void all_off(seq_t *s, int trk)
@@ -691,6 +692,7 @@ static void play_range(seq_t *s, int trk, uint32_t a, uint32_t b)
         const seq_ev *e = &p->ev[i];
         if (e->tick >= len) continue;                    /* past a shortened end: kept, not played */
         uint32_t sw = (uint32_t)s->swing + k->swing; if (sw > 100) sw = 100;
+        if (trk == s->nsw_trk && e->note < 16 && s->nsw[e->note]) sw = s->nsw[e->note] - 1u;   /* (LoVE) the sound's own */
         if (DIV_NUM[k->div < SEQ_NDIV ? k->div : SEQ_DIV_16] == 3) sw = 0;   /* (triplets are never swung) */
         uint32_t et = eff_tick(e, (e->ratchet & SEQ_FREE) ? 0u : k->quant, k->qgrid, len, sw), d = (et + len - r) % len, t = a + d;
         if (t >= b) continue;

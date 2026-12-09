@@ -94,6 +94,10 @@ typedef struct seq {
     uint32_t song_start;                 /* the bar the song (or its recording) started on */
     uint16_t song_from;                  /* (3.4.2, issue #27) the song's bar it starts from (a LINE's first) */
     uint8_t swing;                       /* every track's swing, 0 (straight) .. 100 (a pair played 75 / 25) */
+    /* (LoVE, Loup) the drums' swing, a sound each: on track nsw_trk (-1 none), a note n < 16 swings by nsw[n] - 1
+     * (0..100, in place of the global + the track's), nsw[n] = 0: as the track */
+    uint8_t nsw[16];
+    int8_t nsw_trk;
     uint8_t batch, batch_done;           /* batch: the edits until it is cleared count as one undo */
     uint8_t rec_free;                    /* (3.4.2) what seq_key records now is SEQ_FREE (the arp, a roll) */
     void (*note_on)(struct seq *, int trk, int note, int vel);
@@ -170,6 +174,7 @@ void seq_step_note(seq_t *s, int trk, int step, int delta);   /* every note of t
 void seq_step_vel(seq_t *s, int trk, int step, int vel);
 void seq_step_nudge(seq_t *s, int trk, int step, int nudge);  /* off the grid, in ticks (-47 .. +47) */
 void seq_set_swing(seq_t *s, int trk, int swing);             /* trk < 0: the global swing */
+void seq_set_nswing(seq_t *s, int n, int v);                   /* (LoVE) drum sound n's: -1 as the track, 0..100 its own */
 void seq_shift(seq_t *s, int trk, int dir);                   /* every step one later (dir > 0) / earlier */
 void seq_resize(seq_t *s, int trk, int dir);                  /* x2 (a copy after itself) / half */
 void seq_transpose(seq_t *s, int trk, int semis);

@@ -703,11 +703,39 @@ static uint32_t make_slot(void)
     tw_slot[20] = (uint8_t)c; tw_slot[21] = (uint8_t)(c >> 8); tw_slot[22] = (uint8_t)(c >> 16); tw_slot[23] = (uint8_t)(c >> 24);
     return len;
 }
+static void sc_dswing(void)                   /* (LoVE, Loup) PULSE SEQ > SWING: a sound's own swing; 7 velocity notches */
+{
+    boot_wait();
+    while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
+    for (int i = 0; i < 4 && sticky != PG_STEPS; i++) { tap(B_SEQ); wait_ms(200); }   /* (SEQ reopens its last page; again: the next) */
+    EXPECT(sticky == PG_STEPS, "PULSE SEQ: not GRID (%d)", sticky);
+    turn(ENC_SELECT, 1); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
+    EXPECT(sticky == PG_GROOVE, "PULSE SEQ + SELECT x2: not SWING (%d)", sticky);
+    EXPECT(!strcmp(V.knob[1].value, "AUTO"), "a sound's swing: not AUTO at first");
+    turn(ENC_KNOB1, 2); wait_ms(150);
+    int n = last_note & 15;
+    turn(ENC_KNOB2, 1); wait_ms(150);
+    EXPECT(Q.nsw[n] == 1, "KNOB 2 from AUTO: not 0 (%d)", Q.nsw[n]);
+    turn(ENC_KNOB2, 15); wait_ms(150);
+    EXPECT(Q.nsw[n] > 20 && Q.nsw_trk == trk, "KNOB 2: the sound's swing %d (track %d)", Q.nsw[n], Q.nsw_trk);
+    shot("dswing");
+    turn(ENC_KNOB2, -60); wait_ms(150);
+    EXPECT(Q.nsw[n] == 0, "KNOB 2 all the way down: not AUTO (%d)", Q.nsw[n]);
+    turn(ENC_KNOB2, 10); wait_ms(150);
+    /* the GRID's LEVEL: OFF then 7 notches */
+    tap(B_SEQ); wait_ms(200);
+    if (sticky != PG_STEPS) { tap(B_SEQ); wait_ms(200); }
+    EXPECT(sticky == PG_STEPS, "SEQ again: not GRID (%d)", sticky);
+    int seen = 0, last = -1;
+    for (int i = 0; i < 9; i++) { turn(ENC_KNOB3, 1); wait_ms(120); int v = 0; if (seq_hit_get(&Q, trk, dg_cur, last_note & 15, &v, 0) && v != last) { seen++; last = v; } }
+    EXPECT(seen == 7 && last == 127, "GRID LEVEL: %d notches, the last %d", seen, last);
+    shot("dswing-level");
+}
 static void sc_patlen(void)                   /* (5.42, Loup) the pattern's length: SEQ, SELECT -> PATTERN, KNOB 1 LEN */
 {
     boot_wait();
     for (int t = 0; t < NTRK; t++) {
-        tap(B_SEQ); wait_ms(200); tap(B_SEQ); wait_ms(200);   /* (tapped again: its first page, NOTES / GRID) */
+        for (int i = 0; i < 4 && sticky != PG_NOTES && sticky != PG_STEPS; i++) { tap(B_SEQ); wait_ms(200); }   /* (SEQ reopens its last page; again: the next) */
         EXPECT(sticky == PG_NOTES || sticky == PG_STEPS, "track %d: SEQ is not NOTES/GRID (%d)", t + 1, sticky);
         turn(ENC_SELECT, 1); wait_ms(200);
         EXPECT(sticky == PG_PAT, "track %d: SEQ + SELECT is not PATTERN (%d)", t + 1, sticky);
@@ -3764,7 +3792,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
+    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };
 static void (*tw_sc)(void);
