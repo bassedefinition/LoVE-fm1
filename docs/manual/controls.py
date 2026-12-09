@@ -49,8 +49,8 @@ BUTTONS = [
         ("VOICE 2", ["TRIM", "DETUNE", "START", ""], "DUST en SLICE ou KIT : le niveau, le désaccord, la partie ou la case sur la 1re touche",
          "DUST as SLICE or KIT: level, detune, the part or cell on the first key", ("DUST",)),
 ],
-         drums=("SOUND → SOURCE → FILTER → HIT → AMP → MIX", "sur PULSE, EDIT ouvre le son choisi : son réglage, sa source, son filtre, son attaque, son ampli, son mix (le kit : SEL)",
-                "on PULSE, EDIT opens the chosen sound: its settings, source, filter, hit, amp, mix (the kit: SEL)"),
+         drums=("SOUND → SOURCE → HIT → MIX", "sur PULSE, EDIT ouvre le son choisi : SOUND (le son, TUNE, LOFI, LEVEL), sa source, son attaque, son mix (le kit : SEL ; le filtre : LFO ; l'enveloppe : ENV)",
+                "on PULSE, EDIT opens the chosen sound: SOUND (the sound, TUNE, LOFI, LEVEL), its source, hit, mix (the kit: SEL; the filter: LFO; the envelope: ENV)"),
          hold=("ERASE", "une touche efface ses notes ; KNOB décalage, longueur, transposition ; OCT− annule, OCT+ refait. "
                         "PULSE : + touche noire, MUTE d'un son",
                "a key erases its notes; KNOB shift, length, transpose; OCT− undoes, OCT+ redoes. PULSE: + a black key, a sound's MUTE")),
@@ -81,12 +81,12 @@ BUTTONS = [
         ("ENV", ["DEC", "ACCDEC", "SOFT", "RANGE"], "ACID : la décroissance du filtre, celle des notes accentuées, l'attaque douce des autres, la plage du DEC (303 ou WIDE 30 ms–3 s)",
          "ACID: the filter's decay, the accented notes', the soft attack of the others, DEC's range (303 or WIDE 30 ms–3 s)", ("ACID",)),
         ("ENV DEST", ["FILTER", "PITCH", "FB", "SYNC"], "où elle va : filtre, hauteur, feedback (HALO) ; SYNC : calée au tempo", "where it goes: filter, pitch, feedback (HALO); SYNC: in tempo", ("DUST", "HALO"))],
-         drums=("ENVELOPES", "sur PULSE : les enveloppes des 16 sons (ATTACK, DECAY, CURVE)", "on PULSE: the 16 sounds' envelopes (ATTACK, DECAY, CURVE)")),
+         drums=("AMP", "sur PULSE : l'enveloppe du son choisi (ATTACK, DECAY, CURVE, BEND) et son dessin", "on PULSE: the chosen sound's envelope (ATTACK, DECAY, CURVE, BEND) and its picture")),
     dict(key="LFO", count=True, pages=[
         ("LFO", ["RATE", "WAVE", "PHASE", "FADE"], "le LFO", "the LFO", None),
         ("LFO 2", ["SYNC", "TRIG", "POL", ""], "calé au tempo, redéclenché, polarité", "tempo sync, retrigger, polarity", None),
         ("LFO DEST", ["PITCH", "FILTER", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)],
-         drums=("FILTERS", "sur PULSE : les filtres des 16 sons (SOUND, TONE, RESO, TYPE)", "on PULSE: the 16 sounds' filters (SOUND, TONE, RESO, TYPE)")),
+         drums=("FILTER", "sur PULSE : le filtre du son choisi (TONE, RESO, TYPE, DRIVE) et sa courbe", "on PULSE: the chosen sound's filter (TONE, RESO, TYPE, DRIVE) and its curve")),
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
         ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],

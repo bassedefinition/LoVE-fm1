@@ -36,7 +36,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
   from y+3. Centre in a box: caps_top = box_y + (h - cap) / 2. Measure pixels on twin shots, don't guess.
 - Labels: upper case, ≤6 chars, words a player says (no code names), French/English never mixed on one screen.
 - Pages by button: EDIT = engine pages (DUST SET/TONE/PLAY…, HALO, ACID 303 · MORE · FILTER · VOICE · VOICE 2 · SOUNDS);
-  PULSE: SEQ = GRID PATTERN SWING; EDIT = SOUND SOURCE FILTER HIT AMP MIX; SEL = KIT, KIT 2; LFO = FILTERS; ENV = ENVELOPES;
+  PULSE: SEQ = GRID PATTERN SWING; EDIT = SOUND SOURCE HIT MIX; SEL = KIT, KIT 2; LFO = FILTER; ENV = AMP;
   ARP = ROLL; no LFO/SEL synth pages
   on PULSE (`pg_shown`). Full map: docs/manual/controls.py.
 - Agents: `.claude/agents/design-lead.md` (UI review before shipping), `sound-engineer.md` (engine, run by the engine thread).
