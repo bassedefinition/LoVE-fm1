@@ -30,7 +30,7 @@ typedef struct {
                                                         0: none kept, none read); the sound as last saved: x->ps's current one */
     uint8_t keep_got[SEQ_NTRK], pscur_got[SEQ_NTRK]; /* (load) read from the file (else: the pattern, the sound as they are) */
     uint8_t (*ukit)[16][GB_DV_N];                    /* format 28: PULSE's kits of yours (PRJ_NUKIT; 0: none kept, none read) */
-    uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours) */
+    uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours, PRJ_NUKIT + 1.. 606 707 808 909) */
     uint8_t kvol[16];
     int8_t *kpit; uint8_t *kdec, *kply;              /* format 30 (5.39): each KIT cell's PITCH, DECAY (127 off), PLAY 1..4, 16 each (0: not kept) */                                /* format 29 (5.37): DUST's KIT, each sound's volume 0..100 (older: 100) */
 } project_extra;

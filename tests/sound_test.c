@@ -931,6 +931,22 @@ static void pulse_test(void)
     CHECK(ms < 0.15, "the kick as a SNARE: not the snare (%.3f)", ms);   /* (two hits of noise: never alike) */
     dm_run(0, GB_DK_MODEL, LLXR_M_CLAP, 1.0f); double mc = dm_diff(ref, dm_buf[0]);
     CHECK(mc > 0.2, "the CLAP is the snare (%.3f)", mc);
+    /* (Loup 2026-12-09) the factory kits 606 707 808 909: every sound plays, stays bounded, ends (a crash: ~10 s); a kit unlike INIT */
+    for (int k = 0; k < DRUM_NFKIT; k++) {
+        reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+        gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);
+        drum_kit_factory(p->dv, k);
+        int bad = 0, same = 1; uint8_t d[GB_DV_N];
+        for (int l = 0; l < 16; l++) {
+            drum_dv_default(d, l); if (memcmp(d, p->dv[l], GB_DV_N)) same = 0;
+            for (int r = 0; r < LLXR_NROW; r++) if (p->dv[l][1 + r] > llxr_row_max(r)) bad++;
+            snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, l, 1.0f); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 3, l);
+            float pk = 0; int b = 0;
+            for (; b < 8000 && snd_voices(&S); b++) { snd_render(&S, out); for (int i = 0; i < GB_BLOCK; i++) { float a = fabsf(snd_last_l[i]); if (a > pk) pk = a; } }
+            if (b >= 8000 || pk < 0.01f || pk > 1.5f || pk != pk) { bad++; printf("  %s sound %d: peak %g, %d blocks\n", drum_fkit_names[k], l, pk, b); }
+        }
+        CHECK(!bad && !same, "factory kit %s: %d bad, same as INIT %d", drum_fkit_names[k], bad, same);
+    }
     /* (Loup 2026-12-09) the CLAP on its own voice: with the SNARE, both ring */
     {
         reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
@@ -996,7 +1012,7 @@ static void pulse_test(void)
     CHECK(R < 0.25 * L && R0 > 0.5 * L0, "PAN left: L %.4f R %.4f", L, R);
     {   /* (5.51) PULSE is all synthesis: no SAMPLE model left; an older project's SAMPLE cell (6) read back as its key's sound */
         gb_patch q3; gb_patch_default(&q3, ENG_DRUM); drum_knob_turn(&q3, 1, GB_DK_MODEL, 20);
-        CHECK(q3.dv[1][0] == DRUM_NMODEL - 1 && DRUM_NMODEL == 6 && drum_knob_max(&q3, 1, GB_DK_MODEL) == 5, "MODEL past CYMBAL (%d)", q3.dv[1][0]);
+        CHECK(q3.dv[1][0] == DRUM_NMODEL - 1 && DRUM_NMODEL == 7 && drum_knob_max(&q3, 1, GB_DK_MODEL) == 6, "MODEL past BELL (%d)", q3.dv[1][0]);
     }
     /* VELO: -64 flat, +63 steeper */
     double h0 = dm_run(2, -1, 0, 1.0f), s0 = dm_run(2, -1, 0, 0.4f);

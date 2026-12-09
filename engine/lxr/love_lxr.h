@@ -15,7 +15,7 @@ void llxr_set_param(int param, int value);
  * values set on that engine just before its hit (llxr_play). The 3 DRUM engines are shared by every DRUM sound (the
  * oldest or a silent one takes a hit); SNARE and CLAP play the snare engine, HAT and OPEN HAT the hat's, CYMBAL the
  * cymbal's: two sounds on one of those end each other, as before. What no row sets is the init kit's. */
-enum { LLXR_M_DRUM, LLXR_M_SNARE, LLXR_M_CLAP, LLXR_M_HAT, LLXR_M_OHAT, LLXR_M_CYM, LLXR_NMODEL };
+enum { LLXR_M_DRUM, LLXR_M_SNARE, LLXR_M_CLAP, LLXR_M_HAT, LLXR_M_OHAT, LLXR_M_CYM, LLXR_M_BELL, LLXR_NMODEL };   /* (CLAP, BELL: LoVE's own, drum.c) */
 enum { LLXR_PITCH, LLXR_WAVE, LLXR_RATIO, LLXR_TONE, LLXR_RESO, LLXR_TYPE, LLXR_DRIVE, LLXR_PUNCH, LLXR_SWEEP,
        LLXR_SNAP, LLXR_CLICK, LLXR_ATK, LLXR_CURVE, LLXR_GRIT, LLXR_LOFI, LLXR_BEND, LLXR_DEC, LLXR_NROW };
 #define LLXR_DEC_MAX 112                 /* the longest decay a sound takes (higher: some never end) */

@@ -60,10 +60,24 @@ typedef struct {
     uint32_t t, next, rnd;                /* samples since the hit; the next strike's; the noise */
     float a1, a2, a3, kq, ic1, ic2;       /* the band-pass (a TPT state-variable filter), its states */
     float eb, kb, kl, er, kr, room, drv, dn, gain, y;
+    uint32_t ph1, ph2, inc1, inc2;        /* BELL: its two squares (0: the clap's noise) */
 } clap_st;
 _Static_assert(sizeof(clap_st) <= sizeof(((gb_voice *)0)->s), "the clap's state in a voice's");
 GB_INLINE uint32_t clap_rnd(uint32_t x) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return x; }
-GB_SMALL static void clap_start(gb_voice *v, const uint8_t *r, int semis, int ds, int pan, float gain)
+GB_INLINE float blep(float t, float dt)                  /* a step's correction near it (t: the phase from it, 0..1) */
+{
+    if (t < dt) { t /= dt; return t + t - t * t - 1.0f; }
+    if (t > 1.0f - dt) { t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }
+    return 0.0f;
+}
+GB_INLINE float sq_blep(uint32_t *ph, uint32_t inc)      /* a square, -0.5 .. 0.5, its two steps smoothed */
+{
+    float t = (float)*ph * (1.0f / 4294967296.0f), dt = (float)inc * (1.0f / 4294967296.0f), h = t + 0.5f;
+    float y = (t < 0.5f ? 0.5f : -0.5f) + 0.5f * blep(t, dt) - 0.5f * blep(h >= 1.0f ? h - 1.0f : h, dt);
+    *ph += inc;
+    return y;
+}
+GB_SMALL static void clap_start(gb_voice *v, const uint8_t *r, int bell, int semis, int ds, int pan, float gain)
 {
     clap_st *c = (clap_st *)(void *)&v->s;
     memset(c, 0, sizeof *c);
@@ -82,7 +96,13 @@ GB_SMALL static void clap_start(gb_voice *v, const uint8_t *r, int semis, int ds
     c->drv = 1.0f + (float)r[LLXR_DRIVE] * (8.0f / 127.0f);
     c->dn = (1.0f + c->drv) / c->drv;                                                  /* (DRIVE: as loud at full) */
     c->hold = (uint8_t)(1 + ((int)r[LLXR_LOFI] * 15 + 63) / 127);
-    c->gain = gain * gb_clampf(v->vel, 0.0f, 1.25f) * 0.5f;   /* (level: tests/level_tool.c drums, as the snare) */
+    c->gain = gain * gb_clampf(v->vel, 0.0f, 1.25f) * 0.5f;
+    if (bell) {                                       /* the cowbell: 540 Hz at PITCH 64 and a fifth-and-a-bit up (x1.48), as the 808's */
+        float f1 = 540.0f * fm_exp2f((float)((int)r[LLXR_PITCH] - 64 + semis) * (1.0f / 12.0f));
+        f1 = f1 > 9000.0f ? 9000.0f : f1;
+        c->inc1 = (uint32_t)(f1 * (4294967296.0f / GB_SR)); c->inc2 = (uint32_t)(f1 * 1.48f * (4294967296.0f / GB_SR));
+        c->n = 1; c->gain *= 1.4f;
+    }   /* (level: tests/level_tool.c drums, as the snare) */
     pan_to(v, (float)(64 + pan) * (1.0f / 127.0f));
 }
 static int clap_render(gb_voice *v, float *out)
@@ -98,8 +118,10 @@ static int clap_render(gb_voice *v, float *out)
             c->next = t + c->gap - c->gap / 8 + (uint32_t)(((rnd >> 8) & 255u) * c->gap) / 1024u;
             c->k++;
         }
-        rnd = clap_rnd(rnd);
-        float x = (float)(int32_t)rnd * (1.0f / 2147483648.0f);
+        float x;
+        if (c->inc1) {                                    /* BELL: two squares, their steps smoothed (polyBLEP) */
+            x = sq_blep(&c->ph1, c->inc1) + sq_blep(&c->ph2, c->inc2);
+        } else { rnd = clap_rnd(rnd); x = (float)(int32_t)rnd * (1.0f / 2147483648.0f); }
         float v3 = x - ic2, v1 = c->a1 * ic1 + c->a2 * v3, v2 = ic2 + c->a2 * ic1 + c->a3 * v3;
         ic1 = 2.0f * v1 - ic1; ic2 = 2.0f * v2 - ic2;
         float e = eb + c->room * er, s = v1 * c->kq * e * c->drv;
@@ -138,7 +160,7 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     }
     int dl = gb_dlev(p->ddec[lane]);                        /* (3.4.2, #25) the sound's own level */
     float g = LXR_GAIN * (dl ? gb_db((float)dl) : 1.0f);
-    if (p->dv[lane][0] == LLXR_M_CLAP) clap_start(v, p->dv[lane] + 1, LXR_OFS[lane] + tune, gb_ev(p, 2), dy[GB_DY_PAN], g);
+    if (p->dv[lane][0] == LLXR_M_CLAP || p->dv[lane][0] == LLXR_M_BELL) clap_start(v, p->dv[lane] + 1, p->dv[lane][0] == LLXR_M_BELL, tune, gb_ev(p, 2), dy[GB_DY_PAN], g);
     else lxr_start(v, lane, tune, gb_ev(p, 2), p->dv[lane], dy[GB_DY_PAN], g);
 }
 /* the choke: (LoVE, PULSE) a HAT sound ends an OPEN HAT one (the same engine: as before) */
@@ -165,7 +187,7 @@ static const uint8_t INIT_ROWS[LLXR_TRIGS][LLXR_NROW] = {
 _Static_assert(GB_DV_N == 1 + LLXR_NROW, "a drum sound's values: its model, then the rows");
 static int model_trig(int model, int lane)            /* the init kit's sound a model starts from */
 {
-    static const uint8_t T[LLXR_NMODEL] = { 0, 3, 3, 5, 6, 4 };
+    static const uint8_t T[LLXR_NMODEL] = { 0, 3, 3, 5, 6, 4, 4 };
     int t = LXR_TRIG[lane & 15];
     return model == LLXR_M_DRUM ? (t < 3 ? t : 0) : T[model];
 }
@@ -181,9 +203,109 @@ void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model)
                                               [LLXR_SWEEP] = 30, [LLXR_SNAP] = 70, [LLXR_GRIT] = 70, [LLXR_DEC] = 46 };
         for (int k = 0; k < LLXR_NROW; k++) dv[1 + k] = C[k];
     }
+    if (model == LLXR_M_BELL) {                       /* (LoVE's own cowbell: two squares, clap_start) */
+        static const uint8_t C[LLXR_NROW] = { [LLXR_PITCH] = 64, [LLXR_TONE] = 66, [LLXR_RESO] = 22, [LLXR_DRIVE] = 30,
+                                              [LLXR_SNAP] = 30, [LLXR_GRIT] = 40, [LLXR_DEC] = 50 };
+        for (int k = 0; k < LLXR_NROW; k++) dv[1 + k] = C[k];
+    }
 }
 /* (LoVE, Loup 2026-12-09) the CLAP key plays the CLAP model: on drum 3 (a tom's FM sine) its tail rang as a pitch */
 void drum_dv_default(uint8_t dv[GB_DV_N], int lane) { drum_dv_model(dv, lane, (lane & 15) == 3 ? LLXR_M_CLAP : llxr_model_of(LXR_TRIG[lane & 15])); }
+/* (LoVE, Loup 2026-12-09) PULSE's factory kits after the classic drum machines, from INIT's sounds: each line a key,
+ * a row and its value (MDL: the key's MODEL first, from that model's values). Sounds made with PULSE's engines, the
+ * machines' character (pitch, length, sweep, noise), not copies of them. Rows: engine/lxr/love_lxr.h */
+#define MDL LLXR_NROW
+#if defined(__PI32V2__)                                  /* (in the flash window: the RAM slot is full; read only at a kit's choice) */
+#define FK_TAB __attribute__((section(".xtext.drumkits")))
+#define FK_CODE __attribute__((section(".xtext.drumkit"), minsize))
+#else
+#define FK_TAB
+#define FK_CODE
+#endif
+enum { R_P = LLXR_PITCH, R_W = LLXR_WAVE, R_RA = LLXR_RATIO, R_TN = LLXR_TONE, R_RS = LLXR_RESO, R_TY = LLXR_TYPE,
+       R_DR = LLXR_DRIVE, R_PU = LLXR_PUNCH, R_SW = LLXR_SWEEP, R_SN = LLXR_SNAP, R_G = LLXR_GRIT, R_LO = LLXR_LOFI, R_D = LLXR_DEC };
+FK_TAB static const uint8_t FKIT_606[] = {
+    0, R_P, 38, 0, R_PU, 15, 0, R_SW, 15, 0, R_D, 14,   /* KICK: small, short, little sweep (~75 Hz) */
+    1, R_P, 41, 1, R_PU, 15, 1, R_SW, 12, 1, R_D, 10,
+    2, R_P, 62, 2, R_G, 105, 2, R_D, 10, 2, R_TN, 110, 2, R_TY, 1,   /* SNARE: mostly noise (~290 Hz) */
+    3, MDL, LLXR_M_CLAP, 3, R_TN, 62, 3, R_PU, 25, 3, R_SW, 20, 3, R_G, 35, 3, R_D, 30,   /* CLAP: two hands, dry */
+    4, R_D, 3, 4, R_TN, 116,   /* HAT: thin, bright */
+    5, R_D, 36, 5, R_TN, 116,
+    6, R_D, 2, 6, R_TN, 116,
+    7, R_P, 72, 7, R_D, 1, 7, R_SN, 50, 7, R_PU, 0,   /* RIM: a tick */
+    8, R_P, 66, 8, R_G, 120, 8, R_D, 8, 8, R_TN, 118, 8, R_TY, 1,
+    9, R_P, 52, 9, R_PU, 10, 9, R_SW, 15, 9, R_D, 22,   /* TOM-L: ~125 Hz, short */
+    10, R_P, 50, 10, R_PU, 10, 10, R_SW, 15, 10, R_D, 18,   /* TOM-H: ~195 Hz, short */
+    11, R_D, 90, 11, R_TN, 112,   /* CRASH: short metal */
+    12, R_D, 92, 12, R_RA, 40, 12, R_G, 80,
+    13, R_D, 2, 13, R_TN, 124,
+    14, R_P, 57, 14, R_PU, 10, 14, R_SW, 10, 14, R_D, 12,
+    15, MDL, LLXR_M_BELL, 15, R_P, 66, 15, R_TN, 62, 15, R_D, 34,   /* BELL: a small cowbell */
+    255 };
+FK_TAB static const uint8_t FKIT_707[] = {
+    0, R_P, 34, 0, R_PU, 60, 0, R_SW, 20, 0, R_SN, 60, 0, R_DR, 75, 0, R_D, 24, 0, R_LO, 8,   /* KICK: tight, a click, 120 -> 50 Hz, a little grain (LOFI: the 707 is samples) */
+    1, R_P, 32, 1, R_PU, 75, 1, R_SW, 18, 1, R_SN, 90, 1, R_DR, 90, 1, R_D, 20, 1, R_LO, 8,
+    2, R_P, 55, 2, R_G, 80, 2, R_SN, 60, 2, R_TN, 120, 2, R_D, 15, 2, R_LO, 8, 2, R_PU, 25, 2, R_SW, 12,   /* SNARE: crisp (~195 Hz) */
+    3, MDL, LLXR_M_CLAP, 3, R_TN, 60, 3, R_PU, 76, 3, R_SW, 40, 3, R_SN, 85, 3, R_G, 85, 3, R_D, 48, 3, R_LO, 10,   /* CLAP: big, roomy */
+    4, R_D, 5, 4, R_TN, 108, 4, R_LO, 8,
+    5, R_D, 42, 5, R_LO, 8,
+    6, R_D, 2, 6, R_LO, 8,
+    7, R_P, 70, 7, R_D, 2, 7, R_SN, 50, 7, R_PU, 0, 7, R_LO, 8,   /* RIM: a click */
+    8, R_P, 60, 8, R_G, 95, 8, R_SN, 80, 8, R_TN, 124, 8, R_D, 12, 8, R_LO, 8, 8, R_PU, 25, 8, R_SW, 12,
+    9, R_P, 48, 9, R_PU, 35, 9, R_SW, 30, 9, R_D, 34, 9, R_LO, 8,   /* TOM-L: ~100 Hz, a drop */
+    10, R_P, 49, 10, R_PU, 35, 10, R_SW, 30, 10, R_D, 30, 10, R_LO, 8,
+    11, R_D, 108, 11, R_LO, 10,
+    12, R_RA, 40, 12, R_G, 80, 12, R_D, 100, 12, R_LO, 10, 12, R_TN, 100,
+    13, R_D, 16, 13, R_TN, 120, 13, R_RS, 40, 13, R_LO, 8,   /* SHAKE: a tambourine */
+    14, R_P, 50, 14, R_PU, 20, 14, R_SW, 15, 14, R_D, 16, 14, R_LO, 8,
+    15, MDL, LLXR_M_BELL, 15, R_P, 65, 15, R_TN, 62, 15, R_SN, 50, 15, R_D, 38, 15, R_LO, 10,   /* BELL: the cowbell */
+    255 };
+FK_TAB static const uint8_t FKIT_808[] = {
+    0, R_P, 31, 0, R_PU, 20, 0, R_SW, 30, 0, R_D, 50,   /* KICK: the long boom: 60 -> 50 Hz, ~0.9 s */
+    1, R_P, 33, 1, R_PU, 30, 1, R_SW, 25, 1, R_D, 30,
+    2, R_P, 54, 2, R_G, 60, 2, R_D, 14, 2, R_TN, 90, 2, R_TY, 1,   /* SNARE: tone (~185 Hz) and snap */
+    4, R_D, 5, 4, R_TN, 98,
+    5, R_D, 40, 5, R_TN, 98,
+    6, R_D, 3, 6, R_TN, 98,
+    7, R_P, 64, 7, R_D, 2, 7, R_SN, 60, 7, R_PU, 0,   /* RIM: the rimshot */
+    8, R_P, 56, 8, R_G, 80, 8, R_D, 16, 8, R_TN, 100, 8, R_TY, 1,
+    9, R_P, 45, 9, R_PU, 15, 9, R_SW, 40, 9, R_D, 40,   /* TOM-L: sung: 94 -> 80 Hz, ~0.5 s */
+    10, R_P, 47, 10, R_PU, 15, 10, R_SW, 40, 10, R_D, 36,   /* TOM-H: sung: 190 -> 165 Hz */
+    11, R_D, 110,
+    12, R_D, 100, 12, R_RA, 40, 12, R_G, 80, 12, R_TN, 90,
+    13, R_D, 2, 13, R_TN, 124,   /* SHAKE: maracas */
+    14, R_P, 54, 14, R_PU, 10, 14, R_SW, 20, 14, R_D, 16,   /* CONGA: the conga (~330 Hz) */
+    15, MDL, LLXR_M_BELL, 15, R_SN, 50, 15, R_D, 40,   /* BELL: the cowbell: 540 + 800 Hz */
+    255 };
+FK_TAB static const uint8_t FKIT_909[] = {
+    0, R_P, 34, 0, R_PU, 85, 0, R_SW, 22, 0, R_SN, 60, 0, R_DR, 85, 0, R_D, 28,   /* KICK: punch: 380 -> 50 Hz in 25 ms, a click, drive */
+    1, R_P, 31, 1, R_PU, 100, 1, R_SW, 15, 1, R_SN, 90, 1, R_DR, 105, 1, R_D, 20,   /* KICK2: harder, shorter */
+    2, R_P, 55, 2, R_PU, 20, 2, R_SW, 10, 2, R_G, 85, 2, R_SN, 40, 2, R_TN, 120, 2, R_D, 16,   /* SNARE: noisy, bright (~195 Hz) */
+    3, MDL, LLXR_M_CLAP, 3, R_TN, 70, 3, R_PU, 76, 3, R_SW, 20, 3, R_SN, 100, 3, R_G, 64, 3, R_D, 42,   /* CLAP: bright, tight */
+    4, R_D, 6, 4, R_TN, 112,
+    5, R_D, 45, 5, R_TN, 112,
+    6, R_D, 3, 6, R_TN, 112,
+    7, R_P, 74, 7, R_W, 1, 7, R_D, 2, 7, R_SN, 50, 7, R_PU, 0,
+    8, R_P, 58, 8, R_G, 105, 8, R_SN, 70, 8, R_D, 12, 8, R_TN, 124, 8, R_PU, 25, 8, R_SW, 12,
+    9, R_P, 50, 9, R_PU, 30, 9, R_SW, 30, 9, R_D, 38,   /* TOM-L: 150 -> 110 Hz */
+    10, R_P, 52, 10, R_PU, 30, 10, R_SW, 30, 10, R_D, 32,   /* TOM-H: 300 -> 220 Hz */
+    11, R_D, 112, 11, R_TN, 110,   /* CRASH: long, bright */
+    12, R_RA, 40, 12, R_G, 80, 12, R_TN, 100, 12, R_D, 104,   /* RIDE: darker, pingier */
+    13, R_D, 3, 13, R_TN, 124,
+    14, R_P, 41, 14, R_PU, 30, 14, R_SW, 30, 14, R_D, 30,
+    15, MDL, LLXR_M_BELL, 15, R_P, 70, 15, R_TN, 60, 15, R_SN, 60, 15, R_D, 36,   /* BELL: a cowbell (no 909 has one) */
+    255 };
+FK_TAB static const uint8_t *const FKITS[DRUM_NFKIT] = { FKIT_606, FKIT_707, FKIT_808, FKIT_909 };
+const char *const drum_fkit_names[DRUM_NFKIT] = { "606", "707", "808", "909" };
+FK_CODE void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit)
+{
+    for (int l = 0; l < 16; l++) drum_dv_default(dv[l], l);
+    if (kit < 0 || kit >= DRUM_NFKIT) return;
+    for (const uint8_t *q = FKITS[kit]; *q != 255; q += 3) {
+        if (q[1] == MDL) drum_dv_model(dv[q[0] & 15], q[0], q[2]);
+        else dv[q[0] & 15][1 + q[1]] = (uint8_t)(q[2] > llxr_row_max(q[1]) ? llxr_row_max(q[1]) : q[2]);
+    }
+}
 void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine)
 {
     drum_dv_default(dv, lane);
@@ -232,6 +354,13 @@ const char *drum_knob_name(const gb_patch *p, int lane, int f)
     if (dk_dy(f) >= 0) return N[f];                                                     /* (any kit) */
     int m = p->dv[lane & 15][0];
     if (f == GB_DK_MODEL) return N[f];
+    if (m == LLXR_M_BELL) {                            /* (LoVE's own cowbell: its knobs) */
+        switch (f) {
+        case GB_DK_PITCH: case GB_DK_TONE: case GB_DK_RESO: case GB_DK_DRIVE: case GB_DK_SNAP: case GB_DK_LOFI: case GB_DK_DECAY: return N[f];
+        case GB_DK_GRIT: return "RING";
+        default: return 0;
+        }
+    }
     if (m == LLXR_M_CLAP) {                            /* (LoVE's own clap: its knobs) */
         switch (f) {
         case GB_DK_TONE: case GB_DK_RESO: case GB_DK_DRIVE: case GB_DK_SNAP: case GB_DK_LOFI: case GB_DK_DECAY: return N[f];
@@ -248,7 +377,7 @@ const char *drum_knob_name(const gb_patch *p, int lane, int f)
 }
 const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8])
 {
-    static const char *const MOD[DRUM_NMODEL] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN HAT", "CYMBAL" };
+    static const char *const MOD[DRUM_NMODEL] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN HAT", "CYMBAL", "BELL" };
     static const char *const WAV[6] = { "SINE", "TRI", "SAW", "SQUARE", "NOISE", "PWM" };
     static const char *const TYP[7] = { "LP", "HP", "BP", "BP2", "NOTCH", "PEAK", "LP2" };
     static const char *const CHK[GB_DY_NCHOKE] = { "KIT", "A", "B", "C" };

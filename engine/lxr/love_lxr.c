@@ -43,7 +43,7 @@ static const uint16_t ROW[LLXR_NROW][LLXR_ENGINES] = {
     { PAR_VOICE_DECIMATION1, PAR_VOICE_DECIMATION2, PAR_VOICE_DECIMATION3, PAR_VOICE_DECIMATION4, PAR_VOICE_DECIMATION5, PAR_VOICE_DECIMATION6 },   /* LOFI (127 - the rate) */
     { PAR_PITCH_SLOPE1, PAR_PITCH_SLOPE2, PAR_PITCH_SLOPE3, PAR_PITCH_SLOPE4, NOPAR, NOPAR },                /* BEND: the pitch envelope's slope */
     { PAR_VELOD1, PAR_VELOD2, PAR_VELOD3, PAR_VELOD4, PAR_VELOD5, PAR_VELOD6_CLOSED } };                     /* DECAY (the open hat: PAR_VELOD6_OPEN) */
-static const uint8_t M_ENG[LLXR_NMODEL] = { 0, 3, 3, 5, 5, 4 };   /* each model's engine (DRUM: one of 0..2) */
+static const uint8_t M_ENG[LLXR_NMODEL] = { 0, 3, 3, 5, 5, 4, 4 };   /* each model's engine (DRUM: one of 0..2) */
 static int row_par(int row, int eng, int trig) { return row == LLXR_DEC && trig == 6 ? PAR_VELOD6_OPEN : ROW[row][eng]; }
 int llxr_row_has(int model, int row) { return model >= 0 && model < LLXR_NMODEL && row >= 0 && row < LLXR_NROW && ROW[row][M_ENG[model]] != NOPAR; }
 int llxr_row_min(int row) { (void)row; return 0; }

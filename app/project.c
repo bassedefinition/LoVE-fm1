@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 33u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 34u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -36,7 +36,8 @@
                                                    * PULSE's sound, when not INIT's, your KIT 1);
                                                    * 29 (LoVE): DUST's KIT volumes; 30: each cell's PITCH DECAY PLAY;
                                                    * 31: each track's QUANT grid; 32: HOME's LO CUT;
-                                                   * 33: each drum sound's own swing (seq nsw; older: as the track) */
+                                                   * 33: each drum sound's own swing (seq nsw; older: as the track);
+                                                   * 34: PULSE's BELL model (6; 27..33's 6 was SAMPLE: gone) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -195,6 +196,7 @@ static void dv_put(wr *w, const uint8_t (*dv)[GB_DV_N])
     w16(w, m);
     for (int l = 0; l < 16; l++) if ((m >> l) & 1u) for (int k = 0; k < GB_DV_N; k++) w8(w, dv[l][k]);
 }
+static uint32_t dv_ver;                                 /* (the version being read: 34's model 6 is BELL) */
 static void dv_get(rd *r, uint8_t (*dv)[GB_DV_N])
 {
     uint32_t m = r16(r);
@@ -202,7 +204,7 @@ static void dv_get(rd *r, uint8_t (*dv)[GB_DV_N])
         int gone = 0;
         for (int k = 0; k < GB_DV_N; k++) {
             int v = r8(r), hi = k ? llxr_row_max(k - 1) : DRUM_NMODEL - 1;
-            if (!k) gone = v > hi;                       /* (27..32) a SAMPLE cell (5.51: gone): its key's own sound */
+            if (!k) gone = v > hi || (dv_ver < 34u && v >= 6);   /* (27..33) a SAMPLE cell (5.51: gone): its key's own sound */
             if (dv) dv[l][k] = (uint8_t)(v > hi ? hi : v);
         }
         if (dv && gone) drum_dv_default(dv[l], l);
@@ -392,6 +394,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     uint32_t len = r.len;
     uint32_t ver;
     if (r32(&r) != PMAGIC || (ver = r8(&r)) < 1u || ver > PVERSION) return -1;
+    dv_ver = ver;
     const uint32_t evb = ver >= 2 ? 8u : 6u;
     /* read it all into place only once it has checked out: first a dry run over the bytes */
     rd chk = r;
@@ -715,7 +718,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     if (ver >= 28) {                                  /* 28: PULSE's kits */
         uint32_t pk = r8(&r), nk = r8(&r);
         for (uint32_t k = 0; k < nk; k++) dv_get(&r, x && x->ukit && k < PRJ_NUKIT ? x->ukit[k] : 0);
-        if (x && x->ukit) x->pkit = (uint8_t)(pk <= nk && pk <= PRJ_NUKIT ? pk : 0);
+        if (x && x->ukit) x->pkit = (uint8_t)((pk <= nk && pk <= PRJ_NUKIT) || (pk > PRJ_NUKIT && pk <= PRJ_NUKIT + DRUM_NFKIT) ? pk : 0);   /* (5..8: a factory kit) */
         for (int i = 0; i < 16; i++) { uint32_t v = ver >= 29 ? r8(&r) : 100u; if (x) x->kvol[i] = (uint8_t)(v > 100u ? 100u : v); }   /* 29: DUST's KIT volumes */
         if (ver >= 30) for (int i = 0; i < 16; i++) { int8_t p = (int8_t)r8(&r); uint32_t d = r8(&r), y = r8(&r);   /* 30: each cell's PITCH DECAY PLAY */
             if (x && x->kpit) { x->kpit[i] = (int8_t)(p < -24 ? -24 : p > 24 ? 24 : p); x->kdec[i] = (uint8_t)(d > 127u ? 127u : d); x->kply[i] = (uint8_t)(y < 1u || y > 4u ? 1u : y); } }

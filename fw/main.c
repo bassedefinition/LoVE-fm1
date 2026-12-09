@@ -429,9 +429,12 @@ COLD static void kit_sheet_load(int src)              /* its settings into the c
     }
 }
 __attribute__((noinline)) COLD static void kit_sheet_sent(int src);
-static uint8_t ukit[UKIT_N][16][GB_DV_N], pkit, ukit_ok;     /* pkit: the kit played, 0 INIT, 1.. yours */
+static uint8_t ukit[UKIT_N][16][GB_DV_N], pkit, ukit_ok;     /* pkit: the kit played, 0 INIT, 1.. yours, then 606 707 808 909 */
 COLD static void dk_turn(gb_patch *p, int lane, int f, int d);
 COLD static void kit_choose(int k);
+/* the KIT knob's order: INIT, the factory kits, yours */
+COLD static int kit_pos(int k) { return k > UKIT_N ? k - UKIT_N : k ? k + DRUM_NFKIT : 0; }
+COLD static int kit_at(int i) { return i > DRUM_NFKIT ? i - DRUM_NFKIT : i ? i + UKIT_N : 0; }
 COLD static void kit_clear(int k);
 COLD static int kit_blank(int k);
 /* (LoVE, Loup 2026-12-02) the tracks' names: DUST the sampler, HALO the pads and keys, ACID the 303, PULSE the drums */
@@ -1550,7 +1553,7 @@ COLD static void fill_view(ui_view *v)
     v->send_dly = (uint8_t)(S.trk[trk].send_dly.tgt * 100.0f + 0.5f); v->send_rev = (uint8_t)(S.trk[trk].send_rev.tgt * 100.0f + 0.5f);
     {   /* (LoVE, Loup: "changer le preset de la case 1, le nom en bas ne change pas") each PULSE cell's name: its pad's
          * (KICK..) while it keeps its own MODEL, else what it plays now (SNARE, CYMBAL) */
-        static const char MOD[DRUM_NMODEL][7] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN", "CYMBAL" };
+        static const char MOD[DRUM_NMODEL][7] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN", "CYMBAL", "BELL" };
         const gb_patch *dp = &S.trk[MIDI_DRUM_TRACK].patch; int pl = dp->engine == ENG_DRUM;
         for (int i = 0; i < 16; i++) {
             int m = dp->dv[i][0];                                /* (MODEL) */
@@ -2093,8 +2096,9 @@ COLD static void fill_view(ui_view *v)
             if (q->engine == ENG_SLICE) { param_text(b, q->engine, SP_E2, base[trk][SP_E2]); knob(v, 2, "START", b, param_bar(q->engine, SP_E2, base[trk][SP_E2]), 0); }   /* (5.36: SLICE's first slice) */
         } else if (pg == PG_KIT && is_drum(trk)) {               /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
             v->page = UI_KIT; v->dpage = 1;
-            if (pkit) { p = put_s(b, "KIT "); p = put_u(p, pkit); *p = 0; } else put_s(b, "INIT")[0] = 0;   /* (28: INIT, your 4) */
-            knob(v, 0, "KIT", b, pkit * 100 / UKIT_N, 0);
+            if (pkit > UKIT_N) put_s(b, drum_fkit_names[pkit - UKIT_N - 1])[0] = 0;   /* (LoVE: INIT, 606..909, your 4) */
+            else if (pkit) { p = put_s(b, "KIT "); p = put_u(p, pkit); *p = 0; } else put_s(b, "INIT")[0] = 0;
+            knob(v, 0, "KIT", b, kit_pos(pkit) * 100 / (UKIT_N + DRUM_NFKIT), 0);
             knob_n(v, 1, "LEVEL", level_of(trk), level_of(trk));
             knob_n(v, 2, "REVERB", v->send_rev, v->send_rev);
             { int pan = (int)(S.trk[trk].pan.tgt * 100.0f + 0.5f) - 50; *put_i(b, pan) = 0; knob(v, 3, "PAN", b, pan + 50, 0); }
@@ -3613,7 +3617,7 @@ COLD static void ed_request(void)
         case 19: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* (LoVE) a PULSE cell's knob f (b) to c */
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch;
                      dk_turn(p, a, b, c - drum_knob_get(p, a, b)); } } break;
-        case 20: if (a <= UKIT_N) { if (b == 1 && a) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
+        case 20: if (a <= UKIT_N + DRUM_NFKIT) { if (b == 1 && a && a <= UKIT_N) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
         case 21: song_key(a); break;                                                                       /* (LoVE) SONG / SONG REC */
         case 22: ed_tone(a, b, 0); break;                                                                 /* (LoVE) GLUE COLOUR DUCK */
         case 12: ed_thr = (uint8_t)(a & 3u); break;                                                        /* the throws */
@@ -4370,26 +4374,27 @@ COLD static int kit_blank(int k)                         /* a kit of yours still
     return 1;
 }
 COLD static void kit_clear(int k) { for (int l = 0; l < 16; l++) drum_dv_default(ukit[k][l], l); }
-COLD static void kit_choose(int k)                       /* the kit PULSE plays: INIT (0) or one of yours */
+COLD static void kit_choose(int k)                       /* the kit PULSE plays: INIT (0), one of yours (1..4), a factory one (5..8) */
 {
     int t = drum_trk();
-    if (t < 0 || k < 0 || k > UKIT_N) return;
+    if (t < 0 || k < 0 || k > UKIT_N + DRUM_NFKIT) return;
     gb_patch *p = &S.trk[t].patch;
-    for (int l = 0; l < 16; l++) if (k) memcpy(p->dv[l], ukit[k - 1][l], GB_DV_N); else drum_dv_default(p->dv[l], l);
+    if (k > UKIT_N) drum_kit_factory(p->dv, k - UKIT_N - 1);   /* (5..8: 606 707 808 909, never changed) */
+    else for (int l = 0; l < 16; l++) if (k) memcpy(p->dv[l], ukit[k - 1][l], GB_DV_N); else drum_dv_default(p->dv[l], l);
     pkit = (uint8_t)k;
 }
-/* a PULSE cell's knob: on a kit of yours, the kit too; on INIT, the kit becomes the first of yours still INIT */
+/* a PULSE cell's knob: on a kit of yours, the kit too; on INIT or a factory kit, the kit becomes the first of yours still INIT */
 COLD static void dk_turn(gb_patch *p, int lane, int f, int d)
 {
     uint8_t was[GB_DV_N]; int t = drum_trk();
     memcpy(was, p->dv[lane & 15], GB_DV_N);
     drum_knob_turn(p, lane, f, d);
     if (t < 0 || p != &S.trk[t].patch || !memcmp(was, p->dv[lane & 15], GB_DV_N)) return;
-    if (!pkit) {
+    if (!pkit || pkit > UKIT_N) {
         int k = 0; while (k < UKIT_N && !kit_blank(k)) k++;
-        if (k == UKIT_N) { say_bad("INIT EDITED: 4 KITS USED"); return; }
-        memcpy(ukit[k], p->dv, sizeof ukit[k]); pkit = (uint8_t)(k + 1);
-        char b[24], *q = put_s(b, "KIT "); q = put_u(q, (uint32_t)k + 1u); q = put_s(q, " · FROM INIT"); *q = 0; say(b);
+        if (k == UKIT_N) { say_bad("EDITED: 4 KITS USED"); return; }
+        char b[24], *q = put_s(b, "KIT "); q = put_u(q, (uint32_t)k + 1u); q = put_s(q, " · FROM "); q = put_s(q, pkit ? drum_fkit_names[pkit - UKIT_N - 1] : "INIT"); *q = 0;
+        memcpy(ukit[k], p->dv, sizeof ukit[k]); pkit = (uint8_t)(k + 1); say(b);
         return;
     }
     memcpy(ukit[pkit - 1][lane & 15], p->dv[lane & 15], GB_DV_N);
@@ -5194,7 +5199,7 @@ COLD static void encoders(void)
         }
         if (pg == PG_KIT && is_drum(trk)) {                    /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
             gb_track *mk = &S.trk[trk];
-            if (kn == 0) { int k = pkit + (d > 0 ? 1 : -1); if (k >= 0 && k <= UKIT_N) kit_choose(k); }
+            if (kn == 0) { int k = kit_pos(pkit) + (d > 0 ? 1 : -1); if (k >= 0 && k <= UKIT_N + DRUM_NFKIT) kit_choose(kit_at(k)); }
             if (kn == 1) { sm_set(&mk->level, clamp01(mk->level.tgt + 0.01f * (float)da)); if (Q.t[trk].mute) seq_mute(&Q, trk, 0); }
             if (kn == 2) sm_set(&mk->send_rev, clamp01(mk->send_rev.tgt + 0.01f * (float)da));
             if (kn == 3) sm_set(&mk->pan, clamp01(mk->pan.tgt + 0.01f * (float)da));
