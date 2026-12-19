@@ -462,15 +462,15 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| **CUT** | la fréquence de coupure du filtre |
-| **RES** | la résonance : vers le haut, le filtre chante puis crie |
+| **CUT** | la fréquence de coupure du filtre, de 150 Hz (fermé, sourd) à 5 kHz |
+| **RES** | la résonance : vers le haut, le filtre siffle puis chante, sans jamais exploser ; les graves s'amincissent sans disparaître |
 | **ENV** | ENV MOD : combien l'enveloppe ouvre le filtre à chaque note |
 | DEC | la durée de cette enveloppe |
-| ACCENT | la force de l'accent (les pas accentués ouvrent plus et frappent plus fort) |
+| ACCENT | la force de l'accent (les pas accentués ouvrent plus et frappent plus fort ; des accents rapprochés montent l'un sur l'autre, le « wow » du 303). Une note jouée à vélocité 127 (clavier, prise, piano roll) est accentuée |
 | WAVE | **SAW** (dents de scie), **REESE** (deux dents de scie désaccordées), **808** (un sinus à longue chute, réglée par DEC) ou **SQR** (carré) |
 | DRIVE | la saturation après le filtre |
-| SLIDE | le temps du glissé entre deux notes liées |
-| **FILTER** | page 3/4, KNOB 1 : le caractère du filtre. **PURE** (par défaut) : le filtre 303 propre ; **ANALOG** : la couleur d'un circuit analogique ; **ANALOG+** : plus marquée encore. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
+| SLIDE | le temps du glissé entre deux notes liées, régulier en demi-tons, à la montée comme à la descente |
+| **FILTER** | page 3/4, KNOB 1 : le caractère du filtre. **DIODE** (par défaut) : les diodes de l'échelle tassent les crêtes fortes, la résonance continue de sonner ; **PURE** : le filtre 303 propre ; **ANALOG** : un écrasement fort. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
 | TRACK | le filtre suit le clavier : plus la note est haute, plus il s'ouvre |
 | FM | l'oscillateur module la coupure : un grain plus mordant |
 | MUFFLE | un écrêtage doux du VCA, qui arrondit et épaissit |
