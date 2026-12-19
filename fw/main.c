@@ -540,12 +540,11 @@ COLD static int fav_here(int f) { return f >= FB_BASE ? trk_takes(trk, ENG_FM6) 
  * drum track, the kits. Opened by EDIT, the white keys choose (and play); opened by PRESETS, it shows where the
  * knob is, the keys play as ever, and it goes back by itself (EDIT: it stays, the keys choose) */
 enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_LP0 = SB_BANK + FB_NBK, SB_NCAT = SB_LP0 + LOVE_PADS_NBANK };   /* (SB_BANK..: your banks 1..8) */   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1) */
-static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty, sb_play;    /* sb_n: the category's places; sb_was: the page was shown last round;
-                                                                    * sb_play: (LoVE, Loup) PRESETS turned there: the keys play the sound, not pick */
+static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty;    /* sb_n: the category's places; sb_was: the page was shown last round
+                                                          * (LoVE, Loup 2026-12-19: the keys always play, never pick a sound) */
 static int8_t sb_trk = -1, sb_back = -1;                           /* the track it shows; the page PRESETS opened it from (-1: EDIT did) */
 static int16_t sb_o[16];                                           /* the page's sounds (-1: none there) */
 static uint32_t sb_t, fav_t;
-COLD static void sb_key(int w);
 COLD static int sb_list(int c, int first, int16_t *o)              /* category c: its 16 sounds from `first`; its places */
 {
     int n = 0;
@@ -554,6 +553,10 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c >= SB_BANK && c < SB_LP0) { int b = c - SB_BANK; for (int i = 0; i < 16; i++) if (fbb_ok(b, first + i)) o[i] = (int16_t)fb_id(b, first + i); return fb_at[b] && fb_used[b] ? fb_nv[b] : 0; }
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
+    if (!is_drum(trk)) {                                           /* (LoVE, Loup) a synth track's factory sounds: one category, FACTORY, by kind */
+        for (int k = 0; k < K_N; k++) for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == k && k != K_KIT && trk_takes(trk, gb_presets[i].engine)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
+        return n;
+    }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine) && !(gb_presets[i].engine == ENG_DRUM && gb_presets[i].e[0])) {   /* (project 24: one PULSE kit; the LXR's 1..4 hidden) */ if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
     return n;
 }
@@ -564,7 +567,7 @@ COLD static const char *fb_bank_name(int b)             /* bank b's name: the ed
     if (fb_bn[b][0]) return fb_bn[b];
     char *q = put_s(d, "DX7"); if (b) { *q++ = ' '; q = put_u(q, (uint32_t)b + 1u); } *q = 0; return d;
 }
-COLD static const char *sb_cat_name(int c) { return c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c >= SB_BANK ? fb_bank_name(c - SB_BANK) : gb_kind_name[c - 1]; }
+COLD static const char *sb_cat_name(int c) { return c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c >= SB_BANK ? fb_bank_name(c - SB_BANK) : is_drum(trk) ? gb_kind_name[c - 1] : "FACTORY"; }
 /* the sound f: its place in *cat if it is there (a favourite, while FAVS is shown), else its own category and place */
 COLD static int sb_where(int f, int *cat)
 {
@@ -577,6 +580,7 @@ COLD static int sb_where(int f, int *cat)
     if (f >= US_BASE) { *cat = SB_USER; return f - US_BASE; }
     if (f >= gb_npresets) return -1;
     if (!trk_takes(trk, gb_presets[f].engine)) return -1;
+    if (!is_drum(trk)) { int16_t o[16]; *cat = 1; for (int i = 0, n = sb_list(1, 0, o); i < n && i < 16; i++) if (o[i] == f) return i; return -1; }   /* (FACTORY) */
     int n = 0; for (int i = 0; i < f; i++) n += gb_presets[i].kind == gb_presets[f].kind && trk_takes(trk, gb_presets[i].engine);
     *cat = gb_presets[f].kind + 1; return n;
 }
@@ -1464,7 +1468,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
     p = put_u(b, (uint32_t)sb_pg + 1u); *p++ = '/'; p = put_u(p, (uint32_t)(np ? np : 1)); *p = 0;
     p = v->sub;                                          /* (LoVE: the page is on KNOB 2's dial; the sound first, whole) */
     if (cur >= 0) { p = put_s(p, snd_name(cur)); if (preset_of[trk] < -1) p = put_s(p, " *"); }
-    if (p - v->sub <= 8) { if (p != v->sub) p = put_s(p, " · "); p = put_s(p, sb_back >= 0 ? "KNOB: STAY" : sb_play ? "KEYS PLAY" : "KEYS PICK"); }   /* (a long name whole, no hint cut) */
+    if (p - v->sub <= 8) { if (p != v->sub) p = put_s(p, " · "); p = put_s(p, sb_back >= 0 ? "KNOB: STAY" : "KEYS PLAY"); }   /* (a long name whole, no hint cut) */
     *p = 0;
     for (int j = 0; j < US_NFAV; j++) isfav |= cur >= 0 && us_fav[j] == cur;
     for (int i = 0; i < 16; i++) {
@@ -3864,10 +3868,7 @@ COLD static void leds(void)
                 else lit_hit &= ~(1u << k);
             }
         }
-        if (!L && sticky == PG_SND && sb_back < 0 && sb_was && !sb_play) {   /* SOUNDS: the keys that hold a sound faint, the track's lit */
-            int cur = preset_origin(preset_of[trk]);
-            for (int w = 0; w < 16; w++) if (sb_o[w] >= 0) { if (sb_o[w] == cur) led_(14 + white_key[w], 1); else panel_glow(14 + white_key[w]); }
-        } else if (is_drum(trk)) for (int w = 0; w < 16; w += 4) panel_glow(14 + white_key[w]);
+        if (is_drum(trk)) for (int w = 0; w < 16; w += 4) panel_glow(14 + white_key[w]);
     }
     uint32_t beat_ph = Q.tick % (4 * SEQ_TPS);
     led_(BTN_PLAY, Q.playing ? beat_ph < SEQ_TPS : 0);
@@ -4173,7 +4174,6 @@ COLD static void keys(void)
             char b[16]; char *p = put_s(b, "KEY "); p = put_s(p, harm_note_name[pc]); *p = 0; say(b);
             continue;
         }
-        if (!L && sticky == PG_SND && sb_back < 0 && sb_was && !sb_play && w >= 0) sb_key(w);   /* SOUNDS: the tile's sound, then its note */
         uint8_t nts[5]; int nn = notes_for_key(k, nts);
         /* (3.3.8, SLOOP 2.8.5's) the drums' live mutes: EDIT + a black key, the white keys mute and unmute their sound in
          * the sequencer (the keys and MIDI still play it), erase no more; a black key again: back to erasing. It stays
@@ -4594,6 +4594,7 @@ COLD static int sb_cat_ok(int c)                         /* a category this trac
     int16_t o[16];
     if (is_drum(trk)) return c == K_KIT + 1;
     if (c >= SB_BANK && !trk_takes(trk, ENG_FM6)) return 0;
+    if (c >= 1 && c <= K_N) return c == 1 && sb_list(1, 0, o) > 0;   /* (FACTORY: one category in kind 1's place) */
     if (c >= SB_LP0) return 1;
     return c != K_KIT + 1 && (c == SB_FAV || c == SB_USER || sb_list(c, 0, o) > 0);
 }
@@ -4606,7 +4607,7 @@ COLD static void sb_sync(void)                           /* the page that shows 
 }
 COLD static void sb_tick(void)                           /* each round: the page's sounds; opened by PRESETS, back after 4 s */
 {
-    if (sticky != PG_SND) { sb_was = 0; sb_back = -1; sb_play = 0; return; }
+    if (sticky != PG_SND) { sb_was = 0; sb_back = -1; return; }
     if (sb_back >= 0 && (uint32_t)(time_ticks() - sb_t) > 4000000u * lsb) { sticky = sb_back; sb_back = -1; sb_was = 0; return; }
     if (!sb_was || sb_trk != trk) { sb_sync(); sb_was = 1; }
     sb_n = (uint8_t)sb_list(sb_cat, sb_pg * 16, sb_o);
@@ -4628,11 +4629,6 @@ COLD static void sb_page_step(int d, int across)         /* a page on; across: i
     }
     sb_cat_step(d);
     if (d < 0) { int16_t o[16]; sb_pg = (uint8_t)((sb_list(sb_cat, 0, o) - 1) / 16); }
-}
-COLD static void sb_key(int w)                           /* a white key (EDIT's SOUNDS): its tile's sound, then its note */
-{
-    int f = sb_o[w];
-    if (f >= 0 && f != preset_of[trk]) snd_load(f);
 }
 COLD static void fav_changed(void) { fav_dirty = 1; fav_t = time_ticks(); }
 COLD static void sb_fav(int d)                           /* KNOB 4: the track's sound into your favourites, or out */
@@ -4692,7 +4688,6 @@ COLD static void choose_preset(int d)
         if (first != (i & ~15)) { first = i & ~15; sb_list(c, first, o); }
         if (o[i & 15] < 0) continue;
         if (!snd_load(o[i & 15])) return;
-        sb_play = sticky == PG_SND;   /* (LoVE, Loup) on SOUNDS: from now the keys play what PRESETS chose (a knob, SELECT: they pick again) */
         sb_cat = (uint8_t)c; sb_pg = (uint8_t)(i / 16); sb_trk = (int8_t)trk; sb_t = time_ticks();
         int plain = !L && hold_step < 0 && !Q.recording && !recording_armed && !countin && !ft_on &&
                     sticky != PG_STEPS && sticky != PG_NOTES && sticky != PG_SONG && sticky != PG_SONG2 && sticky != PG_SEL;
@@ -4706,7 +4701,7 @@ COLD static void choose_preset(int d)
 }
 COLD static void sb_knob(int kn, int d)                  /* SOUNDS' knobs: CAT, PAGE, MOVE (a favourite), FAV */
 {
-    sb_t = time_ticks(); sb_play = 0;
+    sb_t = time_ticks();
     if (kn == 0) sb_cat_step(d);
     if (kn == 1) sb_page_step(d, 0);
     if (kn == 2) sb_move(d);
@@ -5026,7 +5021,7 @@ COLD static void encoders(void)
         /* the pages */
         int pg = mpg ? mpg : sticky;
         if ((dpg(pg) > 0 || (pg >= PG_DMIXER && pg <= PG_DENVS) || pg == PG_ROLL || pg == PG_GROOVE) && !is_drum(trk)) pg = PG_OSC;
-        if (e == ENC_SELECT && pg == PG_SND) { sb_t = time_ticks(); sb_play = 0; sb_page_step(d, 1); continue; }   /* SOUNDS: its pages, category after category */
+        if (e == ENC_SELECT && pg == PG_SND) { sb_t = time_ticks(); sb_page_step(d, 1); continue; }   /* SOUNDS: its pages, category after category */
         if (e == ENC_SELECT && pg == PG_PROJ && d < 0) { sticky = PG_SONG2; continue; }   /* (4.0.7) PROJECT: back to SONG */
         if (e == ENC_SELECT && pg == PG_MIX && (d < 0 ? mix_row > 0 : mix_row < 5)) { mix_row = (uint8_t)(mix_row + (d > 0 ? 1 : -1)); continue; }   /* (5.46) GLO > MIX: its rows, then TEMPO... */
         if (e == ENC_SELECT && pg_walk(d)) continue;        /* a page of several: the previous / next (it stops at the ends) */

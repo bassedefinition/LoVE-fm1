@@ -125,13 +125,13 @@ BUTTONS = [
 
 OTHERS = {
     "fr": [("ALGORITHM", "tourné : la piste (1 DUST, 2 HALO, 3 ACID, 4 PULSE), s'arrête aux bouts"),
-           ("PRESETS", "tourné : le son de la piste ; ouvre SOUNDS (la seule porte) ; un KNOB tourné : SOUNDS reste, les touches choisissent"),
+           ("PRESETS", "tourné : le son de la piste ; ouvre SOUNDS (la seule porte) ; un KNOB tourné : SOUNDS reste ; les touches jouent toujours"),
            ("SELECT", "tourné : la page précédente ou suivante du bouton ouvert (un bouton tapé encore : sa page suivante, en boucle ; SAVE : toujours LAUNCH) ; sur un écran d'une seule page ou une couche tenue : le tempo (SEQ tenu : les blocs de 16 pas)"),
            ("KNOB 1–4", "les quatre valeurs affichées en haut de l'écran ; celle qui bouge, en grand au milieu"),
            ("PLAY", "lecture, arrêt"), ("REC", "enregistrement ; tenu 2 s : la piste effacée"),
            ("OCT− OCT+", "l'octave ; PULSE : tenus, frappe douce ou forte")],
     "en": [("ALGORITHM", "turned: the track (1 DUST, 2 HALO, 3 ACID, 4 PULSE), stops at the ends"),
-           ("PRESETS", "turned: the track's sound; opens SOUNDS (the only way in); a KNOB turned: SOUNDS stays, the keys choose"),
+           ("PRESETS", "turned: the track's sound; opens SOUNDS (the only way in); a KNOB turned: SOUNDS stays; the keys always play"),
            ("SELECT", "turned: the open button's previous or next page (a button tapped again: its next page, round; SAVE: always LAUNCH); on a one-page screen or with a layer held: the tempo (SEQ held: the blocks of 16 steps)"),
            ("KNOB 1–4", "the four values along the top of the screen; the one moving, large in the middle"),
            ("PLAY", "play, stop"), ("REC", "record; held 2 s: the track erased"),
