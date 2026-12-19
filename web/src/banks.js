@@ -1,7 +1,7 @@
 /* Your DX7 banks (LoVE: 8, each named; B1-B32: DX7 voices), app/xbank.h, ED_BANK (LoVE: SLOOP 3's SYN kits gone). As in the editor
  * of 3.1.4, laid out again. (SLOOP's colour theme, ED_THEME, gone 2026-12-04: one charte) */
 words({
-  fm6: 'Your DX7 banks (8 banks of 32 voices)', bank: 'Bank', bname: 'Name', bnone: '(empty)', syn: 'Your SYN kits (SYN1-4)', bread: 'Read from the FM-1', bload: 'Load DX7 voices (.syx)', fsave: 'Save the bank to the FM-1',
+  fm6: 'Your DX7 banks (8 banks of 32 voices)', bank: 'Bank', bname: 'Name', bnone: '(empty)', bhalo: 'HALO factory bank', bhaloq: 'Replace this bank\'s voices with the 32 of HALO\'s factory bank?', bhalook: 'HALO\'s factory bank (32 voices) in this bank. Now: Save the bank to the FM-1.', syn: 'Your SYN kits (SYN1-4)', bread: 'Read from the FM-1', bload: 'Load DX7 voices (.syx)', fsave: 'Save the bank to the FM-1',
   fsyx: 'Save as .syx', put: 'Into the slot selected', fillall: 'Fill the slots from the one selected', bempty: 'empty', bclear: 'Empty this slot',
   bhear: 'Hear it', bsrc: ['nothing yet', 'the factory\'s', 'yours'], ysrc: ['the defaults', 'the factory\'s', 'yours'], fsaved: 'Bank saved on the FM-1. There: turn PRESETS to the bank\'s category (its name; or SOUNDS, EDIT\'s last page): the voices by name.',
   bplaced: ' voices put in B1 and on. Now: Save the bank to the FM-1.', bmore: ' (The file has more voices than the 32 slots: the rest is in the list, to put by hand.)', bunsaved: '● not saved on the FM-1 yet',
@@ -10,7 +10,7 @@ words({
   yhelp: 'Each change is heard at once (the PULSE track on that SYN kit); ▶ plays the sound. They stay only once saved. The factory kits are never written.',
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
 }, {
-  fm6: 'Tes banques DX7 (8 banques de 32 voix)', bank: 'Banque', bname: 'Nom', bnone: '(vide)', syn: 'Tes kits SYN (SYN1-4)', bread: 'Lire depuis le FM-1', bload: 'Charger des voix DX7 (.syx)', fsave: 'Enregistrer la banque sur le FM-1',
+  fm6: 'Tes banques DX7 (8 banques de 32 voix)', bank: 'Banque', bname: 'Nom', bnone: '(vide)', bhalo: 'Banque d\'usine HALO', bhaloq: 'Remplacer les voix de cette banque par les 32 de la banque d\'usine HALO ?', bhalook: 'Banque d\'usine HALO (32 voix) dans cette banque. Maintenant : Enregistrer la banque sur le FM-1.', syn: 'Tes kits SYN (SYN1-4)', bread: 'Lire depuis le FM-1', bload: 'Charger des voix DX7 (.syx)', fsave: 'Enregistrer la banque sur le FM-1',
   fsyx: 'Enregistrer en .syx', put: 'Dans la case choisie', fillall: 'Remplir les cases depuis celle choisie', bempty: 'vide', bclear: 'Vider cette case',
   bhear: 'Écouter', bsrc: ['rien encore', 'celle d\'usine', 'la tienne'], ysrc: ['ceux d\'origine', 'ceux d\'usine', 'les tiens'], fsaved: 'Banque enregistrée sur le FM-1. Là-bas : tourne PRESETS jusqu\'à sa catégorie (son nom ; ou SOUNDS, la dernière page d\'EDIT) : les voix par leur nom.',
   bplaced: ' voix mises en B1 et suivantes. Maintenant : Enregistrer la banque sur le FM-1.', bmore: ' (Le fichier a plus de voix que les 32 cases : le reste est dans la liste, à placer à la main.)', bunsaved: '● pas encore enregistrée sur le FM-1',
@@ -121,7 +121,14 @@ function drawFm6() {
         F.dirty = true; log(n + L('bplaced') + (v.length > 32 ? L('bmore') : ''), 'ok');
       } else log(v.length + L('bgot'), 'ok');
       drawFm6();
-    }, '.syx')), bs, bx, F.info);
+    }, '.syx')), bs, bx, button(L('bhalo'), async () => {        /* (LoVE, Loup) 32 voices none of the FM-1's 128 has (web/src/halobank.js) */
+      try { if (!F.img) await fRead(); } catch (e) { fail(e); return; }
+      if (F.used && !confirm(L('bhaloq'))) return;
+      const v = Uint8Array.from(atob(HALO_BANK.vmem), c => c.charCodeAt(0));
+      for (let k = 0; k < 32; k++) fVoice(k).set(v.subarray(128 * k, 128 * k + 128));
+      F.used = 0xFFFFFFFF; F.img.fill(0, fNameAt, fNameAt + 16); for (let i = 0; i < HALO_BANK.name.length; i++) F.img[fNameAt + i] = HALO_BANK.name.charCodeAt(i);
+      F.dirty = true; log(L('bhalook'), 'ok'); drawFm6();
+    }), F.info);
   c.appendChild(r);
   if (F.file.length) {
     const fr = el('div', 'tools'); const fs = select(F.file.map((b, i) => [i, (i + 1) + ' ' + vUnpack(b).name]), 0);
