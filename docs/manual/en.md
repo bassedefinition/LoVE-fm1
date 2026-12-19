@@ -421,7 +421,7 @@ The algorithm and the operators' ratios come from the chosen voice; they are no 
 
 ## Your own DX7 voices
 
-<b class="st ok">AVAILABLE</b> You have **8 banks** of 27 voices, each with its own name. In the web editor, **FM6 bank** tab: pick the bank (1 to 8), name it (10 letters), then **Load DX7 voices (.syx)**. If the bank is empty the voices go into B1–B27 by themselves (a DX7 file holds 32, the bank 27). **Save the bank to the FM-1**: each bank shows in SOUNDS as a category under its name (no name: **DX7**, **DX7 2**…), its voices by name. Bank 1 is your former bank; banks 2 to 8 take 4 KB each of the sample room, only once saved. PTCH B1–B27 plays the slots of the bank the track's sound comes from.
+<b class="st ok">AVAILABLE</b> You have **8 banks** of 32 voices (a whole DX7 file), each with its own name. In the web editor, **FM6 bank** tab: pick the bank (1 to 8), name it (10 letters), then **Load DX7 voices (.syx)**. If the bank is empty the 32 voices go into B1–B32 by themselves. **Save the bank to the FM-1**: each bank shows in SOUNDS as a category under its name (no name: **DX7**, **DX7 2**…), its voices by name. Bank 1 is your former bank; each saved bank takes 8 KB of the sample room. PTCH B1–B27 plays the slots of the bank the track's sound comes from (B28–B32 are chosen in SOUNDS). Changing sound keeps the mixer's CHO DLY REV sends.
 
 ## Chords, scale and arpeggio <b class="st ok">AVAILABLE</b>
 
@@ -1087,7 +1087,7 @@ The tabs, on the left:
 | **Samples** | your slots: sending, slicing, recording (DUST chapter) |
 | **Kit from samples** | up to 16 WAVs on the pads, placed by their names; **INTO DUST** writes them to a U slot and DUST plays them as its **KIT** (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME, PITCH, PLAY, DECAY); **SEND** only writes the slot. At the bottom, **PULSE plays**: the **INIT**, **606**, **707**, **808**, **909**, **KIT 1** to **KIT 4** buttons pick PULSE's kit (as KNOB 1 on the KIT page does); **Back to INIT** resets the chosen KIT to INIT (its cells are lost, after a confirmation) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
-| **FM6 bank** | your 8 named DX7 banks, B1–B27, your .syx files (HALO chapter) |
+| **FM6 bank** | your 8 named DX7 banks, B1–B32, your .syx files (HALO chapter) |
 | **Projects** | the project, the library, the full backup |
 | **Settings** | the menu's and MIDI's settings |
 
