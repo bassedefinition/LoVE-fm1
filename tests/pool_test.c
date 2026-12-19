@@ -21,14 +21,20 @@ int main(void)
     /* round trip */
     empty(&d); d.gen = 7; d.at[0] = 0x98000u; d.size[0] = 0x3000u; d.at[23] = 0xE7000u; d.size[23] = 0x15000u;
     CHECK(pool_valid(&d), "a good directory");
-    CHECK(pool_write(&d, a) == POOL_DIR_BYTES, "size");
+    CHECK(pool_write(&d, a) == POOL_DIR_LEN(POOL_NSMP), "size: no bank, 24 slots (an older LoVE reads it)");
     CHECK(!pool_parse(&e, a, POOL_DIR_BYTES), "parses");
     CHECK(e.gen == 7 && e.at[0] == 0x98000u && e.size[0] == 0x3000u && e.at[23] == 0xE7000u && e.size[23] == 0x15000u && !e.size[5], "same");
+
+    /* (LoVE) a DX7 bank in the pool: every slot written, read back */
+    { pool_dir w = d; w.at[POOL_BK + 2] = 0x9B000u; w.size[POOL_BK + 2] = 0x1000u;
+      CHECK(pool_valid(&w) && pool_write(&w, b) == POOL_DIR_BYTES, "with a bank: all slots");
+      CHECK(!pool_parse(&e, b, POOL_DIR_BYTES) && e.at[POOL_BK + 2] == 0x9B000u && e.size[POOL_BK + 2] == 0x1000u && e.size[0] == 0x3000u, "the bank read back");
+      CHECK(pool_place(&w, POOL_BK + 3, 0x1000u) == 0x9C000u, "the next bank: after it"); }
 
     /* refused: a flipped bit, erased flash, a short buffer, a bad place */
     memcpy(b, a, sizeof a); b[20] ^= 1; CHECK(pool_parse(&e, b, POOL_DIR_BYTES), "bad CRC");
     memset(b, 0xFF, sizeof b); CHECK(pool_parse(&e, b, POOL_DIR_BYTES), "erased");
-    CHECK(pool_parse(&e, a, POOL_DIR_BYTES - 1), "short");
+    CHECK(pool_parse(&e, a, POOL_DIR_LEN(POOL_NSMP) - 1), "short");
     CHECK(pool_parse(&e, 0, POOL_DIR_BYTES), "none");
     pool_dir bad = d; bad.at[1] = 0xDF000u; bad.size[1] = 0x2000u;    /* into the loader's sectors */
     CHECK(!pool_valid(&bad), "over the room's end");

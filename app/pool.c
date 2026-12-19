@@ -26,11 +26,12 @@ int pool_valid(const pool_dir *d)
 }
 int pool_parse(pool_dir *d, const uint8_t *b, uint32_t n)
 {
-    if (!b || n < POOL_DIR_BYTES || r32(b) != POOL_MAGIC || (b[8] | b[9] << 8) != 1u || (b[10] | b[11] << 8) != POOL_N) return -1;
-    if (r32(b + POOL_DIR_BYTES - 4u) != pool_crc(b, POOL_DIR_BYTES - 4u)) return -1;
+    if (!b || n < POOL_DIR_LEN(POOL_NSMP) || r32(b) != POOL_MAGIC || (b[8] | b[9] << 8) != 1u) return -1;
+    uint32_t c = (uint32_t)(b[10] | b[11] << 8), len = POOL_DIR_LEN(c);
+    if ((c != POOL_NSMP && c != POOL_N) || n < len || r32(b + len - 4u) != pool_crc(b, len - 4u)) return -1;
     pool_dir t;
     t.gen = r32(b + 4); t.from = 2;
-    for (int k = 0; k < POOL_N; k++) { t.at[k] = r32(b + 16 + 8 * k); t.size[k] = r32(b + 20 + 8 * k); if (!t.size[k]) t.at[k] = 0; }
+    for (int k = 0; k < POOL_N; k++) { t.at[k] = k < (int)c ? r32(b + 16 + 8 * k) : 0u; t.size[k] = k < (int)c ? r32(b + 20 + 8 * k) : 0u; if (!t.size[k]) t.at[k] = 0; }
     if (!pool_valid(&t)) return -1;
     *d = t;
     return 0;
@@ -46,11 +47,14 @@ void pool_pick(pool_dir *d, const uint8_t *a, const uint8_t *b, int (*old_ok)(in
 }
 uint32_t pool_write(const pool_dir *d, uint8_t *o)
 {
-    for (uint32_t i = 0; i < POOL_DIR_BYTES; i++) o[i] = 0;
-    w32(o, POOL_MAGIC); w32(o + 4, d->gen); o[8] = 1; o[10] = POOL_N;
-    for (int k = 0; k < POOL_N; k++) { w32(o + 16 + 8 * k, d->size[k] ? d->at[k] : 0u); w32(o + 20 + 8 * k, d->size[k]); }
-    w32(o + POOL_DIR_BYTES - 4u, pool_crc(o, POOL_DIR_BYTES - 4u));
-    return POOL_DIR_BYTES;
+    int c = POOL_NSMP;                                  /* (no bank in the pool: 24 slots, as an older LoVE reads them) */
+    for (int k = POOL_NSMP; k < POOL_N; k++) if (d->size[k]) c = POOL_N;
+    uint32_t len = POOL_DIR_LEN((uint32_t)c);
+    for (uint32_t i = 0; i < len; i++) o[i] = 0;
+    w32(o, POOL_MAGIC); w32(o + 4, d->gen); o[8] = 1; o[10] = (uint8_t)c;
+    for (int k = 0; k < c; k++) { w32(o + 16 + 8 * k, d->size[k] ? d->at[k] : 0u); w32(o + 20 + 8 * k, d->size[k]); }
+    w32(o + len - 4u, pool_crc(o, len - 4u));
+    return len;
 }
 uint32_t pool_next_at(const pool_dir *d) { return d->from == 0 ? POOL_DIR_B : POOL_DIR_A; }
 /* the free runs, room by room, slot k's place counted free: calls f(from, to) for each; stops when it returns 1 */

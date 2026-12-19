@@ -41,10 +41,10 @@ check(ctx.syxVoices(bank).length === 32, 'a 32-voice bank read');
 // 3. the bank written as the FM-1 expects, read back: a fake FM-1 doing what fw/main.c's ED_BANK does
 const flash = {}; let wimg = null;
 ctx.ask = async (cmd, raw) => {
-  const sub = raw[0], which = raw[1], len = which ? ctx.XB.SYN : ctx.XB.FM6;
+  const sub = raw[0], which = raw[1], len = ctx.XB.FM6;   /* (LoVE: which = one of your 8 DX7 banks) */
   if (sub === 2) { wimg = new Uint8Array(len); return [2, which]; }
   if (sub === 3) { const off = raw[2] | raw[3] << 8; wimg.set(raw.slice(4), off); return [3, which]; }
-  if (sub === 4) { flash[which] = wimg; return [4, which]; }
+  if (sub === 4) { check(wimg[4] === 2 && (wimg[12] | wimg[13] << 8 | wimg[14] << 16 | wimg[15] << 24) >>> 0 === ctx.crc32(wimg.slice(16)) >>> 0, 'bank ' + which + ': version 2, its CRC'); flash[which] = wimg; return [4, which]; }
   if (sub === 1) { const off = raw[2] | raw[3] << 8, m = Math.min(384, len - off), img = flash[which]; return [1, which, off & 255, off >> 8, len & 255, len >> 8, ...img.slice(off, off + m)]; }
   if (sub === 0) return [0, 2, 0, 0, 0, 0, 2];
 };
@@ -54,8 +54,10 @@ ctx.ask = async (cmd, raw) => {
   const back = await ctx.bankRead(0);
   check(Buffer.compare(Buffer.from(back), Buffer.from(flash[0])) === 0, 'the bank read back as written');
   if (process.argv[3]) fs.writeFileSync(process.argv[3] + '/fm6.img', flash[0]);
-  const s = new Uint8Array(ctx.XB.SYN); for (let i = 16; i < s.length; i++) s[i] = (i * 7) & 127;
-  await ctx.bankWrite(1, s); if (process.argv[3]) fs.writeFileSync(process.argv[3] + '/syn.img', flash[1]);
+  const s = new Uint8Array(ctx.XB.FM6); for (let i = 16; i < s.length; i++) s[i] = (i * 7) & 127;   /* (LoVE) bank 5, named */
+  s.set([77, 69, 83, 32, 80, 65, 68, 83], 16 + 27 * 128);
+  await ctx.bankWrite(4, s); const b5 = await ctx.bankRead(4);
+  check(String.fromCharCode(...b5.slice(16 + 27 * 128, 16 + 27 * 128 + 8)) === 'MES PADS', 'bank 5: its name read back');
   console.log('editor bank test: ' + fails + ' failed');
   process.exit(fails ? 1 : 0);
 })();
