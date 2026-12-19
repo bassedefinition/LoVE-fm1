@@ -1120,7 +1120,8 @@ static void sc_midi2(void)
       midi_send(0xB1, 1, 100); wait_ms(100); float b = k->patch.p[SP_LPIT];
       midi_send(0xD1, 30, 0); wait_ms(100); float c = k->patch.p[SP_LPIT];
       printf("[%8.3f]    CC 1: vibrato %.2f -> %.2f, the pressure -> %.2f\n", tw_s(), a, b, c);
-      EXPECT(a < 0.01f && fabsf(b - 100 / 127.0f) < 0.01f && fabsf(c - 30 / 127.0f) < 0.01f, "CC 1 or the pressure not the vibrato");
+      int ea = gb_iv(a, -64, 63), eb = gb_iv(b, -64, 63), ec = gb_iv(c, -64, 63);   /* (LoVE, Loup) down: no vibrato; up to 8 (~1.5 semitones) */
+      EXPECT(ea == 0 && eb == 100 * 8 / 127 && ec == 30 * 8 / 127, "CC 1 or the pressure not the vibrato (%d %d %d)", ea, eb, ec);
       midi_send(0xB1, 1, 0); }
     /* MIDI LEARN: CC 1 to track 3's level, CC 11 to track 1's reverb send; then the pressure plays CC 1's part */
     ml_on = 1; ml_pick = 1; ml_trk = 2; ml_code = ML_LEVEL; midi_send(0xB0, 1, 10); wait_ms(150);
