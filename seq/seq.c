@@ -477,22 +477,25 @@ SEQ_COLD void seq_step_nudge(seq_t *s, int trk, int step, int nudge)
 }
 /* the EDIT layer's knobs: the whole pattern a step later / earlier, twice as long (a copy after itself) or half,
  * every note a semitone up / down */
-SEQ_COLD void seq_shift(seq_t *s, int trk, int dir)
+static int at(seq_t *s, int trk, int pat) { return pat < 0 ? s->t[trk].cur : pat; }   /* (LoVE) pat < 0: the current one */
+SEQ_COLD void seq_shift_at(seq_t *s, int trk, int pat, int dir)
 {
-    seq_pat *p = cur(s, trk);
+    pat = at(s, trk, pat);
+    seq_pat *p = &s->t[trk].pat[pat];
     if (!p->n && !p->nlock) return;
-    edit(s, trk, s->t[trk].cur);
+    edit(s, trk, pat);
     int32_t len = (int32_t)p->steps * SEQ_TPS, d = dir > 0 ? SEQ_TPS : -SEQ_TPS;
     for (int i = 0; i < p->n; i++) if (p->ev[i].tick < len) p->ev[i].tick = (uint16_t)(((int32_t)p->ev[i].tick + d + len) % len);
     for (int i = 0; i < p->nlock; i++) p->lk[i].step = (uint8_t)(((int)p->lk[i].step + (dir > 0 ? 1 : -1) + p->steps) % p->steps);
     sort_ev(p);
 }
-SEQ_COLD void seq_resize(seq_t *s, int trk, int dir)
+SEQ_COLD void seq_resize_at(seq_t *s, int trk, int pat, int dir)
 {
-    seq_pat *p = cur(s, trk);
+    pat = at(s, trk, pat);
+    seq_pat *p = &s->t[trk].pat[pat];
     if (dir > 0) {
         if (p->steps * 2 > SEQ_MAXSTEPS) return;
-        edit(s, trk, s->t[trk].cur);
+        edit(s, trk, pat);
         int n = p->n, len = p->steps * SEQ_TPS;
         /* 3.1.8: a second half kept by a halving is found again as it was; only an empty one takes the copy. (Until
          * 3.1.7 the copy was laid over it: every note of the first half twice in the second; and the copies went
@@ -509,17 +512,27 @@ SEQ_COLD void seq_resize(seq_t *s, int trk, int dir)
         p->steps = (uint16_t)(p->steps * 2);
     } else {
         if (p->steps < 2) return;
-        edit(s, trk, s->t[trk].cur);
+        edit(s, trk, pat);
         p->steps = (uint16_t)(p->steps / 2);                 /* the second half stays, past the end: x2 finds it */
     }
 }
-SEQ_COLD void seq_transpose(seq_t *s, int trk, int semis)
+SEQ_COLD void seq_transpose_at(seq_t *s, int trk, int pat, int semis)
 {
-    seq_pat *p = cur(s, trk);
+    pat = at(s, trk, pat);
+    seq_pat *p = &s->t[trk].pat[pat];
     if (!p->n) return;
     for (int i = 0; i < p->n; i++) { int n = p->ev[i].note + semis; if (n < 0 || n > 127) return; }
-    edit(s, trk, s->t[trk].cur);
+    edit(s, trk, pat);
     for (int i = 0; i < p->n; i++) p->ev[i].note = (uint8_t)(p->ev[i].note + semis);
+}
+/* (LoVE, Loup) LAUNCH, a clip held + KNOB 1: the clip gone, an empty cell again (undoable: EDIT + OCT-) */
+SEQ_COLD int seq_pat_erase(seq_t *s, int trk, int pat)
+{
+    seq_pat *p = &s->t[trk].pat[pat];
+    if (!p->n && !p->nlock && !p->made) return 0;
+    edit(s, trk, pat);
+    p->n = 0; p->nlock = 0; p->made = 0;
+    return 1;
 }
 static uint32_t global_of(const seq_track *k, uint32_t local);
 /* (3.4.2, issues #18, #26) playing, the track stays on the sequencer's grid: where its pattern began (a bar line,

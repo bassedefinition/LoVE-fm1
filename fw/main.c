@@ -18,7 +18,7 @@
  *          5/6 (the drums' notes, REMOTE, FX CH, BEND; USB, what came) and REC 6/6 (a track changed while recording: REC stops or goes on; START) · GLO + F#3: MIDI LEARN · hold: MIX (1-4 mute, 6-9 solo, the tracks in order; 11 fill,
  *          12 fill bar, 16 tap tempo; KNOB 1-4 the levels)
  *   SAVE   tap (on TRACKS): LAUNCH, the clip grid (whites: 4 clips a track, the first 4 blacks: the scenes; tapped: at the
- *          bar, the one playing: stops; held + another: copied there; held + the right F#: back as saved; ALGORITHM
+ *          bar, the one playing: stops; held + another: copied there; held + KNOB 1-4: ERASE SIZE PITCH SHIFT; held + the right F#: back as saved; ALGORITHM
  *          scrolls; SELECT right: SONG) · again: PROJECT
  *   EDIT   tap: the engine's pages (OSC, FILTER, VOICE, PLUS: POLY / MONO / LEGATO, GLIDE, PRIO; USER SOUNDS: your 32;
  *          FAVS: your 16 favourites, first in PRESETS; drums: the kit, its sounds)
@@ -1786,7 +1786,7 @@ COLD static void fill_view(ui_view *v)
             uint16_t ac = TRK_COL[trk];
             v->page = UI_LAUNCH; v->ln_top = (uint8_t)ln_top; v->ln_copy = (uint8_t)(ln_hold >= 0 ? ln_srow * 5 + ln_sone + 1 : 255);
             put_s(v->title, "CLIPS")[0] = 0; v->title_col = ac;
-            if (ln_hold >= 0) put_s(v->sub, "TAP WHERE TO COPY")[0] = 0;
+            if (ln_hold >= 0) put_s(v->sub, "ERASE SIZE PITCH SHIFT")[0] = 0;
             else if (Q.song_rec) put_s(v->sub, "SONG REC · PLAY YOUR CLIPS")[0] = 0;
             else if (Q.song_play) { p = put_s(v->sub, "SONG · "); p = put_u(p, Q.song_len); p = put_s(p, " BARS"); *p = 0; }
             else put_s(v->sub, "HOLD + TAP: COPY")[0] = 0;
@@ -3990,6 +3990,34 @@ static int ln_key(int k, int *row, int *one)
     *row = ln_top + (w >= 0 ? w % 4 : bw < 3 ? bw : 3); *one = w >= 0 ? w / 4 : -1;
     return *row < SEQ_NPAT;
 }
+/* (LoVE, Loup) LAUNCH, a clip (or a scene) held + a knob: KNOB 1 ERASE (an empty cell again), KNOB 2 LENGTH x2 / half,
+ * KNOB 3 PITCH (semitones, not the drums), KNOB 4 SHIFT (a step later / earlier); a clip's hold: one undo (EDIT + OCT-) */
+static int8_t ln_acc[2];                             /* (PITCH, SHIFT: the hold's sums, shown) */
+COLD static void ln_knob(int kn, int d)
+{
+    int row = ln_srow, one = ln_sone, any = 0;
+    if (kn == 2 && one >= 0 && is_drum(one)) return;
+    ln_used = 1;
+    if (one >= 0 && !Q.batch) { Q.batch = 1; Q.batch_done = 0; }
+    for (int t = 0; t < NTRK; t++) {
+        if (one >= 0 && t != one) continue;
+        if (kn == 0) {
+            if (seq_pat_erase(&Q, t, row)) any = 1;
+            if (Q.t[t].cur == row && Q.playing) seq_mute(&Q, t, 1);   /* (the clip playing: stopped, as in Live) */
+        }
+        if (kn == 1) seq_resize_at(&Q, t, row, d);
+        if (kn == 2 && !is_drum(t)) seq_transpose_at(&Q, t, row, d);
+        if (kn == 3) seq_shift_at(&Q, t, row, d);
+    }
+    if (kn == 0 && !any) return;
+    int8_t *ac = &ln_acc[kn & 1];
+    if (kn >= 2) *ac = (int8_t)(*ac + d);
+    char b[40], *p = one >= 0 ? put_s(put_s(b, TRK_NAME[one]), " ") : put_s(b, "SCENE "); p = put_u(p, (uint32_t)row + 1u);
+    if (kn == 0) p = put_s(p, " ERASED");
+    else if (kn == 1) { p = put_s(p, " · "); p = put_u(p, Q.t[one >= 0 ? one : trk].pat[row].steps); p = put_s(p, " STEPS"); }
+    else { p = put_s(p, kn == 2 ? " · PITCH " : " · SHIFT "); *p++ = *ac < 0 ? '-' : '+'; p = put_u(p, (uint32_t)(*ac < 0 ? -*ac : *ac)); }
+    *p = 0; say(b);
+}
 /* the clip (or scene) held copied into this one, notes and sound (over a written one: the key again within 3 s) */
 COLD static void ln_copy(int row, int one)
 {
@@ -4164,7 +4192,7 @@ COLD static void keys(void)
             }
             if (!ln_key(k, &row, &one)) continue;
             if (ln_hold >= 0) { if (k != ln_hold) { ln_used = 1; ln_copy(row, one); } continue; }
-            ln_hk = (int8_t)(k + 1); ln_used = 0; ln_srow = (int8_t)row; ln_sone = (int8_t)one;
+            ln_hk = (int8_t)(k + 1); ln_used = 0; ln_acc[0] = ln_acc[1] = 0; ln_srow = (int8_t)row; ln_sone = (int8_t)one;
             continue;
         }
         if (L & (1u << BTN_SEL)) {                           /* KEY: any key sets the key of the song */
@@ -4279,7 +4307,7 @@ COLD static void buttons(void)
         if (hold_erase) step_write(hold_step, 0);
         hold_step = -1; hold_more = 0; Q.batch = 0;
     }
-    if (!lay_on(BTN_EDIT) && hold_step < 0 && sticky != PG_NOTES) Q.batch = 0;   /* (an ERASE hold: one undo; NOTES: a note) */
+    if (!lay_on(BTN_EDIT) && hold_step < 0 && ln_hold < 0 && sticky != PG_NOTES) Q.batch = 0;   /* (an ERASE hold: one undo; NOTES: a note) */
     if (!lay_on(BTN_GLO) && Q.fill) seq_fill(&Q, 0);
     /* (3.4.2, issue #18, as 2.8.5) FX let go before the key: the punch-in goes on until the key is let go */
     if (!punch_on() && punch_key >= 0 && !(((panel_keys() | ek_held) >> punch_key) & 1u)) { punch_key = -1; snd_punch(&S, -1); }
@@ -4998,6 +5026,7 @@ COLD static void encoders(void)
         }
         if ((L & (1u << BTN_SAVE)) || (!L && sticky == PG_SONG)) {  /* SONG: KNOB 1 the track's sound to all its patterns */
             if (L) layer_used = 1;
+            if (kn >= 0 && ln_hold >= 0) { ln_knob(kn, d); continue; }   /* (LoVE, Loup) a clip held + a knob */
             if (e == ENC_SELECT) { if (!L && d > 0) sticky = PG_SONG2; else tempo(Q.bpm + (float)d); }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;

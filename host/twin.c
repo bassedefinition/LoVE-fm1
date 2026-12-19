@@ -3039,6 +3039,27 @@ static void ft_play(double step_ms, double rec_ms, int bars, int *bad, int *n_ev
  * then the white keys), the hits lighting their keys, HOME held: the menu, open when let go */
 /* 3.3.8: a save while it plays: the flash window off for an erase silences what is read from the flash (samples,
  * kits): a stutter. The next save's bank erased beforehand (stopped, untouched): a save then writes pages only */
+/* (LoVE, Loup) LAUNCH, a clip held + a knob: KNOB 1 ERASE, KNOB 2 LENGTH, KNOB 3 PITCH, KNOB 4 SHIFT; undo EDIT + OCT- */
+static void sc_clipknobs(void)
+{
+    boot_wait();
+    new_project(0); wait_ms(200);
+    int a = POS[2]; trk = a; tap(B_HOME); wait_ms(200);
+    seq_add(&Q, a, 0, SEQ_TPS, 48, 100);              /* (clip 1, playing: one note) */
+    Q.t[a].pat[2] = Q.t[a].pat[0]; Q.t[a].pat[2].ev[0].note = 50;   /* (clip 3: another, not playing) */
+    tap(B_SAVE); wait_ms(300);
+    int ck = clip_key(a, 2), st = Q.t[a].pat[2].steps;
+    keydown(ck); wait_ms(200); shot("clipknobs-held");
+    turn(ENC_KNOB3, 2); turn(ENC_KNOB4, 1); turn(ENC_KNOB2, 1); wait_ms(100);
+    EXPECT(Q.t[a].pat[2].ev[0].note == 52 && Q.t[a].pat[2].ev[0].tick == SEQ_TPS && Q.t[a].pat[2].steps == 2 * st,
+           "clip held + KNOB 3/4/2: note %d (52), tick %d (%d), steps %d (%d)", Q.t[a].pat[2].ev[0].note, Q.t[a].pat[2].ev[0].tick, SEQ_TPS, Q.t[a].pat[2].steps, 2 * st);
+    EXPECT(Q.t[a].pat[0].ev[0].note == 48 && Q.t[a].cur == 0, "clip 1 touched (%d) or launched (%d)", Q.t[a].pat[0].ev[0].note, Q.t[a].cur);
+    turn(ENC_KNOB1, 1); wait_ms(100); shot("clipknobs-erased");
+    keyup(ck); wait_ms(300);
+    EXPECT(!pat_used(a, 2) && !Q.t[a].pat[2].made && Q.t[a].cur == 0 && Q.t[a].next != 2, "clip held + KNOB 1: not erased (%d notes) or launched (next %d)", Q.t[a].pat[2].n, Q.t[a].next);
+    press(B_EDIT); wait_ms(100); tap(B_OCTD); wait_ms(100); release(B_EDIT); wait_ms(200);
+    EXPECT(Q.t[a].pat[2].n == 1 && Q.t[a].pat[2].ev[0].note == 50 && Q.t[a].pat[2].steps == st, "EDIT + OCT-: the hold not undone in one (%d notes, note %d, %d steps)", Q.t[a].pat[2].n, Q.t[a].pat[2].n ? Q.t[a].pat[2].ev[0].note : -1, Q.t[a].pat[2].steps);
+}
 /* (LoVE, Loup: as in Live) a clip keeps its changes when left for another; held + the F# on the right: back as it was
  * when launched or last saved, its sound too */
 static void sc_sections(void)
@@ -3851,7 +3872,7 @@ static void sc_minilab(void)
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };

@@ -175,9 +175,14 @@ void seq_step_vel(seq_t *s, int trk, int step, int vel);
 void seq_step_nudge(seq_t *s, int trk, int step, int nudge);  /* off the grid, in ticks (-47 .. +47) */
 void seq_set_swing(seq_t *s, int trk, int swing);             /* trk < 0: the global swing */
 void seq_set_nswing(seq_t *s, int n, int v);                   /* (LoVE) drum sound n's: -1 as the track, 0..100 its own */
-void seq_shift(seq_t *s, int trk, int dir);                   /* every step one later (dir > 0) / earlier */
-void seq_resize(seq_t *s, int trk, int dir);                  /* x2 (a copy after itself) / half */
-void seq_transpose(seq_t *s, int trk, int semis);
+/* (LoVE) the _at forms: any pattern (pat < 0: the current one), LAUNCH's clip held + a knob */
+void seq_shift_at(seq_t *s, int trk, int pat, int dir);       /* every step one later (dir > 0) / earlier */
+void seq_resize_at(seq_t *s, int trk, int pat, int dir);      /* x2 (a copy after itself) / half */
+void seq_transpose_at(seq_t *s, int trk, int pat, int semis);
+int seq_pat_erase(seq_t *s, int trk, int pat);                /* notes, locks, made: an empty cell (1: there was a clip) */
+#define seq_shift(s, t, d) seq_shift_at(s, t, -1, d)
+#define seq_resize(s, t, d) seq_resize_at(s, t, -1, d)
+#define seq_transpose(s, t, d) seq_transpose_at(s, t, -1, d)
 /* fills and the song */
 void seq_fill(seq_t *s, int on);
 void seq_fill_next_bar(seq_t *s);
