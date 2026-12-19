@@ -192,8 +192,8 @@ static const char *const drv_names[] = { "Off", "Soft", "RAT" };
 /* defaults are schwung-303's (every knob at 0.5, Devilfish values stock), except Volume,
  * lowered from 0.8 so the nominal peak is ~0.5 */
 static const x0x_param_t params[BASS303_NPARAMS] = {
-    { "Cutoff", 127, 64, 0 },        /* 314 .. 2394 Hz, exponential */
-    { "Reso", 127, 64, 0 },          /* 0 .. 100 % */
+    { "Cutoff", 127, 64, 0 },        /* (LoVE) 150 .. 5000 Hz, exponential (Open303: 314 .. 2394; same middle) */
+    { "Reso", 127, 64, 0 },          /* (LoVE) 0 .. 130 %: past ~80 the 303 squeals, at the top it sings */
     { "EnvMod", 127, 64, 0 },        /* 0 .. 100 % */
     { "Decay", 127, 64, 0 },         /* 200 .. 2000 ms, exponential (stock 303 range) */
     { "Accent", 127, 64, 0 },        /* 0 .. 100 % */
@@ -260,6 +260,7 @@ B303_SMALL static void calc_envmod(bass303_t *b)
 {
     float e = b->envmod_n;
     float c = fm_log2f(b->cutoff * (1.0f / 313.8152786f)) * (1.0f / 2.931683907f); /* log2(c1/c0) */
+    c = fm_clampf(c, 0.0f, 1.0f);                  /* (LoVE: the wider CUTOFF, the measured curve kept at its ends) */
     float slo = 3.773996325f * e + 0.736965594f;
     float shi = 4.194548788f * e + 0.864344901f;
     b->env_scaler = (1.0f - c) * slo + c * shi;
@@ -360,7 +361,7 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
     n = x * (1.0f / 127.0f);
     switch (i) {
     case BASS303_CUTOFF:
-        b->cutoff = 314.0f * fm_exp2f(n * 2.930586688f);       /* log2(2394/314) */
+        b->cutoff = 150.0f * fm_exp2f(n * 5.058893689f);       /* (LoVE, Loup 2026-12-19: closes darker, opens brighter) log2(5000/150) */
         calc_envmod(b);
         break;
     case BASS303_ENVMOD:
@@ -368,7 +369,7 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
         calc_envmod(b);
         break;
     case BASS303_RESO:                                         /* TeeBeeFilter::setResonance */
-        b->reso = (1.0f - fm_expf(-3.0f * n)) * (1.0f / 0.950212932f);
+        b->reso = (1.0f - fm_expf(-3.0f * n)) * (1.0f / 0.950212932f) * (1.0f + 0.3f * n * n);   /* (LoVE) up to 1.3 */
         break;
     case BASS303_DECAY:                                        /* applied at the next note */
     {
@@ -502,13 +503,13 @@ void bass303_init(bass303_t *b)
     x = fm_expf(-FM_TWO_PI * 44.486f / FSO);         /* OnePoleFilter HIGHPASS (dspguide) */
     b->hp1_b0 = 0.5f * (1.0f + x);
     b->hp1_a1 = x;
-    x = fm_expf(-FM_TWO_PI * 150.0f / FSO);          /* feedback highpass (stock 150 Hz) */
+    x = fm_expf(-FM_TWO_PI * 100.0f / FSO);          /* feedback highpass (stock 150 Hz; LoVE 100: RESO bites lower) */
     b->fbhp_b0 = 0.5f * (1.0f + x);
     b->fbhp_a1 = x;
     x = fm_expf(-FM_TWO_PI * 44.486f / BASS303_SR);  /* the same two at the base rate (lite) */
     b->hp1l_b0 = 0.5f * (1.0f + x);
     b->hp1l_a1 = x;
-    x = fm_expf(-FM_TWO_PI * 150.0f / BASS303_SR);
+    x = fm_expf(-FM_TWO_PI * 100.0f / BASS303_SR);
     b->fbhpl_b0 = 0.5f * (1.0f + x);
     b->fbhpl_a1 = x;
     x = fm_expf(-FM_TWO_PI * 24.167f / BASS303_SR);
@@ -790,6 +791,7 @@ static void run(bass303_t *b, float *out, int n)
     const float fx_lo = 200.0f * (0.707106781f / fso), fx_hi = 20000.0f * (0.707106781f / fso);   /* (FM: the cutoff's range) */
     float sub_s = b->sub_s;
     /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
+    const int lim = r > 1.0f || b->reso_s > 1.0f;
     const float an = b->analog, an_d = 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
     float os[BASS303_OS];
     bass303_morph_mix_t mix;
@@ -843,13 +845,16 @@ static void run(bass303_t *b, float *out, int n)
         }
         fc = b->cut_s * fm_exp2f(b->sc_s * (b->rc1_y - b->off_s) + acc * b->rc2_y);   /* n1 = n2 = 1 */
         if (b->trk > 0.0f) fc *= track(b->trk, b->slew_y);   /* (LoVE) TRACK */
-        fc = fm_clampf(fc, 200.0f, 20000.0f);
+        fc = fm_clampf(fc, 40.0f, 20000.0f);
         /* TeeBeeFilter::calculateCoefficientsApprox4, TB_303 branch only (the a1 polynomial
          * it computes first is overwritten there, so it is skipped) */
         fx = fc * (0.707106781f / fso);
         n_b0 = (0.00045522346f + 6.1922189f * fx) / (1.0f + 12.358354f * fx + 4.4156345f * (fx * fx));
         n_k = fx * (fx * (fx * (fx * (fx * (fx + 7198.6997f) - 5837.7917f) - 476.47308f) + 614.95611f) + 213.87126f) + 16.998792f;
-        n_g2 = 2.0f * ((n_k * (1.0f / 17.0f) - 1.0f) * b->reso_s + 1.0f) * (1.0f + b->reso_s);
+        {   /* (LoVE) the level's make-up stops at RESO 1 (Open303's top): past it the peak itself grows */
+            float rg = b->reso_s < 1.0f ? b->reso_s : 1.0f;
+            n_g2 = 2.0f * ((n_k * (1.0f / 17.0f) - 1.0f) * rg + 1.0f) * (1.0f + rg);
+        }
         n_k *= b->reso_s;
         if (b->snap) {                                         /* first chunk after init / idle */
             inc = n_inc; f_b0 = n_b0; k = n_k; g2 = n_g2; a = n_a;
@@ -950,6 +955,7 @@ static void run(bass303_t *b, float *out, int n)
                     fbx = t;
                     t = ym - fby;
                     if (an > 0.0f && (t > 1e-4f || t < -1e-4f)) t = fm_tanhf(t * an_d) * an_i;   /* (LoVE) ANALOG: the ladder's input squeezed (below 1e-4 the curve is the line) */
+                    else if (lim) t = muffle(t, 0.3f, 1.0f / 0.3f);   /* (LoVE) PURE past RESO 1: a soft ceiling, the 303 sings, never blows up */
                     y1 += 2.0f * fb0 * (t - y1 + y2);
                     y2 += fb0 * (y1 - 2.0f * y2 + y3);
                     y3 += fb0 * (y2 - 2.0f * y3 + y4);
