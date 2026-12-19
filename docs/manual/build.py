@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LoVE's manual, FR and EN: docs/manual/{fr,en}.md -> build/manual/LoVE-manuel-FR.pdf, LoVE-manual-EN.pdf.
+"""LoVE's manual, FR and EN: docs/manual/{fr,en}.md -> build/manual/LoVE-manuel-FR-beta5.N.pdf, LoVE-manual-EN-beta5.N.pdf (the beta in the name: a new edition never overwrites the last).
 
     pip install markdown        (and Node with Playwright, Chromium; pdftotext for the contents' page numbers)
     python3 docs/manual/build.py [fr|en ...]
@@ -18,12 +18,12 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "build", "manual")
 
 LANG = {
-    "fr": dict(file="LoVE-manuel-FR.pdf", title="Manuel", sub="Groovebox live à 4 pistes pour la M-VAVE FM-1,<br>jouée au MiniLab 3",
-               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.55 · ÉDITION 13 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
+    "fr": dict(file="LoVE-manuel-FR-beta5.56.pdf", title="Manuel", sub="Groovebox live à 4 pistes pour la M-VAVE FM-1,<br>jouée au MiniLab 3",
+               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.56 · ÉDITION 14 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
                fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0",
                nobank="*La liste arrive avec la banque (PR en attente).*"),
-    "en": dict(file="LoVE-manual-EN.pdf", title="Manual", sub="A 4-track live groovebox for the M-VAVE FM-1,<br>played from the MiniLab 3",
-               toc="Contents", ed="LoVE 0.9 · BETA 5.55 · EDITION 13 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
+    "en": dict(file="LoVE-manual-EN-beta5.56.pdf", title="Manual", sub="A 4-track live groovebox for the M-VAVE FM-1,<br>played from the MiniLab 3",
+               toc="Contents", ed="LoVE 0.9 · BETA 5.56 · EDITION 14 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
                fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
                nobank="*The list comes with the bank (pull request pending).*"),
 }
@@ -89,7 +89,7 @@ def page(lang, toc_pages=None):
 </section>'''
     tocs = f'<section class="toc"><h2 class="toch">{L["toc"]}</h2><ol>{"".join(rows)}</ol></section>'
     css = open(os.path.join(HERE, "fonts", "fonts.css")).read() + open(os.path.join(HERE, "style.css")).read()
-    return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>LoVE {L["title"]}</title>'
+    return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>LoVE {L["title"]} {L["ed"].split(" · ")[1].title()}</title>'
             f'<style>{css}</style></head><body>{cover}{tocs}{chapters}</body></html>')
 
 

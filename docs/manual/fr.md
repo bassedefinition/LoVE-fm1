@@ -382,7 +382,7 @@ La piste HALO est une **FM à six opérateurs** (le moteur FM6), compatible avec
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>PRESETS</kbd> tourné : <b>SOUNDS</b> <i>la seule porte</i></p>
 
-<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. Les touches choisissent, <kbd>PRESETS</kbd> fait défiler ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris.
+<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. Les touches choisissent, <kbd>PRESETS</kbd> fait défiler ; une fois <kbd>PRESETS</kbd> tourné, les touches **jouent** le son choisi pour l'essayer (**KEYS PLAY**), et un KNOB ou <kbd>SELECT</kbd> leur rend le choix (**KEYS PICK**) ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris.
 
 Les nappes sont rangées en trois catégories de 32 :
 
@@ -421,7 +421,7 @@ L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils n
 
 ## Vos propres voix DX7
 
-Dans l'éditeur web, onglet **FM6 bank** : **Load DX7 voices (.syx)**. Si la banque est vide, les voix vont d'elles-mêmes en B1–B27 (un fichier DX7 en contient 32, la banque 27). **Save the bank to the FM-1** : elles apparaissent dans SOUNDS, catégorie **DX7**, par leur nom.
+<b class="st ok">DISPONIBLE</b> Vous avez **8 banques** de 27 voix, chacune avec son nom. Dans l'éditeur web, onglet **FM6 bank** : choisissez la banque (1 à 8), donnez-lui un nom (10 lettres), puis **Load DX7 voices (.syx)**. Si la banque est vide, les voix vont d'elles-mêmes en B1–B27 (un fichier DX7 en contient 32, la banque 27). **Save the bank to the FM-1** : chaque banque apparaît dans SOUNDS comme une catégorie à son nom (sans nom : **DX7**, **DX7 2**…), ses voix par leur nom. La banque 1 est votre ancienne banque ; les banques 2 à 8 prennent chacune 4 Ko de la place des samples, seulement une fois enregistrées. PTCH B1–B27 joue les cases de la banque d'où vient le son de la piste.
 
 ## Accords, gamme et arpège <b class="st ok">DISPONIBLE</b>
 
@@ -1087,7 +1087,7 @@ Les onglets, à gauche :
 | **Samples** | vos cases : envoi, découpe, enregistrement (chapitre DUST) |
 | **Kit d'échantillons** | jusqu'à 16 WAV sur les pads, rangés d'après leur nom ; **DANS DUST** les écrit dans une case U et DUST les joue en **KIT** (pad 1 = case 1, la touche blanche la plus grave ; chaque case se règle ensuite sur la FM-1 : VOLUME, PITCH, PLAY, DECAY) ; **ENVOYER** écrit seulement la case. En bas, **PULSE joue** : les boutons **INIT**, **606**, **707**, **808**, **909**, **KIT 1** à **KIT 4** choisissent le kit de PULSE (comme KNOB 1 de la page KIT) ; **Revenir à INIT** remet le KIT choisi à l'INIT (ses cases sont perdues, après confirmation) |
 | **Drum kit** | les kits, TUNE et DECAY par pad |
-| **FM6 bank** | B1–B27 et vos fichiers .syx (chapitre HALO) |
+| **FM6 bank** | vos 8 banques DX7 nommées, B1–B27, vos fichiers .syx (chapitre HALO) |
 | **Projects** | le projet, la bibliothèque, la sauvegarde complète |
 | **Settings** | les réglages du menu et du MIDI |
 
