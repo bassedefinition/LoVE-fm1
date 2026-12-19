@@ -419,7 +419,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     require('fs').writeFileSync(OUT + '/e2e.syx', syx);
     await pg.evaluate(() => { F.img = null; F.used = 0; F.file = []; drawFm6(); });
     await pg.click('#tab_fm6 .tools .btn >> nth=1'); await pg.setInputFiles('#file', OUT + '/e2e.syx'); await pg.waitForTimeout(2500);
-    check(await pg.evaluate(() => !!F.img && F.used === 0x7FFFFFF && F.dirty && fName(4) === 'E2E VC 5'), 'FM6: a .syx placed in the empty bank at once'); await shot('fm6-syx');
+    check(await pg.evaluate(() => !!F.img && F.used === 0xFFFFFFFF && F.dirty && fName(4) === 'E2E VC 5'), 'FM6: a .syx placed in the empty bank at once'); await shot('fm6-syx');
     await pg.click('#tab_fm6 .tools .btn >> nth=2'); await pg.waitForTimeout(3000);
     check(await pg.evaluate(() => !F.dirty && F.src === 2), 'FM6: the bank saved');
     await pg.evaluate(() => live(10, 1, 2004 & 255, 2004 >> 8)); await pg.waitForTimeout(700);   /* (LoVE: the PAD track, FM6's) */

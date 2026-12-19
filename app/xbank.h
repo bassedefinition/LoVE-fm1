@@ -14,7 +14,10 @@
 #define XB_NFM6 27u
 #define XB_FM6_LEN (16u + XB_NFM6 * 128u)
 #define XB_FM6_LEN2 (XB_FM6_LEN + 16u)                  /* version 2: with the bank's name */
+#define XB_NFM6_3 32u                                   /* (LoVE, Loup) version 3: 32 voices, a whole DX7 bank, then the name: two sectors */
+#define XB_FM6_LEN3 (16u + XB_NFM6_3 * 128u + 16u)
 #define XB_SYN_LEN (16u + 4u * (4u + 16u * 22u))
 void xb_head(uint8_t *img, int fm6, uint32_t used, uint32_t len);        /* the header of an image whose body is there */
 int xb_check(const uint8_t *img, uint32_t len, int fm6, uint32_t *used); /* 0: the image is whole (FM6: len XB_FM6_LEN, version 1, or XB_FM6_LEN2, version 2) */
 uint32_t xb_len(const uint8_t *head);                                    /* an FM6 image's length by its header's version (0: not one) */
+uint32_t xb_nv(uint32_t len);                                            /* its voices (27 or 32) */

@@ -12,7 +12,8 @@
 #pragma once
 #include <stdint.h>
 
-#define POOL_N 31                               /* slots: 0..23 your samples, then (LoVE) your DX7 banks 2..8 (app/xbank.h), a sector each */
+#define POOL_N 32                               /* slots: 0..23 your samples, then (LoVE) your DX7 banks 2..8, then bank 1 (app/xbank.h; 32 voices: two sectors) */
+#define POOL_B1 31                              /* bank 1 once saved with 32 voices (before: 0x78000) */
 #define POOL_NSMP 24
 #define POOL_BK 24                              /* bank 2's slot */
 #define POOL_DIR_A 0x79000u

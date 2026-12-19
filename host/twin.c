@@ -103,7 +103,7 @@ void twin_flash_op(int kind, uint32_t a, uint32_t n)
      * directory's copy B, and the slot the editor sends, in its place */
     if (a >= 0x97000u && !(a >= 0xE0000u && a < 0xE5000u)) {
         int slot = (ed_sm.on || ed_sm.phase) && ((a >= ed_sm.at && a < ed_sm.at + ed_sm.size) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));
-        slot |= ed_bk.phase && ((a >= ed_bk.at && a < ed_bk.at + POOL_SECT) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));   /* (LoVE) a DX7 bank 2..8 in the pool */
+        slot |= ed_bk.phase && ((a >= ed_bk.at && a < ed_bk.at + 2u * POOL_SECT) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));   /* (LoVE) a DX7 bank 2..8 in the pool */
         if (!slot && tw_legacy_writes++ < 5) printf("[%8.3f] !! TWIN: SLOOP 2.8's data written (%s at flash 0x%05X)\n", tw_s(), kind == 1 ? "an erase" : "a write", a);
     }
 }
@@ -2833,7 +2833,9 @@ static void sc_sounds(void)
     select_track(1); wait_ms(150);                       /* (LoVE: the PAD track, FM6's: the DX7 voices) */
     tap(B_HOME); wait_ms(200);
     int before = sticky, p0 = preset_of[trk];
+    sm_set(&S.trk[trk].send_rev, 0.55f); sm_set(&S.trk[trk].send_dly, 0.3f);   /* (LoVE, Loup) the mixer's sends stay through a preset */
     turn(ENC_PRESETS, 1); wait_ms(200);
+    EXPECT(fabsf(S.trk[trk].send_rev.tgt - 0.55f) < 0.001f && fabsf(S.trk[trk].send_dly.tgt - 0.3f) < 0.001f, "PRESETS reset the sends (REV %.2f DLY %.2f)", S.trk[trk].send_rev.tgt, S.trk[trk].send_dly.tgt);
     EXPECT(sticky == PG_SND && sb_back == before, "PRESETS did not open SOUNDS (page %d, back %d)", sticky, sb_back);
     EXPECT(preset_of[trk] != p0, "PRESETS did not change the sound");
     shot("sounds-presets");
@@ -2957,31 +2959,35 @@ static void sc_sounds(void)
       EXPECT(full == 0 && faint >= 398, "LIGHTS: full %d, faint %d", full, faint); (void)g0; }   /* (3.3: put out by the interrupt) */
     hs[HS_LIGHTS] = 0; hs[HS_KEYS] = 0; home_apply();
     /* (LoVE, Loup) a second bank, named, in the sample pool: its own category by its name; its voice B2 plays, not bank 1's */
-    {   static uint8_t im2[XB_FM6_LEN2];
+    {   static uint8_t im2[XB_FM6_LEN3];                  /* (Loup) 32 voices, a whole DX7 bank */
         memset(im2, 0, sizeof im2);
         for (int k = 0; k < 5; k++) tw_vmem(im2 + 16 + 128 * k, 40 + k);
-        memcpy(im2 + XB_FM6_LEN, "MES PADS", 8);
-        xb_head(im2, 1, 0x1Fu, XB_FM6_LEN2);
-        raw[0] = 2; raw[1] = 1; raw[2] = (uint8_t)XB_FM6_LEN2; raw[3] = (uint8_t)(XB_FM6_LEN2 >> 8);
+        tw_vmem(im2 + 16 + 128 * 29, 69);
+        memcpy(im2 + XB_FM6_LEN3 - 16, "MES PADS", 8);
+        xb_head(im2, 1, 0x2000001Fu, XB_FM6_LEN3);
+        raw[0] = 2; raw[1] = 1; raw[2] = (uint8_t)XB_FM6_LEN3; raw[3] = (uint8_t)(XB_FM6_LEN3 >> 8);
         EXPECT(tw_ed(ED_BANK, raw, 4, rep, &rn, 2000) == ED_BANK, "BANK 2 begin");
-        for (uint32_t off = 0; off < XB_FM6_LEN2; off += 300) {
-            uint32_t k = XB_FM6_LEN2 - off < 300 ? XB_FM6_LEN2 - off : 300;
+        for (uint32_t off = 0; off < XB_FM6_LEN3; off += 300) {
+            uint32_t k = XB_FM6_LEN3 - off < 300 ? XB_FM6_LEN3 - off : 300;
             raw[0] = 3; raw[1] = 1; raw[2] = (uint8_t)off; raw[3] = (uint8_t)(off >> 8); memcpy(raw + 4, im2 + off, k);
             EXPECT(tw_ed(ED_BANK, raw, 4 + k, rep, &rn, 2000) == ED_BANK, "BANK 2 data %u", off);
         }
         m = msg_mark(); raw[0] = 4; raw[1] = 1; EXPECT(tw_ed(ED_BANK, raw, 2, rep, &rn, 5000) == ED_BANK, "BANK 2 end");
         EXPECT(wait_msg(m, "MES PADS SAVED", 4000), "no MES PADS SAVED");
         wait_ms(1500);
-        EXPECT(pool.size[POOL_BK] == POOL_SECT && fb_at[1] == pool.at[POOL_BK] + 16u && fb_used[1] == 0x1Fu && !strcmp(fb_bn[1], "MES PADS"), "bank 2: pool %X at %X used %X '%s'", pool.size[POOL_BK], fb_at[1], fb_used[1], fb_bn[1]);
+        EXPECT(pool.size[POOL_BK] == 2u * POOL_SECT && fb_at[1] == pool.at[POOL_BK] + 16u && fb_used[1] == 0x2000001Fu && fb_nv[1] == 32 && !strcmp(fb_bn[1], "MES PADS"), "bank 2: pool %X at %X used %X '%s'", pool.size[POOL_BK], fb_at[1], fb_used[1], fb_bn[1]);
         raw[0] = 0; EXPECT(tw_ed(ED_BANK, raw, 1, rep, &rn, 2000) == ED_BANK && rn >= 8 + 16 * FB_NBK && rep[7] == FB_NBK && rep[8 + 16 + 4] == 1 && !memcmp(rep + 8 + 16 + 5, "MES PADS", 8), "BANK status: no bank 2 by name");
         select_track(1); wait_ms(150); tap(B_HOME); wait_ms(200);
         turn(ENC_PRESETS, 1); wait_ms(200); tw_enc[ENC_KNOB2] += 1; wait_ms(200);
         EXPECT(sb_goto(SB_BANK + 1), "no MES PADS category");
         wait_ms(200); shot("sounds-bank2");
-        EXPECT(!strcmp(sb_cat_name(sb_cat), "MES PADS") && sb_n == 27 && !strncmp(W.tile[1].text, "TWIN VC 42", 10), "bank 2's page: '%s' %d '%s'", sb_cat_name(sb_cat), sb_n, W.tile[1].text);
+        EXPECT(!strcmp(sb_cat_name(sb_cat), "MES PADS") && sb_n == 32 && !strncmp(W.tile[1].text, "TWIN VC 42", 10), "bank 2's page: '%s' %d '%s'", sb_cat_name(sb_cat), sb_n, W.tile[1].text);
         tapkey(white_key[1]); wait_ms(150);
         EXPECT(preset_of[trk] == FB2_BASE + 1 && fm6_ptch(trk) == FM6_NFACTORY + 1 && fm6_bk[trk] == 1 && fm6_user_id[trk] == FM6_NFACTORY + 1, "bank 2's B2 not on the track (%d %d %d)", preset_of[trk], fm6_bk[trk], fm6_user_id[trk]);
         EXPECT(W.sound[POS[trk]] && !strcmp(W.sound[POS[trk]], "TWIN VC 42"), "the track's name is not bank 2's voice");
+        turn(ENC_SELECT, 1); wait_ms(150); tapkey(white_key[13]); wait_ms(150);   /* (slot 30: past PTCH's 27, the sound says which) */
+        EXPECT(preset_of[trk] == FB2_BASE + 29 && fm6_ptch(trk) == FM6_NFACTORY + 26 && fm6_sl[trk] == 29 && fm6_user_id[trk] == FM6_NFACTORY + 26 && !strcmp(fbv_name(FB2_BASE + 29), "TWIN VC 70"), "bank 2's B30 (%d %d %d '%s')", preset_of[trk], fm6_sl[trk], fm6_user_id[trk], fbv_name(FB2_BASE + 29));
+        { double pk = 0; keydown(white_key[3]); pk = peak_over(400); keyup(white_key[3]); wait_ms(300); EXPECT(pk > 0.001, "B30 not heard (%.4f)", pk); }
         EXPECT(sb_goto(SB_BANK), "DX7 again"); tapkey(white_key[1]); wait_ms(150);
         EXPECT(preset_of[trk] == FB_BASE + 1 && fm6_bk[trk] == 0 && fm6_user_id[trk] == FM6_NFACTORY + 1, "bank 1's B2 after bank 2's (%d %d)", preset_of[trk], fm6_bk[trk]);
     }

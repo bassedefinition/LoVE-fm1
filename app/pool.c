@@ -28,7 +28,7 @@ int pool_parse(pool_dir *d, const uint8_t *b, uint32_t n)
 {
     if (!b || n < POOL_DIR_LEN(POOL_NSMP) || r32(b) != POOL_MAGIC || (b[8] | b[9] << 8) != 1u) return -1;
     uint32_t c = (uint32_t)(b[10] | b[11] << 8), len = POOL_DIR_LEN(c);
-    if ((c != POOL_NSMP && c != POOL_N) || n < len || r32(b + len - 4u) != pool_crc(b, len - 4u)) return -1;
+    if ((c != POOL_NSMP && c != POOL_N && c != 31u) || n < len || r32(b + len - 4u) != pool_crc(b, len - 4u)) return -1;
     pool_dir t;
     t.gen = r32(b + 4); t.from = 2;
     for (int k = 0; k < POOL_N; k++) { t.at[k] = k < (int)c ? r32(b + 16 + 8 * k) : 0u; t.size[k] = k < (int)c ? r32(b + 20 + 8 * k) : 0u; if (!t.size[k]) t.at[k] = 0; }
