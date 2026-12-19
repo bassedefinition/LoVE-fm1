@@ -248,13 +248,15 @@ static void env_tables(bass303_t *b)
     int m;
     powers(b->env_pw, b->env_c);
     powers(b->a8_pw, b->a8_c);
-    b->g1[0] = b->g2[0] = 0.0f;
+    b->g1[0] = 0.0f;
     for (m = 1; m <= BASS303_CTRL; m++) {
         b->g1[m] = b->rc1_c * b->g1[m - 1] + (1.0f - b->rc1_c) * b->env_pw[m];
-        b->g2[m] = b->rc2_c * b->g2[m - 1] + (1.0f - b->rc2_c) * b->env_pw[m];
     }
 }
 
+#ifndef ACC_WOW
+#define ACC_WOW 2.0f   /* (LoVE) the accent sweep's depth: one accent alone as Open303's, a run of them climbs higher */
+#endif
 /* Open303::calculateEnvModScalerAndOffset, the measured mapping */
 B303_SMALL static void calc_envmod(bass303_t *b)
 {
@@ -482,7 +484,10 @@ void bass303_init(bass303_t *b)
 
     /* fixed (Open303 constructor + setSampleRate) */
     b->rc1_c = rc_coeff(3.0f, BASS303_SR);           /* normalAttack */
-    b->rc2_c = rc_coeff(15.0f, BASS303_SR);
+    /* (LoVE) the accent sweep (C13 on the 303): charged from the envelope slowly, emptied slower, so that accents
+     * close together climb on what the last one left (the "wow"); Open303 follows the envelope in 15 ms instead */
+    b->rc2_c = rc_coeff(300.0f, BASS303_SR);
+    powers(b->rc2u_pw, rc_coeff(45.0f, BASS303_SR));
     powers(b->rc1_pw, b->rc1_c);
     powers(b->rc2_pw, b->rc2_c);
     powers(b->ampd_pw, rc_coeff(1230.0f, BASS303_SR));         /* amp: y += (1 - c)(0 - y) */
@@ -684,11 +689,7 @@ static void idle_advance(bass303_t *b, int n)
     an = fm_powf(b->rc1_c, N);
     /* r[n] = a r[n-1] + (1-a) u[n], u[n] = E c^n:  r_N = a^N r0 + (1-a) E c (c^N - a^N)/(c - a) */
     b->rc1_y = an * b->rc1_y + (1.0f - b->rc1_c) * b->env_y * b->env_c * (cn - an) / (b->env_c - b->rc1_c);
-    an = fm_powf(b->rc2_c, N);
-    if (b->accent_gain > 0.0f)
-        b->rc2_y = an * b->rc2_y + (1.0f - b->rc2_c) * b->env_y * b->env_c * (cn - an) / (b->env_c - b->rc2_c);
-    else
-        b->rc2_y *= an;
+    b->rc2_y *= fm_powf(b->rc2_c, N);                 /* (LoVE: idle, the envelope below it: the accent's cap empties) */
     b->env_y = fm_flush(b->env_y * cn);
     b->rc1_y = fm_flush(b->rc1_y);
     b->rc2_y = fm_flush(b->rc2_y);
@@ -811,7 +812,10 @@ static void run(bass303_t *b, float *out, int n)
         e0 = b->env_y;                                         /* main envelope: y *= c */
         b->env_y = e0 * b->env_pw[m];
         b->rc1_y = b->rc1_pw[m] * b->rc1_y + b->g1[m] * e0;    /* RC followers of it */
-        b->rc2_y = b->rc2_pw[m] * b->rc2_y + (acc > 0.0f ? b->g2[m] * e0 : 0.0f);
+        {   /* (LoVE) the accent's cap: towards the envelope, charging slowly (accented notes only), emptying slower */
+            float e1 = acc > 0.0f ? b->env_y : 0.0f;
+            b->rc2_y = e1 + (e1 > b->rc2_y ? b->rc2u_pw[m] : b->rc2_pw[m]) * (b->rc2_y - e1);
+        }
         b->slew_y = osc_freq + b->slew_pw[m] * (b->slew_y - osc_freq);
         if (b->amp_trig) {                                     /* attack 0: 1, then decay */
             b->amp_y = amp_pw[m - 1];
@@ -843,7 +847,7 @@ static void run(bass303_t *b, float *out, int n)
             if (fm_fabsf(b->off_s - offset) < 1e-6f) b->off_s = offset;
             if (fm_fabsf(b->cut_s - cutoff) < 1e-3f) b->cut_s = cutoff;
         }
-        fc = b->cut_s * fm_exp2f(b->sc_s * (b->rc1_y - b->off_s) + acc * b->rc2_y);   /* n1 = n2 = 1 */
+        fc = b->cut_s * fm_exp2f(b->sc_s * (b->rc1_y - b->off_s) + acc * ACC_WOW * b->rc2_y);   /* n1 = n2 = 1 */
         if (b->trk > 0.0f) fc *= track(b->trk, b->slew_y);   /* (LoVE) TRACK */
         fc = fm_clampf(fc, 40.0f, 20000.0f);
         /* TeeBeeFilter::calculateCoefficientsApprox4, TB_303 branch only (the a1 polynomial
