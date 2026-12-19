@@ -521,18 +521,21 @@ static void acid303_filter_test(void)
 static void acid_test(void)
 {
     printf("acid: the 303 sounds, accents, slides\n");
-    float pk[2];
-    for (int a = 0; a < 2; a++) {
+    float pk[4];   /* 0.8, the sequencer's ACCENT, velocity 127 (accented, Bassbot), velocity 126 (not) */
+    static const float VA[4] = { 0.8f, 1.25f, 127.0f / 127.0f, 126.0f / 127.0f };
+    for (int a = 0; a < 4; a++) {
         reset(); sm_jump(&S.master, 1.0f);
         gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_ACID);
         sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
-        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36, a ? 1.25f : 0.8f);
+        snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36, VA[a]);
         pk[a] = 0.0f;
         for (int b = 0; b < 60; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) if (fabsf(snd_last_l[n]) > pk[a]) pk[a] = fabsf(snd_last_l[n]); }
         snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 36);
     }
     CHECK(pk[0] > 0.01f, "ACID silent (%g)", pk[0]);
     CHECK(pk[1] > pk[0] * 1.1f, "ACID: an accent not louder (%g, %g)", pk[0], pk[1]);
+    printf("  peaks: 0.8 %.3f, ACCENT %.3f, vel 127 %.3f, vel 126 %.3f\n", pk[0], pk[1], pk[2], pk[3]);
+    CHECK(pk[2] > pk[3] * 1.1f, "ACID: velocity 127 not accented (%g, %g)", pk[2], pk[3]);
     reset(); sm_jump(&S.master, 1.0f);
     gb_patch_default(&S.trk[1].patch, ENG_ACID);
     CHECK(gb_pv(S.trk[1].patch.p, SP_VOICE) == VM_LEGATO, "ACID: LEGATO by default");

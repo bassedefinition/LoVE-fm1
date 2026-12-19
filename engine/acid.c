@@ -8,12 +8,15 @@
  * while another is held (LEGATO, the default, or the sequencer's SLIDE) slides to it without a new attack, as a 303.
  * (project 25) the Devilfish extras, on values the 303 left unused (engine.h SP_A_*): DEC WIDE, ACC DEC, SOFT ATK,
  * SUB, TRACK, PW, MUFFLER, FM.
- * ACCENT: the sequencer's accent (velocity above 127). The voice layer's filter offsets (LFO > FLT, ENV > FLT, the
+ * ACCENT: the sequencer's accent (velocity above 127), or a note at velocity 127 (Bassbot TT-303). The voice layer's filter offsets (LFO > FLT, ENV > FLT, the
  * accent's) move CUT. */
 #include "engine.h"
 #include "bass303.h"
 
 #define ACID_N 2
+/* (LoVE, Loup 2026-12-19, as his Bassbot TT-303) accented: the sequencer's ACCENT (above 127) or a note at velocity 127,
+ * from MIDI, a recorded take or the roll (127 / 127 in float: just under 1, hence the margin) */
+#define ACID_ACC_VEL 0.996f
 #ifndef ACID_DIODE
 #define ACID_DIODE -1.0f                     /* (LoVE) bass303_set_analog: 0 .. 1; DIODE, the default (Loup 2026-12-19: "vraiment parfaite") */
 #endif
@@ -74,7 +77,7 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
     SLOT(v) = (uint8_t)i;
     acid_age[i] = gb_blocks;
     { float e[8]; for (int k = 0; k < 8; k++) e[k] = (float)gb_ev(p, k); pots(b, acid_pf[i], e, 0.0f); }
-    bass303_note_on(b, v->note, v->vel > 1.0f, !fresh && b->gate);   /* (played again while held: a slide) */
+    bass303_note_on(b, v->note, v->vel > ACID_ACC_VEL, !fresh && b->gate);   /* (played again while held: a slide) */
     acid_note[i] = v->note;
 }
 static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *out)
@@ -89,7 +92,7 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
     pots(b, acid_pf[i], m->ke, m->cut);
     extras(b, acid_x[i], p->p);
     if (v->state == V_ON && v->note != acid_note[i]) {       /* LEGATO: the voice layer moved the note, the 303 slides */
-        bass303_note_on(b, v->note, v->vel > 1.0f, 1);
+        bass303_note_on(b, v->note, v->vel > ACID_ACC_VEL, 1);
         acid_note[i] = v->note;
     }
     bass303_render(b, out, GB_BLOCK);
