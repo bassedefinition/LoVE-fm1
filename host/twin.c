@@ -103,6 +103,7 @@ void twin_flash_op(int kind, uint32_t a, uint32_t n)
      * directory's copy B, and the slot the editor sends, in its place */
     if (a >= 0x97000u && !(a >= 0xE0000u && a < 0xE5000u)) {
         int slot = (ed_sm.on || ed_sm.phase) && ((a >= ed_sm.at && a < ed_sm.at + ed_sm.size) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));
+        slot |= ed_bk.phase && ((a >= ed_bk.at && a < ed_bk.at + POOL_SECT) || (a >= POOL_DIR_B && a < POOL_DIR_B + 4096u));   /* (LoVE) a DX7 bank 2..8 in the pool */
         if (!slot && tw_legacy_writes++ < 5) printf("[%8.3f] !! TWIN: SLOOP 2.8's data written (%s at flash 0x%05X)\n", tw_s(), kind == 1 ? "an erase" : "a write", a);
     }
 }
