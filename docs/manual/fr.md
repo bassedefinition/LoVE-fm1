@@ -421,7 +421,7 @@ L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils n
 
 ## Vos propres voix DX7
 
-<b class="st ok">DISPONIBLE</b> Vous avez **8 banques** de 27 voix, chacune avec son nom. Dans l'éditeur web, onglet **FM6 bank** : choisissez la banque (1 à 8), donnez-lui un nom (10 lettres), puis **Load DX7 voices (.syx)**. Si la banque est vide, les voix vont d'elles-mêmes en B1–B27 (un fichier DX7 en contient 32, la banque 27). **Save the bank to the FM-1** : chaque banque apparaît dans SOUNDS comme une catégorie à son nom (sans nom : **DX7**, **DX7 2**…), ses voix par leur nom. La banque 1 est votre ancienne banque ; les banques 2 à 8 prennent chacune 4 Ko de la place des samples, seulement une fois enregistrées. PTCH B1–B27 joue les cases de la banque d'où vient le son de la piste.
+<b class="st ok">DISPONIBLE</b> Vous avez **8 banques** de 32 voix (un fichier DX7 entier), chacune avec son nom. Dans l'éditeur web, onglet **FM6 bank** : choisissez la banque (1 à 8), donnez-lui un nom (10 lettres), puis **Load DX7 voices (.syx)**. Si la banque est vide, les 32 voix vont d'elles-mêmes en B1–B32. **Save the bank to the FM-1** : chaque banque apparaît dans SOUNDS comme une catégorie à son nom (sans nom : **DX7**, **DX7 2**…), ses voix par leur nom. La banque 1 est votre ancienne banque ; chaque banque enregistrée prend 8 Ko de la place des samples. PTCH B1–B27 joue les cases de la banque d'où vient le son de la piste (B28–B32 se choisissent dans SOUNDS). Changer de son garde les envois CHO DLY REV du mixer.
 
 ## Accords, gamme et arpège <b class="st ok">DISPONIBLE</b>
 
@@ -1087,7 +1087,7 @@ Les onglets, à gauche :
 | **Samples** | vos cases : envoi, découpe, enregistrement (chapitre DUST) |
 | **Kit d'échantillons** | jusqu'à 16 WAV sur les pads, rangés d'après leur nom ; **DANS DUST** les écrit dans une case U et DUST les joue en **KIT** (pad 1 = case 1, la touche blanche la plus grave ; chaque case se règle ensuite sur la FM-1 : VOLUME, PITCH, PLAY, DECAY) ; **ENVOYER** écrit seulement la case. En bas, **PULSE joue** : les boutons **INIT**, **606**, **707**, **808**, **909**, **KIT 1** à **KIT 4** choisissent le kit de PULSE (comme KNOB 1 de la page KIT) ; **Revenir à INIT** remet le KIT choisi à l'INIT (ses cases sont perdues, après confirmation) |
 | **Drum kit** | les kits, TUNE et DECAY par pad |
-| **FM6 bank** | vos 8 banques DX7 nommées, B1–B27, vos fichiers .syx (chapitre HALO) |
+| **FM6 bank** | vos 8 banques DX7 nommées, B1–B32, vos fichiers .syx (chapitre HALO) |
 | **Projects** | le projet, la bibliothèque, la sauvegarde complète |
 | **Settings** | les réglages du menu et du MIDI |
 
