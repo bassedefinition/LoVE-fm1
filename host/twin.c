@@ -2878,22 +2878,23 @@ static void sc_sounds(void)
     EXPECT(fm6_user_id[trk] == FM6_NFACTORY + 5, "PTCH on B6: the voice read is %d", fm6_user_id[trk]);
     snd_load(tine); wait_ms(50);
     keydown(white_key[10]); double ref = peak_over(400); keyup(white_key[10]); wait_ms(600);
+    snd_load(sb_o[2]); wait_ms(50);   /* (LoVE, Loup 2026-12-19: the keys only play; a tile is chosen by PRESETS/the editor) */
     keydown(white_key[2]); double pk = peak_over(400); keyup(white_key[2]); wait_ms(300);
     printf("[%8.3f]    voice 3: peak %.4f (the factory TINE EP: %.4f)\n", tw_s(), pk, ref);
     EXPECT(preset_of[trk] == FB_BASE + 2 && S.trk[trk].patch.engine == ENG_FM6 && fm6_ptch(trk) == FM6_NFACTORY + 2, "the key did not choose voice 3 (%d)", preset_of[trk]);
     EXPECT(fm6_user_id[trk] == FM6_NFACTORY + 2, "voice 3 was not read for the note (%d)", fm6_user_id[trk]);
     EXPECT(pk > 0.3 * ref && ref > 0.001, "voice 3 is not heard (peak %.4f, a factory sound %.4f)", pk, ref);
     EXPECT(W.sound[POS[trk]] && !strcmp(W.sound[POS[trk]], "TWIN VC 3"), "the track's name is not the voice's");
-    /* (LoVE, Loup) PRESETS turned on this page: the keys play the sound it chose, they pick no other; a knob: they pick again */
+    /* (LoVE, Loup 2026-12-19) on SOUNDS the keys always play, never pick: after PRESETS, after a knob, after SELECT */
     { turn(ENC_PRESETS, 1); wait_ms(150); int pp = preset_of[trk];
-      EXPECT(sb_play && sb_back < 0, "PRESETS on EDIT's SOUNDS: keys not playing (%d %d)", sb_play, sb_back);
+      EXPECT(sb_back < 0, "PRESETS on EDIT's SOUNDS: left it (%d)", sb_back);
       wait_ms(100); shot("sounds-keysplay");
       tapkey(white_key[6]); wait_ms(100);
       EXPECT(preset_of[trk] == pp, "PRESETS then a key: the key chose another sound (%d, was %d)", preset_of[trk], pp);
-      turn(ENC_PRESETS, -1); wait_ms(100); turn(ENC_KNOB2, 1); turn(ENC_KNOB2, -1); wait_ms(100);
-      EXPECT(!sb_play, "a knob on SOUNDS: the keys do not pick again");
-      EXPECT(sb_goto(SB_BANK), "back to DX7"); tapkey(white_key[2]); wait_ms(100);
-      EXPECT(preset_of[trk] == FB_BASE + 2, "keys picking again: %d", preset_of[trk]); }
+      turn(ENC_PRESETS, -1); wait_ms(100); turn(ENC_KNOB2, 1); turn(ENC_KNOB2, -1); turn(ENC_SELECT, 1); turn(ENC_SELECT, -1); wait_ms(100);
+      EXPECT(sb_goto(SB_BANK), "back to DX7"); pp = preset_of[trk]; tapkey(white_key[5]); wait_ms(100);
+      EXPECT(preset_of[trk] == pp, "a knob, SELECT, then a key: the key chose a sound (%d, was %d)", preset_of[trk], pp);
+      snd_load(sb_o[2]); wait_ms(100); }
     turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sb_cat == SB_BANK && sb_pg == 1 && sb_o[3] == FB_BASE + 19 && sb_o[4] < 0, "DX7 page 2: %d %d", sb_pg, sb_o[3]);
     shot("sounds-dx7-2");
@@ -2903,9 +2904,12 @@ static void sc_sounds(void)
     EXPECT(us_fav[0] == FB_BASE + 2 || us_fav[1] == FB_BASE + 2 || us_fav[2] == FB_BASE + 2, "the voice is not a favourite");
     EXPECT(wait_msg(m, "FAVOURITES KEPT", 6000), "the favourites were not kept");
     wait_saved(4000);
-    EXPECT(sb_goto(K_PAD + 1), "no PAD category");
+    EXPECT(sb_goto(1), "no FACTORY category");   /* (LoVE, Loup 2026-12-19: a synth track's factory sounds in one category) */
     wait_ms(200); shot("sounds-pad");
-    tapkey(white_key[0]); wait_ms(100);   /* (LoVE: SOFT PAD, until the DX7 pads) */
+    EXPECT(!strcmp(sb_cat_name(sb_cat), "FACTORY"), "the category: %s", sb_cat_name(sb_cat));
+    { int nk = 0; for (int i = 0; i < K_N; i++) { int16_t o[16]; nk += sb_cat_ok(i + 1) && sb_list(i + 1, 0, o) > 0; } EXPECT(nk == 1, "factory categories: %d", nk); }
+    for (int w = 0; w < 16; w++) if (sb_o[w] >= 0 && gb_presets[sb_o[w]].kind == K_PAD) { snd_load(sb_o[w]); break; }
+    wait_ms(100);
     int pad = preset_of[trk];
     EXPECT(pad >= 0 && pad < gb_npresets && gb_presets[pad].kind == K_PAD, "PAD's first key: sound %d", pad);
     m = msg_mark(); turn(ENC_KNOB4, 1); turn(ENC_KNOB4, 1);
@@ -2914,19 +2918,19 @@ static void sc_sounds(void)
     wait_ms(200); shot("sounds-favs");
     int at = -1, at2 = -1; for (int i = 0; i < US_NFAV; i++) { if (us_fav[i] == FB_BASE + 2) at = i; if (us_fav[i] == pad) at2 = i; }
     EXPECT(at >= 0 && at2 >= 0 && at != at2, "the two favourites: %d %d", at, at2);
-    if (at >= 0) { tapkey(white_key[at]); wait_ms(100); EXPECT(preset_of[trk] == FB_BASE + 2, "FAVS: the voice's key gave %d", preset_of[trk]); }
+    if (at >= 0) { snd_load(sb_o[at]); wait_ms(100); EXPECT(preset_of[trk] == FB_BASE + 2, "FAVS: the voice's key gave %d", preset_of[trk]); }
     if (at >= 0 && at < US_NFAV - 1) { turn(ENC_KNOB3, 1); EXPECT(us_fav[at + 1] == FB_BASE + 2, "MOVE did not move the favourite"); turn(ENC_KNOB3, -1); EXPECT(us_fav[at] == FB_BASE + 2, "MOVE back"); }
-    if (at2 >= 0) { tapkey(white_key[at2]); turn(ENC_KNOB4, -1); EXPECT(us_fav[at2] != pad, "FAV left did not remove it"); turn(ENC_KNOB4, 1); }
+    if (at2 >= 0) { snd_load(sb_o[at2]); turn(ENC_KNOB4, -1); EXPECT(us_fav[at2] != pad, "FAV left did not remove it"); turn(ENC_KNOB4, 1); }
     wait_ms(2000); wait_saved(4000);
     /* SELECT walks the pages, category after category; left of the first: EDIT 5/6 */
     { int cats = 0, last = -1, c0 = ui_cuts; EXPECT(sb_goto(SB_FAV), "FAVS"); for (int i = 0; i < 40; i++) { if (sb_cat != last) { last = sb_cat; cats++; } turn(ENC_SELECT, 1); wait_ms(60); if (sb_cat == SB_FAV && i) break; }
       EXPECT(ui_cuts == c0, "(LoVE) every sound's name whole on its tile: %d cut, the last '%s'", ui_cuts - c0, ui_cut_last);
-      printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FM6's 6 kinds, YOURS, DX7) */
+      printf("[%8.3f]    SELECT through SOUNDS: %d categories\n", tw_s(), cats); EXPECT(cats >= 8, "SELECT: %d categories", cats); }   /* (LoVE, the PAD track: FAVS, FACTORY, YOURS, DX7, the 4 pad banks) */
     EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); EXPECT(sticky == PG_SND, "SELECT through SOUNDS: left it (page %d)", sticky);   /* (LoVE 5.27: SOUNDS no more on EDIT) */
     /* (LoVE) the DX7 pads: a category a bank, 32 each; a key: that pad, read from the flash, heard */
     { EXPECT(sb_goto(SB_LP0), "no PADS HISTO category"); wait_ms(200); shot("sounds-pads");
       EXPECT(sb_n == 32 && sb_o[0] == LP_BASE && W.tile[0].text && !strncmp(W.tile[0].text, lp_nm[0], 8), "PADS HISTO: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "-");
-      tapkey(white_key[1]); wait_ms(150);
+      snd_load(sb_o[1]); wait_ms(150);
       EXPECT(preset_of[trk] == LP_BASE + 1 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 1 && fm6_user_id[trk] == FM6_NFACTORY + FM6_NBANK + 1, "pad 2 not on the track (%d %d %d)", preset_of[trk], fm6_ptch(trk), fm6_user_id[trk]);
       keydown(white_key[7]); double pp = peak_over(1500); keyup(white_key[7]); wait_ms(1500);
       printf("[%8.3f]    pad %s: peak %.4f\n", tw_s(), lp_nm[1], pp);
@@ -2936,7 +2940,7 @@ static void sc_sounds(void)
     /* (LoVE, Loup: "the PAD track should also have pianos, keys") the 4th DX7 bank, KEYS: its first is a piano, heard */
     { EXPECT(sb_goto(SB_LP0 + 3), "no KEYS DX7 category"); wait_ms(200); shot("sounds-keys");
       EXPECT(sb_n == 32 && sb_o[0] == LP_BASE + 96 && W.tile[0].text && !strncmp(W.tile[0].text, "PIANO", 5), "KEYS DX7: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "");
-      tapkey(white_key[0]); wait_ms(150);
+      snd_load(sb_o[0]); wait_ms(150);
       EXPECT(preset_of[trk] == LP_BASE + 96 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 96, "the piano not on the track (%d %d)", preset_of[trk], fm6_ptch(trk));
       keydown(white_key[7]); double kp = peak_over(800); keyup(white_key[7]); wait_ms(800);
       printf("[%8.3f]    keys %s: peak %.4f\n", tw_s(), lp_nm[96], kp);
@@ -2983,13 +2987,13 @@ static void sc_sounds(void)
         EXPECT(sb_goto(SB_BANK + 1), "no MES PADS category");
         wait_ms(200); shot("sounds-bank2");
         EXPECT(!strcmp(sb_cat_name(sb_cat), "MES PADS") && sb_n == 32 && !strncmp(W.tile[1].text, "TWIN VC 42", 10), "bank 2's page: '%s' %d '%s'", sb_cat_name(sb_cat), sb_n, W.tile[1].text);
-        tapkey(white_key[1]); wait_ms(150);
+        snd_load(sb_o[1]); wait_ms(150);
         EXPECT(preset_of[trk] == FB2_BASE + 1 && fm6_ptch(trk) == FM6_NFACTORY + 1 && fm6_bk[trk] == 1 && fm6_user_id[trk] == FM6_NFACTORY + 1, "bank 2's B2 not on the track (%d %d %d)", preset_of[trk], fm6_bk[trk], fm6_user_id[trk]);
         EXPECT(W.sound[POS[trk]] && !strcmp(W.sound[POS[trk]], "TWIN VC 42"), "the track's name is not bank 2's voice");
-        turn(ENC_SELECT, 1); wait_ms(150); tapkey(white_key[13]); wait_ms(150);   /* (slot 30: past PTCH's 27, the sound says which) */
+        turn(ENC_SELECT, 1); wait_ms(150); snd_load(sb_o[13]); wait_ms(150);   /* (slot 30: past PTCH's 27, the sound says which) */
         EXPECT(preset_of[trk] == FB2_BASE + 29 && fm6_ptch(trk) == FM6_NFACTORY + 26 && fm6_sl[trk] == 29 && fm6_user_id[trk] == FM6_NFACTORY + 26 && !strcmp(fbv_name(FB2_BASE + 29), "TWIN VC 70"), "bank 2's B30 (%d %d %d '%s')", preset_of[trk], fm6_sl[trk], fm6_user_id[trk], fbv_name(FB2_BASE + 29));
         { double pk = 0; keydown(white_key[3]); pk = peak_over(400); keyup(white_key[3]); wait_ms(300); EXPECT(pk > 0.001, "B30 not heard (%.4f)", pk); }
-        EXPECT(sb_goto(SB_BANK), "DX7 again"); tapkey(white_key[1]); wait_ms(150);
+        EXPECT(sb_goto(SB_BANK), "DX7 again"); snd_load(sb_o[1]); wait_ms(150);
         EXPECT(preset_of[trk] == FB_BASE + 1 && fm6_bk[trk] == 0 && fm6_user_id[trk] == FM6_NFACTORY + 1, "bank 1's B2 after bank 2's (%d %d)", preset_of[trk], fm6_bk[trk]);
     }
     tap(B_HOME); wait_ms(300);
