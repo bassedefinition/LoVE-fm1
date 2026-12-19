@@ -382,7 +382,7 @@ The HALO track is **six-operator FM** (the FM6 engine), compatible with DX7 voic
 
 <p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned: <b>SOUNDS</b> <i>the only way in</i></p>
 
-<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. The keys pick, <kbd>PRESETS</kbd> scrolls; a KNOB turned keeps the list open; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites.
+<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. The keys pick, <kbd>PRESETS</kbd> scrolls; once <kbd>PRESETS</kbd> is turned the keys **play** the chosen sound so you can try it (**KEYS PLAY**), and a KNOB or <kbd>SELECT</kbd> gives them back the choice (**KEYS PICK**); a KNOB turned keeps the list open; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites.
 
 The pads sit in three categories of 32:
 
@@ -421,7 +421,7 @@ The algorithm and the operators' ratios come from the chosen voice; they are no 
 
 ## Your own DX7 voices
 
-In the web editor, **FM6 bank** tab: **Load DX7 voices (.syx)**. If the bank is empty the voices go into B1–B27 by themselves (a DX7 file holds 32, the bank 27). **Save the bank to the FM-1**: they show in SOUNDS, category **DX7**, by name.
+<b class="st ok">AVAILABLE</b> You have **8 banks** of 27 voices, each with its own name. In the web editor, **FM6 bank** tab: pick the bank (1 to 8), name it (10 letters), then **Load DX7 voices (.syx)**. If the bank is empty the voices go into B1–B27 by themselves (a DX7 file holds 32, the bank 27). **Save the bank to the FM-1**: each bank shows in SOUNDS as a category under its name (no name: **DX7**, **DX7 2**…), its voices by name. Bank 1 is your former bank; banks 2 to 8 take 4 KB each of the sample room, only once saved. PTCH B1–B27 plays the slots of the bank the track's sound comes from.
 
 ## Chords, scale and arpeggio <b class="st ok">AVAILABLE</b>
 
@@ -1087,7 +1087,7 @@ The tabs, on the left:
 | **Samples** | your slots: sending, slicing, recording (DUST chapter) |
 | **Kit from samples** | up to 16 WAVs on the pads, placed by their names; **INTO DUST** writes them to a U slot and DUST plays them as its **KIT** (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME, PITCH, PLAY, DECAY); **SEND** only writes the slot. At the bottom, **PULSE plays**: the **INIT**, **606**, **707**, **808**, **909**, **KIT 1** to **KIT 4** buttons pick PULSE's kit (as KNOB 1 on the KIT page does); **Back to INIT** resets the chosen KIT to INIT (its cells are lost, after a confirmation) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
-| **FM6 bank** | B1–B27 and your .syx files (HALO chapter) |
+| **FM6 bank** | your 8 named DX7 banks, B1–B27, your .syx files (HALO chapter) |
 | **Projects** | the project, the library, the full backup |
 | **Settings** | the menu's and MIDI's settings |
 
