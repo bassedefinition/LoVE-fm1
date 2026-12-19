@@ -424,6 +424,8 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     check(await pg.evaluate(() => !F.dirty && F.src === 2), 'FM6: the bank saved');
     await pg.evaluate(() => live(10, 1, 2004 & 255, 2004 >> 8)); await pg.waitForTimeout(700);   /* (LoVE: the PAD track, FM6's) */
     check(await pg.evaluate(() => LV && (LV.t[1].preset & 0x7FFF) === 2004 && soundName(LV.t[1]) === 'E2E VC 5'), 'FM6: voice 5 on the PAD track, named (' + await pg.evaluate(() => LV && LV.t[1].preset + ' ' + soundName(LV.t[1])) + ')');
+    pg.once('dialog', d => d.accept()); await pg.click('#tab_fm6 .tools .btn >> nth=4'); await pg.waitForTimeout(500);   /* (LoVE) HALO's factory bank, 32 voices */
+    check(await pg.evaluate(() => F.used === 0xFFFFFFFF && F.dirty && fBankName() === 'HALO' && fName(0) === 'BASS    1'.trimEnd() && fName(31) === 'ACCORDEON'), 'FM6: HALO\'s factory bank in the bank (' + await pg.evaluate(() => fName(0) + '/' + fName(31)) + ')');
   }
   /* the language, the views */
   await pg.click('#b_lang'); await pg.waitForTimeout(300); check(await pg.$eval('#tabs button[data-t="sound"] span', e => e.textContent) === (await pg.evaluate(() => lang === 'fr' ? 'Son' : 'Sound')), 'FR / EN');
