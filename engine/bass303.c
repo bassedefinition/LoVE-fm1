@@ -606,7 +606,7 @@ void bass303_note_on(bass303_t *b, int note, int accent, int slide)
 
 void bass303_note_off(bass303_t *b) { b->gate = 0; }
 void bass303_set_lite(bass303_t *b, int on) { b->lite = on != 0; }
-void bass303_set_analog(bass303_t *b, float amount) { b->analog = fm_clampf(amount, 0.0f, 1.0f); }
+void bass303_set_analog(bass303_t *b, float amount) { b->analog = amount < 0.0f ? -1.0f : fm_clampf(amount, 0.0f, 1.0f); }   /* (-1: DIODE) */
 void bass303_all_off(bass303_t *b) { b->gate = 0; }
 
 /* ---- render ---------------------------------------------------------------------------- */
@@ -792,7 +792,7 @@ static void run(bass303_t *b, float *out, int n)
     float sub_s = b->sub_s;
     /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
     const int lim = r > 1.0f || b->reso_s > 1.0f;
-    const float an = b->analog, an_d = 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
+    const float an = b->analog, an_d = an < 0.0f ? 1.0f : 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (DIODE, an -1: a fixed squeeze, RESO kept: the loud parts squashed, the peak rings on) */   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
     float os[BASS303_OS];
     bass303_morph_mix_t mix;
     const int morph = BASS303_MORPH_OSC && square == BASS303_WAVE_MORPH;
@@ -954,7 +954,7 @@ static void run(bass303_t *b, float *out, int n)
                     fby = fb_b0 * (t - fbx) + fb_a1 * fby;
                     fbx = t;
                     t = ym - fby;
-                    if (an > 0.0f && (t > 1e-4f || t < -1e-4f)) t = fm_tanhf(t * an_d) * an_i;   /* (LoVE) ANALOG: the ladder's input squeezed (below 1e-4 the curve is the line) */
+                    if (an != 0.0f && (t > 1e-4f || t < -1e-4f)) t = muffle(t, an_d, an_i);   /* (LoVE) ANALOG: the ladder's input squeezed (below 1e-4 the curve is the line) */
                     else if (lim) t = muffle(t, 0.3f, 1.0f / 0.3f);   /* (LoVE) PURE past RESO 1: a soft ceiling, the 303 sings, never blows up */
                     y1 += 2.0f * fb0 * (t - y1 + y2);
                     y2 += fb0 * (y1 - 2.0f * y2 + y3);

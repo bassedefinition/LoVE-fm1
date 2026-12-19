@@ -14,8 +14,8 @@
 #include "bass303.h"
 
 #define ACID_N 2
-#ifndef ACID_ANALOG
-#define ACID_ANALOG 0.0f                     /* (LoVE) bass303_set_analog: 0 .. 1; Loup prefers Open303 pure (2026-12-02) */
+#ifndef ACID_DIODE
+#define ACID_DIODE -1.0f                     /* (LoVE) bass303_set_analog: 0 .. 1; DIODE, the default (Loup 2026-12-19: "vraiment parfaite") */
 #endif
 static bass303_t acid[ACID_N];
 static uint8_t acid_trk[ACID_N] = { 0xFF, 0xFF }, acid_note[ACID_N];
@@ -66,7 +66,7 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
     if (acid_trk[i] != v->track) {        /* a 303 of its own: from power-on */
         bass303_init(b);
         bass303_set(b, BASS303_DRVTYPE, BASS303_DRV_SOFT);
-        bass303_set_analog(b, ACID_ANALOG);   /* (LoVE) the filter's squelch: off, Open303 exactly (Loup's choice) */
+        bass303_set_analog(b, ACID_DIODE);    /* (LoVE) the filter's squelch: the diodes' (DIODE, the default) */
         acid_trk[i] = v->track;
         for (int k = 0; k < 8; k++) { acid_pf[i][k] = -1.0f; acid_x[i][k] = -1.0f; }
     }
@@ -83,8 +83,8 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
     if (i >= ACID_N || acid_trk[i] != v->track) { for (int k = 0; k < GB_BLOCK; k++) out[k] = 0.0f; return 0; }   /* (its 303 went to another track) */
     bass303_t *b = &acid[i];
     /* (LoVE, Loup 2026-12-02: "laisse un switch pour l'autre mode") the filter's mode, on the track's FILTER TYPE
-     * (free on ACID): 0 PUR (Open303 exactly, the default), 1 ANALOG (the squeeze at half), 2 ANALOG+ (full) */
-    static const float AN[3] = { ACID_ANALOG, 0.5f, 1.0f };
+     * (free on ACID): 0 DIODE (the diodes' squeeze, the default), 1 PURE (Open303, linear), 2 ANALOG (the squeeze full) */
+    static const float AN[3] = { ACID_DIODE, 0.0f, 1.0f };   /* (LoVE, Loup 2026-12-19: DIODE first, the default) */
     bass303_set_analog(b, AN[gb_pv(p->p, SP_FTYPE) % 3]);
     pots(b, acid_pf[i], m->ke, m->cut);
     extras(b, acid_x[i], p->p);

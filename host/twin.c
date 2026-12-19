@@ -3770,7 +3770,7 @@ static void sc_duck(void)
     printf("[%8.3f]    DUCK on the PAD: depth 0 keeps %.2f of its level after the kick, depth 100 %.2f\n", tw_s(), r0, r1);
     EXPECT(r0 > 0.85 && r1 < 0.8 && r1 < r0 * 0.7, "DUCK's depth not heard: %.2f at 0, %.2f at 100", r0, r1);   /* (the pad moves by itself: compared) */
 }
-/* (LoVE, Loup) the 303's filter: PUR (the default), ANALOG, ANALOG+ on an EDIT page of the ACID track, kept */
+/* (LoVE, Loup) the 303's filter: DIODE (the default), PURE, ANALOG on an EDIT page of the ACID track, kept */
 static int knob_named(const char *n) { for (int i = 0; i < 4; i++) if (V.knob[i].label && !strcmp(V.knob[i].label, n)) return i; return -1; }
 static void sc_acidflt(void)
 {
@@ -3782,18 +3782,18 @@ static void sc_acidflt(void)
     for (int i = 0; i < 8 && kn < 0; i++) { turn(ENC_SELECT, 1); wait_ms(200); kn = knob_named("FILTER"); }
     EXPECT(kn >= 0, "ACID: no FILTER on EDIT's pages");
     if (kn < 0) return;
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 0 && !strcmp(V.knob[kn].value, "PURE"), "ACID's FILTER not PURE at first (%d '%s')", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 0 && !strcmp(V.knob[kn].value, "DIODE"), "ACID's FILTER not DIODE at first (%d '%s')", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
     turn(ENC_KNOB1 + kn, 1); wait_ms(150);
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 1 && !strcmp(V.knob[kn].value, "ANALOG"), "FILTER +1: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 1 && !strcmp(V.knob[kn].value, "PURE"), "FILTER +1: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
     turn(ENC_KNOB1 + kn, 1); wait_ms(150); shot("acid-filter");
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2 && !strcmp(V.knob[kn].value, "ANALOG+"), "FILTER +2: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2 && !strcmp(V.knob[kn].value, "ANALOG"), "FILTER +2: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
     check_project_roundtrip("ACID FILTER");
     EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2, "ACID's FILTER not kept (%d)", gb_pv(S.trk[2].patch.p, SP_FTYPE));
     keydown(white_key[3]); double pk = peak_over(300); keyup(white_key[3]); wait_ms(300);
-    EXPECT(pk > 0.002, "ACID on ANALOG+ silent (%.4f)", pk);
+    EXPECT(pk > 0.002, "ACID on ANALOG silent (%.4f)", pk);
     trk = 1; tap(B_HOME); wait_ms(200); int other = 0;
     for (int i = 0; i < 8; i++) { tap(B_EDIT); wait_ms(150); if (knob_named("FILTER") >= 0 && sticky == PG_AFLT) other = 1; }
-    EXPECT(!other, "HALO: a FILTER (PUR/ANALOG) page");
+    EXPECT(!other, "HALO: a FILTER (DIODE/PURE/ANALOG) page");
 }
 /* (LoVE) GLO > GLUE: the master's compressor, a track left out of it, kept in the project; at work: the meter on TRACKS */
 static void sc_glue(void)
