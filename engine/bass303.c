@@ -501,7 +501,7 @@ void bass303_init(bass303_t *b)
     powers(b->rc1_pw, b->rc1_c);
     powers(b->rc2_pw, b->rc2_c);
     powers(b->ampd_pw, rc_coeff(1230.0f, BASS303_SR));         /* amp: y += (1 - c)(0 - y) */
-    powers(b->ampn_pw, rc_coeff(1.0f, BASS303_SR));            /* release, normal: 1 ms */
+    powers(b->ampn_pw, rc_coeff(3.0f, BASS303_SR));            /* release, normal: 3 ms (Open303 1 ms: a click on a ringing RESO) */
     powers(b->ampa_pw, rc_coeff(50.0f, BASS303_SR));           /* release, accented: 50 ms */
     powers(b->sm_pw, rc_coeff(6.0f, BASS303_SR));              /* (LoVE) the knobs' glide: 6 ms */
 

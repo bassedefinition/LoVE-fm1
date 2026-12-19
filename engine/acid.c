@@ -27,6 +27,10 @@ static uint32_t acid_age[ACID_N];
 static const gb_pd ED[8] = { { 0, 127, 64 }, { 0, 127, 80 }, { 0, 127, 64 }, { 0, 127, 50 },
                              { 0, 127, 64 }, { 0, 3, 0 }, { 0, 127, 0 }, { 0, 127, 21 } };
 #define SLOT(v) ((v)->s.raw[0])
+/* (LoVE, Loup 2026-12-19: artefacts in the release) the note that owns its 303: a voice of an older note (POLY, UNISON,
+ * or a released one turned into a stolen voice's tail) renders it no more, else the one 303 ran twice a block */
+#define GEN(v) ((v)->s.raw[1])
+static uint8_t acid_gen[ACID_N];
 
 static int slot_for(int t)
 {
@@ -75,6 +79,7 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
     }
     extras(b, acid_x[i], p->p);
     SLOT(v) = (uint8_t)i;
+    GEN(v) = ++acid_gen[i];
     acid_age[i] = gb_blocks;
     { float e[8]; for (int k = 0; k < 8; k++) e[k] = (float)gb_ev(p, k); pots(b, acid_pf[i], e, 0.0f); }
     bass303_note_on(b, v->note, v->vel > ACID_ACC_VEL, !fresh && b->gate);   /* (played again while held: a slide) */
@@ -83,7 +88,7 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
 static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *out)
 {
     int i = SLOT(v);
-    if (i >= ACID_N || acid_trk[i] != v->track) { for (int k = 0; k < GB_BLOCK; k++) out[k] = 0.0f; return 0; }   /* (its 303 went to another track) */
+    if (i >= ACID_N || acid_trk[i] != v->track || GEN(v) != acid_gen[i]) { for (int k = 0; k < GB_BLOCK; k++) out[k] = 0.0f; return 0; }   /* (its 303 went to another track) */
     bass303_t *b = &acid[i];
     /* (LoVE, Loup 2026-12-02: "laisse un switch pour l'autre mode") the filter's mode, on the track's FILTER TYPE
      * (free on ACID): 0 DIODE (the diodes' squeeze, the default), 1 PURE (Open303, linear), 2 ANALOG (the squeeze full) */
@@ -102,6 +107,6 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
 static void acid_release(gb_voice *v, const gb_patch *p)
 {
     int i = SLOT(v);
-    if (i < ACID_N && acid_trk[i] == v->track) bass303_note_off(&acid[i]);
+    if (i < ACID_N && acid_trk[i] == v->track && GEN(v) == acid_gen[i]) bass303_note_off(&acid[i]);
 }
 const gb_engine gb_eng_acid = { "ACID", ED, 1, 1, acid_start, acid_render, acid_release, 0, 0 };

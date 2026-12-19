@@ -536,6 +536,24 @@ static void acid_test(void)
     CHECK(pk[1] > pk[0] * 1.1f, "ACID: an accent not louder (%g, %g)", pk[0], pk[1]);
     printf("  peaks: 0.8 %.3f, ACCENT %.3f, vel 127 %.3f, vel 126 %.3f\n", pk[0], pk[1], pk[2], pk[3]);
     CHECK(pk[2] > pk[3] * 1.1f, "ACID: velocity 127 not accented (%g, %g)", pk[2], pk[3]);
+    {   /* (LoVE) POLY: two notes, one 303, rendered once a block by the newest note's voice (twice was the release's artefacts) */
+        float q[2];
+        for (int a = 0; a < 2; a++) {
+            reset(); sm_jump(&S.master, 1.0f);
+            gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_ACID); if (a) gb_patch_set(p, SP_VOICE, VM_POLY);
+            sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
+            q[a] = 0.0f;   /* the steepest bend (2nd difference, across the blocks too): twice, each block a jump */
+            float x1 = 0.0f, x2 = 0.0f;
+            for (int r = 0; r < 12; r++) {   /* overlapping notes (an Ableton clip): the next on, then the last off */
+                int nt = 36 + (r % 4) * 5;
+                snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, nt, 0.8f);
+                if (r) snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 36 + ((r + 3) % 4) * 5);
+                for (int b = 0; b < 10; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) { float x = snd_last_l[n], d = fabsf(x - 2.0f * x1 + x2); if (r && d > q[a]) q[a] = d; x2 = x1; x1 = x; } }
+            }
+        }
+        printf("  POLY: overlapping notes, steepest bend %.4f (LEGATO %.4f)\n", q[1], q[0]);
+        CHECK(q[1] < 1.5f * q[0], "ACID POLY: the 303 rendered twice (%g, %g)", q[1], q[0]);
+    }
     reset(); sm_jump(&S.master, 1.0f);
     gb_patch_default(&S.trk[1].patch, ENG_ACID);
     CHECK(gb_pv(S.trk[1].patch.p, SP_VOICE) == VM_LEGATO, "ACID: LEGATO by default");
