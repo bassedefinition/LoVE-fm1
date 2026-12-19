@@ -1,35 +1,35 @@
-/* Your FM6 bank (B1-B27: DX7 voices), app/xbank.h, ED_BANK (LoVE: SLOOP 3's SYN kits gone). As in the editor
+/* Your DX7 banks (LoVE: 8, each named; B1-B27: DX7 voices), app/xbank.h, ED_BANK (LoVE: SLOOP 3's SYN kits gone). As in the editor
  * of 3.1.4, laid out again. (SLOOP's colour theme, ED_THEME, gone 2026-12-04: one charte) */
 words({
-  fm6: 'Your FM6 bank (B1-B27)', syn: 'Your SYN kits (SYN1-4)', bread: 'Read from the FM-1', bload: 'Load DX7 voices (.syx)', fsave: 'Save the bank to the FM-1',
+  fm6: 'Your DX7 banks (8 banks of 27 voices)', bank: 'Bank', bname: 'Name', bnone: '(empty)', syn: 'Your SYN kits (SYN1-4)', bread: 'Read from the FM-1', bload: 'Load DX7 voices (.syx)', fsave: 'Save the bank to the FM-1',
   fsyx: 'Save as .syx', put: 'Into the slot selected', fillall: 'Fill the slots from the one selected', bempty: 'empty', bclear: 'Empty this slot',
-  bhear: 'Hear it', bsrc: ['nothing yet', 'the factory\'s', 'yours'], ysrc: ['the defaults', 'the factory\'s', 'yours'], fsaved: 'FM6 bank saved on the FM-1. There: turn PRESETS to the DX7 category (or SOUNDS, EDIT\'s last page): the voices by name.',
+  bhear: 'Hear it', bsrc: ['nothing yet', 'the factory\'s', 'yours'], ysrc: ['the defaults', 'the factory\'s', 'yours'], fsaved: 'Bank saved on the FM-1. There: turn PRESETS to the bank\'s category (its name; or SOUNDS, EDIT\'s last page): the voices by name.',
   bplaced: ' voices put in B1 and on. Now: Save the bank to the FM-1.', bmore: ' (The file has more voices than the 27 slots: the rest is in the list, to put by hand.)', bunsaved: '● not saved on the FM-1 yet',
   ysaved: 'SYN kits saved on the FM-1.', ysave: 'Save the kits to the FM-1', crush: 'crush', kitN: 'SYN', btracks: ' track(s) play it',
-  fhelp: 'Load a .syx: into an empty bank its voices go to B1-B27 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT\'s last page), category DX7, by name. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B27); they stay only once saved. The factory bank is never written: saving makes your own.',
+  fhelp: 'Choose one of your 8 banks and give it a name (10 letters): on the FM-1 it is a category of SOUNDS by that name. Load a .syx: into an empty bank its voices go to B1-B27 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT\'s last page), in the bank\'s category, by name. Banks 2-8 take 4 KB each of the sample pool. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B27); they stay only once saved. The factory bank is never written: saving makes your own.',
   yhelp: 'Each change is heard at once (the PULSE track on that SYN kit); ▶ plays the sound. They stay only once saved. The factory kits are never written.',
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
 }, {
-  fm6: 'Ta banque FM6 (B1-B27)', syn: 'Tes kits SYN (SYN1-4)', bread: 'Lire depuis le FM-1', bload: 'Charger des voix DX7 (.syx)', fsave: 'Enregistrer la banque sur le FM-1',
+  fm6: 'Tes banques DX7 (8 banques de 27 voix)', bank: 'Banque', bname: 'Nom', bnone: '(vide)', syn: 'Tes kits SYN (SYN1-4)', bread: 'Lire depuis le FM-1', bload: 'Charger des voix DX7 (.syx)', fsave: 'Enregistrer la banque sur le FM-1',
   fsyx: 'Enregistrer en .syx', put: 'Dans la case choisie', fillall: 'Remplir les cases depuis celle choisie', bempty: 'vide', bclear: 'Vider cette case',
-  bhear: 'Écouter', bsrc: ['rien encore', 'celle d\'usine', 'la tienne'], ysrc: ['ceux d\'origine', 'ceux d\'usine', 'les tiens'], fsaved: 'Banque FM6 enregistrée sur le FM-1. Là-bas : tourne PRESETS jusqu\'à la catégorie DX7 (ou SOUNDS, la dernière page d\'EDIT) : les voix par leur nom.',
+  bhear: 'Écouter', bsrc: ['rien encore', 'celle d\'usine', 'la tienne'], ysrc: ['ceux d\'origine', 'ceux d\'usine', 'les tiens'], fsaved: 'Banque enregistrée sur le FM-1. Là-bas : tourne PRESETS jusqu\'à sa catégorie (son nom ; ou SOUNDS, la dernière page d\'EDIT) : les voix par leur nom.',
   bplaced: ' voix mises en B1 et suivantes. Maintenant : Enregistrer la banque sur le FM-1.', bmore: ' (Le fichier a plus de voix que les 27 cases : le reste est dans la liste, à placer à la main.)', bunsaved: '● pas encore enregistrée sur le FM-1',
   ysaved: 'Kits SYN enregistrés sur le FM-1.', ysave: 'Enregistrer les kits sur le FM-1', crush: 'crush', kitN: 'SYN', btracks: ' piste(s) la jouent',
-  fhelp: 'Charge un .syx : dans une banque vide ses voix vont en B1-B27 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou la dernière page d\'EDIT), catégorie DX7, par leur nom. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B27) ; ils restent une fois enregistrés. La banque d\'usine n\'est jamais écrite : enregistrer crée la tienne.',
+  fhelp: 'Choisis une de tes 8 banques et donne-lui un nom (10 lettres) : sur le FM-1 c\'est une catégorie de SOUNDS à ce nom. Charge un .syx : dans une banque vide ses voix vont en B1-B27 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou la dernière page d\'EDIT), dans la catégorie de la banque, par leur nom. Les banques 2 à 8 prennent 4 Ko chacune de la réserve des samples. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B27) ; ils restent une fois enregistrés. La banque d\'usine n\'est jamais écrite : enregistrer crée la tienne.',
   yhelp: 'Chaque changement s\'entend tout de suite (la piste PULSE sur ce kit SYN) ; ▶ joue le son. Ils restent une fois enregistrés. Les kits d\'usine ne sont jamais écrits.',
   nosyx: 'Pas des voix DX7 : une banque de 32 voix (4104 octets) ou une voix seule (163 octets).', bgot: ' voix dans le fichier', op: 'OP', voices: 'voix du fichier',
 });
 const L2 = L;
-const XB = { FM6: 16 + 27 * 128, KIT: 4 + 16 * 22, SYN: 16 + 4 * (4 + 16 * 22) };
+const XB = { FM6: 16 + 27 * 128 + 16, KIT: 4 + 16 * 22, SYN: 16 + 4 * (4 + 16 * 22) };   /* (LoVE: FM6 version 2, the bank's name after the voices) */
+const FB_NBK = 8;
 async function bankRead(which) {
-  const len = which ? XB.SYN : XB.FM6, img = new Uint8Array(len);
+  const len = XB.FM6, img = new Uint8Array(len);   /* (which: the bank, 0..7) */
   for (let off = 0; off < len;) { const b = await ask(14, [1, which, ...w16(off), ...w16(384)]); const m = b.length - 6; img.set(b.slice(6), off); off += m; if (!m) break; }
   return img;
 }
 /* an image with its header (app/xbank.h), written: begin, the bytes, end (the FM-1 answers once its sector is written) */
 async function bankWrite(which, img) {
-  img.set([0x53, 0x33, which ? 0x53 : 0x46, which ? 0x59 : 0x36, 1, 0, which ? 4 : 27, 0], 0);
-  if (which) img.set([0, 0, 0, 0], 8);
+  img.set([0x53, 0x33, 0x46, 0x36, 2, 0, 27, 0], 0);   /* (which: the bank, 0..7) */
   img.set(w32(crc32(img.slice(16))), 12);
   await ask(14, [2, which, ...w16(img.length)]);
   for (let off = 0; off < img.length; off += 380) await ask(14, [3, which, ...w16(off), ...img.slice(off, off + 380)]);
@@ -82,21 +82,36 @@ function syxVoices(d) {
 }
 function numIn(val, max, min, on) { const i = document.createElement('input'); i.type = 'number'; i.className = 'cell'; i.min = min; i.max = max; i.value = val; i.oninput = () => on(+i.value); return i; }
 /* ---- the FM6 bank */
-const F = { img: null, used: 0, sel: 0, file: [], src: 0, dirty: false };
+const F = { img: null, used: 0, sel: 0, file: [], src: 0, dirty: false, bank: 0, banks: [] };
+const fNameAt = 16 + 27 * 128;
+function fBankName() { return F.img ? String.fromCharCode(...F.img.slice(fNameAt, fNameAt + 10)).replace(/[\x00-\x1f\x7f-\xff]/g, ' ').trimEnd() : ''; }
+function fBankLabel(b) { const x = F.banks[b]; return (x && x.name) || (b ? 'DX7 ' + (b + 1) : 'DX7'); }
 const fVoice = k => F.img.subarray(16 + 128 * k, 144 + 128 * k);
 function fName(k) { return (F.used >>> k) & 1 ? vUnpack(fVoice(k)).name || '?' : L('bempty'); }
 let fTry = 0;
-function dxName(k) { return F.img && (F.used >>> k) & 1 ? fName(k) : 'DX7 ' + (k + 1); }   /* (a sound numbered 2000 + k: the FM-1's SOUNDS, 3.2) */
-async function fRead() { const i = await ask(14, [0]); F.src = i[1]; F.img = await bankRead(0); F.used = u32(F.img, 8) & 0x7FFFFFF; F.dirty = false; }
-function fChanged() { F.dirty = true; if (F.info) fInfo(); F.used |= 1 << F.sel; clearTimeout(fTry); fTry = setTimeout(() => ask(14, [6, F.sel, ...fVoice(F.sel)]).catch(fail), 120); drawFm6Slots(); }
+/* a sound numbered 2000 + k (bank 1) or (LoVE) 2300 + 32 (b - 1) + k (bank b + 1): the FM-1's SOUNDS */
+function dxName(k) {
+  let b = 0; if (k >= 300) { b = 1 + ((k - 300) >> 5); k = (k - 300) & 31; }
+  return F.img && F.bank === b && (F.used >>> k) & 1 ? fName(k) : fBankLabel(b) + ' B' + (k + 1);
+}
+async function fRead() {
+  const i = await ask(14, [0]); F.src = i[1]; F.banks = [];
+  for (let b = 0; b < (i[7] || 1) && 8 + 16 * b + 16 <= i.length; b++) { const o = 8 + 16 * b; F.banks.push({ used: u32(i, o), on: i[o + 4], name: String.fromCharCode(...i.slice(o + 5, o + 15)).replace(/\x00.*$/, '').trimEnd() }); }
+  F.img = await bankRead(F.bank); F.used = u32(F.img, 8) & 0x7FFFFFF; F.dirty = false;
+}
+function fChanged() { F.dirty = true; if (F.info) fInfo(); F.used |= 1 << F.sel; clearTimeout(fTry); fTry = setTimeout(() => ask(14, [6, F.sel, ...fVoice(F.sel), F.bank]).catch(fail), 120); drawFm6Slots(); }
 function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[F.src] || ''; F.info.style.color = F.dirty ? 'var(--acc)' : ''; }
 function drawFm6() {
   const P = $('tab_fm6'); P.innerHTML = '';
   const c = card(P, L('fm6'), '', L('fhelp'), 'wide');
   const r = el('div', 'tools'); F.info = el('span', 'dim', ''); fInfo();
-  const bs = button(L('fsave'), async () => { try { F.img.set(w32(F.used), 8); await bankWrite(0, F.img); F.src = 2; F.dirty = false; fInfo(); log(L('fsaved'), 'ok'); } catch (e) { fail(e); } }, 'pri');
+  const bs = button(L('fsave'), async () => { try { F.img.set(w32(F.used), 8); await bankWrite(F.bank, F.img); if (!F.bank) F.src = 2; F.dirty = false; await fRead(); drawFm6(); log(L('fsaved'), 'ok'); } catch (e) { fail(e); } }, 'pri');
+  const bk = select(Array.from({ length: FB_NBK }, (_, b) => [b, L('bank') + ' ' + (b + 1) + ' · ' + (F.banks[b] && F.banks[b].on ? fBankLabel(b) : L('bnone'))]), F.bank);
+  bk.onchange = async () => { F.bank = +bk.value; F.sel = 0; try { await fRead(); } catch (e) { fail(e); } drawFm6(); };
+  const bn = el('input', 'txt'); bn.maxLength = 10; bn.placeholder = L('bname'); bn.value = fBankName(); bn.disabled = !F.img;
+  bn.oninput = () => { const v = bn.value.toUpperCase().replace(/[^ -_]/g, ''); if (v !== bn.value) bn.value = v; F.img.fill(0, fNameAt, fNameAt + 16); for (let i = 0; i < v.length && i < 10; i++) F.img[fNameAt + i] = v.charCodeAt(i); F.dirty = true; fInfo(); };
   const bx = button(L('fsyx'), () => save(fm6Syx(), 'love-fm6-bank.syx')); bs.disabled = bx.disabled = !F.img;
-  r.append(button(L('bread'), async () => { try { await fRead(); drawFm6(); } catch (e) { fail(e); } }),
+  r.append(el('span', 'dim', L('bank')), bk, bn, button(L('bread'), async () => { try { await fRead(); drawFm6(); } catch (e) { fail(e); } }),
     button(L('bload'), () => pick(async d => {
       const v = syxVoices(d); if (!v.length) { log(L('nosyx'), 'bad'); return; }
       F.file = v;
@@ -127,7 +142,7 @@ function drawFm6Edit() {
   const v = used ? vUnpack(fVoice(k)) : null, row = el('div', 'row'); row.appendChild(el('b', '', 'B' + (k + 1)));
   if (used) {
     const nm = el('input', 'txt'); nm.maxLength = 10; nm.value = v.name; nm.oninput = () => { v.name = nm.value; fVoice(k).set(vPack(v)); fChanged(); };
-    row.append(nm, button(L('bhear'), () => ask(14, [6, k, ...fVoice(k)]).then(b => log('B' + (k + 1) + ': ' + b[2] + L('btracks'))).catch(fail), 'sm'),
+    row.append(nm, button(L('bhear'), () => ask(14, [6, k, ...fVoice(k), F.bank]).then(b => log('B' + (k + 1) + ': ' + b[2] + L('btracks'))).catch(fail), 'sm'),
       button(L('bclear'), () => { F.used &= ~(1 << k); fVoice(k).fill(0); F.dirty = true; fInfo(); drawFm6Slots(); drawFm6Edit(); }, 'sm red'));
   }
   E.appendChild(row); if (!used) return;

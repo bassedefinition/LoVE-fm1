@@ -12,12 +12,15 @@
 #pragma once
 #include <stdint.h>
 
-#define POOL_N 24                               /* slots */
+#define POOL_N 31                               /* slots: 0..23 your samples, then (LoVE) your DX7 banks 2..8 (app/xbank.h), a sector each */
+#define POOL_NSMP 24
+#define POOL_BK 24                              /* bank 2's slot */
 #define POOL_DIR_A 0x79000u
 #define POOL_DIR_B 0x97000u
 #define POOL_MAGIC 0x4C50564Cu                  /* "LVPL" */
 #define POOL_SECT 4096u
-#define POOL_DIR_BYTES (16u + 8u * POOL_N + 4u)
+#define POOL_DIR_BYTES (16u + 8u * POOL_N + 4u)   /* the most: a directory without banks keeps 24 slots (an older LoVE reads it) */
+#define POOL_DIR_LEN(n) (16u + 8u * (n) + 4u)
 #define POOL_NROOMS 2
 extern const uint32_t pool_room[POOL_NROOMS][2];  /* [from, to) */
 #define POOL_TOTAL ((0xE0000u - 0x98000u) + (0xFC000u - 0xE7000u))

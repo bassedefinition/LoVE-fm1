@@ -960,9 +960,9 @@ static void sc_editor(void)                   /* the editor reads and writes pro
     raw[0] = 0; EXPECT(tw_ed_busy(ED_LOAD, raw, 1, rep, &rn, 3000) == ED_LOAD, "LOAD");
     wait_ms(300);
     EXPECT(proj == 0, "the project opened is not the one (%d)", proj + 1);
-    /* (LoVE) SLOOP 3's SYN kits are gone: the editor's request for them refused */
-    raw[0] = 1; raw[1] = 1; raw[2] = 0; raw[3] = 0; raw[4] = 128; raw[5] = 1;
-    EXPECT(tw_ed(ED_BANK, raw, 6, rep, &rn, 2000) != ED_BANK, "a SYN kits' read not refused");
+    /* (LoVE) SLOOP 3's SYN kits are gone (1 is now your DX7 bank 2): a bank past the 8 refused */
+    raw[0] = 1; raw[1] = FB_NBK; raw[2] = 0; raw[3] = 0; raw[4] = 128; raw[5] = 1;
+    EXPECT(tw_ed(ED_BANK, raw, 6, rep, &rn, 2000) != ED_BANK, "a 9th bank's read not refused");
     /* (LoVE 2026-12-04) SLOOP's colour theme gone: the editor's THEME refused */
     { uint8_t th[40] = { 0 }; EXPECT(tw_ed(ED_THEME, th, 40, rep, &rn, 2000) != ED_THEME, "THEME not refused"); }
     /* a sample sent while a USER SOUND is chosen on the panel: the panel waits (EDITOR BUSY), nothing lost */
@@ -2824,10 +2824,10 @@ static void sc_sounds(void)
         EXPECT(tw_ed(ED_BANK, raw, 4 + k, rep, &rn, 2000) == ED_BANK, "BANK data %u", off);
     }
     m = msg_mark(); raw[0] = 4; raw[1] = 0; EXPECT(tw_ed(ED_BANK, raw, 2, rep, &rn, 5000) == ED_BANK, "BANK end");
-    EXPECT(wait_msg(m, "FM6 BANK SAVED", 4000), "no FM6 BANK SAVED");
+    EXPECT(wait_msg(m, "DX7 SAVED", 4000), "no DX7 SAVED");
     wait_ms(800);
     EXPECT(fm6_bank_used == 0xFFFFFu && fb_ok(19) && !fb_ok(20), "the bank's voices: %X", fm6_bank_used);
-    EXPECT(!strcmp(fb_name(0), "TWIN VC 1") && !strcmp(fb_name(19), "TWIN VC 20"), "the voices' names: '%s' '%s'", fb_name(0), fb_name(19));
+    EXPECT(!strcmp(fbv_name(FB_BASE), "TWIN VC 1") && !strcmp(fbv_name(FB_BASE + 19), "TWIN VC 20"), "the voices' names: '%s' '%s'", fbv_name(FB_BASE), fbv_name(FB_BASE + 19));
     /* PRESETS on TRACKS: SOUNDS shows where the knob is, the keys play as ever, and it goes back by itself */
     select_track(1); wait_ms(150);                       /* (LoVE: the PAD track, FM6's: the DX7 voices) */
     tap(B_HOME); wait_ms(200);
@@ -2880,6 +2880,16 @@ static void sc_sounds(void)
     EXPECT(fm6_user_id[trk] == FM6_NFACTORY + 2, "voice 3 was not read for the note (%d)", fm6_user_id[trk]);
     EXPECT(pk > 0.3 * ref && ref > 0.001, "voice 3 is not heard (peak %.4f, a factory sound %.4f)", pk, ref);
     EXPECT(W.sound[POS[trk]] && !strcmp(W.sound[POS[trk]], "TWIN VC 3"), "the track's name is not the voice's");
+    /* (LoVE, Loup) PRESETS turned on this page: the keys play the sound it chose, they pick no other; a knob: they pick again */
+    { turn(ENC_PRESETS, 1); wait_ms(150); int pp = preset_of[trk];
+      EXPECT(sb_play && sb_back < 0, "PRESETS on EDIT's SOUNDS: keys not playing (%d %d)", sb_play, sb_back);
+      wait_ms(100); shot("sounds-keysplay");
+      tapkey(white_key[6]); wait_ms(100);
+      EXPECT(preset_of[trk] == pp, "PRESETS then a key: the key chose another sound (%d, was %d)", preset_of[trk], pp);
+      turn(ENC_PRESETS, -1); wait_ms(100); turn(ENC_KNOB2, 1); turn(ENC_KNOB2, -1); wait_ms(100);
+      EXPECT(!sb_play, "a knob on SOUNDS: the keys do not pick again");
+      EXPECT(sb_goto(SB_BANK), "back to DX7"); tapkey(white_key[2]); wait_ms(100);
+      EXPECT(preset_of[trk] == FB_BASE + 2, "keys picking again: %d", preset_of[trk]); }
     turn(ENC_SELECT, 1); wait_ms(200);
     EXPECT(sb_cat == SB_BANK && sb_pg == 1 && sb_o[3] == FB_BASE + 19 && sb_o[4] < 0, "DX7 page 2: %d %d", sb_pg, sb_o[3]);
     shot("sounds-dx7-2");
@@ -2945,6 +2955,35 @@ static void sc_sounds(void)
       printf("[%8.3f]    lights: faint %d of 400 ms, full %d; %u columns put out\n", tw_s(), faint, full, tw_glow_offs - g0);
       EXPECT(full == 0 && faint >= 398, "LIGHTS: full %d, faint %d", full, faint); (void)g0; }   /* (3.3: put out by the interrupt) */
     hs[HS_LIGHTS] = 0; hs[HS_KEYS] = 0; home_apply();
+    /* (LoVE, Loup) a second bank, named, in the sample pool: its own category by its name; its voice B2 plays, not bank 1's */
+    {   static uint8_t im2[XB_FM6_LEN2];
+        memset(im2, 0, sizeof im2);
+        for (int k = 0; k < 5; k++) tw_vmem(im2 + 16 + 128 * k, 40 + k);
+        memcpy(im2 + XB_FM6_LEN, "MES PADS", 8);
+        xb_head(im2, 1, 0x1Fu, XB_FM6_LEN2);
+        raw[0] = 2; raw[1] = 1; raw[2] = (uint8_t)XB_FM6_LEN2; raw[3] = (uint8_t)(XB_FM6_LEN2 >> 8);
+        EXPECT(tw_ed(ED_BANK, raw, 4, rep, &rn, 2000) == ED_BANK, "BANK 2 begin");
+        for (uint32_t off = 0; off < XB_FM6_LEN2; off += 300) {
+            uint32_t k = XB_FM6_LEN2 - off < 300 ? XB_FM6_LEN2 - off : 300;
+            raw[0] = 3; raw[1] = 1; raw[2] = (uint8_t)off; raw[3] = (uint8_t)(off >> 8); memcpy(raw + 4, im2 + off, k);
+            EXPECT(tw_ed(ED_BANK, raw, 4 + k, rep, &rn, 2000) == ED_BANK, "BANK 2 data %u", off);
+        }
+        m = msg_mark(); raw[0] = 4; raw[1] = 1; EXPECT(tw_ed(ED_BANK, raw, 2, rep, &rn, 5000) == ED_BANK, "BANK 2 end");
+        EXPECT(wait_msg(m, "MES PADS SAVED", 4000), "no MES PADS SAVED");
+        wait_ms(1500);
+        EXPECT(pool.size[POOL_BK] == POOL_SECT && fb_at[1] == pool.at[POOL_BK] + 16u && fb_used[1] == 0x1Fu && !strcmp(fb_bn[1], "MES PADS"), "bank 2: pool %X at %X used %X '%s'", pool.size[POOL_BK], fb_at[1], fb_used[1], fb_bn[1]);
+        raw[0] = 0; EXPECT(tw_ed(ED_BANK, raw, 1, rep, &rn, 2000) == ED_BANK && rn >= 8 + 16 * FB_NBK && rep[7] == FB_NBK && rep[8 + 16 + 4] == 1 && !memcmp(rep + 8 + 16 + 5, "MES PADS", 8), "BANK status: no bank 2 by name");
+        select_track(1); wait_ms(150); tap(B_HOME); wait_ms(200);
+        turn(ENC_PRESETS, 1); wait_ms(200); tw_enc[ENC_KNOB2] += 1; wait_ms(200);
+        EXPECT(sb_goto(SB_BANK + 1), "no MES PADS category");
+        wait_ms(200); shot("sounds-bank2");
+        EXPECT(!strcmp(sb_cat_name(sb_cat), "MES PADS") && sb_n == 27 && !strncmp(W.tile[1].text, "TWIN VC 42", 10), "bank 2's page: '%s' %d '%s'", sb_cat_name(sb_cat), sb_n, W.tile[1].text);
+        tapkey(white_key[1]); wait_ms(150);
+        EXPECT(preset_of[trk] == FB2_BASE + 1 && fm6_ptch(trk) == FM6_NFACTORY + 1 && fm6_bk[trk] == 1 && fm6_user_id[trk] == FM6_NFACTORY + 1, "bank 2's B2 not on the track (%d %d %d)", preset_of[trk], fm6_bk[trk], fm6_user_id[trk]);
+        EXPECT(W.sound[POS[trk]] && !strcmp(W.sound[POS[trk]], "TWIN VC 42"), "the track's name is not bank 2's voice");
+        EXPECT(sb_goto(SB_BANK), "DX7 again"); tapkey(white_key[1]); wait_ms(150);
+        EXPECT(preset_of[trk] == FB_BASE + 1 && fm6_bk[trk] == 0 && fm6_user_id[trk] == FM6_NFACTORY + 1, "bank 1's B2 after bank 2's (%d %d)", preset_of[trk], fm6_bk[trk]);
+    }
     tap(B_HOME); wait_ms(300);
     save_and_wait();
 }
