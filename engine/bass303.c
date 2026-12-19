@@ -254,6 +254,16 @@ static void env_tables(bass303_t *b)
     }
 }
 
+/* (LoVE) SLIDE as the 303's: its RC on the pitch's CV (volts per octave), so the glide is even in semitones, not
+ * in Hz (Open303 slews the frequency: up, it lingered low and rushed at the end) */
+__attribute__((noinline)) static float slew_log(float y, float to, float c)
+{
+    y = to * fm_exp2f(c * fm_log2f(y / to));
+    return fm_fabsf(y - to) < 1e-4f * to ? to : y;
+}
+#ifndef BASS_KEEP
+#define BASS_KEEP 0.35f   /* (LoVE) the lows given back as RESO goes up: about half what the feedback takes (a 303 thins, not melts) */
+#endif
 #ifndef ACC_WOW
 #define ACC_WOW 2.0f   /* (LoVE) the accent sweep's depth: one accent alone as Open303's, a run of them climbs higher */
 #endif
@@ -452,7 +462,7 @@ static void clear_audio_state(bass303_t *b)
     int i;
     b->dc.x1 = b->dc.x2 = b->dc.y1 = b->dc.y2 = 0.0f;
     b->hp1_x1 = b->hp1_y1 = 0.0f;
-    b->f_y1 = b->f_y2 = b->f_y3 = b->f_y4 = b->fb_x1 = b->fb_y1 = 0.0f;
+    b->f_y1 = b->f_y2 = b->f_y3 = b->f_y4 = b->fb_x1 = b->fb_y1 = b->lpb = 0.0f;
 #if BASS303_OS >= 2
     for (i = 0; i < 6; i++)
         b->hb1[i].x1 = b->hb1[i].y1 = 0.0f;
@@ -683,8 +693,7 @@ static void idle_advance(bass303_t *b, int n)
         return;                                       /* Open303 does not run before note 1 */
     ph = b->phase + N * b->slew_y * (1.0f / BASS303_SR);    /* N base samples */
     b->phase = ph - fm_floorf(ph);
-    an = fm_powf(b->slew_c, N);
-    b->slew_y = b->osc_freq + an * (b->slew_y - b->osc_freq);
+    if (b->slew_y != b->osc_freq) b->slew_y = slew_log(b->slew_y, b->osc_freq, fm_powf(b->slew_c, N));
     cn = fm_powf(b->env_c, N);
     an = fm_powf(b->rc1_c, N);
     /* r[n] = a r[n-1] + (1-a) u[n], u[n] = E c^n:  r_N = a^N r0 + (1-a) E c (c^N - a^N)/(c - a) */
@@ -767,7 +776,7 @@ static void run(bass303_t *b, float *out, int n)
     /* hot state in locals: out[] may alias the struct's floats, which would force reloads */
     float phase = b->phase, inc = b->c_inc, f_b0 = b->c_b0, k = b->c_k, g2 = b->c_g2, a = b->c_a;
     float hp1x = b->hp1_x1, hp1y = b->hp1_y1;
-    float y1 = b->f_y1, y2 = b->f_y2, y3 = b->f_y3, y4 = b->f_y4, fbx = b->fb_x1, fby = b->fb_y1;
+    float y1 = b->f_y1, y2 = b->f_y2, y3 = b->f_y3, y4 = b->f_y4, fbx = b->fb_x1, fby = b->fb_y1, lpb = b->lpb;
     const float osc_freq = b->osc_freq, acc = b->accent_gain;
     const float scaler = b->env_scaler, offset = b->env_offset, cutoff = b->cutoff, r = b->reso;
     /* (LoVE) 808: the amp decays on DECAY (a8_pw), held or released: a long tail, no cut at note off */
@@ -791,6 +800,7 @@ static void run(bass303_t *b, float *out, int n)
     const int soft = b->atk_on && acc <= 0.0f;
     const float fx_lo = 200.0f * (0.707106781f / fso), fx_hi = 20000.0f * (0.707106781f / fso);   /* (FM: the cutoff's range) */
     float sub_s = b->sub_s;
+    const float lpc = lite ? 0.01415f : 0.00710f;          /* (LoVE) 100 Hz, one pole */
     /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
     const int lim = r > 1.0f || b->reso_s > 1.0f;
     const float an = b->analog, an_d = an < 0.0f ? 1.0f : 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (DIODE, an -1: a fixed squeeze, RESO kept: the loud parts squashed, the peak rings on) */   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
@@ -800,7 +810,7 @@ static void run(bass303_t *b, float *out, int n)
     if (morph) morph_prepare(&mix, b->morph);
 
     for (i = 0; i < n; i += m) {
-        float fxc, e0, fc, fx, n_b0, n_k, n_g2, n_inc, n_a, rm, d_inc, d_b0, d_k, d_g2, d_a;
+        float bkr, fxc, e0, fc, fx, n_b0, n_k, n_g2, n_inc, n_a, rm, d_inc, d_b0, d_k, d_g2, d_a;
         m = n - i < BASS303_CTRL ? n - i : BASS303_CTRL;
         if (morph && b->morph != (float)b->morph_target) {
             morph_advance(b, m);
@@ -816,7 +826,7 @@ static void run(bass303_t *b, float *out, int n)
             float e1 = acc > 0.0f ? b->env_y : 0.0f;
             b->rc2_y = e1 + (e1 > b->rc2_y ? b->rc2u_pw[m] : b->rc2_pw[m]) * (b->rc2_y - e1);
         }
-        b->slew_y = osc_freq + b->slew_pw[m] * (b->slew_y - osc_freq);
+        if (b->slew_y != osc_freq) b->slew_y = slew_log(b->slew_y, osc_freq, b->slew_pw[m]);
         if (b->amp_trig) {                                     /* attack 0: 1, then decay */
             b->amp_y = amp_pw[m - 1];
             b->amp_trig = 0;
@@ -879,7 +889,8 @@ static void run(bass303_t *b, float *out, int n)
             }
         }
         b->trig = 0;
-        fxc = fx;                                              /* (LoVE, FM: the cutoff it moves) */
+        fxc = fx;
+        bkr = BASS_KEEP * b->reso_s;                                              /* (LoVE, FM: the cutoff it moves) */
 
         for (j = 0; j < m; j++) {
             float s, t, ym, amp;
@@ -964,7 +975,8 @@ static void run(bass303_t *b, float *out, int n)
                     y2 += fb0 * (y1 - 2.0f * y2 + y3);
                     y3 += fb0 * (y2 - 2.0f * y3 + y4);
                     y4 += fb0 * (y3 - 2.0f * y4);
-                    os[q] = g2 * y4;
+                    lpb += lpc * (ym - lpb);             /* (LoVE) the lows the feedback takes, given back in part */
+                    os[q] = g2 * y4 + bkr * lpb;
                 }
             }
 #if BASS303_OS == 1
@@ -1014,6 +1026,7 @@ static void run(bass303_t *b, float *out, int n)
     b->f_y2 = fm_flush(y2);
     b->f_y3 = fm_flush(y3);
     b->f_y4 = fm_flush(y4);
+    b->lpb = fm_flush(lpb);
     b->fb_x1 = fm_flush(fbx);
     b->fb_y1 = fm_flush(fby);
     b->ap_x1 = fm_flush(b->ap_x1); b->ap_y1 = fm_flush(b->ap_y1);
