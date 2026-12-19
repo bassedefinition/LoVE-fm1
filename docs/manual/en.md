@@ -462,15 +462,15 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 | Setting | What it does |
 |---|---|
-| **CUT** | the filter's cutoff |
-| **RES** | resonance: up high, the filter sings, then screams |
+| **CUT** | the filter's cutoff, from 150 Hz (closed, dull) to 5 kHz |
+| **RES** | resonance: up high, the filter whistles, then sings, and never blows up; the lows get thinner without vanishing |
 | **ENV** | ENV MOD: how far the envelope opens the filter on each note |
 | DEC | that envelope's length |
-| ACCENT | accent strength (accented steps open further and hit harder) |
+| ACCENT | accent strength (accented steps open further and hit harder; accents close together climb on one another, the 303's "wow"). A note played at velocity 127 (keyboard, take, piano roll) is accented |
 | WAVE | **SAW**, **REESE** (two detuned saws), **808** (a sine with a long tail, set by DEC) or **SQR** (square) |
 | DRIVE | drive after the filter |
-| SLIDE | the glide time between two tied notes |
-| **FILTER** | page 3/4, KNOB 1: the filter's character. **PURE** (default): the clean 303 filter; **ANALOG**: an analog circuit's colour; **ANALOG+**: stronger still. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
+| SLIDE | the glide time between two tied notes, even in semitones, up as well as down |
+| **FILTER** | page 3/4, KNOB 1: the filter's character. **DIODE** (default): the ladder's diodes squash the loud peaks, the resonance keeps ringing; **PURE**: the clean 303 filter; **ANALOG**: a hard squash. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
 | TRACK | the filter follows the keyboard: the higher the note, the more it opens |
 | FM | the oscillator modulates the cutoff: a sharper bite |
 | MUFFLE | a soft clip on the VCA that rounds and thickens |
