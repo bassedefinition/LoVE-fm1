@@ -101,7 +101,7 @@ typedef struct bass303 {
     float drv_amt;
 
     /* fixed coefficients (sample-rate dependent; set in bass303_init) */
-    float rc1_c, rc2_c;                 /* filter-envelope RC followers (3 ms, 15 ms) */
+    float rc1_c, rc2_c;                 /* filter-envelope RC followers (3 ms; LoVE: the accent's cap discharging, 300 ms) */
     float dc_b0, dc_b1, dc_a1, dc_a2;   /* de-clicker: 200 Hz Butterworth lowpass, b2 = b0 */
     float hp1_b0, hp1_a1;               /* pre-filter highpass at the oversampled rate */
     float fbhp_b0, fbhp_a1;             /* feedback highpass at the oversampled rate */
@@ -124,7 +124,7 @@ typedef struct bass303 {
      * closed-form gains, and the interpolated values the samples use */
     float rc1_pw[BASS303_CTRL + 1], rc2_pw[BASS303_CTRL + 1], slew_pw[BASS303_CTRL + 1];
     float ampd_pw[BASS303_CTRL + 1], ampn_pw[BASS303_CTRL + 1], ampa_pw[BASS303_CTRL + 1];
-    float env_pw[BASS303_CTRL + 1], g1[BASS303_CTRL + 1], g2[BASS303_CTRL + 1];
+    float env_pw[BASS303_CTRL + 1], g1[BASS303_CTRL + 1], rc2u_pw[BASS303_CTRL + 1];   /* (LoVE) the accent's cap charging */
     float c_inc, c_b0, c_k, c_g2, c_a;
     float osc_freq, slew_y;
     float phase;             /* oscillator phase in turns, 0..1 */
