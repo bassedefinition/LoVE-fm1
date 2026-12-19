@@ -38,8 +38,8 @@ BUTTONS = [
                "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
                "A layer held + HOME tapped: LOCK")),
     dict(key="EDIT", count=True, engine=True, pages=[
-        ("FILTER", ["FILTER", "TRACK", "FM", "MUFFLE"], "ACID seulement : le filtre (PURE, ANALOG, ANALOG+), son suivi du clavier, la FM de l'oscillateur sur la coupure, l'écrêtage doux du VCA (Devilfish)",
-         "ACID only: the filter (PURE, ANALOG, ANALOG+), its key tracking, the oscillator's FM on the cutoff, the VCA's soft clip (Devilfish)", ("ACID",)),
+        ("FILTER", ["FILTER", "TRACK", "FM", "MUFFLE"], "ACID seulement : le filtre (DIODE par défaut, PURE, ANALOG), son suivi du clavier, la FM de l'oscillateur sur la coupure, l'écrêtage doux du VCA (Devilfish)",
+         "ACID only: the filter (DIODE by default, PURE, ANALOG), its key tracking, the oscillator's FM on the cutoff, the VCA's soft clip (Devilfish)", ("ACID",)),
         ("VOICE", ["VOICES", "GLIDE", "TYPE", "NOTE"], "POLY, MONO, LEGATO ; le glide ; la priorité",
          "POLY, MONO, LEGATO; glide; priority", ("DUST", "HALO")),
         ("VOICE", ["SUB", "PW", "VOICES", "NOTE"], "ACID : sous-oscillateur carré −1 octave, largeur du carré (WAVE SQR ; DETUNE en REESE), MONO ou LEGATO, priorité",

@@ -260,7 +260,7 @@ static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", 
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
                     P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
-                    P_AFL[4] = { SP_FTYPE, SP_A_TRACK, SP_A_FM, SP_A_MUFFLE },                                   /* (LoVE) ACID: its FILTER (PUR ANALOG ANALOG+), Devilfish's TRACK FM MUFFLER */
+                    P_AFL[4] = { SP_FTYPE, SP_A_TRACK, SP_A_FM, SP_A_MUFFLE },                                   /* (LoVE) ACID: its FILTER (DIODE PURE ANALOG), Devilfish's TRACK FM MUFFLER */
                     P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_VOICE, SP_PRIO }, P_AVO2[4] = { SP_A_ACCDEC, SP_A_SOFT, SP_A_WIDE, SP_TRIM },   /* (LoVE, project 25) ACID's VOICE, VOICE 2 */
                     P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },                                               /* (ACID: LFO > AMP is its FM) */
                     P_HALO1[4] = { SP_E7, SP_E2, SP_E1, SP_E6 }, P_HENV[4] = { SP_E4, SP_E5, -1, -1 },   /* (LoVE, Loup: HALO's essentials) SOUND BRIGHT GRIT WIDTH; ENV (5.28): MOTION VELO (ALG, RATIO: off) */
@@ -311,7 +311,7 @@ static const pdesc SP_UI[SP_N] = {
     [SP_SLPAT] = { "PAT", PF_NUM, 0, 0 }, [SP_SLRATE] = { "RATE", PF_LIST, 6, N_SLDIV }, [SP_SLDEPTH] = { "DEPTH", PF_PCT, 0, 0 },
 };
 static int trk;                                                        /* (the track chosen: below) */
-static const char *const N_ACIDF[3] = { "PURE", "ANALOG", "ANALOG+" };
+static const char *const N_ACIDF[3] = { "DIODE", "PURE", "ANALOG" };
 static const pdesc ACID_FLT = { "FILTER", PF_LIST, 3, N_ACIDF };
 #define ACID_NOENV(pg) (S.trk[trk].patch.engine == ENG_ACID && (pg) == PG_ENVDEST)   /* (LoVE) the 303, HALO: their own envelopes */   /* (LoVE) the 303: its own envelopes */
 COLD static const pdesc *pdesc_of(int engine, int k)
@@ -341,7 +341,7 @@ COLD static const pdesc *pdesc_of(int engine, int k)
         static const pdesc fb = { "FB", PF_BI, 0, 0 };
         return engine == ENG_FM6 ? &fb : &none;
     }
-    if (k == SP_FTYPE && engine == ENG_ACID) return &ACID_FLT;   /* (LoVE, Loup) the 303's filter: PUR, ANALOG, ANALOG+ */
+    if (k == SP_FTYPE && engine == ENG_ACID) return &ACID_FLT;   /* (LoVE, Loup) the 303's filter: DIODE, PURE, ANALOG */
     return k < 8 ? &gb_edesc[engine < ENG_N ? engine : 0].p[k] : &SP_UI[k];
 }
 /* the values a lock can be on (ALGORITHM, a step held) */
