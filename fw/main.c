@@ -2987,6 +2987,11 @@ COLD static void midi_control(int ch, int t, int cc, int val)
     switch (d.what) {
     case CC_PARAM:                                   /* a value of the sound, over its range (SLOOP's map) */
         if (is_drum(t) || d.param >= SP_N) return;
+        if (cc == 1 && d.param == SP_LPIT) {         /* (LoVE, Loup: "la modwheel fait quelque chose de très étrange") the mod wheel: a
+                                                      * vibrato from none (down) to ~1.5 semitones (up); before: the LFO's whole
+                                                      * bipolar range, down = 12 semitones of wobble, never back to none */
+            gb_patch_set(&k->patch, SP_LPIT, val * 8 / 127); base[t][SP_LPIT] = k->patch.p[SP_LPIT]; break;
+        }
         base[t][d.param] = k->patch.p[d.param] = x; edited(t); break;
     case CC_BRIGHT: case CC_RES: {                   /* the engine's cutoff (else the track's filter), its resonance */
         int e = is_drum(t) || ch > 15 ? -1 : d.what == CC_BRIGHT ? gb_edesc[k->patch.engine].cut : gb_edesc[k->patch.engine].res;
