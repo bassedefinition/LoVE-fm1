@@ -472,6 +472,7 @@ static int trk_takes(int t, int eng)
  * POOL_BK..); a voice of bank b > 1: FB2_BASE + (b - 2) * 32 + the slot. A track's PTCH B1..B27: the slots of the bank its
  * sound comes from (preset_of), bank 1 else */
 #define FB_NBK 8
+#define FB_NV 32                                         /* (Loup) a bank's voices: 32, a whole DX7 bank (27 in an older image) */
 #define FB2_BASE 2300
 /* (3.3.6 .. 5.50) UK_BASE + a sample slot as the drum track's kit (YOUR KITS); (5.51, Loup) gone, PULSE is all synthesis:
  * a kit of samples is DUST's KIT. An older project's track on one: PULSE */
@@ -501,12 +502,13 @@ COLD static const char *usr_label(int k)
 static uint32_t fb_at[FB_NBK], fb_used[FB_NBK];       /* each bank: its voices' flash address (0: none), the slots used */
 #define fm6_bank_at fb_at[0]
 #define fm6_bank_used fb_used[0]
-static char fb_nm[FB_NBK][FM6_NBANK][11] __attribute__((section(".lowbss")));   /* (cleared at the start, before the first screen) */
-static char fb_bn[FB_NBK][11];                         /* the banks' names (the editor's; none: DX7, DX7 2..) */
+static char fb_nm[FB_NBK][FB_NV][11] __attribute__((section(".lowbss")));   /* (cleared at the start, before the first screen) */
+static char fb_bn[FB_NBK][11];
+static uint8_t fb_nv[FB_NBK];                          /* each bank's voices (27 or 32) */                         /* the banks' names (the editor's; none: DX7, DX7 2..) */
 static uint8_t fb_scan;
 COLD static int fb_split(int f, int *k)                /* the sound f: its bank (and slot), or -1 if no bank's voice */
 {
-    int b = f >= FB2_BASE && f < FB2_BASE + (FB_NBK - 1) * 32 ? 1 + (f - FB2_BASE) / 32 : f >= FB_BASE && f < FB_BASE + FM6_NBANK ? 0 : -1;
+    int b = f >= FB2_BASE && f < FB2_BASE + (FB_NBK - 1) * 32 ? 1 + (f - FB2_BASE) / 32 : f >= FB_BASE && f < FB_BASE + FB_NV ? 0 : -1;
     if (k) *k = b < 0 ? 0 : b ? (f - FB2_BASE) % 32 : f - FB_BASE;
     return b;
 }
@@ -514,13 +516,13 @@ static int fb_id(int b, int k) { return b ? FB2_BASE + (b - 1) * 32 + k : FB_BAS
 /* an FM6 track's PTCH, in the engine's own range (until 3.2 read on the 0..127 scale of the shared values: B1 was
  * taken for B23, its voice never the one the engine waited for, and every bank voice played as the INIT voice) */
 static int fm6_ptch(int t) { return (int)gb_ev(&S.trk[t].patch, 7); }
-static int fbb_ok(int b, int k) { return b >= 0 && b < FB_NBK && k >= 0 && k < FM6_NBANK && fb_at[b] && ((fb_used[b] >> k) & 1u); }
+static int fbb_ok(int b, int k) { return b >= 0 && b < FB_NBK && k >= 0 && k < fb_nv[b] && fb_at[b] && ((fb_used[b] >> k) & 1u); }
 static int fb_ok(int k) { return fbb_ok(0, k); }
 COLD static int fbv_ok(int f) { int k, b = fb_split(f, &k); return fbb_ok(b, k); }
 COLD static const char *fbv_name(int f)
 {
     static char b[8]; int k, bk = fb_split(f, &k);
-    if (bk < 0 || k >= FM6_NBANK) return "";
+    if (bk < 0 || k >= FB_NV) return "";
     if (fb_nm[bk][k][0]) return fb_nm[bk][k];
     *put_u(put_s(b, "DX7 "), (uint32_t)k + 1u) = 0; return b;
 }
@@ -550,7 +552,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     for (int i = 0; i < 16; i++) o[i] = -1;
     if (c == SB_FAV) { if (!first) for (int i = 0; i < US_NFAV; i++) if (fav_ok(us_fav[i]) && fav_here(us_fav[i])) o[i] = (int16_t)us_fav[i]; return US_NFAV; }
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
-    if (c >= SB_BANK && c < SB_LP0) { int b = c - SB_BANK; for (int i = 0; i < 16; i++) if (fbb_ok(b, first + i)) o[i] = (int16_t)fb_id(b, first + i); return fb_at[b] && fb_used[b] ? FM6_NBANK : 0; }
+    if (c >= SB_BANK && c < SB_LP0) { int b = c - SB_BANK; for (int i = 0; i < 16; i++) if (fbb_ok(b, first + i)) o[i] = (int16_t)fb_id(b, first + i); return fb_at[b] && fb_used[b] ? fb_nv[b] : 0; }
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine) && !(gb_presets[i].engine == ENG_DRUM && gb_presets[i].e[0])) {   /* (project 24: one PULSE kit; the LXR's 1..4 hidden) */ if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
     return n;
@@ -2318,31 +2320,35 @@ COLD static int fb_read(int b, uint32_t at)
 {
     uint32_t u, len;
     if (flash_read(at, sbuf, 16) || !(len = xb_len(sbuf)) || flash_read(at, sbuf, len) || xb_check(sbuf, len, 1, &u)) return 0;
-    fb_at[b] = at + 16u; fb_used[b] = u; fb_bn[b][0] = 0;
-    if (len == XB_FM6_LEN2) { int e = 0; for (int i = 0; i < 10; i++) { int c = sbuf[XB_FM6_LEN + i] & 127; if (c >= 'a' && c <= 'z') c -= 32; if (c < 32 || c > 95) c = ' '; fb_bn[b][i] = (char)c; if (c != ' ') e = i + 1; } fb_bn[b][e] = 0; }
+    fb_at[b] = at + 16u; fb_used[b] = u; fb_bn[b][0] = 0; fb_nv[b] = (uint8_t)xb_nv(len);
+    if (len != XB_FM6_LEN) { int e = 0; for (int i = 0; i < 10; i++) { int c = sbuf[len - 16u + i] & 127; if (c >= 'a' && c <= 'z') c -= 32; if (c < 32 || c > 95) c = ' '; fb_bn[b][i] = (char)c; if (c != ' ') e = i + 1; } fb_bn[b][e] = 0; }
     return 1;
 }
 static int16_t fm6_tried[NTRK];
 static int8_t fm6_bk[NTRK];                          /* (LoVE) the bank the track's voice was read from */
 COLD static int trk_bank(int t) { int b = fb_split(preset_origin(preset_of[t]), 0); return b < 0 ? 0 : b; }
+static int8_t fm6_sl[NTRK];                          /* (LoVE) the bank slot read for it */
+/* the bank slot track t plays: PTCH B1..B27; B27 for a sound from slots 27..32 is that slot (PTCH has 27 places) */
+COLD static int trk_slot(int t, int k) { int o; if (k == FM6_NBANK - 1 && fb_split(preset_origin(preset_of[t]), &o) >= 0 && o >= k) return o; return k; }
 COLD static void fm6_bank_poll(void)
 {
     if (saving) return;
     for (int t = 0; t < NTRK; t++) {
         if (S.trk[t].patch.engine != ENG_FM6) continue;
-        int p = fm6_ptch(t), k = p - FM6_NFACTORY, b = trk_bank(t);
-        if (k < 0 || ((fm6_user_id[t] == p || fm6_tried[t] == p) && (k >= FM6_NBANK || fm6_bk[t] == b))) continue;
-        fm6_tried[t] = (int16_t)p; fm6_bk[t] = (int8_t)b;
+        int p = fm6_ptch(t), k = p - FM6_NFACTORY, b = trk_bank(t), sl = k >= 0 && k < FM6_NBANK ? trk_slot(t, k) : k;
+        if (k < 0 || ((fm6_user_id[t] == p || fm6_tried[t] == p) && (k >= FM6_NBANK || (fm6_bk[t] == b && fm6_sl[t] == sl)))) continue;
+        fm6_tried[t] = (int16_t)p; fm6_bk[t] = (int8_t)b; fm6_sl[t] = (int8_t)sl;
         if (k >= FM6_NBANK) {                            /* (LoVE) a DX7 pad: in the flash window (never during a save) */
             if (k - FM6_NBANK < LOVE_PADS_N && gb_flash_ok) fm6_user_set(t, p, love_pads[k - FM6_NBANK]); else fm6_tried[t] = -1;
             continue;
         }
         uint8_t m[128];
-        if (fbb_ok(b, k) && !flash_read(fb_at[b] + (uint32_t)k * 128u, m, 128)) fm6_user_set(t, p, m);
+        if (fm6_user_id[t] == p) fm6_user_id[t] = -1;     /* (another slot behind the same PTCH: not the old voice meanwhile) */
+        if (fbb_ok(b, sl) && !flash_read(fb_at[b] + (uint32_t)sl * 128u, m, 128)) fm6_user_set(t, p, m);
         else fm6_user_id[t] = -1;                        /* (a slot the bank has not: the init voice, not another bank's) */
     }
-    if (fb_scan < FB_NBK * FM6_NBANK) {                  /* (3.2) the voices' names (VMEM: its last 10 bytes), one a round */
-        int b = fb_scan / FM6_NBANK, k = fb_scan++ % FM6_NBANK; char *n = fb_nm[b][k]; uint8_t m[128];
+    if (fb_scan < FB_NBK * FB_NV) {                      /* (3.2) the voices' names (VMEM: its last 10 bytes), one a round */
+        int b = fb_scan / FB_NV, k = fb_scan++ % FB_NV; char *n = fb_nm[b][k]; uint8_t m[128];
         n[0] = 0;
         if (fbb_ok(b, k) && !flash_read(fb_at[b] + (uint32_t)k * 128u, m, 128)) {
             int e = 0;
@@ -3395,17 +3401,18 @@ COLD static void ed_request(void)
             ed_send(cmd, 8 + 16 * FB_NBK); return;
         }
         if (sub == 6) {                                       /* an FM6 voice heard at once, where that slot of that bank (r[130], else 1) plays */
-            if (which >= (int)XB_NFM6 || n < 2 + 128) { ed_err(ED_ERR_BAD); return; }
+            if (which >= FB_NV || n < 2 + 128) { ed_err(ED_ERR_BAD); return; }
             int c = 0, bk = n > 2 + 128 ? r[2 + 128] : 0;
             for (int t = 0; t < NTRK; t++) {
-                if (S.trk[t].patch.engine != ENG_FM6 || fm6_ptch(t) != FM6_NFACTORY + which || trk_bank(t) != bk) continue;
-                fm6_user_set(t, FM6_NFACTORY + which, r + 2); fm6_tried[t] = (int16_t)(FM6_NFACTORY + which); c++;
+                int k = fm6_ptch(t) - FM6_NFACTORY;
+                if (S.trk[t].patch.engine != ENG_FM6 || k < 0 || k >= FM6_NBANK || trk_slot(t, k) != which || trk_bank(t) != bk) continue;
+                fm6_user_set(t, FM6_NFACTORY + k, r + 2); fm6_tried[t] = (int16_t)(FM6_NFACTORY + k); c++;
             }
             r[2] = (uint8_t)c; ed_send(cmd, 3); return;
         }
         if (which >= FB_NBK) { ed_err(ED_ERR_BAD); return; }
-        uint32_t len = XB_FM6_LEN2;
-        if (sub == 1) {                                       /* the image as it plays now (version 2: with its name) */
+        uint32_t len = XB_FM6_LEN3;
+        if (sub == 1) {                                       /* the image as it plays now (version 3: 32 voices, its name) */
             if (n < 6) { ed_err(ED_ERR_BAD); return; }
             if (saving || ed_wr.on || ed_sm.on || ed_bk.on || ed_bk.phase) { ed_err(ED_ERR_BUSY); return; }
             uint32_t off = r[2] | r[3] << 8, m = r[4] | r[5] << 8;
@@ -3413,12 +3420,12 @@ COLD static void ed_request(void)
             if (m > 384) m = 384;
             if (m > len - off) m = len - off;
             uint8_t *img = sbuf;
-            for (uint32_t k = 0; k < XB_NFM6; k++) {
+            for (uint32_t k = 0; k < XB_NFM6_3; k++) {
                 uint8_t *v = img + 16 + 128 * k;
                 if (!fbb_ok(which, (int)k) || flash_read(fb_at[which] + 128u * k, v, 128)) for (int i = 0; i < 128; i++) v[i] = 0;
             }
-            for (int i = 0; i < 16; i++) img[XB_FM6_LEN + i] = 0;
-            for (int i = 0; i < 10 && fb_bn[which][i]; i++) img[XB_FM6_LEN + i] = (uint8_t)fb_bn[which][i];
+            for (int i = 0; i < 16; i++) img[len - 16u + i] = 0;
+            for (int i = 0; i < 10 && fb_bn[which][i]; i++) img[len - 16u + i] = (uint8_t)fb_bn[which][i];
             xb_head(img, 1, fb_at[which] ? fb_used[which] : 0u, len);
             ed_w16(r + 2, (int)off); ed_w16(r + 4, (int)len);
             for (uint32_t i = 0; i < m; i++) r[6 + i] = img[off + i];
@@ -3427,7 +3434,7 @@ COLD static void ed_request(void)
         if (sub == 2) {
             if (saving || ed_wr.on || ed_sm.on || ed_bk.phase) { ed_err(ED_ERR_BUSY); return; }
             uint32_t m = n < 4 ? 0u : (uint32_t)(r[2] | r[3] << 8);
-            if (m != XB_FM6_LEN && m != XB_FM6_LEN2) { ed_err(ED_ERR_BAD); return; }
+            if (m != XB_FM6_LEN && m != XB_FM6_LEN2 && m != XB_FM6_LEN3) { ed_err(ED_ERR_BAD); return; }
             ed_bk.on = 1; ed_bk.which = (uint8_t)which; ed_bk.total = m; ed_bk.got = 0;
             ed_send(cmd, 2); return;
         }
@@ -3443,15 +3450,15 @@ COLD static void ed_request(void)
             ed_bk.on = 0;
             if (ed_bk.got != ed_bk.total || xb_check(sbuf, ed_bk.total, 1, 0)) { ed_err(ED_ERR_CRC); return; }
             if (saving) { ed_err(ED_ERR_BUSY); return; }
-            uint32_t at = XB_FM6_AT; ed_bk.dir = 0;
-            if (which) {                                      /* (LoVE) banks 2..8: a sector of the pool, the directory after it if it moved */
-                int k = POOL_BK + which - 1;
-                if (!(at = pool_place(&pool, k, POOL_SECT))) { ed_err(ED_ERR_FULL); return; }
-                if (pool.at[k] != at || !pool.size[k]) { ed_pool = pool; ed_pool.at[k] = at; ed_pool.size[k] = POOL_SECT; ed_bk.dir = 1; }
+            uint32_t at = XB_FM6_AT, need = (ed_bk.total + POOL_SECT - 1u) / POOL_SECT * POOL_SECT; ed_bk.dir = 0;
+            if (which || ed_bk.total > POOL_SECT) {           /* (LoVE) banks 2..8, and 32 voices: in the pool, the directory after them if they moved */
+                int k = which ? POOL_BK + which - 1 : POOL_B1;
+                if (!(at = pool_place(&pool, k, need))) { ed_err(ED_ERR_FULL); return; }
+                if (pool.at[k] != at || pool.size[k] != need) { ed_pool = pool; ed_pool.at[k] = at; ed_pool.size[k] = need; ed_bk.dir = 1; }
             }
             ed_bk.at = at;
             ed_rep[0] = 4; ed_rep[1] = (uint8_t)which; ed_rep_n = 2; ed_rep_cmd = cmd;
-            if (ed_job(at, 0, sbuf, ed_bk.total, 1)) { ed_err(ED_ERR_FLASH); return; }
+            if (ed_job(at, 0, sbuf, ed_bk.total < POOL_SECT ? ed_bk.total : POOL_SECT, 1)) { ed_err(ED_ERR_FLASH); return; }
             ed_bk.phase = 1; return;
         }
         ed_err(ED_ERR_BAD); return;
@@ -3715,7 +3722,8 @@ COLD static void ed_bank_apply(void);
 COLD static void ed_job_done(int ok)
 {
     if (ed_bk.phase) {                                        /* your FM6 bank: in the flash, now it plays */
-        if (ok && ed_bk.phase == 1 && ed_bk.dir) { ed_bk.phase = 2; if (!pool_dir_job()) return; ok = 0; }   /* (LoVE) the pool's directory: where it is */
+        if (ok && ed_bk.phase == 1 && ed_bk.total > POOL_SECT) { ed_bk.phase = 3; if (!ed_job(ed_bk.at + POOL_SECT, 0, sbuf + POOL_SECT, ed_bk.total - POOL_SECT, 1)) return; ok = 0; }   /* (32 voices: its second sector) */
+        if (ok && (ed_bk.phase == 1 || ed_bk.phase == 3) && ed_bk.dir) { ed_bk.phase = 2; if (!pool_dir_job()) return; ok = 0; }   /* (LoVE) the pool's directory: where it is */
         if (ok && ed_bk.phase == 2) { ed_pool.from = pool_next_at(&pool) == POOL_DIR_A ? 0u : 1u; pool = ed_pool; }
         ed_bk.phase = 0;
         if (!ok) { ed_err(ED_ERR_FLASH); return; }
@@ -3754,7 +3762,7 @@ COLD static void ed_bank_apply(void)
 {
     {
         int b = ed_bk.which;
-        if (ed_bk.at) flash_xip_forget(ed_bk.at, POOL_SECT);
+        if (ed_bk.at) flash_xip_forget(ed_bk.at, 2u * POOL_SECT);
         if (fb_read(b, ed_bk.at) && !b) fm6_src = 2;
         fb_scan = 0;
         for (int t = 0; t < NTRK; t++) { fm6_tried[t] = -1; if (S.trk[t].patch.engine == ENG_FM6 && fm6_ptch(t) >= FM6_NFACTORY) fm6_user_id[t] = -1; }
@@ -4403,12 +4411,20 @@ COLD static int us_bank(void)                          /* the bank in sbuf (no s
     if (!US_LEN_OK(n)) for (int k = 0; k < US_N; k++) us_put(sbuf, k, 0);
     return 1;
 }
+/* (LoVE, Loup: "la reverb de HALO se remet à 20 à chaque preset") the sends are the mixer's (GLO > MIX): a sound
+ * chosen keeps the track's CHO DLY REV */
+COLD static void sends_keep(int t, float *v, int put)
+{
+    gb_smooth *m[3] = { &S.trk[t].send_cho, &S.trk[t].send_dly, &S.trk[t].send_rev };
+    for (int i = 0; i < 3; i++) if (put) sm_set(m[i], v[i]); else v[i] = m[i]->tgt;
+}
 COLD static int apply_user(int t, int k)               /* a sound of yours on track t */
 {
+    float sk[3];
     us_sound u;
     if (is_drum(t) || !us_bank() || !us_get(sbuf, k, &u)) return 0;
     if (!trk_takes(t, u.engine)) { say_bad("NOT THIS TRACK'S"); return 0; }   /* (LoVE: another track's instrument) */
-    us_apply(&S, t, &u); preset_of[t] = US_BASE + k; base_of_track(t);
+    sends_keep(t, sk, 0); us_apply(&S, t, &u); sends_keep(t, sk, 1); preset_of[t] = US_BASE + k; base_of_track(t);
     extras_from(t, u.trans, u.arp[0] ? u.arp : 0);
     return 1;
 }
@@ -4474,9 +4490,8 @@ COLD static int apply_bank(int t, int f)
     int k; fb_split(f, &k);
     if (!trk_takes(t, ENG_FM6) || !fbv_ok(f)) return 0;
     gb_track *q = &S.trk[t]; gb_patch *p = &q->patch;
-    gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, FM6_NFACTORY + k); p->gain = FB_GAIN;
+    gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, FM6_NFACTORY + (k < FM6_NBANK ? k : FM6_NBANK - 1)); p->gain = FB_GAIN;   /* (slots 28..32: PTCH B27, the sound says which) */
     q->mono_n = 0; q->mono_cur = -1;
-    sm_set(&q->send_cho, 0.0f); sm_set(&q->send_dly, 0.0f); sm_set(&q->send_rev, 0.2f);
     preset_of[t] = f; base_of_track(t); extras_from(t, 0, 0);
     fm6_bank_poll();
     return 1;
@@ -4488,7 +4503,6 @@ COLD static int apply_pad(int t, int k)
     gb_track *q = &S.trk[t]; gb_patch *p = &q->patch;
     gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, FM6_NFACTORY + FM6_NBANK + k); gb_patch_set(p, SP_TRIM, love_pads_trim[k]);
     q->mono_n = 0; q->mono_cur = -1;
-    sm_set(&q->send_cho, 0.0f); sm_set(&q->send_dly, 0.0f); sm_set(&q->send_rev, 0.2f);
     preset_of[t] = LP_BASE + k; base_of_track(t); extras_from(t, 0, 0);
     fm6_bank_poll();
     return 1;
@@ -4509,7 +4523,8 @@ COLD static int snd_load(int f)                          /* a sound onto the tra
     if (f >= FB_BASE) return 0;
     if (f >= US_BASE) { if (apply_user(trk, f - US_BASE)) return 1; say_bad(saving ? "SAVING" : "USER SOUND UNREADABLE"); return 0; }
     if (f < 0 || f >= gb_npresets || !trk_takes(trk, gb_presets[f].engine)) return 0;
-    preset_apply(&S, trk, f); preset_of[trk] = f; base_of_track(trk); preset_extras(trk, f);
+    { float sk[3]; sends_keep(trk, sk, 0); preset_apply(&S, trk, f); sends_keep(trk, sk, 1); }
+    preset_of[trk] = f; base_of_track(trk); preset_extras(trk, f);
     return 1;
 }
 COLD static void user_save(int k, int erase)            /* USER SOUNDS: the track's sound into place k (or erased) */
@@ -4541,7 +4556,8 @@ COLD static void user_save(int k, int erase)            /* USER SOUNDS: the trac
 COLD static void apply_preset(int t, int np)             /* a track's sound: a preset (PRESETS, a MIDI program) */
 {
     if (!t) ktog_stop();
-    preset_apply(&S, t, np); preset_of[t] = np; base_of_track(t); preset_extras(t, np);
+    { float sk[3]; sends_keep(t, sk, 0); preset_apply(&S, t, np); sends_keep(t, sk, 1); }
+    preset_of[t] = np; base_of_track(t); preset_extras(t, np);
     if (!t && S.trk[0].patch.engine == ENG_SLICE) dust_pin(!gb_ev(&S.trk[0].patch, 0));   /* (5.40) KIT 16: KIT; LOOP, USR SLICE: SLICE */
     int n, r = preset_rank(np, &n);
     char b[40], *p = put_s(b, gb_kind_name[gb_presets[np].kind]); p = put_s(p, " · "); p = put_s(p, gb_presets[np].name);
@@ -5473,7 +5489,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
                 fm6_src = 1;
             }
         }
-        if (fb_read(0, XB_FM6_AT)) fm6_src = 2;          /* yours, once saved from the editor (app/xbank.h): over SLOOP 2.8's */
+        if ((pool.size[POOL_B1] && fb_read(0, pool.at[POOL_B1])) || fb_read(0, XB_FM6_AT)) fm6_src = 2;   /* (LoVE: 32 voices: in the pool) */          /* yours, once saved from the editor (app/xbank.h): over SLOOP 2.8's */
         for (int b = 1; b < FB_NBK; b++) if (pool.size[POOL_BK + b - 1]) fb_read(b, pool.at[POOL_BK + b - 1]);   /* (LoVE) your banks 2..8 */
         BOOT_STEP(14);
         BOOT_STEP(15);
@@ -5525,7 +5541,7 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     keys_map();
     BOOT_STEP(5);
     if (c1 == 0 && cpu1_core_id() == 1u) two = 1;
-    for (int b = 0; b < FB_NBK; b++) for (int k = 0; k < FM6_NBANK; k++) fb_nm[b][k][0] = 0;
+    for (int b = 0; b < FB_NBK; b++) for (int k = 0; k < FB_NV; k++) fb_nm[b][k][0] = 0;
     lp_names();
     snd_init(&S, fxmem, pmem); S.mix_gain = 2.83f;  /* (3.4.2, issue #16: 6 dB up before the limiter; LoVE: 9 dB, measured:
                                                      * a 4-track groove at the tracks' 70 % peaks at -3.9 dBFS, unlimited; all
