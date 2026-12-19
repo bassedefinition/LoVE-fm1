@@ -382,7 +382,7 @@ The HALO track is **six-operator FM** (the FM6 engine), compatible with DX7 voic
 
 <p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned: <b>SOUNDS</b> <i>the only way in</i></p>
 
-<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. The keys pick, <kbd>PRESETS</kbd> scrolls; once <kbd>PRESETS</kbd> is turned the keys **play** the chosen sound so you can try it (**KEYS PLAY**), and a KNOB or <kbd>SELECT</kbd> gives them back the choice (**KEYS PICK**); a KNOB turned keeps the list open; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites.
+<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. <kbd>PRESETS</kbd> picks and scrolls; the keys always **play** the chosen sound so you can try it, they never change the sound; a KNOB turned keeps the list open; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites. On DUST, HALO and ACID the factory sounds sit in **a single FACTORY category**, ordered by kind (basses, keys, organs, pads, plucks, stabs…). PULSE keeps its KITS.
 
 The pads sit in three categories of 32:
 
@@ -703,6 +703,7 @@ The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID
 | **see the other scenes** | <kbd>ALGORITHM</kbd> turned: the 8 scenes scroll, 4 are on the keys |
 | **a new clip** | the key of an empty cell: a new clip, kept with the project |
 | **stop a clip** | the key of the clip playing: it stops on the bar; again: it comes back |
+| **erase, lengthen, transpose, shift a clip** | hold its key (or a scene's) and turn: KNOB 1 **ERASE** erases it (an empty cell), KNOB 2 **SIZE** its size x2 / half, KNOB 3 **PITCH** its pitch by semitones (not on PULSE), KNOB 4 **SHIFT** moves it a step; one hold = one undo (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
 | **copy a clip** | hold its key, tap another clip's of the same track (a scene: on another scene); over a written clip, **AGAIN: OVER n**: the key again |
 | **get a clip back as when launched** | hold its key + the F♯ on the right; if it has changes, **CHANGES LOST**: again to confirm |
 | **cut a track** | <kbd>GLO</kbd> held: black **1–4** |

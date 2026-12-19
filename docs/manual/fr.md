@@ -382,7 +382,7 @@ La piste HALO est une **FM à six opérateurs** (le moteur FM6), compatible avec
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>PRESETS</kbd> tourné : <b>SOUNDS</b> <i>la seule porte</i></p>
 
-<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. Les touches choisissent, <kbd>PRESETS</kbd> fait défiler ; une fois <kbd>PRESETS</kbd> tourné, les touches **jouent** le son choisi pour l'essayer (**KEYS PLAY**), et un KNOB ou <kbd>SELECT</kbd> leur rend le choix (**KEYS PICK**) ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris.
+<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. <kbd>PRESETS</kbd> choisit et fait défiler ; les touches **jouent** toujours le son choisi pour l'essayer, elles ne changent jamais de son ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris. Sur DUST, HALO et ACID, les sons d'usine sont réunis dans **une seule catégorie FACTORY**, rangés par type (basses, claviers, orgues, nappes, plucks, stabs…). PULSE garde ses KITS.
 
 Les nappes sont rangées en trois catégories de 32 :
 
@@ -703,6 +703,7 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 | **voir les autres scènes** | <kbd>ALGORITHM</kbd> tourné : les 8 scènes défilent, 4 sont sur le clavier |
 | **un clip neuf** | la touche d'une case vide : un clip neuf, gardé avec le projet |
 | **arrêter un clip** | la touche du clip qui joue : il s'arrête à la mesure ; encore : il repart |
+| **effacer, allonger, transposer, décaler un clip** | tenir sa touche (ou celle d'une scène) et tourner : KNOB 1 **ERASE** l'efface (case vide), KNOB 2 **SIZE** sa taille ×2 / ÷2, KNOB 3 **PITCH** sa hauteur au demi-ton (pas sur PULSE), KNOB 4 **SHIFT** le décale d'un pas ; un maintien = une annulation (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
 | **copier un clip** | tenir sa touche, taper celle d'un autre clip de la même piste (une scène : sur une autre scène) ; sur un clip écrit, **AGAIN: OVER n** : la touche encore |
 | **revenir au clip tel qu'au lancement** | tenir sa touche + le fa♯ de droite ; s'il a des changements, **CHANGES LOST** : encore pour confirmer |
 | **couper une piste** | <kbd>GLO</kbd> tenu : noire **1–4** |
