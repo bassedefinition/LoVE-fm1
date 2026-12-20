@@ -1,8 +1,11 @@
 /* Samples: audio files into the pool's 24 slots (LoVE: pool.js; SLOOP's "FSMP" layout, IMA ADPCM at 22.05 kHz),
  * heard, trimmed, looped first. Projects: the one project of the FM-1 (3.3.5), file out and in; it and your sounds in one backup. */
 words({
+  onTitle: 'On your FM-1', onMine: 'Your samples (in the sample memory: they take room, you can delete them)', onNone: 'none', onKit: 'KIT', onKitOld: 'KIT or SLICE', onInst: 'SAMPLE', onSounds: ' sounds', onKB: ' KB',
+  onPlay: 'PLAY ON DUST', onDel: 'DELETE', onSureDel: 'Delete {n} from the FM-1? It is gone for good (keep a backup first if you want it).', onPlayed: 'DUST now plays {n}.',
+  onFactory: 'Factory sounds (inside the firmware: they take no room and cannot be deleted)', onFactoryList: 'instruments SUB, KEYS, CHORD, PAD, VOX (the presets DEEP SUB, SOFT KEYS, WARM PAD… use them) · the factory KIT: OPERA, MEOW, GUN, HEY, KICK, SNARE, CLAP, HAT, LASER, RISE, WOOF, CHOIR, DROP, BOOM, SCRTCH, HORN · the LOOP to slice (a drum bar).',
   smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the break as the pattern playing, the tempo of the break. (PULSE is all synthesis: a kit of samples goes to DUST, as a KIT.)\n● RECORD takes the computer\'s audio input.',
-  smpChoose: 'Choose audio files…', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['an instrument', 'a KIT (a sound a key)', 'a BREAK (slices)'], kitHelp: 'KIT: a sound in each of the 16 cells (cell 1 = the lowest white key on DUST). Click an empty cell (or drop a file on it) to fill it; ▶ hears it, ✕ empties it. Each cell keeps its NAME (shown on the FM-1, 6 letters) and how it plays, as on the FM-1\'s KIT pages: PLAY ONE the whole sound, GATE while the key is held, LOOP looped while held, TOGGLE a tap starts the loop, the next stops it; VOLUME; PITCH in semitones; DECAY shortens the sound (OFF: all of it).', kitCols: ['NAME', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ a file', kitOn: 'Once sent, DUST plays it as its KIT', loop: 'loop', loops: ['no loop', 'loop'],
+  smpChoose: 'Choose audio files…', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['SAMPLE (an instrument)', 'KIT (a sound a key)', 'SLICE (a break in slices)'], kitHelp: 'KIT: a sound in each of the 16 cells (cell 1 = the lowest white key on DUST). Click an empty cell (or drop a file on it) to fill it; ▶ hears it, ✕ empties it. Each cell keeps its NAME (shown on the FM-1, 6 letters) and how it plays, as on the FM-1\'s KIT pages: PLAY ONE the whole sound, GATE while the key is held, LOOP looped while held, TOGGLE a tap starts the loop, the next stops it; VOLUME; PITCH in semitones; DECAY shortens the sound (OFF: all of it).', kitCols: ['NAME', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ a file', kitOn: 'Once sent, DUST plays it as its KIT', loop: 'loop', loops: ['no loop', 'loop'],
   quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', rev: 'REVERSE', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
   after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
@@ -14,8 +17,11 @@ words({
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
+  onTitle: 'Sur ta FM-1', onMine: 'Tes échantillons (dans la mémoire des échantillons : ils prennent de la place, tu peux les supprimer)', onNone: 'aucun', onKit: 'KIT', onKitOld: 'KIT ou SLICE', onInst: 'SAMPLE', onSounds: ' sons', onKB: ' Ko',
+  onPlay: 'JOUER SUR DUST', onDel: 'SUPPRIMER', onSureDel: 'Supprimer {n} de la FM-1 ? C\'est définitif (fais d\'abord une sauvegarde si tu veux le garder).', onPlayed: 'DUST joue maintenant {n}.',
+  onFactory: 'Sons d\'usine (dans le firmware : ils ne prennent pas de place et ne se suppriment pas)', onFactoryList: 'instruments SUB, KEYS, CHORD, PAD, VOX (les presets DEEP SUB, SOFT KEYS, WARM PAD… les utilisent) · le KIT d\'usine : OPERA, MEOW, GUN, HEY, KICK, SNARE, CLAP, HAT, LASER, RISE, WOOF, CHOIR, DROP, BOOM, SCRTCH, HORN · la LOOP à découper (une mesure de batterie).',
   smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), le break comme pattern en cours, le tempo du break. (PULSE est tout en synthèse : un kit d\'échantillons va sur DUST, en KIT.)\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
-  smpChoose: 'Choisir des fichiers audio…', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['un instrument', 'un KIT (un son par touche)', 'un BREAK (tranches)'], kitHelp: 'KIT : un son dans chacune des 16 cases (case 1 = la touche blanche la plus grave sur DUST). Clique une case vide (ou dépose-y un fichier) pour la remplir ; ▶ l\'écoute, ✕ la vide. Chaque case garde son NOM (affiché sur la FM-1, 6 lettres) et sa façon de jouer, comme sur les pages KIT de la FM-1 : PLAY ONE le son en entier, GATE tant que la touche est tenue, LOOP en boucle tant qu\'elle est tenue, TOGGLE un appui lance la boucle, le suivant l\'arrête ; VOLUME ; PITCH en demi-tons ; DECAY raccourcit le son (OFF : en entier).', kitCols: ['NOM', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ un fichier', kitOn: 'Une fois envoyé, DUST le joue en KIT', loop: 'boucle', loops: ['sans boucle', 'en boucle'],
+  smpChoose: 'Choisir des fichiers audio…', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['SAMPLE (un instrument)', 'KIT (un son par touche)', 'SLICE (un break en tranches)'], kitHelp: 'KIT : un son dans chacune des 16 cases (case 1 = la touche blanche la plus grave sur DUST). Clique une case vide (ou dépose-y un fichier) pour la remplir ; ▶ l\'écoute, ✕ la vide. Chaque case garde son NOM (affiché sur la FM-1, 6 lettres) et sa façon de jouer, comme sur les pages KIT de la FM-1 : PLAY ONE le son en entier, GATE tant que la touche est tenue, LOOP en boucle tant qu\'elle est tenue, TOGGLE un appui lance la boucle, le suivant l\'arrête ; VOLUME ; PITCH en demi-tons ; DECAY raccourcit le son (OFF : en entier).', kitCols: ['NOM', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ un fichier', kitOn: 'Une fois envoyé, DUST le joue en KIT', loop: 'boucle', loops: ['sans boucle', 'en boucle'],
   quality: 'qualité', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● ENREGISTRER', smpRecStop: '■ STOP', noMic: 'Pas d\'entrée audio : ', rev: 'INVERSER', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'jusqu\'à', brkGrid: 'GRILLE', brkSnap: 'CALER 1/16', brkClear: 'EFFACER', bars: 'mesures', slicesN: ' tranches', max16: '16 tranches au plus.',
   after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
@@ -34,7 +40,36 @@ async function readSlots(first) { await readPool(); if (!POOL.ok) return; SM.slo
 function drawSlots() {                                     /* (LoVE) the pool's map, then its 24 slots */
   const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
   const pick = k => { SM.slot = k; drawSlots(); showInfo(); };
-  E.append(poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
+  E.append(onFm1(), poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
+}
+/* (LoVE, Loup) what is on the FM-1, plainly: your samples (each: what it is, play it on DUST, delete it), then the
+ * factory sounds, which live in the firmware */
+const ON_KIND = {};                                         /* slot -> 'kit' | 'old' | 'inst' (its header read once per name) */
+function onFm1() {
+  const w = el('div', 'onfm1'); w.style.cssText = 'margin:4px 0 10px';
+  w.append(el('b', '', L('onTitle')), el('div', 'dim', L('onMine')));
+  const mine = POOL.slots.map((s, k) => [s, k]).filter(([s]) => s.nz);
+  if (!mine.length) w.append(el('div', '', '— ' + L('onNone')));
+  for (const [s, k] of mine) {
+    const r = el('div', 'row'); r.style.cssText = 'display:flex;gap:8px;align-items:center;margin:3px 0';
+    const kind = ON_KIND[k + s.name + s.nz] || (s.nz > 1 ? 'old' : 'inst');
+    const what = kind === 'kit' ? L('onKit') : kind === 'old' ? L('onKitOld') : L('onInst');
+    r.append(el('b', '', slotLabel(k)), el('span', 'dim', 'U' + (k + 1) + ' · ' + what + (s.nz > 1 ? ' (' + s.nz + L('onSounds') + ')' : '') + ' · ' + s.kb + L('onKB')),
+      button(L('onPlay'), async () => { try { if (s.nz > 1) await kitOnDust(k); else await instOnDust(k); log(L('onPlayed').replace('{n}', slotLabel(k)), 'ok'); } catch (e) { fail(e); } }, 'sm'),
+      button(L('onDel'), async () => { if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, k]), 80); readSlots(); } catch (e) { fail(e); } }, 'sm red'));
+    w.appendChild(r);
+    if (!ON_KIND[k + s.name + s.nz] && s.nz > 1) retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(0), ...w16(32)]), 80).then(b => {   /* "KCEL": a DUST KIT's sheet */
+      ON_KIND[k + s.name + s.nz] = b[10 + 24] === 0x4B && b[10 + 25] === 0x43 && b[10 + 26] === 0x45 && b[10 + 27] === 0x4C ? 'kit' : 'old'; if (ON_KIND[k + s.name + s.nz] === 'kit') drawSlots(); }).catch(() => {});
+  }
+  w.append(el('div', 'dim', L('onFactory')), el('div', '', L('onFactoryList')));
+  w.lastChild.style.fontSize = '12px';
+  return w;
+}
+async function instOnDust(k) {                          /* an instrument: DUST in SAMPLE, its SOURCE this slot (U1 = 5) */
+  if (!NAMES.presets.length) await retryBusy(() => readNames(), 80);
+  const p = NAMES.presets.find(p => p.name === 'SOFT KEYS');
+  if (p) await retryBusy(() => live(10, 0, p.i & 255, p.i >> 8), 80);
+  await retryBusy(() => ask(ED.SET, [0, 0, ...w16(5 + k)]), 80);
 }
 const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
 const IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
