@@ -124,6 +124,7 @@ typedef struct bass303 {
      * closed-form gains, and the interpolated values the samples use */
     float rc1_pw[BASS303_CTRL + 1], rc2_pw[BASS303_CTRL + 1], slew_pw[BASS303_CTRL + 1];
     float ampd_pw[BASS303_CTRL + 1], ampn_pw[BASS303_CTRL + 1], ampa_pw[BASS303_CTRL + 1];
+    float boost;             /* (LoVE) the main envelope's push on the amp: 0.45 + 4 x accent, faded at note off (6 ms) */
     float env_pw[BASS303_CTRL + 1], g1[BASS303_CTRL + 1], rc2u_pw[BASS303_CTRL + 1];   /* (LoVE) the accent's cap charging */
     float c_inc, c_b0, c_k, c_g2, c_a;
     float osc_freq, slew_y;

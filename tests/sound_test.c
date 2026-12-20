@@ -521,6 +521,17 @@ static void acid303_filter_test(void)
 static void acid_test(void)
 {
     printf("acid: the 303 sounds, accents, slides\n");
+    {   /* (LoVE, Loup 2026-12-19: a saturation in the release) an accented note's release starts where the note was:
+         * the envelope's push on the amp faded (6 ms), no more cut at once (-10 dB in 2 ms, a crackle) */
+        static bass303_t b; float o[32], pre = 0.0f, post = 1e9f;
+        bass303_init(&b); bass303_set_analog(&b, -1.0f);
+        bass303_note_on(&b, 36, 1, 0);
+        for (int s = 0; s < 2624; s += 32) { bass303_render(&b, o, 32); if (s >= 2624 - 1024) pre = fmaxf(pre, b.amp_y + (0.45f + 4.0f * b.accent_gain) * b.env_y); }
+        bass303_note_off(&b);
+        bass303_render(&b, o, 32); post = b.amp_y + b.boost * b.env_y;
+        printf("  accented release: amp %.3f at note off, %.3f a block after\n", pre, post);
+        CHECK(post > 0.8f * pre, "ACID: the accented release drops at once (%g -> %g)", pre, post);
+    }
     float pk[4];   /* 0.8, the sequencer's ACCENT, velocity 127 (accented, Bassbot), velocity 126 (not) */
     static const float VA[4] = { 0.8f, 1.25f, 127.0f / 127.0f, 126.0f / 127.0f };
     for (int a = 0; a < 4; a++) {
