@@ -119,6 +119,7 @@ int smp_find(int set, int note)
     int zi = -1;
     if (set >= 0 && set < smp_nsets()) {
         const smp_set *s = smp_set_at(set);
+        if (!s->nz) return -1;                                       /* (LoVE: no factory sound there) */
         for (int i = 0; i < s->nz; i++) { const smp_zone *z = smp_zone_at(s->z0 + i); if (note >= z->lo && note <= z->hi) zi = s->z0 + i; }
         if (zi < 0 && s->kind != SK_KIT) zi = s->z0;                 /* (a kit's key with no sound stays silent) */
         return zi;
