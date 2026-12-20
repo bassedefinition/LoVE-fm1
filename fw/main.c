@@ -481,6 +481,10 @@ static int trk_takes(int t, int eng)
 /* (LoVE) the 128 DX7 voices (96 pads, then 32 keys) (app/love_pads.c, in the flash): LP_BASE + the pad, PTCH FM6_NFACTORY + FM6_NBANK + the pad, on
  * the PAD track; in SOUNDS, a category a bank (PADS HISTO, LIBRES, HOMMAGES). Their names: read once at the start */
 #define LP_BASE 2100
+/* (LoVE 2026-12-20, Loup: "je devrais pouvoir scroller entre mes kits, mes slices ou mes instruments") SM_BASE + a sample
+ * slot of yours as DUST's sound: SOUNDS' SAMPLES, its MODE by what the slot holds (a kit: KIT; one sound: SAMPLE; else SLICE) */
+#define SM_BASE 2250
+#define sm_id(f) ((f) >= SM_BASE && (f) < SM_BASE + SMP_NUSR)
 static char lp_nm[LOVE_PADS_N][11];
 static int lp_ok(int k) { return k >= 0 && k < LOVE_PADS_N; }
 COLD static void lp_names(void)                          /* (the flash window on: at the start) */
@@ -529,21 +533,22 @@ COLD static const char *fbv_name(int f)
 }
 COLD static int snd_ok(int f)
 {
-    return f < 0 ? 0 : f < gb_npresets ? 1 : f >= UK_BASE ? 0 : fb_split(f, 0) >= 0 ? fbv_ok(f) : f >= LP_BASE ? lp_ok(f - LP_BASE) : f >= FB_BASE ? 0 : f >= US_BASE && f < US_BASE + US_N && us_used(f - US_BASE);
+    return f < 0 ? 0 : f < gb_npresets ? 1 : f >= UK_BASE ? 0 : sm_id(f) ? smp_user_nz(f - SM_BASE) > 0 : fb_split(f, 0) >= 0 ? fbv_ok(f) : f >= LP_BASE ? lp_ok(f - LP_BASE) : f >= FB_BASE ? 0 : f >= US_BASE && f < US_BASE + US_N && us_used(f - US_BASE);
 }
 /* (LoVE, Loup 2026-12-20) DUST has no factory samples now: the sounds made of them (SAMPLE's sets 0..4, SLICE's KIT and
  * LOOP) are not offered; DUST's modes still start from them, on a slot of yours */
 #define fact_smp(i) ((gb_presets[i].engine == ENG_SAMPLE && gb_presets[i].e[0] < 5) || (gb_presets[i].engine == ENG_SLICE && (gb_presets[i].e[0] == 0 || gb_presets[i].e[0] == 25)))
-COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? (lp_ok(f - LP_BASE) ? lp_nm[f - LP_BASE] : "") : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
+COLD static const char *usr_label(int k);
+COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : sm_id(f) ? usr_label(f - SM_BASE) : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? (lp_ok(f - LP_BASE) ? lp_nm[f - LP_BASE] : "") : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
 /* your favourites (as SLOOP 2.7's): 16 places, the first category of SOUNDS, each on its white key; kept with your sounds */
-COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && (f >= gb_npresets || gb_presets[f].engine != ENG_DRUM); }
+COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && !sm_id(f) && (f >= gb_npresets || gb_presets[f].engine != ENG_DRUM); }
 /* (LoVE) a favourite the track shown can take (your sounds: checked when chosen, their engine is in the flash) */
 COLD static int fav_here(int f) { return f >= FB_BASE ? trk_takes(trk, ENG_FM6) : f >= US_BASE ? !is_drum(trk) : f >= 0 && f < gb_npresets && trk_takes(trk, gb_presets[f].engine); }
 /* SOUNDS (3.2; EDIT 6/6, and what PRESETS opens): the sounds by category, 16 a page, each on its white key. The
  * categories: your favourites, the factory sounds kind by kind, your 32 places, the DX7 voices of your bank; on the
  * drum track, the kits. Opened by EDIT, the white keys choose (and play); opened by PRESETS, it shows where the
  * knob is, the keys play as ever, and it goes back by itself (EDIT: it stays, the keys choose) */
-enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_LP0 = SB_BANK + FB_NBK, SB_NCAT = SB_LP0 + LOVE_PADS_NBANK };   /* (SB_BANK..: your banks 1..8) */   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1) */
+enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_LP0 = SB_BANK + FB_NBK, SB_SMP = SB_LP0 + LOVE_PADS_NBANK, SB_NCAT };   /* (SB_SMP: DUST's SAMPLES, your 24 slots) */   /* (SB_BANK..: your banks 1..8) */   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1) */
 static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty;    /* sb_n: the category's places; sb_was: the page was shown last round
                                                           * (LoVE, Loup 2026-12-19: the keys always play, never pick a sound) */
 static int8_t sb_trk = -1, sb_back = -1;                           /* the track it shows; the page PRESETS opened it from (-1: EDIT did) */
@@ -556,8 +561,10 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_FAV) { if (!first) for (int i = 0; i < US_NFAV; i++) if (fav_ok(us_fav[i]) && fav_here(us_fav[i])) o[i] = (int16_t)us_fav[i]; return US_NFAV; }
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c >= SB_BANK && c < SB_LP0) { int b = c - SB_BANK; for (int i = 0; i < 16; i++) if (fbb_ok(b, first + i)) o[i] = (int16_t)fb_id(b, first + i); return fb_at[b] && fb_used[b] ? fb_nv[b] : 0; }
+    if (c == SB_SMP) { for (int i = 0; i < 16; i++) if (first + i < SMP_NUSR && smp_user_nz(first + i)) o[i] = (int16_t)(SM_BASE + first + i); return SMP_NUSR; }
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
     if (!is_drum(trk)) {                                           /* (LoVE, Loup) a synth track's factory sounds: one category, FACTORY, by kind */
+        if (!trk) return 0;                                        /* (DUST: none, its sounds are your slots, SAMPLES) */
         for (int k = 0; k < K_N; k++) for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == k && k != K_KIT && trk_takes(trk, gb_presets[i].engine) && !fact_smp(i)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
         return n;
     }
@@ -571,7 +578,7 @@ COLD static const char *fb_bank_name(int b)             /* bank b's name: the ed
     if (fb_bn[b][0]) return fb_bn[b];
     char *q = put_s(d, "DX7"); if (b) { *q++ = ' '; q = put_u(q, (uint32_t)b + 1u); } *q = 0; return d;
 }
-COLD static const char *sb_cat_name(int c) { return c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c >= SB_BANK ? fb_bank_name(c - SB_BANK) : is_drum(trk) ? gb_kind_name[c - 1] : "FACTORY"; }
+COLD static const char *sb_cat_name(int c) { return c == SB_SMP ? "SAMPLES" : c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c >= SB_BANK ? fb_bank_name(c - SB_BANK) : is_drum(trk) ? gb_kind_name[c - 1] : "FACTORY"; }
 /* the sound f: its place in *cat if it is there (a favourite, while FAVS is shown), else its own category and place */
 COLD static int sb_where(int f, int *cat)
 {
@@ -579,6 +586,7 @@ COLD static int sb_where(int f, int *cat)
     if (*cat == SB_FAV) for (int i = 0; i < US_NFAV; i++) if (us_fav[i] == f) return i;
     if (f >= UK_BASE) return -1;
     { int k, b = fb_split(f, &k); if (b >= 0) { *cat = SB_BANK + b; return k; } }
+    if (sm_id(f)) { *cat = SB_SMP; return f - SM_BASE; }
     if (f >= LP_BASE) { int k = f - LP_BASE; if (!lp_ok(k)) return -1; *cat = SB_LP0 + k / 32; return k % 32; }
     if (f >= FB_BASE) return -1;
     if (f >= US_BASE) { *cat = SB_USER; return f - US_BASE; }
@@ -657,6 +665,7 @@ COLD static int wave_of(uint32_t zi, uint32_t n)
  * 1..63 SLICE, 64..127 KIT, 0 (a file before 5.40) as 5.39 told it, by the source's zones */
 static int dust_kit(const gb_patch *q) { if (q->engine != ENG_SLICE) return 0; int x = gb_iv(q->p[SP_X0], 0, 127); return x ? x >= 64 : slice_nz(gb_ev(q, 0)) >= 2; }
 COLD static void dust_pin(int kit);
+COLD static void dust_on(int to, int slot);
 __attribute__((noinline)) COLD static void kit_sheet_sent(int src)   /* a slot just written: DUST on it as KIT takes its sheet */
 {
     if (dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == src) kit_sheet_load(src);
@@ -1479,7 +1488,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
         int f = sb_o[i], fav = 0;
         if (f < 0) {                                     /* a place with nothing: its number (your favourites, your places) */
             char e[4]; *put_u(e, (uint32_t)(sb_pg * 16 + i + 1)) = 0;
-            tile(v, i, sb_pg * 16 + i < sb_n && (sb_cat == SB_FAV || sb_cat == SB_USER || (sb_cat >= SB_BANK && sb_cat < SB_LP0)) ? e : "", sb_pg * 16 + i < sb_n ? T_EMPTY : T_NONE, 0, 0);
+            tile(v, i, sb_pg * 16 + i < sb_n && (sb_cat == SB_FAV || sb_cat == SB_USER || sb_cat == SB_SMP || (sb_cat >= SB_BANK && sb_cat < SB_LP0)) ? e : "", sb_pg * 16 + i < sb_n ? T_EMPTY : T_NONE, 0, 0);
             continue;
         }
         if (sb_cat != SB_FAV && !drum) for (int j = 0; j < US_NFAV; j++) fav |= us_fav[j] == f;
@@ -1488,7 +1497,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
     knob(v, 0, "CAT", sb_cat_name(sb_cat), -1, 0);
     knob(v, 1, "PAGE", b, -1, 0);
     if (sb_cat == SB_FAV && isfav) knob(v, 2, "MOVE", "<>", -1, 0); else v->knob[2].label = 0;
-    if (drum) v->knob[3].label = 0; else knob(v, 3, "FAV", isfav ? "REMOVE" : "ADD", -1, 0);
+    if (drum || sb_cat == SB_SMP) v->knob[3].label = 0; else knob(v, 3, "FAV", isfav ? "REMOVE" : "ADD", -1, 0);
     for (int i = 0; i < 4; i++) v->knob[i].dial = 0;
 }
 /* (3.3.6) the battery: ADC channel 3 through the FM-1's divider, 147.7 a volt (M-VAVE's own three bars sit at 531 /
@@ -2389,7 +2398,7 @@ COLD static void home_from(const uint8_t *h)
     home_apply();
 }
 COLD static int us_bank(void);
-COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : k >= LP_BASE ? lp_ok(k - LP_BASE) && engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
+COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : sm_id(k) ? (engine == ENG_SAMPLE || engine == ENG_SLICE) && smp_user_nz(k - SM_BASE) : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : k >= LP_BASE ? lp_ok(k - LP_BASE) && engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
 COLD static int proj_fetch(uint32_t off, void *dst, uint32_t n) { return flash_read(proj_at + off, dst, n); }
 COLD static void load_after(project_extra *xp);
 /* the saved project opened (3.3.5: the one), read from the flash a part at a time; none: a new project */
@@ -4555,6 +4564,12 @@ COLD static void fav_save(void)
 COLD static int snd_load(int f)                          /* a sound onto the track chosen: 1 if it is there now */
 {
     if (f >= UK_BASE) return 0;
+    if (sm_id(f)) {                                      /* (LoVE) a slot of yours on DUST: its MODE by what it holds */
+        int k = f - SM_BASE, z = smp_user_nz(k);
+        if (trk || !z) return 0;
+        int to = kit_sheet(k + 1) ? 2 : z == 1 ? 0 : 1; dust_on(to, k); preset_of[0] = f;
+        char b[32], *p = put_s(b, to == 2 ? "KIT · " : to ? "SLICE · " : "SAMPLE · "); put_s(p, usr_label(k))[0] = 0; say(b); return 1;
+    }
     if (fb_split(f, 0) >= 0) return apply_bank(trk, f);
     if (f >= LP_BASE) return apply_pad(trk, f - LP_BASE);
     if (f >= FB_BASE) return 0;
@@ -4606,6 +4621,16 @@ COLD static void apply_preset(int t, int np)             /* a track's sound: a p
  * DUST's MODE, knob 1 of EDIT: SAMPLE (one sound played on the keys, at their pitch), SLICE (one sound or loop cut, a
  * part on each key), KIT (a sound on each key, each cell its VOLUME PITCH PLAY DECAY). A slot of yours is kept where it fits */
 COLD static void dust_pin(int kit) { gb_patch_set(&S.trk[0].patch, SP_X0, kit ? 127 : 1); base[0][SP_X0] = S.trk[0].patch.p[SP_X0]; }
+COLD static void dust_on(int to, int slot)      /* DUST in MODE to (0 SAMPLE 1 SLICE 2 KIT) on slot of yours (-1: the mode's start) */
+{
+    gb_patch *q = &S.trk[0].patch; int first = -1;
+    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
+    if (first < 0) return;
+    apply_preset(0, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
+    if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[0][SP_E0] = q->p[SP_E0]; }
+    if (to) dust_pin(to == 2);
+    if (to == 2 && slot >= 0) kit_sheet_load(slot + 1);  /* (a kit of yours: its cells as sent) */
+}
 COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KIT; (5.40) a slot of yours kept where it plays */
 {
     gb_patch *q = &S.trk[trk].patch;
@@ -4618,12 +4643,7 @@ COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KI
     for (int pass = 0; slot < 0 && pass < 2; pass++)
         for (int i = 0; i < SMP_NUSR && slot < 0; i++) { int z = smp_user_nz(i);
             if (to == 2 ? z >= 2 && (pass || kit_sheet(i + 1)) : to ? z >= 1 && (pass || !kit_sheet(i + 1)) : z == 1) slot = i; }
-    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
-    if (first < 0) return;
-    apply_preset(trk, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
-    if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; }
-    if (to) dust_pin(to == 2);
-    if (to == 2 && slot >= 0) kit_sheet_load(slot + 1);  /* (a kit of yours: its cells as sent) */
+    (void)first; dust_on(to, slot); if (slot >= 0) preset_of[0] = SM_BASE + slot;   /* (SOUNDS: SAMPLES, on it) */
     char b[32], *p = put_s(b, to == 2 ? "KIT · " : to ? "SLICE · " : "SAMPLE · ");
     put_s(p, slot >= 0 ? usr_label(slot) : "NONE")[0] = 0; say(b);
 }
@@ -4632,6 +4652,7 @@ COLD static int sb_cat_ok(int c)                         /* a category this trac
 {
     int16_t o[16];
     if (is_drum(trk)) return c == K_KIT + 1;
+    if (c == SB_SMP) return !trk;
     if (c >= SB_BANK && !trk_takes(trk, ENG_FM6)) return 0;
     if (c >= 1 && c <= K_N) return c == 1 && sb_list(1, 0, o) > 0;   /* (FACTORY: one category in kind 1's place) */
     if (c >= SB_LP0) return 1;

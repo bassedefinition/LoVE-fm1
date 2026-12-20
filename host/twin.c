@@ -798,6 +798,12 @@ static void sc_kitsheet(void)
     tapkey(1); wait_ms(300); shot("kitsheet");
     turn(ENC_KNOB2, -1); wait_ms(300);       /* the factory KIT: as it was (the cells kept, the names its own) */
     EXPECT(gb_ev(&S.trk[0].patch, 0) == 0 && dust_kit(&S.trk[0].patch), "KIT: back to the factory KIT (%d)", gb_ev(&S.trk[0].patch, 0));
+    /* (2026-12-20, Loup: PRESETS on DUST, his kits, slices, instruments) SOUNDS' SAMPLES lists the slot; chosen from SAMPLE: KIT on it */
+    apply_preset(0, preset_named("SOFT KEYS")); wait_ms(200);
+    { int16_t o[16]; sb_list(SB_SMP, 0, o); EXPECT(o[0] == SM_BASE && sb_cat_ok(SB_SMP) && !sb_cat_ok(1), "SAMPLES: the slot not listed (%d), or FACTORY on DUST", o[0]); }
+    choose_preset(1); wait_ms(300);
+    EXPECT(dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == 1 && preset_of[0] == SM_BASE && kply[3] == 4, "PRESETS: not KIT on the slot (%d %d)", gb_ev(&S.trk[0].patch, 0), preset_of[0]);
+    shot("kitsheet-sounds");
 }
 /* (5.40, Loup: "quand tu changes la source ça change le mode") DUST's MODE kept: a break of yours (2 zones, as the editor sends
  * one) on SLICE stays SLICE; SOURCE turned on SLICE and KIT stays in its MODE; MODE keeps the slot; the MODE saved with the sound */
