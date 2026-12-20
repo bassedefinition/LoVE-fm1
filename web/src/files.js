@@ -44,9 +44,9 @@ function drawSlots() {                                     /* (LoVE) the pool's 
 }
 /* (LoVE, Loup) the three modes as three tabs (SAMPLE, KIT, SLICE), each listing what of its kind is on the FM-1: edit
  * it (read back into this page), play it on DUST, delete it; then the factory sounds, which live in the firmware */
-const ON_KIND = {};                                         /* slot key -> 'kit' | 'old' (a sheet "KCEL" or not; 1 zone: SAMPLE) */
+const ON_KIND = {};                                         /* slot key -> 'kit' | 'inst' | 'old' (a sheet "KCEL"; zones over key ranges; neither. 1 zone: SAMPLE) */
 const onKey = (k, s) => k + ':' + s.name + ':' + s.nz + ':' + s.kb;
-const kindOf = (k, s) => s.nz === 1 ? 0 : ON_KIND[onKey(k, s)] === 'kit' ? 1 : ON_KIND[onKey(k, s)] === 'old' ? 3 : 1;   /* 0 SAMPLE 1 KIT 3 either */
+const kindOf = (k, s) => s.nz === 1 || ON_KIND[onKey(k, s)] === 'inst' ? 0 : ON_KIND[onKey(k, s)] === 'kit' ? 1 : ON_KIND[onKey(k, s)] === 'old' ? 3 : 1;   /* 0 SAMPLE 1 KIT 3 either */
 const DEF_NM = /^(SAMPLE|KIT|BREAK|KIT U\d+)?$/;                 /* (2026-12-20) a name not chosen: the mode's own (a kit was sent as "SAMPLE") */
 const defName = (m, k) => m === 1 ? 'KIT U' + (k + 1) : m === 2 ? 'BREAK' : 'SAMPLE';
 const inTab = (kd, m) => kd === 3 ? m !== 0 : kd === m || (kd === 0 && m === 0);
@@ -71,7 +71,10 @@ function onFm1() {
     w.appendChild(r);
   }
   for (const [s, k] of all) if (s.nz > 1 && !ON_KIND[onKey(k, s)]) { ON_KIND[onKey(k, s)] = 'old';   /* "KCEL": a DUST KIT's sheet (5.42) */
-    retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(0), ...w16(32)]), 80).then(b => { if (b[34] === 0x4B && b[35] === 0x43 && b[36] === 0x45 && b[37] === 0x4C) { ON_KIND[onKey(k, s)] = 'kit'; drawSlots(); } }).catch(() => {}); }
+    retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(0), ...w16(60)]), 80).then(b => {
+      if (b[34] === 0x4B && b[35] === 0x43 && b[36] === 0x45 && b[37] === 0x4C) { ON_KIND[onKey(k, s)] = 'kit'; drawSlots(); }
+      else if (b.length >= 70 && b[69] > b[68]) { ON_KIND[onKey(k, s)] = 'inst'; drawSlots(); }   /* (2026-12-20) zones over key ranges: an instrument, as the FM-1 takes it */
+    }).catch(() => {}); }
   w.appendChild(button(L('onNew'), () => { SM.slot = firstEmpty(SM.slot); SM.x = null; SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); drawSamples(); }, 'sm'));
   const f = el('div', 'dim', L('onFactory')); f.style.cssText = 'font-size:12px;margin-top:8px'; w.appendChild(f);
   return w;
