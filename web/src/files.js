@@ -1,7 +1,7 @@
 /* Samples: audio files into the pool's 24 slots (LoVE: pool.js; SLOOP's "FSMP" layout, IMA ADPCM at 22.05 kHz),
  * heard, trimmed, looped first. Projects: the one project of the FM-1 (3.3.5), file out and in; it and your sounds in one backup. */
 words({
-  onTitle: 'On your FM-1', onMine: 'Your samples (in the sample memory: they take room, you can delete them)', onNone: 'none', onKit: 'KIT', onKitOld: 'KIT or SLICE', onInst: 'SAMPLE', onSounds: ' sounds', onKB: ' KB',
+  onTitle: 'On your FM-1', onMine: 'Your samples (in the sample memory: they take room, you can delete them)', onNone: 'none', onKit: 'KIT', onKitOld: 'KIT or SLICE', onInst: 'SAMPLE', onSounds: ' sounds', onKB: ' KB', rootBig: 'ROOT NOTE (the note this sound plays: any note is fine, the FM-1 tunes it on every key)', detect: 'DETECT', detected: 'Root note found: {n} ({c} cents)', noPitch: 'No clear note in this sound: set it by ear.', onTabs: ['SAMPLE · instruments', 'KIT · a sound a key', 'SLICE · a break in slices'], onEdit: 'EDIT', onOpened: '{n} opened: change it, then SEND puts it back in U{k}.', onOld: ' (old kit: KIT or SLICE)', onFree: '{f} KB free', onNew: '+ NEW', onNoneHere: 'none of this kind on the FM-1',
   onPlay: 'PLAY ON DUST', onDel: 'DELETE', onSureDel: 'Delete {n} from the FM-1? It is gone for good (keep a backup first if you want it).', onPlayed: 'DUST now plays {n}.',
   onFactory: 'Factory sounds (inside the firmware: they take no room and cannot be deleted)', onFactoryList: 'instruments SUB, KEYS, CHORD, PAD, VOX (the presets DEEP SUB, SOFT KEYS, WARM PAD… use them) · the factory KIT: OPERA, MEOW, GUN, HEY, KICK, SNARE, CLAP, HAT, LASER, RISE, WOOF, CHOIR, DROP, BOOM, SCRTCH, HORN · the LOOP to slice (a drum bar).',
   smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the break as the pattern playing, the tempo of the break. (PULSE is all synthesis: a kit of samples goes to DUST, as a KIT.)\n● RECORD takes the computer\'s audio input.',
@@ -17,7 +17,7 @@ words({
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
-  onTitle: 'Sur ta FM-1', onMine: 'Tes échantillons (dans la mémoire des échantillons : ils prennent de la place, tu peux les supprimer)', onNone: 'aucun', onKit: 'KIT', onKitOld: 'KIT ou SLICE', onInst: 'SAMPLE', onSounds: ' sons', onKB: ' Ko',
+  onTitle: 'Sur ta FM-1', onMine: 'Tes échantillons (dans la mémoire des échantillons : ils prennent de la place, tu peux les supprimer)', onNone: 'aucun', onKit: 'KIT', onKitOld: 'KIT ou SLICE', onInst: 'SAMPLE', onSounds: ' sons', onKB: ' Ko', rootBig: 'NOTE DE BASE (la note que joue ce son : pas besoin d\'être en do, la FM-1 l\'accorde sur chaque touche)', detect: 'DÉTECTER', detected: 'Note de base trouvée : {n} ({c} cents)', noPitch: 'Pas de note nette dans ce son : règle-la à l\'oreille.', onTabs: ['SAMPLE · instruments', 'KIT · un son par touche', 'SLICE · un break en tranches'], onEdit: 'MODIFIER', onOpened: '{n} ouvert : modifie-le, puis ENVOYER le remet dans U{k}.', onOld: ' (ancien kit : KIT ou SLICE)', onFree: '{f} Ko libres', onNew: '+ NOUVEAU', onNoneHere: 'aucun de ce genre sur la FM-1',
   onPlay: 'JOUER SUR DUST', onDel: 'SUPPRIMER', onSureDel: 'Supprimer {n} de la FM-1 ? C\'est définitif (fais d\'abord une sauvegarde si tu veux le garder).', onPlayed: 'DUST joue maintenant {n}.',
   onFactory: 'Sons d\'usine (dans le firmware : ils ne prennent pas de place et ne se suppriment pas)', onFactoryList: 'instruments SUB, KEYS, CHORD, PAD, VOX (les presets DEEP SUB, SOFT KEYS, WARM PAD… les utilisent) · le KIT d\'usine : OPERA, MEOW, GUN, HEY, KICK, SNARE, CLAP, HAT, LASER, RISE, WOOF, CHOIR, DROP, BOOM, SCRTCH, HORN · la LOOP à découper (une mesure de batterie).',
   smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), le break comme pattern en cours, le tempo du break. (PULSE est tout en synthèse : un kit d\'échantillons va sur DUST, en KIT.)\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
@@ -42,28 +42,87 @@ function drawSlots() {                                     /* (LoVE) the pool's 
   const pick = k => { SM.slot = k; drawSlots(); showInfo(); };
   E.append(onFm1(), poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
 }
-/* (LoVE, Loup) what is on the FM-1, plainly: your samples (each: what it is, play it on DUST, delete it), then the
- * factory sounds, which live in the firmware */
-const ON_KIND = {};                                         /* slot -> 'kit' | 'old' | 'inst' (its header read once per name) */
+/* (LoVE, Loup) the three modes as three tabs (SAMPLE, KIT, SLICE), each listing what of its kind is on the FM-1: edit
+ * it (read back into this page), play it on DUST, delete it; then the factory sounds, which live in the firmware */
+const ON_KIND = {};                                         /* slot key -> 'kit' | 'old' (a sheet "KCEL" or not; 1 zone: SAMPLE) */
+const onKey = (k, s) => k + ':' + s.name + ':' + s.nz + ':' + s.kb;
+const kindOf = (k, s) => s.nz === 1 ? 0 : ON_KIND[onKey(k, s)] === 'kit' ? 1 : ON_KIND[onKey(k, s)] === 'old' ? 3 : 1;   /* 0 SAMPLE 1 KIT 3 either */
+const inTab = (kd, m) => kd === 3 ? m !== 0 : kd === m || (kd === 0 && m === 0);
+function modeTabs() {
+  const t = el('div', 'tools'); t.style.cssText = 'gap:4px;margin:2px 0 8px';
+  [0, 1, 2].forEach(m => t.appendChild(button(L('onTabs')[m], () => { if (SM.mode === m) return; SM.mode = m; if (m === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); }, SM.mode === m ? 'pri' : '')));
+  return t;
+}
 function onFm1() {
   const w = el('div', 'onfm1'); w.style.cssText = 'margin:4px 0 10px';
-  w.append(el('b', '', L('onTitle')), el('div', 'dim', L('onMine')));
-  const mine = POOL.slots.map((s, k) => [s, k]).filter(([s]) => s.nz);
-  if (!mine.length) w.append(el('div', '', '— ' + L('onNone')));
+  w.append(el('b', '', L('onTitle') + ' · ' + L('onTabs')[SM.mode]), el('span', 'dim', '  ' + (POOL.ok ? L('onFree').replace('{f}', POOL.free) : '')));
+  const all = POOL.slots.map((s, k) => [s, k]).filter(([s]) => s.nz);
+  const mine = all.filter(([s, k]) => inTab(kindOf(k, s), SM.mode));
+  if (!mine.length) w.append(el('div', 'dim', '— ' + L('onNoneHere')));
   for (const [s, k] of mine) {
-    const r = el('div', 'row'); r.style.cssText = 'display:flex;gap:8px;align-items:center;margin:3px 0';
-    const kind = ON_KIND[k + s.name + s.nz] || (s.nz > 1 ? 'old' : 'inst');
-    const what = kind === 'kit' ? L('onKit') : kind === 'old' ? L('onKitOld') : L('onInst');
-    r.append(el('b', '', slotLabel(k)), el('span', 'dim', 'U' + (k + 1) + ' · ' + what + (s.nz > 1 ? ' (' + s.nz + L('onSounds') + ')' : '') + ' · ' + s.kb + L('onKB')),
-      button(L('onPlay'), async () => { try { if (s.nz > 1) await kitOnDust(k); else await instOnDust(k); log(L('onPlayed').replace('{n}', slotLabel(k)), 'ok'); } catch (e) { fail(e); } }, 'sm'),
+    const kd = kindOf(k, s), r = el('div', 'row'); r.style.cssText = 'display:flex;gap:8px;align-items:center;margin:3px 0;flex-wrap:wrap';
+    r.append(el('b', '', slotLabel(k)), el('span', 'dim', 'U' + (k + 1) + (s.nz > 1 ? ' · ' + s.nz + L('onSounds') : '') + ' · ' + s.kb + L('onKB') + (kd === 3 ? L('onOld') : '')),
+      button(L('onEdit'), () => openSlot(k), 'sm'),
+      button(L('onPlay'), async () => { try { if (SM.mode === 0) await instOnDust(k); else if (SM.mode === 1) await kitOnDust(k); else await sliceOnDust(k); log(L('onPlayed').replace('{n}', slotLabel(k)), 'ok'); } catch (e) { fail(e); } }, 'sm'),
       button(L('onDel'), async () => { if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, k]), 80); readSlots(); } catch (e) { fail(e); } }, 'sm red'));
     w.appendChild(r);
-    if (!ON_KIND[k + s.name + s.nz] && s.nz > 1) retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(0), ...w16(32)]), 80).then(b => {   /* "KCEL": a DUST KIT's sheet */
-      ON_KIND[k + s.name + s.nz] = b[10 + 24] === 0x4B && b[10 + 25] === 0x43 && b[10 + 26] === 0x45 && b[10 + 27] === 0x4C ? 'kit' : 'old'; if (ON_KIND[k + s.name + s.nz] === 'kit') drawSlots(); }).catch(() => {});
   }
-  w.append(el('div', 'dim', L('onFactory')), el('div', '', L('onFactoryList')));
-  w.lastChild.style.fontSize = '12px';
+  for (const [s, k] of all) if (s.nz > 1 && !ON_KIND[onKey(k, s)]) { ON_KIND[onKey(k, s)] = 'old';   /* "KCEL": a DUST KIT's sheet (5.42) */
+    retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(0), ...w16(32)]), 80).then(b => { if (b[34] === 0x4B && b[35] === 0x43 && b[36] === 0x45 && b[37] === 0x4C) { ON_KIND[onKey(k, s)] = 'kit'; drawSlots(); } }).catch(() => {}); }
+  w.appendChild(button(L('onNew'), () => { SM.slot = firstEmpty(SM.slot); SM.x = null; SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = 'SAMPLE'; drawSamples(); }, 'sm'));
+  const f = el('div', 'dim', L('onFactory') + ' : ' + L('onFactoryList')); f.style.cssText = 'font-size:12px;margin-top:8px'; w.appendChild(f);
   return w;
+}
+/* a slot read back into the page, as it was sent: SAMPLE its sound, SLICE its slices end to end, KIT its cells and sheet */
+async function openSlot(k) {
+  try {
+    const d = await smpRead(k), dv = new DataView(d.buffer, d.byteOffset, d.byteLength), nz = d[6], len = dv.getUint32(16, true), kcel = d[24] === 0x4B && d[25] === 0x43 && d[26] === 0x45 && d[27] === 0x4C;
+    const parts = [];
+    for (let i = 0; i < nz; i++) {
+      const b = 32 + 28 * i, off = dv.getUint32(b, true), n = dv.getUint32(b + 4, true), R = dv.getUint32(b + 16, true) * 44100 / 65536;
+      const y = new Float32Array(n); let pred = 0, idx = 0;
+      for (let j = 0; j < n; j++) {
+        const byte = d[512 + off + (j >> 1)] || 0, code = j & 1 ? byte >> 4 : byte & 15, step = STEP[idx];
+        let vd = step >> 3; if (code & 4) vd += step; if (code & 2) vd += step >> 1; if (code & 1) vd += step >> 2;
+        pred = clamp(code & 8 ? pred - vd : pred + vd, -32768, 32767); idx = clamp(idx + IDX[code & 7], 0, 88); y[j] = pred / 32768;
+      }
+      const m = Math.max(1, Math.round(n * 22050 / R)), x = new Float32Array(m);   /* back at 22.05 kHz */
+      for (let j = 0; j < m; j++) { const t = j * R / 22050, a = Math.floor(t), f = t - a; x[j] = (y[a] || 0) * (1 - f) + (y[a + 1] || 0) * f; }
+      parts.push({ x, ls: Math.round(dv.getUint32(b + 8, true) * 22050 / R), root: dv.getInt16(b + 20, true) >> 4, looped: d[b + 27] });
+    }
+    if (!parts.length) return;
+    SM.slot = k; SM.files = []; SM.name = slotLabel(k).slice(0, 8);
+    if (nz === 1) { SM.mode = 0; const p = parts[0]; SM.x = p.x; SM.a = 0; SM.b = p.x.length; SM.loop = p.looped ? 1 : 0; SM.ls = p.looped ? p.ls : Math.floor(p.x.length * 0.1); SM.root = p.root; SM.cuts = []; }
+    else if (SM.mode === 1 || (SM.mode !== 2 && kcel)) {
+      SM.mode = 1; SM.kit = Array(16).fill(null); const sh = kcel ? d.slice(512 + len - 160, 512 + len) : null;
+      parts.forEach((p, i) => { if (i >= 16) return; const q = 10 * i, nm = sh ? String.fromCharCode(...sh.slice(q, q + 6)).replace(/\0.*$/, '').trim() : '';
+        if (p.x.length <= 600 && !p.x.some(v => Math.abs(v) > 1e-3)) return;   /* (an empty cell: sent silent) */
+        SM.kit[i] = { x: p.x, name: nm || 'SON' + (i + 1), vol: sh ? sh[q + 6] : 100, pit: sh ? (sh[q + 7] << 24 >> 24) : 0, dec: sh ? sh[q + 8] || 127 : 127, ply: sh ? sh[q + 9] || 1 : 1 }; });
+      SM.x = (SM.kit.find(c => c) || parts[0]).x;
+    } else {
+      SM.mode = 2; let tot = 0; for (const p of parts) tot += p.x.length; const x = new Float32Array(tot); SM.cuts = []; let o = 0;
+      parts.forEach((p, i) => { x.set(p.x, o); o += p.x.length; if (i + 1 < parts.length) SM.cuts.push(o); });
+      SM.x = x; SM.a = 0; SM.b = tot; SM.bars = barsFor(partDur());
+    }
+    drawSamples(); log(L('onOpened').replace('{n}', slotLabel(k)).replace('{k}', k + 1), 'ok');
+  } catch (e) { fail(e); }
+}
+const noteName = m => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][m % 12] + (Math.floor(m / 12) - 1) + (m % 12 === 0 ? ' (do)' : '');
+/* the sound's pitch (Hz, 0: none clear): YIN on 4096 samples after its attack, 40..1500 Hz */
+function detectPitch(x) {
+  const W = 2048, at = Math.min(Math.floor(x.length * 0.15), Math.max(0, x.length - 2 * W)); if (x.length < at + 2 * W) return 0;
+  const lo = Math.floor(22050 / 1500), hi = Math.ceil(22050 / 40), d = new Float32Array(hi + 2); let run = 0, best = 0;
+  for (let t = 1; t <= hi + 1; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = x[at + i] - x[at + i + t]; s += v * v; } run += s; d[t] = run ? s * t / run : 1; }
+  for (let t = lo; t <= hi; t++) if (d[t] < 0.15 && d[t] <= d[t + 1]) { best = t; break; }
+  if (!best) return 0;
+  const a = d[best - 1], b = d[best], c = d[best + 1], sh = (a - c) / (2 * (a - 2 * b + c) || 1);
+  return 22050 / (best + (Math.abs(sh) < 1 ? sh : 0));
+}
+async function sliceOnDust(k) {                         /* a break: DUST in SLICE (USR SLICE), its SOURCE this slot */
+  if (!NAMES.presets.length) await retryBusy(() => readNames(), 80);
+  const p = NAMES.presets.find(p => p.name === 'USR SLICE');
+  if (p) await retryBusy(() => live(10, 0, p.i & 255, p.i >> 8), 80);
+  await retryBusy(() => ask(ED.SET, [0, 0, ...w16(k + 1)]), 80);
 }
 async function instOnDust(k) {                          /* an instrument: DUST in SAMPLE, its SOURCE this slot (U1 = 5) */
   if (!NAMES.presets.length) await retryBusy(() => readNames(), 80);
@@ -148,19 +207,26 @@ function redraw() { drawWave(); drawPads(); showInfo(); }
 function drawSamples() {
   const P = $('tab_samples'); P.innerHTML = '';
   const c = card(P, L('smpTitle'), '', L('smpHelp'), 'wide');
+  c.appendChild(modeTabs());
   SM.slotsEl = el('div', ''); c.appendChild(SM.slotsEl); drawSlots();
   const r = el('div', 'tools');
-  const md = select(L('modes').map((t, i) => [i, t]), SM.mode, v => { SM.mode = +v; if (SM.mode === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); });
   const lp = select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); });
-  const rt = el('input', 'num'); rt.type = 'number'; rt.min = 0; rt.max = 127; rt.value = SM.root; rt.onchange = () => SM.root = clamp(+rt.value || 60, 0, 127);
   const nm = el('input', 'txt'); nm.maxLength = 8; nm.value = SM.name; nm.style.width = '100px'; nm.oninput = () => SM.name = nm.value;
   const nl = el('label', 'dim'); const nc = el('input'); nc.type = 'checkbox'; nc.checked = SM.norm; nc.onchange = () => { SM.norm = nc.checked; if (SM.files.length) loadFiles(SM.files); }; nl.append(nc, ' ' + L('norm'));
   const q = select(L('quals').map((t, i) => [i, t]), SM.quality, v => { SM.quality = +v; showInfo(); });
   const rb = button(SM.rec ? L('smpRecStop') : L('smpRec'), () => recSample(rb), SM.rec ? 'red on' : 'red');
-  r.append(button(L('smpChoose'), () => { const f = $('files'); f.value = ''; f.onchange = () => loadFiles([...f.files]); f.click(); }, 'pri'), rb, el('span', 'dim', L('mode')), md);
-  if (SM.mode === 0) r.append(lp, el('span', 'dim', L('root')), rt);
+  r.append(button(L('smpChoose'), () => { const f = $('files'); f.value = ''; f.onchange = () => loadFiles([...f.files]); f.click(); }, 'pri'), rb);   /* (the mode: the tabs above) */
+  if (SM.mode === 0) r.append(lp);
   r.append(el('span', 'dim', L('sname')), nm, nl, el('span', 'dim', L('quality')), q);
   c.appendChild(r);
+  if (SM.mode === 0) {                                    /* (Loup) the root note, plain: a note name, found by ear or by DETECT */
+    const rr = el('div', 'tools'); rr.style.marginTop = '6px';
+    const ns = select(Array.from({ length: 97 }, (_, i) => [i + 12, noteName(i + 12)]), Math.round(SM.root), v => { SM.root = +v; });
+    rr.append(el('b', '', L('rootBig')), ns, button(L('detect'), () => { const f = SM.x && detectPitch(SM.x.subarray(SM.a, SM.b)); if (!f) { log(L('noPitch'), 'bad'); return; }
+      const m = 69 + 12 * Math.log2(f / 440); SM.root = Math.round(m * 16) / 16; ns.value = Math.round(SM.root);
+      log(L('detected').replace('{n}', noteName(Math.round(m))).replace('{c}', Math.round((m - Math.round(m)) * 100)), 'ok'); }, 'sm'));
+    c.appendChild(rr);
+  }
   SM.info = el('div', 'dim'); c.appendChild(SM.info);
   if (SM.mode === 2) {                                    /* the break's tools */
     const bt = el('div', 'tools'); bt.style.marginTop = '6px';
@@ -330,7 +396,7 @@ async function uploadSamples() {
       const { data, st } = ima(x, ls), off = used;
       blob.push(data); used += data.length; if (used & 1) { blob.push(new Uint8Array(1)); used++; }
       const nt = mode ? GM_IN[i] : root;
-      zones.push({ off, n, ls, le, rate: rate16, root16: nt * 16, pred: st[0], idx: st[1], lo: mode ? nt : 0, hi: mode ? nt : 127, looped });
+      zones.push({ off, n, ls, le, rate: rate16, root16: Math.round(nt * 16), pred: st[0], idx: st[1], lo: mode ? nt : 0, hi: mode ? nt : 127, looped });
     }
     if (mode === 1) {                                     /* (5.42) the cells' sheet, the data's last 160 bytes: NAME, VOLUME, PITCH, DECAY, PLAY */
       const sh = new Uint8Array(160);
