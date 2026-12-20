@@ -264,7 +264,12 @@ function gVel(model, pad, d, lo, hi, q, acc, R, hum) {
   return mean + (R.r() + R.r() - 1) * 7 * hum * 2;                          /* (jouee: around the mean, sd ~7 at groove 50) */
 }
 function genDrums(g, R, s, dn, vr, hum) {
-  const P = genPat(s), kit = R.pickOf(g.drums), n = s / 16, form = gForm(n), fc = gFillCond(n);
+  const P = genPat(s), n = s / 16, form = gForm(n), fc = gFillCond(n);
+  /* (a take of its own: the kit's soft steps weighed again (x0.5..1.5), the core ones (9) and the empty ones (0) kept,
+   * and sometimes a spice: a percussion on a euclid of 3, 5 or 7 over 16, its own rotation) */
+  const kit = R.pickOf(g.drums).map(([pad, w, ...rest]) => [pad, w.split('').map(c => +c === 0 || +c >= 9 ? c : String(clamp(Math.round(+c * (0.5 + R.r())), 1, 8))).join(''), ...rest]);
+  if (g.drums[0].length > 2 && R.chance(0.55)) { const k = R.pickOf([3, 5, 7]), rot = R.ri(16), e = gEuclid(k, 16, rot);
+    kit.push([R.pickOf([D.SH, D.CG, D.RIM, D.BL, D.TH]), e.map((x, i) => x && i % 4 ? '4' : '0').join(''), 52, 76]); }
   /* the motif: one bar; each lane-step gets its threshold once, so the density only adds or removes, the motif stays */
   const thr = () => kit.map(() => [...Array(16)].map(() => R.r()));
   const play = (lane, st, u) => { const d = +lane[1][st]; return d && u < gProb(d, dn) ? d : 0; };
@@ -333,7 +338,11 @@ function gChordHits(kind, R, span, bars) {
   return h.filter(([x]) => x < span);
 }
 function genPad(g, R, s, sc, root, bus, vr, hum) {
-  const P = genPat(s), c = g.pad, prog = R.pickOf(c.progs), stack0 = R.pickOf(c.stacks);
+  const P = genPat(s), c = g.pad, stack0 = R.pickOf(c.stacks);
+  /* (a take of its own: the progression started on another of its chords, or one chord swapped for its relative a third away) */
+  let prog = [...R.pickOf(c.progs)];
+  if (prog.length > 1 && R.chance(0.3)) { const r = R.ri(prog.length); prog = [...prog.slice(r), ...prog.slice(0, r)]; }
+  if (prog.length > 2 && R.chance(0.35)) { const i = 1 + R.ri(prog.length - 1); prog[i] += R.chance(0.5) ? 2 : -2; }
   const stack = c.root === false && stack0.length >= 4 ? stack0.slice(1) : stack0;          /* (rootless: the bass has it) */
   const span = Math.min(s, Math.max(4, Math.floor(Math.min(c.span, s / prog.length) / 4) * 4)), nch = Math.max(1, Math.round(s / span));
   let prev = null, shape = null; const hitsA = gChordHits(c.rhythm, R, span, s / 16);
@@ -557,10 +566,12 @@ function genPreview() {
   if (!GPV.ac) { GPV.ac = new AudioContext(); GPV.noise = gpvNoise(GPV.ac); const c = GPV.ac.createDynamicsCompressor(), m = GPV.ac.createGain(); m.gain.value = 0.8; c.connect(m); m.connect(GPV.ac.destination);
     GPV.bus = [0.8, 0.9, 1, 1].map(x => { const g = GPV.ac.createGain(); g.gain.value = x; g.connect(c); return g; }); }
   GPV.ac.resume(); const g = GENRES[GEN.g];
-  GPV.out = genTake(); GPV.steps = GEN.steps; GPV.bpm = g.bpm; GPV.swing = g.swing; GPV.lastB = 0;
+  GPV.out = genTake(); GPV.steps = GEN.steps; GPV.bpm = genBpm(g, GEN.seed); GPV.swing = g.swing; GPV.lastB = 0;
   GPV.t0 = GPV.next = GPV.ac.currentTime + 0.08; GPV.on = true; GPV.timer = setInterval(gpvTick, 25); gpvTick();
   if (GEN.playB) GEN.playB.textContent = L('genStop');
 }
+/* the take's tempo: the genre's, moved by the take (±4 BPM, ±2 under 100) */
+const genBpm = (g, seed) => g.bpm + genRng(seed * 31 + 7).ri(g.bpm < 100 ? 5 : 9) - (g.bpm < 100 ? 2 : 4);
 /* the take with the page's settings (drawn, played, and what GENERATE writes when every track is ticked) */
 const genOpts = (which, have) => ({ steps: GEN.steps, dens: GEN.dens, vari: GEN.vari, hum: GEN.hum, dmode: GEN.dmode, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
 const genTake = () => genRender(GENRES[GEN.g], genOpts(GEN.which, null));
@@ -588,7 +599,7 @@ function drawGenRolls() {
 /* ---- the page ---- */
 const GEN = { g: 0, root: GENRES[0].root, scale: GENRES[0].scale, steps: 32, dens: 50, vari: 50, hum: 50, dmode: 0, seed: 1, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], pt: 255, tempo: true, undo: null, el: null };
 try { const k = JSON.parse(localStorage.getItem('love.gen') || 'null'); if (k) Object.assign(GEN, k, { undo: null, el: null, cv: null, playB: null, undoB: null }); if (GEN.g >= GENRES.length) GEN.g = 0; } catch (e) {}
-const genKeep = () => { try { const { undo, el: e, cv, playB, undoB, ...k } = GEN; localStorage.setItem('love.gen', JSON.stringify(k)); } catch (e) {} drawGenRolls(); if (GPV.on) GPV.out = genTake(); };
+const genKeep = () => { try { const { undo, el: e, cv, playB, undoB, ...k } = GEN; localStorage.setItem('love.gen', JSON.stringify(k)); } catch (e) {} drawGenRolls(); if (GPV.on) { GPV.out = genTake(); const b = genBpm(GENRES[GEN.g], GEN.seed); if (b !== GPV.bpm) { GPV.bpm = b; GPV.t0 = GPV.next; } } };
 async function genGo(only) {
   const g = GENRES[GEN.g], which = only !== undefined ? [only] : GEN.which;
   if (!which.length) return;
@@ -597,7 +608,7 @@ async function genGo(only) {
   GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes }));
   const out = genRender(g, genOpts(which, have));
   for (const t of which) await patWrite(t, pts[t], GEN.steps, out[t]);
-  if (GEN.tempo && only === undefined) { const v = g.bpm * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
+  if (GEN.tempo && only === undefined) { const v = genBpm(g, GEN.seed) * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
   log(L('genDone').replace('{g}', g.name).replace('{s}', GEN.seed + (only !== undefined ? '.' + GEN.tseed[only] : '')), 'ok');
   drawGenUndo();
   return out;
@@ -619,7 +630,7 @@ function drawGen() {
     const h = el('div', '', g.name); h.style.cssText = 'font-family:var(--head);font-weight:800;font-size:24px;letter-spacing:.03em;color:' + (i === GEN.g ? 'var(--acc)' : 'var(--ink)');
     b.append(h, el('div', 'dim', L('genAbout')[i]), el('div', 'dim', g.bpm + ' BPM · ' + NOTE_NAMES[g.root] + ' ' + L('scales')[g.scale]));
     b.children[1].style.fontSize = '12.5px'; b.children[2].style.cssText = 'font-size:11px;margin-top:6px';
-    b.onclick = () => { GEN.g = i; GEN.root = g.root; GEN.scale = g.scale; GEN.steps = g.steps; GEN.dmode = g.dust === 'melo' ? 1 : 0; if (GPV.on) { GPV.bpm = g.bpm; GPV.swing = g.swing; } genKeep(); drawGen(); };
+    b.onclick = () => { GEN.g = i; GEN.root = g.root; GEN.scale = g.scale; GEN.steps = g.steps; GEN.dmode = g.dust === 'melo' ? 1 : 0; if (GPV.on) { GPV.bpm = genBpm(g, GEN.seed); GPV.swing = g.swing; } genKeep(); drawGen(); };
     gl.appendChild(b);
   });
   c.appendChild(gl);
