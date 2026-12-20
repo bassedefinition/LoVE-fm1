@@ -831,7 +831,13 @@ static void sc_dustmodes(void)
     dust_mode(-1); wait_ms(300); EXPECT(dust_slice(q) && gb_ev(q, 0) == 1, "MODE SLICE: the slot not kept (%d)", gb_ev(q, 0));
     check_project_roundtrip("SLICE on a break");
     EXPECT(tw_s2.trk[0].patch.engine == ENG_SLICE && !dust_kit(&tw_s2.trk[0].patch), "SLICE on a break: saved, loaded, not SLICE");
-    dust_mode(-1); wait_ms(300); EXPECT(q->engine == ENG_SAMPLE && gb_ev(q, 0) == smp_nsets(), "MODE SAMPLE: the slot not kept (%d)", gb_ev(q, 0));
+    /* (2026-12-20) SAMPLE is for an instrument: a break is not one, so SAMPLE · NONE; one sound of yours: SAMPLE on it, SOUNDS on it */
+    dust_mode(-1); wait_ms(300); EXPECT(q->engine == ENG_SAMPLE && gb_ev(q, 0) < smp_nsets() && !sm_id(preset_of[0]) && !strcmp(snd_name(preset_origin(preset_of[0])), "NONE"), "MODE SAMPLE: a break taken as an instrument (%d)", gb_ev(q, 0));
+    tw_slot[6] = 1; smp_user_scan(0, tw_slot, 512u + len); wait_ms(300);
+    turn(ENC_KNOB2, 1); wait_ms(200); EXPECT(gb_ev(q, 0) == smp_nsets() && preset_of[0] == SM_BASE, "SAMPLE: SOURCE + not on the sound of yours (%d %d)", gb_ev(q, 0), preset_of[0]);
+    turn(ENC_KNOB2, -1); wait_ms(200); EXPECT(gb_ev(q, 0) == smp_nsets(), "SAMPLE: SOURCE - left the sound of yours for a NONE (%d)", gb_ev(q, 0));
+    { int w = preset_named("WARM PAD");                     /* (Loup: "l'échantillon WARM PAD réapparaît") a hidden factory sample: never its name, never a favourite */
+      EXPECT(!strcmp(snd_name(w), snd_name(SM_BASE)) && !fav_ok(w), "WARM PAD: its name shown (%s) or a favourite", snd_name(w)); }
     tap(B_HOME); wait_ms(200);
 }
 static int send_sample(int k, uint32_t len, int chunk)

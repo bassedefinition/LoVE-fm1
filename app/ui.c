@@ -279,7 +279,7 @@ static void graph_big(const ui_view *v)
         for (int j = 0; j < n; j++) {
             int x = 4 + (j & 3) * 58, y = Y_GRAPH + 2 + (j >> 2) * 30, hit = j == v->kit_hit;
             rect(x, y, 56, 28, gfx_mix(BG, c, hit ? 32u : 7u));
-            int k = (j + v->chop_s) % n; char b[8], *p = b; const char *nm = v->kit_names ? v->kit_names[k] : 0;   /* (5.40: the sound it plays) */
+            int k = (j + v->chop_s) % n; char b[8], *p = b; const char *nm = 0;   /* (5.40: the sound it plays) */
             if (!nm && v->kit_sheet && v->kit_sheet[10 * k] > ' ') {   /* (5.42) the name given in the editor, as much as fits */
                 int i = 0; while (i < 6 && v->kit_sheet[10 * k + i] >= ' ' && v->kit_sheet[10 * k + i] < 127) { b[i] = (char)v->kit_sheet[10 * k + i]; i++; }
                 b[i] = 0; while (i > 1 && ws(b) > 54) b[--i] = 0; nm = b; }
