@@ -221,7 +221,7 @@ const GENRES = [
     fills: ['toms'], pad: { progs: [[0, 5], [0, 3], [5, 3, 0, 4], [0, 1]], stacks: [[0, 4], [0, 1, 4], [0, 4, 8]], span: 8, rhythm: 'swell', vel: 66 },
     bass: 'sur_kick', dust: 'melo' },
   { id: 'braise', name: 'BRAISE', bpm: 112, swing: 32, root: 1, scale: 1, steps: 32, mut: 0.2, vel: 'jouee',   /* (amapiano: shakers, soft kick, log drum) */
-    drums: [[[D.K, '9000900090009000', 84, 96], [D.SH, '7575757575757575', 34, 64], [D.RIM, '0003003000300030', 72, 92], [D.CP, '0000000000009000', 90, 100], [D.CG, '0000000300000030', 60, 80]]],
+    drums: [[[D.K, '9000900090009000', 84, 96], [D.SH, '7575757575757575', 34, 64], [D.RIM, '0003003000300030', 72, 92], [D.CP, '0000900000009000', 88, 100], [D.OH, '0030003000300030', 50, 64], [D.CG, '0000000300000030', 60, 80]]],
     fills: ['toms'], pad: { progs: [[1, 4, 0], [0, 3], [1, 4], [0, 5, 1, 4]], stacks: [[0, 2, 4, 6, 8]], span: 8, rhythm: 'stab', vel: 82, par: true, root: false },
     bass: 'log', dust: 'stab' },
   { id: 'bitume', name: 'BITUME', bpm: 176, swing: 0, root: 4, scale: 2, steps: 32, mut: 0.15, crash: true, vel: 'machine', acc: [0, 8],   /* (free party, hardtek, tribe) */
@@ -244,6 +244,8 @@ const GENRES = [
 const genBus = steps => ({ kick: new Set(), snare: new Set(), hat: new Set(), acc: new Set(), root: Array(steps).fill(-1), next: Array(steps).fill(-1), drums: false, pad: false });
 
 /* ---- drums ---- */
+/* (the FM-1 swings only the notes on the grid: a note pushed off it on an odd step takes its swing with it) */
+const gSwNud = (g, st, nud) => nud && st % 2 === 1 && g.swing ? nud + Math.round(g.swing * 48 / 100) : nud;
 const gProb = (d, dn) => d >= 9 ? 1 : d <= 0 ? 0 : Math.pow(d / 9, 1.6 - dn * 1.2);
 const gEuclid = (k, n, rot) => [...Array(n)].map((_, i) => ((i + rot) * k) % n < k);
 function genFill(kind, R, from) {
@@ -294,7 +296,7 @@ function genDrums(g, R, s, dn, vr, hum) {
         if (fills.length && fc === 0 && st >= fillFrom && pad !== D.HH && pad !== D.OH && pad !== D.K) continue;   /* (the fill replaces the snares) */
         const kick = pad <= 1, v = gVel(g.vel, pad, d, lo, hi, st, accs.has(st), R, hum);
         const cond = d < 9 && op.cnd && R.chance(op.cnd) ? R.pickOf([cPct(50), cPct(70), cAB(1, 2), cAB(2, 2)]) : 0;
-        P.put(o + st, pad === D.OH ? 1.5 : pad === D.HH ? 0.5 : 0.75, pad, v, cond, op.rat && d < 9 && R.chance(op.rat) ? 2 + R.ri(2) : 1, d >= 9 ? 9 : 2 + Math.round(d / 2), kick ? 0 : Math.round((op.nud || 0) * hum * 2));
+        P.put(o + st, pad === D.OH ? 1.5 : pad === D.HH ? 0.5 : 0.75, pad, v, cond, op.rat && d < 9 && R.chance(op.rat) ? 2 + R.ri(2) : 1, d >= 9 ? 9 : 2 + Math.round(d / 2), kick ? 0 : gSwNud(g, st, Math.round((op.nud || 0) * hum * 2)));
       }
     });
     for (const [st, pad, v, rat] of fills) P.put(o + st, 0.75, pad, v, fc, rat, 6);
@@ -356,10 +358,10 @@ function genPad(g, R, s, sc, root, bus, vr, hum) {
     for (let st = first; st < last; st++) { bus.root[st] = fold(rt, 36, 47); bus.next[st] = fold(nrt, 36, 47); }
     const hits = k && R.chance(vr * 0.5) ? gChordHits(c.rhythm, R, span, s / 16) : hitsA;   /* (the motif, sometimes another) */
     for (const [h, len, dv, cond] of hits) ch.forEach((n, i) => {
-      const strum = Math.round((c.strum || 0) * i * hum * 2);
+      const strum = gSwNud(g, first + h, Math.round((c.strum || 0) * i * hum * 2));
       P.put(first + h, Math.max(0.5, Math.min(len, last - first - h) - 0.1), n, c.vel + dv - i * 2, cond, 1, 8 - (h ? 1 : 0) - (i > 3 ? 2 : 0), strum);
     });
-    if (c.rhythm === 'swell' && R.chance(0.4)) P.put(first + 2 + R.ri(Math.max(1, last - first - 3)), 1, gDeg(sc, 72 + root, R.pickOf([0, 2, 4, 6])), 62, cPct(50), 1, 2);
+    if (c.rhythm === 'swell' && R.chance(0.4)) P.put(first + 2 + R.ri(Math.max(1, last - first - 3)), 1, fold(gDeg(sc, 72 + root, R.pickOf([0, 2, 4, 6])), 72, 84), 62, cPct(50), 1, 2);
   }
   bus.pad = true;
   return P;
@@ -390,7 +392,9 @@ const G_BASS = {
   autour(R, dn) { const m = Array(16).fill(null), at = R.pickOf([[3, 6, 11, 14], [2, 7, 10, 15], [3, 7, 11], [1, 6, 10, 14]]);   /* (around the kick and the stabs: deep house) */
     at.forEach((x, i) => { if (!i || R.chance(0.55 + dn * 0.4)) m[x] = { k: i ? R.wpick({ r: 4, 5: 1, 7: 1, o: 1 }) : 'r', len: R.pickOf([1, 1.5, 2]), ac: !i }; }); return m; },
   log(R, dn) { const m = Array(16).fill(null);                                    /* (the amapiano log drum: x..x...x..x..x.., sliding) */
-    [0, 3, 7, 10, 13].forEach((x, i) => { if (!i || R.chance(0.6 + dn * 0.35)) m[x] = { k: R.wpick({ r: 4, o: 2, 5: 2, 3: 1 }), len: 0.8, sl: R.chance(0.3), ac: x === 0 || x === 10 }; }); return m; },
+    /* (a phrase: the root early, a gap, then the answer, syncopated; the next bar moves it) */
+    const ans = R.pickOf([[7, 10, 13], [10, 13], [11, 14], [6, 10, 13]]); m[0] = { k: 'r', len: 1.5, ac: true }; if (R.chance(0.4)) m[3] = { k: 'r', len: 0.8 };
+    ans.forEach((x, i) => { if (!i || R.chance(0.6 + dn * 0.35)) m[x] = { k: R.wpick({ r: 3, o: 2, 5: 2, 3: 1, 7: 1 }), len: 0.8, sl: R.chance(0.35), ac: x === 10 }; }); return m; },
   galop(R, dn) { const m = Array(16).fill(null), w = R.pickOf([['r', 'r', 'r'], ['r', 'o', 'r'], ['r', 'r', 'o']]);   /* (darksynth, electro: an 8th and two 16ths a beat) */
     for (let b = 0; b < 16; b += 4) [0, 2, 3].forEach((x, i) => { if (!i || R.chance(0.6 + dn * 0.4)) m[b + x] = { k: b === 12 && i === 2 && R.chance(0.5) ? R.pickOf(['5', 'b']) : w[i], len: i ? 0.5 : 0.9, ac: !i }; }); return m; },
   half(R, dn) { return null; },
@@ -432,7 +436,7 @@ function genBass(g, R, s, sc, root, bus, dn, vr, hum) {
       if ((bk === 'contretemps' || bk === 'roulante' || bk === 'autour' || bk === 'log') && bus.kick.has(st)) continue;    /* (never on the kick) */
       const k = change(st) && R.chance(0.68) ? 'r' : m.k;                                // (the root where the chord changes)
       const next = bar[tt ? (st + 1) % Lm : (q + 1) % 16], sl = m.sl && next;
-      P.put(st, sl ? 1.05 : m.len, fold(gTone(sc, root, bus, st, k), lo, k === 'oo' || k === 'o' ? hi + 12 : hi), vOf(m), 0, (m.rat || 1) | (sl ? SEQ_SLIDE : 0) | (m.ac ? SEQ_ACCENT : 0), q % 4 === 0 ? 8 : 6);
+      P.put(st, sl ? 1.05 : m.len, fold(gTone(sc, root, bus, st, k), lo, k === 'oo' || k === 'o' ? Math.min(62, hi + 12) : hi), vOf(m), 0, (m.rat || 1) | (sl ? SEQ_SLIDE : 0) | (m.ac ? SEQ_ACCENT : 0), q % 4 === 0 ? 8 : 6);
     }
   }
   return gMono(P, s);
@@ -561,8 +565,9 @@ function gpvTick() {
   }
 }
 function genPreviewStop() { GPV.on = false; clearInterval(GPV.timer); if (GEN.playB) GEN.playB.textContent = L('genPlay'); }
-function genPreview() {
+async function genPreview() {
   if (GPV.on) return genPreviewStop();
+  if (GEN.which.length < SHOWN.length) try { await genReadHave(); } catch (e) { GEN.have = null; }
   if (!GPV.ac) { GPV.ac = new AudioContext(); GPV.noise = gpvNoise(GPV.ac); const c = GPV.ac.createDynamicsCompressor(), m = GPV.ac.createGain(); m.gain.value = 0.8; c.connect(m); m.connect(GPV.ac.destination);
     GPV.bus = [0.8, 0.9, 1, 1].map(x => { const g = GPV.ac.createGain(); g.gain.value = x; g.connect(c); return g; }); }
   GPV.ac.resume(); const g = GENRES[GEN.g];
@@ -574,7 +579,14 @@ function genPreview() {
 const genBpm = (g, seed) => g.bpm + genRng(seed * 31 + 7).ri(g.bpm < 100 ? 5 : 9) - (g.bpm < 100 ? 2 : 4);
 /* the take with the page's settings (drawn, played, and what GENERATE writes when every track is ticked) */
 const genOpts = (which, have) => ({ steps: GEN.steps, dens: GEN.dens, vari: GEN.vari, hum: GEN.hum, dmode: GEN.dmode, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
-const genTake = () => genRender(GENRES[GEN.g], genOpts(GEN.which, null));
+const genTake = () => { const out = genRender(GENRES[GEN.g], genOpts(GEN.which, GEN.have));
+  for (const t of SHOWN) if (!GEN.which.includes(t) && GEN.have && GEN.have[t]) {      /* (a track kept: heard and drawn as it is on the FM-1, looped to the length) */
+    const h = GEN.have[t], len = Math.max(1, h.steps) * 96; out[t] = [];
+    for (let o = 0; o < GEN.steps * 96; o += len) for (const n of h.notes) if (o + n.at < GEN.steps * 96) out[t].push({ ...n, at: o + n.at });
+  }
+  return out; };
+/* the patterns on the FM-1 (for the tracks not ticked): read when ▶ starts, and by GENERATE */
+async function genReadHave() { const have = {}; for (const t of SHOWN) have[t] = await patRead(t, GEN.pt); GEN.have = have; return have; }
 function drawGenRolls() {
   const cv = GEN.cv; if (!cv) return;
   const out = genTake(), W = cv.clientWidth || 800, LH = 46, H = LH * 4 + 6, dpr = window.devicePixelRatio || 1;
@@ -598,14 +610,14 @@ function drawGenRolls() {
 
 /* ---- the page ---- */
 const GEN = { g: 0, root: GENRES[0].root, scale: GENRES[0].scale, steps: 32, dens: 50, vari: 50, hum: 50, dmode: 0, seed: 1, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], pt: 255, tempo: true, undo: null, el: null };
-try { const k = JSON.parse(localStorage.getItem('love.gen') || 'null'); if (k) Object.assign(GEN, k, { undo: null, el: null, cv: null, playB: null, undoB: null }); if (GEN.g >= GENRES.length) GEN.g = 0; } catch (e) {}
-const genKeep = () => { try { const { undo, el: e, cv, playB, undoB, ...k } = GEN; localStorage.setItem('love.gen', JSON.stringify(k)); } catch (e) {} drawGenRolls(); if (GPV.on) { GPV.out = genTake(); const b = genBpm(GENRES[GEN.g], GEN.seed); if (b !== GPV.bpm) { GPV.bpm = b; GPV.t0 = GPV.next; } } };
+try { const k = JSON.parse(localStorage.getItem('love.gen') || 'null'); if (k) Object.assign(GEN, k, { undo: null, el: null, cv: null, playB: null, undoB: null, bpmS: null, have: null }); if (GEN.g >= GENRES.length) GEN.g = 0; } catch (e) {}
+const genKeep = () => { try { const { undo, el: e, cv, playB, undoB, bpmS, have, ...k } = GEN; localStorage.setItem('love.gen', JSON.stringify(k)); } catch (e) {} drawGenRolls(); if (GEN.bpmS) GEN.bpmS.textContent = genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'; if (GPV.on) { GPV.out = genTake(); const b = genBpm(GENRES[GEN.g], GEN.seed); if (b !== GPV.bpm) { GPV.bpm = b; GPV.t0 = GPV.next; } } };
 async function genGo(only) {
   const g = GENRES[GEN.g], which = only !== undefined ? [only] : GEN.which;
   if (!which.length) return;
   const have = {}, pts = {};
   for (const t of SHOWN) { have[t] = await patRead(t, GEN.pt); pts[t] = have[t].pt; }
-  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes }));
+  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes })); GEN.have = have;
   const out = genRender(g, genOpts(which, have));
   for (const t of which) await patWrite(t, pts[t], GEN.steps, out[t]);
   if (GEN.tempo && only === undefined) { const v = genBpm(g, GEN.seed) * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
@@ -639,7 +651,7 @@ function drawGen() {
   const rs = select(NOTE_NAMES.map((n, i) => [i, n]), GEN.root, v => { GEN.root = +v; genKeep(); });
   const ss = select(L('scales').map((n, i) => [i, n]), GEN.scale, v => { GEN.scale = +v; genKeep(); });
   const st = select([[16, '16'], [32, '32'], [64, '64']], GEN.steps, v => { GEN.steps = +v; if (GPV.on) GPV.steps = GEN.steps; genKeep(); });
-  const pt = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; genKeep(); });
+  const pt = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); });
   const tl = el('label', 'dim'), tc = el('input'); tc.type = 'checkbox'; tc.checked = GEN.tempo; tc.onchange = () => { GEN.tempo = tc.checked; genKeep(); }; tl.append(tc, ' ' + L('genTempo'));
   row.append(el('span', 'dim', L('genKey')), rs, ss, el('span', 'dim', L('genSteps')), st, el('span', 'dim', L('genTo')), pt, tl);
   c.appendChild(row);
@@ -662,6 +674,6 @@ function drawGen() {
   GEN.playB = button(GPV.on ? L('genStop') : L('genPlay'), genPreview, '', '', 'gen.play'); GEN.playB.id = 'b_genplay';
   const gb = button(L('genGo'), genRun(() => genGo()), 'pri', '', 'gen.go'); gb.id = 'b_gen';
   go.append(GEN.playB, gb, button('🎲', () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); }, '', L('genSeed')),
-    el('span', 'dim', L('genSeed')), sd, GEN.undoB);
+    el('span', 'dim', L('genSeed')), sd, GEN.bpmS = el('span', 'dim', genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'), GEN.undoB);
   c.appendChild(go); drawGenUndo(); requestAnimationFrame(drawGenRolls);
 }
