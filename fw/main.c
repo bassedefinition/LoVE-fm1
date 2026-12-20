@@ -3521,6 +3521,16 @@ COLD static void ed_request(void)
         if (k >= SMP_NUSR || !flash_ok) { ed_err(ED_ERR_BAD); return; }
         if (saving || ed_bk.on || ed_bk.phase || ed_wr.on || ed_sm.phase) { ed_err(ED_ERR_BUSY); return; }
         ed_rep[0] = (uint8_t)sub; ed_rep[1] = (uint8_t)k; ed_rep_n = 2; ed_rep_cmd = cmd;
+        if (sub == 6) {                                       /* (LoVE 2026-12-20, Loup) RENAME k name(8): the header's first sector rewritten, the sound kept */
+            if (n < 10 || !smp_user_nz(k) || !flash_xip_on() || pool.size[k] < 4096u) { ed_err(ED_ERR_BAD); return; }
+            const uint8_t *w = WIN_AT(pool.at[k]);
+            for (int i = 0; i < 4096; i++) sbuf[i] = w[i];
+            for (int i = 0; i < 8; i++) { uint8_t c = r[2 + i]; sbuf[8 + i] = c >= 'a' && c <= 'z' ? (uint8_t)(c - 32) : c & 127; }
+            smp_user_drop(k); snd_kill(&S);
+            ed_sm.on = 1; ed_sm.k = (uint8_t)k; ed_sm.at = pool.at[k]; ed_sm.size = pool.size[k]; ed_sm.phase = 2;
+            if (ed_job(ed_sm.at, 0, sbuf, 4096, 1)) { ed_sm.on = 0; ed_sm.phase = 0; smp_user_scan(k, w, ed_sm.size); ed_err(ED_ERR_FLASH); }
+            return;
+        }
         if (sub == 1 || sub == 4) {                           /* BEGIN total(u32: header and data), ERASE: the slot out, the directory written */
             uint32_t at = 0, need = 0;
             if (sub == 1) {
@@ -3777,7 +3787,7 @@ COLD static void ed_job_done(int ok)
         smp_user_scan(ed_sm.k, WIN_AT(ed_sm.at), ed_sm.size);
         kit_sheet_sent(ed_sm.k + 1);                         /* (5.42) DUST plays it: as sent */
         ed_rep[2] = (uint8_t)smp_user_nz(ed_sm.k); ed_rep_n = 3;
-        say_imp(smp_user_nz(ed_sm.k) ? "SAMPLE RECEIVED" : "SAMPLE: BAD SLOT");
+        say_imp(!smp_user_nz(ed_sm.k) ? "SAMPLE: BAD SLOT" : ed_rep[0] == 6 ? "SAMPLE RENAMED" : "SAMPLE RECEIVED");
     }
     for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];
     ed_send(ed_rep_cmd, ed_rep_n);

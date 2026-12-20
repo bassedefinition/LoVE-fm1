@@ -87,7 +87,7 @@ function slotGrid(sel, onPick) {
     d.append(el('b', '', 'U' + (k + 1) + ' '), el('span', s && s.nz ? '' : 'dim', s && s.nz ? s.name : L('emptySlot')), el('br'),
       el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most).replace('{ms}', poolSec(s.most)) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
     d.lastChild.style.fontSize = '11px';
-    d.onclick = () => onPick(k); g.appendChild(d);
+    d.onclick = () => onPick(k); if (s && s.nz && typeof renameSlot === 'function') { d.ondblclick = () => renameSlot(k); d.title = L('onRen'); } g.appendChild(d);   /* (double-click: rename) */
   }
   return g;
 }
