@@ -3077,7 +3077,8 @@ static void sc_sections(void)
 {
     boot_wait();
     new_project(0); wait_ms(200);
-    int t = POS[0]; trk = t; tap(B_HOME); wait_ms(200);
+    /* (HALO: DUST's PRESETS list your sample slots since PR #81, none in a new twin) */
+    int t = POS[1]; trk = t; tap(B_HOME); wait_ms(200);
     seq_add(&Q, t, 0, SEQ_TPS, 60, 100); seq_add(&Q, t, 4 * SEQ_TPS, SEQ_TPS, 62, 100);
     /* (LoVE, Loup) a long press launches, never saves: SAVE + 1 held 2 s, nothing written */
     press(B_SAVE); wait_ms(300); keydown(white_key[0]); wait_ms(2000); keyup(white_key[0]); release(B_SAVE); wait_ms(300);
@@ -3106,7 +3107,7 @@ static void sc_sections(void)
     EXPECT(Q.t[t].cur == 1 && Q.t[t].pat[0].n == 3, "clip 2 played: clip 1 has %d notes (3: as it was left)", Q.t[t].pat[0].n);
     /* copied into another pattern: COPY, 3 while 2 plays (3 empty: at once) */
     seq_add(&Q, t, 2 * SEQ_TPS, SEQ_TPS, 67, 100);
-    copy_into(2); wait_saved(5000); wait_ms(200);
+    { int sk = scene_key(Q.t[t].cur); press(B_SAVE); wait_ms(300); keydown(sk); wait_ms(100); tapkey(scene_key(2)); wait_ms(100); keyup(sk); wait_ms(100); release(B_SAVE); } wait_saved(5000); wait_ms(200);
     EXPECT(Q.t[t].pat[2].n == 1 && Q.t[t].cur == 1, "COPY + 3: pattern 3 has %d notes (1), playing %d", Q.t[t].pat[2].n, Q.t[t].cur + 1);
     /* over a saved pattern: COPY, 1: AGAIN; the key again within 3 s: copied */
     seq_add(&Q, t, 6 * SEQ_TPS, SEQ_TPS, 69, 100);
