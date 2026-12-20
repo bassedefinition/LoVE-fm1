@@ -70,6 +70,7 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
 {
     int i = slot_for(v->track);
     bass303_t *b = &acid[i];
+    v->pan_l *= 1.4125f; v->pan_r *= 1.4125f;   /* (LoVE 2026-12-20, Loup "ACID le plus faible": +3 dB, measured in a mix: host/twin.c levels) */
     if (acid_trk[i] != v->track) {        /* a 303 of its own: from power-on */
         bass303_init(b);
         bass303_set(b, BASS303_DRVTYPE, BASS303_DRV_SOFT);

@@ -1333,7 +1333,7 @@ static void sc_levels(void)
     tap(B_PLAY); wait_ms(1000);
     for (int t = 0; t < NTRK; t++) {
         for (int u = 0; u < NTRK; u++) solo[u] = u == t;
-        wait_ms(300); double pk = 0; tw_peak = 0; double r = rms_over(4000); pk = tw_peak;
+        wait_ms(300); double pk = 0; tw_peak = 0; { char wn[24]; snprintf(wn, sizeof wn, "solo-%d", t); wav_on(wn); } double r = rms_over(4000); pk = tw_peak; tw_wav_close();
         printf("[%8.3f]    track %d (%s, %s): peak %.3f, RMS %.4f\n", tw_s(), t, gb_engines[S.trk[t].patch.engine]->name, preset_of[t] >= 0 ? gb_presets[preset_of[t]].name : "-", pk, r);
     }
     for (int u = 0; u < NTRK; u++) solo[u] = 0;
@@ -3398,6 +3398,24 @@ static void sc_dsample(void)
     turn(ENC_KNOB1, -2); wait_ms(150);
     EXPECT(p->dv[n][0] == 4 && V.pad_names[n] && !strcmp(V.pad_names[n], "OPEN"), "MODEL OPEN HAT: the cell's name %s", V.pad_names[n] ? V.pad_names[n] : "-");
 }
+/* (Loup 2026-12-20: "ça craque surtout quand je change les presets de HALO") HALO playing a chord, PRESETS turned
+ * through its sounds: the longest stretch without the sound served */
+static void sc_halopre(void)
+{
+    boot_wait(); wait_ms(800);
+    int h = -1; for (int t = 0; t < NTRK; t++) if (trk_takes(t, ENG_FM6) && h < 0) h = t;
+    trk = h; for (int st = 0; st < 16; st += 2) seq_step_toggle(&Q, h, st, 0, 100);
+    if (getenv("TWIN_ONLYHALO")) for (int t = 0; t < NTRK; t++) if (t != h) S.trk[t].mute = 1;
+    if (!getenv("TWIN_NOPLAY")) tap(B_PLAY); wait_ms(500);
+    keydown(white_key[0]); keydown(white_key[2]); keydown(white_key[4]);
+    uint32_t u = tw_underruns;
+    wav_on("halopre"); wait_ms(1000);
+    for (int i = 0; i < 20; i++) { printf("CHANGE %.4f %u from %d %s ", tw_s(), tw_wav_n, preset_of[h], snd_name(preset_origin(preset_of[h]))); turn(ENC_PRESETS, 1); printf("to %d %s\n", preset_of[h], snd_name(preset_origin(preset_of[h]))); wait_ms(600); }
+    for (int i = 0; i < 60; i++) { turn(ENC_PRESETS, 1); wait_ms(150); }
+    for (int i = 0; i < 40; i++) { turn(ENC_PRESETS, -1); wait_ms(150); }
+    keyup(white_key[0]); keyup(white_key[2]); keyup(white_key[4]);
+    printf("[%8.3f]    120 HALO presets while playing: %u halves late\n", tw_s(), tw_underruns - u);
+}
 static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never changed, 4 kits of yours from it */
 {
     boot_wait();
@@ -3910,7 +3928,7 @@ static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
-    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept } };
+    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "halopre", sc_halopre } };
 static void (*tw_sc)(void);
 static void *tw_script(void *arg)
 {
