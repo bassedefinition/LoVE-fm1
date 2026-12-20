@@ -869,6 +869,13 @@ static void sc_sample(void)                   /* an editor sends a sample while 
     const uint8_t *w = (const uint8_t *)(FLASH_WIN + pool.at[1] - 0x4000u);
     for (int i = 0; i < 200 && !flash_xip_on(); i++) wait_ms(1);   /* (3.3.8: idle, the next save's bank may be erasing) */
     EXPECT(!memcmp(w + 512, tw_slot + 512, len), "the slot's data in the flash is not what was sent");
+    {   /* (2026-12-20, Loup) RENAME: the name changed, the sound kept */
+        uint8_t rr[10] = { 6, 1, 'k', 'i', 't', ' ', 'u', '2', 0, 0 };
+        EXPECT(tw_ed(ED_SAMPLE, rr, 10, rep, &rn, 3000) == ED_SAMPLE, "RENAME not answered");
+        char nb[10]; smp_user_name(1, nb);
+        for (int i = 0; i < 200 && !flash_xip_on(); i++) wait_ms(1);
+        EXPECT(!strcmp(nb, "KIT U2") && smp_user_nz(1) == 1 && !memcmp(w + 512, tw_slot + 512, len), "RENAME: not KIT U2 (%s), or the sound lost", nb);
+    }
     /* played: SAMPLE on USR2 */
     trk = 0; gb_patch *p = &S.trk[0].patch; gb_patch_default(p, ENG_SAMPLE); gb_patch_set(p, SP_E0, smp_nsets() + 1); base_from_sound();
     keydown(12); double pk = peak_over(300); keyup(12); wait_ms(500);
