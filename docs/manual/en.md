@@ -291,7 +291,7 @@ A button sent twice in a row acts as a second tap: the next page. A pad held in 
 
 # Track 1 · DUST, the sampler {: .ch-sample }
 
-The DUST track plays **your sounds**, three ways, chosen with <kbd>EDIT</kbd> KNOB 1 **MODE**: **SAMPLE**, a sample played as an instrument; **SLICE**, the parts of one sample or loop, one per key; **KIT**, a whole sample on each key, like a Drum Rack. The MODE stays when you change the source. The screen draws the waveform: the loop lit in SAMPLE, the cuts and the part played in SLICE, the 16 cells and the one played in KIT.
+The DUST track plays **your sounds**, three ways, chosen with <kbd>EDIT</kbd> KNOB 1 **MODE**: **SAMPLE**, a sample played as an instrument; **SLICE**, the parts of one sample or loop, one per key; **KIT**, a whole sample on each key, like a Drum Rack. The MODE stays when you change the source. The screen draws the waveform: the loop lit in SAMPLE, the cuts and the part played in SLICE, the 16 cells and the one played in KIT. Choosing a MODE goes to the first of your slots that fits it (a kit for KIT) and the screen says so (**KIT · name**).
 
 ## SAMPLE mode <b class="st ok">AVAILABLE</b>
 
@@ -301,7 +301,7 @@ The DUST track plays **your sounds**, three ways, chosen with <kbd>EDIT</kbd> KN
 
 | Setting | What it does |
 |---|---|
-| SAMPLE | the sound: one of your slots U1–U24 (DUST has no factory sounds any more: it plays only your samples; an empty slot: **NONE**, silence) |
+| SAMPLE | the sound: one of your instruments U1–U24 (a slot with one sample or several key zones; DUST has no factory sounds: an empty slot reads **NONE**, silence) |
 | TUNE | the pitch, in semitones |
 | BITS | the resolution, in bits: from 16 (clean) down to 4 (most crushed); fewer bits, more lo-fi grit |
 | LOOP | OFF: the sample once; ON: looped while the note is held |
@@ -364,7 +364,7 @@ LoVE's new sampler (after MASIF) replaces SLOOP's 4 slots with **24 slots of any
 
 ## Sending a sample or a break (web editor)
 
-**Samples** tab, three tabs like the three modes: **SAMPLE**, **KIT**, **SLICE**. Each lists your slots of that kind: **EDIT** reads the slot back from the FM-1 to rework it, **PLAY ON DUST** puts it on the track in that mode, **DELETE** frees its room, **+ NEW** makes one. In SAMPLE, the **ROOT NOTE** is picked by note name, or **DETECT** finds it (to 1/16 of a semitone). For a new slot, choose an audio file (or **● RECORD** from the computer's input), set START and END, listen, reverse, loop. For a break, **as a BREAK (slices)**:
+**Samples** tab, three tabs like the three modes: **SAMPLE**, **KIT**, **SLICE**. Each lists your slots of that kind: **EDIT** reads the slot back from the FM-1 to rework it, **PLAY ON DUST** puts it on the track in that mode, **DELETE** frees its room, **+ NEW** makes one. In SAMPLE, the **ROOT NOTE** is picked by note name, or **DETECT** finds it (to 1/16 of a semitone). For a new slot, choose an audio file (or **● RECORD** from the computer's input), set START and END, listen, reverse, loop. **RENAME** (or a double-click on the slot in "On your FM-1") changes a slot's name without touching the sound. An instrument with several zones (key ranges) goes in the SAMPLE tab. For a break, **as a BREAK (slices)**:
 
 - cut it with **AUTO** (a slice per hit, up to 8, 12 or 16), **GRID** (4, 8 or 16 equal slices) or by hand (double-click adds or removes a cut; **SNAP 1/16** puts the cuts on the 16ths);
 - say how many bars it lasts: the tempo shows;
@@ -382,7 +382,7 @@ The HALO track is **six-operator FM** (the FM6 engine), compatible with DX7 voic
 
 <p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned: <b>SOUNDS</b> <i>the only way in</i></p>
 
-<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. <kbd>PRESETS</kbd> picks and scrolls; the keys always **play** the chosen sound so you can try it, they never change the sound; a KNOB turned keeps the list open; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites. On DUST, HALO and ACID the factory sounds sit in **a single FACTORY category**, ordered by kind (basses, keys, organs, pads, plucks, stabs…). PULSE keeps its KITS.
+<kbd>PRESETS</kbd> opens **SOUNDS**, an iPod classic style list in the track's colour: 7 rows on show out of the page's 16, numbered within the category, following the current sound. The current sound sits on a shaded band with a **>**, a favourite has a pink dot, a scroll bar runs on the right, an empty place reads **--**. <kbd>PRESETS</kbd> picks and scrolls; the keys always **play** the chosen sound so you can try it, they never change the sound; a KNOB turned keeps the list open; KNOB 1 **CAT** the category, 2 **PAGE**, 3 **MOVE** (to order your FAVS), 4 **FAV** adds the sound to or removes it from the favourites. On HALO and ACID the factory sounds sit in **a single FACTORY category**, ordered by kind (basses, keys, organs, pads, plucks, stabs…). **On DUST**, SOUNDS lists **your slots** U1–U24 in three categories, **KITS**, **SLICES** and **SAMPLES** (an empty category doesn't show); choosing one puts DUST in the right MODE. **On PULSE**, SOUNDS lists the **9 kits** (INIT, KIT 606… KIT 909, KIT 1… KIT 4).
 
 The pads sit in three categories of 32:
 
@@ -523,7 +523,7 @@ A closed or pedal hat chokes the open hat. The sounds of one LXR engine play one
 
 ## Kits
 
-Like a Drum Rack, PULSE has **nine kits**: **INIT**, four factory kits **606**, **707**, **808**, **909**, and your **KIT 1 to KIT 4**. On the **KIT** page (<kbd>SEL</kbd>), KNOB 1 goes from one to the next (INIT, 606, 707, 808, 909, KIT 1… KIT 4); **PRESETS** turned does the same from any PULSE page (the screen says **PULSE · 808 · 4/9**). PULSE is **all synthesis** (the LXR engines): a kit of **samples** is played on DUST, in **KIT** mode (DUST chapter).
+Like a Drum Rack, PULSE has **nine kits**: **INIT**, four factory kits **606**, **707**, **808**, **909**, and your **KIT 1 to KIT 4**. On the **KIT** page (<kbd>SEL</kbd>), KNOB 1 goes from one to the next (INIT, 606, 707, 808, 909, KIT 1… KIT 4); **PRESETS** turned opens, from any PULSE page, the same **SOUNDS** list as the other tracks, with the 9 kits. PULSE is **all synthesis** (the LXR engines): a kit of **samples** is played on DUST, in **KIT** mode (DUST chapter).
 
 | Kit | |
 |---|---|
@@ -910,7 +910,7 @@ With LoVE's MIDI as it is, the MiniLab already plays every track:
 | 74 | the track filter: 64 open, below a high cut, above a low cut (ACID: the 303's CUT) |
 | 76 | LFO rate |
 | 91, 93, 94 | reverb, chorus, delay send |
-| 0 + Program Change | the sound (banks 9–11: the HALO's DX7 pads) |
+| 0 + Program Change | the sound (DUST: your filled slots in order, program 0 = the first; banks 9–11: the HALO's DX7 pads) |
 
 ### The mixer page <b class="st ok">AVAILABLE</b>
 
@@ -1052,20 +1052,39 @@ Everything is **deterministic**: the same seed and settings give the same patter
 
 ## The web editor's Generators page <b class="st ok">AVAILABLE</b>
 
-Until they have their page on the FM-1, the generators are driven from the web editor, **Generators** tab. You start from a **genre**, which sets a tempo, a key and a character:
+Until their page on the FM-1, the generators are driven from the web editor, **Generators** tab. You start from a **genre** (23 to pick from), which gives a tempo, a key and a character:
 
 | Genre | Style | Tempo and key |
 |---|---|---|
-| **ÉCLATS** | IDM | 168 BPM, D dorian |
-| **VELOURS** | UK garage 2-step | 132 BPM, F minor, swing 55 |
-| **ABYSSE** | hypnotic deep techno / house and industrial | 124 BPM, G phrygian |
-| **NÉON** | French touch / outrun | 118 BPM, E minor |
+| **ÉCLATS** | IDM, drill'n'bass | 168 BPM, D dorian |
+| **VELOURS** | UK garage, 2-step | 132 BPM, F minor |
+| **ABYSSE** | Deep techno, dub | 124 BPM, G phrygian |
+| **NÉON** | French touch, outrun | 118 BPM, E minor |
+| **ACIDE** | Acid house and techno | 126 BPM, A minor |
+| **JUNGLE** | Jungle, drum'n'bass | 170 BPM, C minor |
+| **BRUME** | Lo-fi hip-hop, boom bap | 88 BPM, D dorian |
+| **MARTEAU** | Hardcore, gabber | 180 BPM, C# harmonic minor |
+| **SOIE** | Deep house | 122 BPM, C dorian |
+| **PAILLETTES** | French touch, filter house | 124 BPM, A dorian |
+| **SPIRALE** | Hypnotic techno | 128 BPM, E phrygian |
+| **ÉPURE** | Minimal, microhouse | 124 BPM, D minor |
+| **AURORE** | Trance | 138 BPM, B minor |
+| **GOUFFRE** | Dubstep | 140 BPM, F phrygian |
+| **ACIER** | Neurofunk, dark drum'n'bass | 174 BPM, E minor |
+| **ONDÉE** | Liquid drum'n'bass | 174 BPM, F# dorian |
+| **MIRAGE** | Dreamwave | 92 BPM, G major |
+| **SPECTRE** | Darksynth | 132 BPM, E minor |
+| **PELLICULE** | Boards of Canada | 92 BPM, F major |
+| **BRAISE** | Amapiano | 112 BPM, C# dorian |
+| **BITUME** | Free party, hardtek, tribe | 176 BPM, E phrygian |
+| **CHROME** | Electro, electroclash | 128 BPM, A minor |
+| **ÉTHER** | Ambient | 80 BPM, D lydian |
 
 - **Key** and **scale**: minor, dorian, phrygian, major, harmonic minor, lydian.
 - **Steps** (16, 32 or 64), **density**, and **destination**: the playing pattern or one of patterns 1 to 8.
 - **Its tempo and swing**: ticked, the project takes the genre's.
 - **Tracks to tick**: an unticked track keeps its notes, but still guides the others (a bass written by hand steers the chords, for example).
-- **🎲**: a new take, for everything or for one track. Each take has a **number**: the same number gives the same result back.
+- **▶ LISTEN** plays the take in the editor, **GENERATE** writes it on the FM-1. **🎲** draws another take (for everything or one track) without writing anything. **VARIATION**: how much the bars stray from the first; **GROOVE**: the genre's feel (late snare, strummed chords, accents), never random timing. Each take has a **number**: the same number gives the same result back.
 - **↶ as before**: puts back the patterns from before the generation.
 
 # The web editor {: .ch-love }

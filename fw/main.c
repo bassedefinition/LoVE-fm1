@@ -79,7 +79,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.67"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.68"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -3106,6 +3106,7 @@ COLD static void midi_program(int t, int pc, int bank)
     }
     if (bank == 8) { if (pc < US_N && us_used(pc)) apply_user(t, pc); return; }
     if (bank >= 9 && bank < 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-12: the DX7 pads, then the keys */
+    if (!t && !bank) { for (int k = 0, j = pc; k < SMP_NUSR; k++) if (sm_kind(k) >= 0 && !j--) { dust_on(2 - sm_kind(k), k); return; } return; }   /* (LoVE) DUST: program n = your n-th filled slot, as PRESETS lists them (no factory sounds) */
     int n = bank * 128 + pc, nf, np = midi_nth_preset(t, n, &nf);   /* (LoVE: the track's own sounds, in PRESETS' order) */
     if (np >= 0) { apply_preset(t, np); return; }
     for (int k = 0, j = n - nf; k < US_N && j >= 0; k++) if (us_used(k) && !j--) { apply_user(t, k); return; }
