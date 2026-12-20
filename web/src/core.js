@@ -49,14 +49,14 @@ const ED = { INFO: 1, SOUND: 2, SET: 3, DESC: 4, READ: 5, WBEGIN: 6, WDATA: 7, W
 let out = null, inp = null, waiting = null, queue = Promise.resolve();
 function onMsg(e) {
   const d = e.data; if (d.length < 6 || d[0] !== 0xF0 || d[1] !== 0x7D || d[2] !== 0x53 || d[3] !== 0x33) return;
-  const w = waiting; waiting = null; if (w) w(d[4], unpack(d.slice(5, d.length - 1)));
+  const w = waiting; waiting = null; if (w && w(d[4], unpack(d.slice(5, d.length - 1))) === false) waiting = w;   /* (a late answer to a request given up: not this one's) */
 }
 /* one request at a time: its answer (the same command), or an error */
 let ask = function (cmd, raw = []) {
   const p = queue.then(() => new Promise((res, rej) => {
     if (!out) { rej(new Error(L('timeout'))); return; }
     const t = setTimeout(() => { waiting = null; rej(new Error(L('timeout'))); }, 3000);
-    waiting = (c, b) => { clearTimeout(t); if (c === 0) rej(new Error(L('err')[b[0]] || ('code ' + b[0]))); else res(b); };
+    waiting = (c, b) => { if (c !== 0 && c !== cmd) return false; clearTimeout(t); if (c === 0) rej(new Error(L('err')[b[0]] || ('code ' + b[0]))); else res(b); };
     out.send(frame(cmd, raw));
   }));
   queue = p.catch(() => {});
@@ -266,7 +266,9 @@ async function fileWrite(kind, slot, data, onPart) {
 }
 /* the FM-1 busy saving what was just sent: again until it is done */
 async function retryBusy(fn, tries = 40) {
-  for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (i >= tries || !/busy|occupé/i.test(e.message)) throw e; await sleep(250); } }
+  for (let i = 0, lost = 0; ; i++) { try { return await fn(); } catch (e) {   /* (2026-12-20: a lost answer, "no answer", tried again twice too) */
+    const busy = /busy|occupé/i.test(e.message), gone = e.message === L('timeout') && out && lost++ < 2;
+    if (i >= tries || !(busy || gone)) throw e; await sleep(gone ? 600 : 250); } }
 }
 /* a pattern: its notes (tick, len, note, vel, cond, ratchet) and, protocol 2, its locks */
 async function patRead(t, pt = 255) {
