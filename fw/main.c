@@ -439,6 +439,8 @@ COLD static void kit_choose(int k);
 /* the KIT knob's order: INIT, the factory kits, yours */
 COLD static int kit_pos(int k) { return k > UKIT_N ? k - UKIT_N : k ? k + DRUM_NFKIT : 0; }
 COLD static int kit_at(int i) { return i > DRUM_NFKIT ? i - DRUM_NFKIT : i ? i + UKIT_N : 0; }
+COLD static char *kit_name(char *q, int k)              /* kit k's name: INIT, KIT 1..4, 606 707 808 909 */
+{ if (k > UKIT_N) return put_s(q, drum_fkit_names[k - UKIT_N - 1]); if (!k) return put_s(q, "INIT"); q = put_s(q, "KIT "); return put_u(q, (uint32_t)k); }
 COLD static void kit_clear(int k);
 COLD static int kit_blank(int k);
 /* (LoVE, Loup 2026-12-02) the tracks' names: DUST the sampler, HALO the pads and keys, ACID the 303, PULSE the drums */
@@ -569,6 +571,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c >= SB_BANK && c < SB_LP0) { int b = c - SB_BANK; for (int i = 0; i < 16; i++) if (fbb_ok(b, first + i)) o[i] = (int16_t)fb_id(b, first + i); return fb_at[b] && fb_used[b] ? fb_nv[b] : 0; }
     if (c >= SB_SMP) { for (int k = 0; k < SMP_NUSR; k++) if (sm_kind(k) == c - SB_SMP) { if (n >= first && n < first + 16) o[n - first] = (int16_t)(SM_BASE + k); n++; } return n; }
+    if (is_drum(trk)) { for (int i = 0; i < 16; i++) if (first + i <= UKIT_N + DRUM_NFKIT) o[i] = (int16_t)kit_at(first + i); return UKIT_N + DRUM_NFKIT + 1; }   /* (LoVE 2026-12-20, Loup: PULSE's kits as a list too; o = the kit) */
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
     if (!is_drum(trk)) {                                           /* (LoVE, Loup) a synth track's factory sounds: one category, FACTORY, by kind */
         if (!trk) return 0;                                        /* (DUST: none, its sounds are your slots, SAMPLES) */
@@ -1487,7 +1490,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
     put_s(v->title, sb_cat_name(sb_cat))[0] = 0;
     p = put_u(b, (uint32_t)sb_pg + 1u); *p++ = '/'; p = put_u(p, (uint32_t)(np ? np : 1)); *p = 0;
     p = v->sub;                                          /* (LoVE: the page is on KNOB 2's dial; the sound first, whole) */
-    if (cur >= 0) { p = put_s(p, snd_name(cur)); if (preset_of[trk] < -1) p = put_s(p, " *"); }
+    if (drum) p = kit_name(p, pkit); else if (cur >= 0) { p = put_s(p, snd_name(cur)); if (preset_of[trk] < -1) p = put_s(p, " *"); }
     if (p - v->sub <= 8) { if (p != v->sub) p = put_s(p, " · "); p = put_s(p, sb_back >= 0 ? "KNOB: STAY" : "KEYS PLAY"); }   /* (a long name whole, no hint cut) */
     *p = 0;
     for (int j = 0; j < US_NFAV; j++) isfav |= cur >= 0 && us_fav[j] == cur;
@@ -1498,7 +1501,8 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
             tile(v, i, sb_pg * 16 + i < sb_n && (sb_cat == SB_FAV || sb_cat == SB_USER || (sb_cat >= SB_BANK && sb_cat < SB_LP0)) ? e : "", sb_pg * 16 + i < sb_n ? T_EMPTY : T_NONE, 0, 0);
             continue;
         }
-        if (sb_cat != SB_FAV && !drum) for (int j = 0; j < US_NFAV; j++) fav |= us_fav[j] == f;
+        if (drum) { char e[12]; *kit_name(f > UKIT_N ? put_s(e, "KIT ") : e, f) = 0;   /* (KIT 606: a name of digits alone reads as an empty place) */ tile(v, i, e, f == pkit ? T_WHITE : T_DIM, TF_WRAP, TRK_COL[trk]); continue; }
+        if (sb_cat != SB_FAV) for (int j = 0; j < US_NFAV; j++) fav |= us_fav[j] == f;
         tile(v, i, snd_name(f), f == cur ? T_WHITE : T_DIM, TF_WRAP | (fav ? TF_DOT : 0), TRK_COL[trk]);
     }
     knob(v, 0, "CAT", sb_cat_name(sb_cat), -1, 0);
@@ -2138,8 +2142,7 @@ COLD static void fill_view(ui_view *v)
             if (q->engine == ENG_SLICE) { param_text(b, q->engine, SP_E2, base[trk][SP_E2]); knob(v, 2, "START", b, param_bar(q->engine, SP_E2, base[trk][SP_E2]), 0); }   /* (5.36: SLICE's first slice) */
         } else if (pg == PG_KIT && is_drum(trk)) {               /* (4.0) the drums' KIT: KIT LEVEL REVERB PAN */
             v->page = UI_KIT; v->dpage = 1;
-            if (pkit > UKIT_N) put_s(b, drum_fkit_names[pkit - UKIT_N - 1])[0] = 0;   /* (LoVE: INIT, 606..909, your 4) */
-            else if (pkit) { p = put_s(b, "KIT "); p = put_u(p, pkit); *p = 0; } else put_s(b, "INIT")[0] = 0;
+            *kit_name(b, pkit) = 0;   /* (LoVE: INIT, 606..909, your 4) */
             knob(v, 0, "KIT", b, kit_pos(pkit) * 100 / (UKIT_N + DRUM_NFKIT), 0);
             knob_n(v, 1, "LEVEL", level_of(trk), level_of(trk));
             knob_n(v, 2, "REVERB", v->send_rev, v->send_rev);
@@ -4686,6 +4689,7 @@ COLD static int sb_cat_ok(int c)                         /* a category this trac
 }
 COLD static void sb_sync(void)                           /* the page that shows the track's sound; else the category kept */
 {
+    if (is_drum(trk)) { sb_cat = K_KIT + 1; sb_pg = 0; sb_trk = (int8_t)trk; return; }   /* (PULSE: its 9 kits, one page) */
     int c = sb_cat, i = sb_where(preset_origin(preset_of[trk]), &c);
     if (i >= 0 && sb_cat_ok(c)) { sb_cat = (uint8_t)c; sb_pg = (uint8_t)(i / 16); }
     else if (!sb_cat_ok(sb_cat)) { sb_cat = (uint8_t)(is_drum(trk) ? K_KIT + 1 : SB_FAV); sb_pg = 0; }
@@ -4749,12 +4753,16 @@ COLD static void sb_move(int d)                          /* KNOB 3 on FAVS: the 
 COLD static void choose_preset(int d)
 {
     uint32_t L = lay();
-    if (is_drum(trk) && sticky != PG_SND) {                /* (5.53, Loup) PULSE: PRESETS walks the kits, as KNOB 1 on KIT (INIT 606 707 808 909 KIT 1..4) */
+    if (is_drum(trk)) {                                    /* (5.53, Loup) PULSE: PRESETS walks the kits, as KNOB 1 on KIT (INIT 606 707 808 909 KIT 1..4) */
         int k = kit_pos(pkit) + (d > 0 ? 1 : -1);
         if (k < 0 || k > UKIT_N + DRUM_NFKIT) return;
         kit_choose(kit_at(k));
-        char b[24], *q = put_s(b, "PULSE · ");
-        if (pkit > UKIT_N) q = put_s(q, drum_fkit_names[pkit - UKIT_N - 1]); else if (pkit) { q = put_s(q, "KIT "); q = put_u(q, pkit); } else q = put_s(q, "INIT");
+        int plain = !L && hold_step < 0 && !Q.recording && !recording_armed && !countin && !ft_on &&
+                    sticky != PG_STEPS && sticky != PG_NOTES && sticky != PG_SONG && sticky != PG_SONG2 && sticky != PG_SEL;
+        sb_cat = K_KIT + 1; sb_pg = 0; sb_trk = (int8_t)trk; sb_t = time_ticks();   /* (LoVE 2026-12-20, Loup: the same iPod list as the other tracks) */
+        if (sticky != PG_SND && plain) { sb_back = (int8_t)sticky; sticky = PG_SND; sb_was = 1; }
+        if (sticky == PG_SND && !L) { sb_n = (uint8_t)sb_list(sb_cat, 0, sb_o); return; }
+        char b[24], *q = kit_name(put_s(b, "PULSE · "), pkit);
         q = put_s(q, " · "); q = put_u(q, (uint32_t)k + 1u); q = put_s(q, "/9"); *q = 0;
         say(b); return;
     }

@@ -2971,10 +2971,12 @@ static void sc_sounds(void)
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }
     EXPECT(is_drum(trk), "no drum track chosen");
     int k0 = pkit, s0 = sticky; turn(ENC_PRESETS, 1); wait_ms(200);   /* (5.53, Loup) on PULSE, PRESETS walks the kits */
-    EXPECT(kit_pos(pkit) == kit_pos(k0) + 1 && sticky == s0, "the drum track's PRESETS: kit %d (from %d), page %d", pkit, k0, sticky);
+    EXPECT(kit_pos(pkit) == kit_pos(k0) + 1 && sticky == PG_SND && sb_n == 9 && sb_o[kit_pos(pkit)] == pkit, "the drum track's PRESETS: kit %d (from %d), page %d, %d places", pkit, k0, sticky, sb_n);   /* (Loup 2026-12-20: the kits as the iPod list) */
+    EXPECT(V.list_base == 0 && !strcmp(V.tile[kit_pos(pkit)].text + (pkit > UKIT_N ? 4 : 0), pkit > UKIT_N ? drum_fkit_names[pkit - UKIT_N - 1] : "INIT"), "the kit not named in the list");
     shot("sounds-kits");
     turn(ENC_PRESETS, -1); wait_ms(200);
-    EXPECT(pkit == k0, "PRESETS back: kit %d (%d)", pkit, k0);
+    EXPECT(pkit == k0 && sticky == PG_SND, "PRESETS back: kit %d (%d)", pkit, k0);
+    wait_ms(4500); EXPECT(sticky == s0, "the list not gone after 4 s (page %d)", sticky);
     for (int i = 0; i < NTRK && is_drum(trk); i++) { turn(ENC_ALGORITHM, -1); wait_ms(100); }
     /* the lights: HOME > LIGHTS on, every button glows faint in every frame, none is ever a full light for it */
     tap(B_HOME); wait_ms(200);
@@ -3421,10 +3423,11 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     { uint8_t d[GB_DV_N]; drum_dv_default(d, n); EXPECT(pkit == 0 && !memcmp(d, p->dv[n], GB_DV_N), "INIT not INIT's"); }
     shot("ukits-init");
     turn(ENC_PRESETS, 3); wait_ms(100);                 /* (5.53, Loup) PRESETS walks the kits too */
-    EXPECT(pkit == UKIT_N + 3 && sticky == PG_KIT, "PRESETS right 3 from INIT: not 808 (%d, page %d)", pkit, sticky);
+    EXPECT(pkit == UKIT_N + 3 && sticky == PG_SND, "PRESETS right 3 from INIT: not 808 (%d, page %d)", pkit, sticky);
     shot("ukits-presets-808");
     turn(ENC_PRESETS, -5); wait_ms(100);
     EXPECT(pkit == 0, "PRESETS left past INIT: not INIT (%d)", pkit);
+    wait_ms(4500); EXPECT(sticky == PG_KIT, "the list not gone back to KIT (page %d)", sticky);
     turn(ENC_KNOB1, 5); wait_ms(100);
     EXPECT(pkit == 1 && p->dv[n][0] == 6, "KIT 1 not back");
     turn(ENC_KNOB1, 1); wait_ms(100);
