@@ -2982,6 +2982,9 @@ static void sc_sounds(void)
         wait_ms(1500);
         EXPECT(pool.size[POOL_BK] == 2u * POOL_SECT && fb_at[1] == pool.at[POOL_BK] + 16u && fb_used[1] == 0x2000001Fu && fb_nv[1] == 32 && !strcmp(fb_bn[1], "MES PADS"), "bank 2: pool %X at %X used %X '%s'", pool.size[POOL_BK], fb_at[1], fb_used[1], fb_bn[1]);
         raw[0] = 0; EXPECT(tw_ed(ED_BANK, raw, 1, rep, &rn, 2000) == ED_BANK && rn >= 8 + 16 * FB_NBK && rep[7] == FB_NBK && rep[8 + 16 + 4] == 1 && !memcmp(rep + 8 + 16 + 5, "MES PADS", 8), "BANK status: no bank 2 by name");
+        raw[0] = 4; raw[1] = 20;                          /* (a bank put in the pool left the samples' editor busy until a restart) */
+        EXPECT(tw_ed(ED_SAMPLE, raw, 2, rep, &rn, 3000) == ED_SAMPLE, "a sample slot not emptied after a bank in the pool (%d)", rn ? rep[0] : -1);
+        EXPECT(pool.at[POOL_BK] >= pool_room[1][0], "bank 2 in the samples' big room (%X)", pool.at[POOL_BK]);
         select_track(1); wait_ms(150); tap(B_HOME); wait_ms(200);
         turn(ENC_PRESETS, 1); wait_ms(200); tw_enc[ENC_KNOB2] += 1; wait_ms(200);
         EXPECT(sb_goto(SB_BANK + 1), "no MES PADS category");

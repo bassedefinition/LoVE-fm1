@@ -6,11 +6,13 @@
 words({
   poolTitle: 'Sample memory', poolFree: '{f} KB free of {t} KB (about {s} s at 22 kHz) · the longest place: {l} KB ({ls} s)', poolOld: 'This FM-1\'s firmware has only 4 sample slots: install LoVE for the pool of 24.',
   poolFull: 'Not enough room in one place: {n} KB wanted, {l} KB at most for this slot. Empty a slot, or shorten the sound.',
-  poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here ({ms} s)'
+  poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here ({ms} s)',
+  poolBanks: 'Your DX7 banks take {b} KB of it.', poolTidy: 'MOVE THE BANKS UP', poolTidyTip: 'Writes your DX7 banks 2-8 again: each goes to the very end of the memory, the big room stays whole for your samples.', poolTidied: 'DX7 banks moved to the end of the memory.'
 }, {
   poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Le firmware de ce FM-1 n\'a que 4 cases de samples : installe LoVE pour le pool de 24.',
   poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
-  poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici ({ms} s)'
+  poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici ({ms} s)',
+  poolBanks: 'Tes banques DX7 en prennent {b} Ko.', poolTidy: 'RANGER LES BANQUES', poolTidyTip: 'Réécrit tes banques DX7 2 à 8 : chacune va tout au bout de la mémoire, la grande zone reste entière pour tes échantillons.', poolTidied: 'Banques DX7 rangées au bout de la mémoire.'
 });
 /* KB of the pool as seconds of sound: IMA ADPCM, 4 bits a sample, at 22.05 kHz */
 const poolSec = kb => Math.floor(kb * 2048 / 22050);
@@ -44,11 +46,19 @@ async function sendSlot(k, h, data, prog) {
   for (let off = 0; off < data.length; off += 384) { await ask(ED.SAMPLE, [2, k, ...w32(off), ...data.slice(off, off + 384)]); if (prog) prog(off / data.length); }
   await ask(ED.SAMPLE, [3, k, ...h]);
 }
+/* (LoVE) your DX7 banks 2..8 written again: the FM-1 puts each as high as it goes (app/pool.c), so they leave the
+ * samples' big room whole */
+async function poolTidy() {
+  const i = await ask(14, [0]);
+  for (let b = 1; b < (i[7] || 1) && 8 + 16 * b + 16 <= i.length; b++) if (i[8 + 16 * b + 4]) { const img = await retryBusy(() => bankRead(b), 80); await retryBusy(() => bankWrite(b, img), 80); }
+}
 /* the pool drawn: the two rooms, each slot a bar where it is (its data dark in its place), the free room; onPick(k) */
 function poolMap(sel, onPick) {
   const w = el('div', 'poolmap');
   const head = el('div', 'row'); head.append(el('b', '', L('poolTitle')));
   if (POOL.ok) head.append(el('span', 'dim', POOL.old ? L('poolOld') : L('poolFree').replace('{f}', POOL.free).replace('{t}', POOL.total).replace('{l}', POOL.largest).replace('{s}', poolSec(POOL.free)).replace('{ls}', poolSec(POOL.largest))));
+  const bkb = POOL.ok && !POOL.old ? POOL.total - POOL.free - POOL.slots.reduce((a, s) => a + s.place, 0) : 0;   /* (LoVE) what no sample slot holds: the DX7 banks */
+  if (bkb > 0) head.append(el('span', 'dim', ' ' + L('poolBanks').replace('{b}', bkb)), button(L('poolTidy'), async () => { try { await poolTidy(); log(L('poolTidied'), 'ok'); } catch (e) { fail(e); } await readPool(); if (onPick) onPick(sel); }, 'sm', L('poolTidyTip')));
   w.appendChild(head);
   if (!POOL.ok || POOL.old) return w;
   const bar = el('div', ''); bar.style.cssText = 'display:flex;gap:6px;margin:6px 0 2px;height:34px';

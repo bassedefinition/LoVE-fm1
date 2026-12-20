@@ -41,7 +41,8 @@ int pool_valid(const pool_dir *d);              /* every slot in a room, on whol
 uint32_t pool_write(const pool_dir *d, uint8_t *o);   /* its bytes (POOL_DIR_BYTES), generation d->gen */
 uint32_t pool_next_at(const pool_dir *d);       /* where the next copy goes (the one not read) */
 /* a place for slot k of `bytes` (sectors rounded up): where it is if it fits there, else the first free place that
- * does (slot k's own place counts as free); 0 if none. */
+ * does (slot k's own place counts as free); 0 if none. A DX7 bank (k >= POOL_NSMP): the highest place that fits, its
+ * own counted free (written again, it moves up: the big room stays whole for your samples). */
 uint32_t pool_place(const pool_dir *d, int k, uint32_t bytes);
 uint32_t pool_free(const pool_dir *d);          /* bytes no slot holds */
 uint32_t pool_largest(const pool_dir *d, int k);  /* the longest free run (slot k's own place counted free) */
