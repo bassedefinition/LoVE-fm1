@@ -35,6 +35,7 @@ const gb_preset gb_presets[] = {
     { "SCREAM 303",  ENG_ACID, K_BASSE, { 70, 115, 100, 40, 100, 0, 70, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { 0, 0, 0, 0 }, { -1, -1, -1, -1, -1, -1, -1, -1 }, 2260 },
     { "808 BASS",    ENG_ACID, K_BASSE, { 112, 10, 8, 104, 40, 2, 56, 52 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { 0, 0, 0, 0 }, { SP_A_WIDE, 1, SP_VOICE, 2, -1, -1, -1, -1 }, 2116 },
     { "REESE",       ENG_ACID, K_BASSE, { 52, 40, 36, 96, 30, 1, 30, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { 0, 0, 0, 0 }, { SP_A_WIDE, 1, SP_A_PW, 80, SP_VOICE, 2, -1, -1 }, 2606 },
+    { "CLEAN SQR",   ENG_ACID, K_BASSE, { 60, 56, 56, 50, 48, 3, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { 0, 0, 0, 0 }, { SP_FTYPE, 1, -1, -1, -1, -1, -1, -1 }, 2624 },
 };
 const int gb_npresets = (int)(sizeof gb_presets / sizeof gb_presets[0]);
 /* SLOOP's sounds, engine by engine in its order: ours (0xFF: not here) */
