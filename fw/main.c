@@ -548,12 +548,15 @@ COLD static int fav_here(int f) { return f >= FB_BASE ? trk_takes(trk, ENG_FM6) 
  * categories: your favourites, the factory sounds kind by kind, your 32 places, the DX7 voices of your bank; on the
  * drum track, the kits. Opened by EDIT, the white keys choose (and play); opened by PRESETS, it shows where the
  * knob is, the keys play as ever, and it goes back by itself (EDIT: it stays, the keys choose) */
-enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_LP0 = SB_BANK + FB_NBK, SB_SMP = SB_LP0 + LOVE_PADS_NBANK, SB_NCAT };   /* (SB_SMP: DUST's SAMPLES, your 24 slots) */   /* (SB_BANK..: your banks 1..8) */   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1) */
+enum { SB_FAV = 0, SB_USER = K_N + 1, SB_BANK, SB_LP0 = SB_BANK + FB_NBK, SB_SMP = SB_LP0 + LOVE_PADS_NBANK, SB_NCAT = SB_SMP + 3 };   /* (SB_SMP..+2: DUST's KITS SLICES SAMPLES, your slots by kind) */   /* (SB_BANK..: your banks 1..8) */   /* (LoVE: SB_LP0..: the DX7 pads, a bank each) */  /* (1 .. K_N: a kind + 1) */
 static uint8_t sb_cat, sb_pg, sb_n, sb_was, fav_dirty;    /* sb_n: the category's places; sb_was: the page was shown last round
                                                           * (LoVE, Loup 2026-12-19: the keys always play, never pick a sound) */
 static int8_t sb_trk = -1, sb_back = -1;                           /* the track it shows; the page PRESETS opened it from (-1: EDIT did) */
 static int16_t sb_o[16];                                           /* the page's sounds (-1: none there) */
 static uint32_t sb_t, fav_t;
+/* (LoVE 2026-12-20, Loup: "le kit est rangé dans une page sample") a slot of yours by kind: 0 a kit (sent as one), 1 a break
+ * or sound cut (SLICE), 2 one sound (SAMPLE, an instrument); -1 empty */
+COLD static int sm_kind(int k) { int z = smp_user_nz(k); return !z ? -1 : kit_sheet(k + 1) ? 0 : z == 1 ? 2 : 1; }
 COLD static int sb_list(int c, int first, int16_t *o)              /* category c: its 16 sounds from `first`; its places */
 {
     int n = 0;
@@ -561,7 +564,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c == SB_FAV) { if (!first) for (int i = 0; i < US_NFAV; i++) if (fav_ok(us_fav[i]) && fav_here(us_fav[i])) o[i] = (int16_t)us_fav[i]; return US_NFAV; }
     if (c == SB_USER) { for (int i = 0; i < 16; i++) if (first + i < US_N && us_used(first + i)) o[i] = (int16_t)(US_BASE + first + i); return US_N; }
     if (c >= SB_BANK && c < SB_LP0) { int b = c - SB_BANK; for (int i = 0; i < 16; i++) if (fbb_ok(b, first + i)) o[i] = (int16_t)fb_id(b, first + i); return fb_at[b] && fb_used[b] ? fb_nv[b] : 0; }
-    if (c == SB_SMP) { for (int i = 0; i < 16; i++) if (first + i < SMP_NUSR && smp_user_nz(first + i)) o[i] = (int16_t)(SM_BASE + first + i); return SMP_NUSR; }
+    if (c >= SB_SMP) { for (int k = 0; k < SMP_NUSR; k++) if (sm_kind(k) == c - SB_SMP) { if (n >= first && n < first + 16) o[n - first] = (int16_t)(SM_BASE + k); n++; } return n; }
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
     if (!is_drum(trk)) {                                           /* (LoVE, Loup) a synth track's factory sounds: one category, FACTORY, by kind */
         if (!trk) return 0;                                        /* (DUST: none, its sounds are your slots, SAMPLES) */
@@ -578,7 +581,7 @@ COLD static const char *fb_bank_name(int b)             /* bank b's name: the ed
     if (fb_bn[b][0]) return fb_bn[b];
     char *q = put_s(d, "DX7"); if (b) { *q++ = ' '; q = put_u(q, (uint32_t)b + 1u); } *q = 0; return d;
 }
-COLD static const char *sb_cat_name(int c) { return c == SB_SMP ? "SAMPLES" : c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c >= SB_BANK ? fb_bank_name(c - SB_BANK) : is_drum(trk) ? gb_kind_name[c - 1] : "FACTORY"; }
+COLD static const char *sb_cat_name(int c) { return c >= SB_SMP ? (c == SB_SMP ? "KITS" : c == SB_SMP + 1 ? "SLICES" : "SAMPLES") : c >= SB_LP0 ? LP_CAT[c - SB_LP0] : c == SB_FAV ? "FAVS" : c == SB_USER ? "YOURS" : c >= SB_BANK ? fb_bank_name(c - SB_BANK) : is_drum(trk) ? gb_kind_name[c - 1] : "FACTORY"; }
 /* the sound f: its place in *cat if it is there (a favourite, while FAVS is shown), else its own category and place */
 COLD static int sb_where(int f, int *cat)
 {
@@ -586,7 +589,7 @@ COLD static int sb_where(int f, int *cat)
     if (*cat == SB_FAV) for (int i = 0; i < US_NFAV; i++) if (us_fav[i] == f) return i;
     if (f >= UK_BASE) return -1;
     { int k, b = fb_split(f, &k); if (b >= 0) { *cat = SB_BANK + b; return k; } }
-    if (sm_id(f)) { *cat = SB_SMP; return f - SM_BASE; }
+    if (sm_id(f)) { int k = f - SM_BASE, m = sm_kind(k), n = 0; if (m < 0) return -1; for (int i = 0; i < k; i++) n += sm_kind(i) == m; *cat = SB_SMP + m; return n; }
     if (f >= LP_BASE) { int k = f - LP_BASE; if (!lp_ok(k)) return -1; *cat = SB_LP0 + k / 32; return k % 32; }
     if (f >= FB_BASE) return -1;
     if (f >= US_BASE) { *cat = SB_USER; return f - US_BASE; }
@@ -1488,7 +1491,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
         int f = sb_o[i], fav = 0;
         if (f < 0) {                                     /* a place with nothing: its number (your favourites, your places) */
             char e[4]; *put_u(e, (uint32_t)(sb_pg * 16 + i + 1)) = 0;
-            tile(v, i, sb_pg * 16 + i < sb_n && (sb_cat == SB_FAV || sb_cat == SB_USER || sb_cat == SB_SMP || (sb_cat >= SB_BANK && sb_cat < SB_LP0)) ? e : "", sb_pg * 16 + i < sb_n ? T_EMPTY : T_NONE, 0, 0);
+            tile(v, i, sb_pg * 16 + i < sb_n && (sb_cat == SB_FAV || sb_cat == SB_USER || (sb_cat >= SB_BANK && sb_cat < SB_LP0)) ? e : "", sb_pg * 16 + i < sb_n ? T_EMPTY : T_NONE, 0, 0);
             continue;
         }
         if (sb_cat != SB_FAV && !drum) for (int j = 0; j < US_NFAV; j++) fav |= us_fav[j] == f;
@@ -1497,7 +1500,7 @@ COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category,
     knob(v, 0, "CAT", sb_cat_name(sb_cat), -1, 0);
     knob(v, 1, "PAGE", b, -1, 0);
     if (sb_cat == SB_FAV && isfav) knob(v, 2, "MOVE", "<>", -1, 0); else v->knob[2].label = 0;
-    if (drum || sb_cat == SB_SMP) v->knob[3].label = 0; else knob(v, 3, "FAV", isfav ? "REMOVE" : "ADD", -1, 0);
+    if (drum || sb_cat >= SB_SMP) v->knob[3].label = 0; else knob(v, 3, "FAV", isfav ? "REMOVE" : "ADD", -1, 0);
     for (int i = 0; i < 4; i++) v->knob[i].dial = 0;
 }
 /* (3.3.6) the battery: ADC channel 3 through the FM-1's divider, 147.7 a volt (M-VAVE's own three bars sit at 531 /
@@ -4652,7 +4655,7 @@ COLD static int sb_cat_ok(int c)                         /* a category this trac
 {
     int16_t o[16];
     if (is_drum(trk)) return c == K_KIT + 1;
-    if (c == SB_SMP) return !trk;
+    if (c >= SB_SMP) return !trk && sb_list(c, 0, o) > 0;
     if (c >= SB_BANK && !trk_takes(trk, ENG_FM6)) return 0;
     if (c >= 1 && c <= K_N) return c == 1 && sb_list(1, 0, o) > 0;   /* (FACTORY: one category in kind 1's place) */
     if (c >= SB_LP0) return 1;
