@@ -393,7 +393,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   });
   console.log('  generators:', JSON.stringify(gn));
   check(gn.g === 3 && gn.same.every(x => x) && Math.abs(gn.bpm - 118) < 0.2, 'GENERATORS: NÉON on the 4 tracks as written, its tempo (' + gn.same + ', ' + gn.bpm + ')');
-  check(gn.cards === 8 && gn.names.join() === 'ÉCLATS,VELOURS,ABYSSE,NÉON,ACIDE,JUNGLE,BRUME,MARTEAU', 'GENERATORS: the 8 genres (' + gn.names + ')');
+  check(gn.cards === 23 && gn.names.slice(0, 8).join() === 'ÉCLATS,VELOURS,ABYSSE,NÉON,ACIDE,JUNGLE,BRUME,MARTEAU', 'GENERATORS: the 23 genres (' + gn.names + ')');
   check(await pg.evaluate(() => { const o = genRender(GENRES[4], { steps: 32, dens: 50, root: 9, scale: 0, seed: 7, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], dmode: 1 }); return [0, 1, 2, 3].every(t => o[t].length > 0 && o[t].length <= 128) && o[2].some(n => n.rat & SEQ_SLIDE) && !!document.querySelector('#tab_gen canvas.genroll') && !!$('b_genplay'); }), 'GENERATORS: ACIDE writes its 4 tracks (a 303 line with slides), the take drawn, ▶ there');
   check(await pg.evaluate(() => { let ok = true; for (let seed = 1; seed <= 20; seed++) {   /* (Skynet's identity rules: what makes the genre) */
     const ab = genRender(GENRES[2], { steps: 32, dens: 50, root: 7, scale: 2, seed, tseed: [0, 0, 0, 0], which: [2, 3] }), k = new Set(ab[3].filter(n => n.note === 0).map(n => n.at));

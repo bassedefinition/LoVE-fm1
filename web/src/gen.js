@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * (LoVE, Loup: "les générateurs MIDI sont très mid, on peut faire beaucoup mieux") GENERATORS: eight genres (rules from Loup's Skynet Composer research) that write
+ * (LoVE, Loup: "les générateurs MIDI sont très mid, on peut faire beaucoup mieux") GENERATORS: genres (rules from Loup's Skynet Composer research) that write
  * the 4 tracks' patterns at once, in the key chosen, played as a band plays:
  *  - phrases, not dice: each track rolls ONE bar (its motif), the next bars repeat it with variations (A A' A B), the
  *    fill comes at the end of the phrase, every 4 bars whatever the length (a condition A:B on 16 or 32 steps);
@@ -28,7 +28,22 @@ words({
     'Acid house and techno: a 303 line that mutates (slides, accents, octaves), open hats on the off-beat, rare stabs.',
     'Jungle, drum\'n\'bass: two-step and amen breaks with ghosts, a long sub that glides, dark 9th pads, a chopped break.',
     'Lo-fi hip-hop, boom bap: lazy snare, swung hats, strummed jazz chords (ii-V-I), a walking bass.',
-    'Hardcore, gabber: a kick on every beat, rumble bass after the kicks, hoover stabs, kick rolls in the fills.']
+    'Hardcore, gabber: a kick on every beat, rumble bass after the kicks, hoover stabs, kick rolls in the fills.',
+    'Deep house: soft four on the floor, rootless m9 chords sliding in a block, a bass that goes around the kick, swing.',
+    'French touch, filter house: the pressed clap, a lot of shuffle, disco vamps in 7ths and 9ths, a disco octave bass.',
+    'Hypnotic techno: straight, one chord, a one-note bass, percussion loops of 3, 5, 7 steps that drift against the bar.',
+    'Minimal, microhouse: a rim on 2 and 4, little of everything, a bass of 2 or 3 notes, small loops that drift.',
+    'Trance: i-VI-VII, a gated chord, the rolling bass (the three 16ths after each kick), the open hats on the off-beat.',
+    'Dubstep: half-time (the snare on 3), a long sub, fifths, space.',
+    'Neurofunk, dark drum\'n\'bass: the kick on 1 and the 8th step, bare fifths, a sub under the kicks.',
+    'Liquid drum\'n\'bass: two-step, a ride, ghosts before the snares, jazz m9 chords in a block, a gliding sub.',
+    'Dreamwave: kick on 1 and 3, rim on 2 and 4, major 1-4-5, an octave bass, a melody that sings.',
+    'Darksynth: four on the floor at 132, iv-i, a galloping bass, tom fills.',
+    'Boards of Canada: slow boom bap, bare fifths and sus2, a bass on the kick, a nostalgic melody.',
+    'Amapiano: shakers on all 16 steps, a soft kick, the log drum around the beat, jazz 9th chords, swing.',
+    'Free party, hardtek, tribe: four on the floor at 176, tribal toms, a bass on the kick or a 303.',
+    'Electro, electroclash: the broken 808 kick, a clap on 2 and 4, a galloping bass, a single chord.',
+    'Ambient: no beat, long strummed lydian chords, a pedal, a slow melody.']
 }, {
   tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes : ▶ écoute la prise ici, GÉNÉRER écrit ses patterns sur le FM-1 (celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu du genre (caisse claire en retard, accords grattés, accents, vélocités), jamais de placement au hasard. 🎲 une autre prise du même genre (ou d\'une seule piste) : dessinée tout de suite, écoutée avec ▶, écrite avec GÉNÉRER. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
   genGenre: 'Genre', genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
@@ -42,7 +57,22 @@ words({
     'Acid house et techno : une ligne 303 qui mute (slides, accents, octaves), open hats à contretemps, stabs rares.',
     'Jungle, drum\'n\'bass : breaks two-step et amen avec ghosts, une sub longue qui glisse, pads sombres en 9e, un break découpé.',
     'Lo-fi hip-hop, boom bap : caisse claire paresseuse, charleys swingués, accords jazz grattés (ii-V-I), une basse qui marche.',
-    'Hardcore, gabber : un kick sur chaque temps, basse rumble après les kicks, stabs hoover, roulements de kick dans les fills.']
+    'Hardcore, gabber : un kick sur chaque temps, basse rumble après les kicks, stabs hoover, roulements de kick dans les fills.',
+    'Deep house : quatre temps doux, accords m9 sans fondamentale qui glissent en bloc, une basse autour du kick, du swing.',
+    'French touch, filter house : le clap pressé, beaucoup de shuffle, vamps disco en 7e et 9e, une basse disco en octaves.',
+    'Techno hypnotique : droite, un seul accord, une basse d\'une note, des boucles de percus de 3, 5, 7 pas qui dérivent.',
+    'Minimal, microhouse : un rim sur 2 et 4, peu de tout, une basse de 2 ou 3 notes, des petites boucles qui dérivent.',
+    'Trance : i-VI-VII, un accord gaté, la basse roulante (les trois doubles après chaque kick), les open hats à contretemps.',
+    'Dubstep : half-time (la caisse claire sur le 3), une sub longue, des quintes, de l\'espace.',
+    'Neurofunk, drum\'n\'bass sombre : kick sur le 1 et le 8e pas, quintes à vide, une sub sous les kicks.',
+    'Liquid drum\'n\'bass : two-step, une ride, ghosts avant les caisses, accords jazz m9 en bloc, une sub qui glisse.',
+    'Dreamwave : kick sur 1 et 3, rim sur 2 et 4, majeur 1-4-5, une basse en octaves, une mélodie qui chante.',
+    'Darksynth : quatre temps à 132, iv-i, une basse au galop, des fills de toms.',
+    'Boards of Canada : boom bap lent, quintes à vide et sus2, une basse sur le kick, une mélodie nostalgique.',
+    'Amapiano : shakers sur les 16 pas, kick doux, le log drum autour du temps, accords jazz en 9e, du swing.',
+    'Free party, hardtek, tribe : quatre temps à 176, toms tribaux, une basse sur le kick ou une 303.',
+    'Electro, electroclash : le kick 808 cassé, clap sur 2 et 4, une basse au galop, un seul accord.',
+    'Ambient : sans rythme, longs accords lydiens grattés, une pédale, une mélodie lente.']
 });
 const GEN_SCALES = [[0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 9, 10], [0, 1, 3, 5, 7, 8, 10], [0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 11], [0, 2, 4, 6, 7, 9, 11]];
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -142,7 +172,72 @@ const GENRES = [
   { id: 'marteau', name: 'MARTEAU', bpm: 180, swing: 0, root: 1, scale: 4, steps: 32, mut: 0.15, crash: true, vel: 'machine', acc: [0, 8],
     drums: [[[D.K, '9000900090009000', 124, 127], [D.OH, '0090009000900090', 80, 95], [D.CP, '0000900000009000', 100, 110], [D.HH, '0303030303030303', 40, 56]]],
     fills: ['kicks', 'stutter'], pad: { progs: [[0, 5], [0, 6, 5, 4], [0, 3]], stacks: [[0, 4, 7], [0, 2, 4]], span: 16, rhythm: 'hoover', vel: 88, par: true },
-    bass: 'sur_kick', dust: 'stab' }
+    bass: 'sur_kick', dust: 'stab' },
+  { id: 'soie', name: 'SOIE', bpm: 122, swing: 28, root: 0, scale: 1, steps: 32, mut: 0.2, vel: 'machine', acc: [0, 8],   /* (deep house) */
+    drums: [[[D.K, '9000900090009000', 108, 118], [D.CP, '0000900000009000', 96, 106], [D.OH, '0090009000900090', 80, 92], [D.HH, '3333333333333333', 40, 56], [D.SH, '2222222222222222', 30, 42], [D.RIM, '0000000300000030', 60, 76]]],
+    fills: ['hat'], pad: { progs: [[0, 3], [0, 3, 6, 2], [1, 4], [0, 6, 5, 3]], stacks: [[0, 2, 4, 6, 8], [0, 2, 4, 6]], span: 16, rhythm: 'stab', vel: 84, par: true, root: false },
+    bass: 'autour', dust: 'stab' },
+  { id: 'paillettes', name: 'PAILLETTES', bpm: 124, swing: 40, root: 9, scale: 1, steps: 32, mut: 0.2, vel: 'machine', acc: [0, 4, 8, 12],   /* (french touch, filter house) */
+    drums: [[[D.K, '9000900090009000', 116, 124], [D.CP, '0000900000009000', 106, 116, { nud: -4 }], [D.OH, '0090009000900090', 86, 98], [D.HH, '5353535353535353', 48, 70], [D.SH, '0303030303030303', 34, 46]]],
+    fills: ['roll', 'hat'], pad: { progs: [[0, 3], [0, 5], [3, 4], [5, 6]], stacks: [[0, 2, 4, 6], [0, 2, 4, 6, 8]], span: 16, rhythm: 'pump', vel: 90 },
+    bass: 'octaves', dust: 'stab' },
+  { id: 'spirale', name: 'SPIRALE', bpm: 128, swing: 0, root: 4, scale: 2, steps: 32, mut: 0.12, vel: 'machine', acc: [0, 8],   /* (hypnotic techno) */
+    drums: [[[D.K, '9000900090009000', 116, 124], [D.HH, '7777777777777777', 50, 66], [D.OH, '0090009000900090', 82, 94], [D.RD, '9000900090009000', 56, 64]]],
+    poly: [[D.RIM, 5, 2, 80], [D.CG, 7, 3, 72], [D.BL, 3, 1, 60], [D.TL, 7, 2, 76]],
+    fills: ['hat'], pad: { progs: [[0]], stacks: [[0, 2, 4], [0, 4, 7]], span: 32, rhythm: 'dub', vel: 70, par: true },
+    bass: 'pedale', dust: 'glitch' },
+  { id: 'epure', name: 'ÉPURE', bpm: 124, swing: 16, root: 2, scale: 0, steps: 32, mut: 0.15, vel: 'machine', acc: [0],   /* (minimal, microhouse) */
+    drums: [[[D.K, '9000900090009000', 110, 118], [D.RIM, '0000900000009000', 84, 94], [D.HH, '0030003000300030', 50, 64], [D.SH, '1010101010101010', 30, 40]]],
+    poly: [[D.CG, 5, 2, 70], [D.BL, 7, 2, 58], [D.RIM, 3, 1, 64]],
+    fills: ['hat'], pad: { progs: [[0], [0, 5]], stacks: [[0, 2, 4, 6]], span: 32, rhythm: 'rare', vel: 70 },
+    bass: 'pedale', dust: 'glitch' },
+  { id: 'aurore', name: 'AURORE', bpm: 138, swing: 0, root: 11, scale: 0, steps: 32, mut: 0.15, crash: true, vel: 'machine', acc: [2, 6, 10, 14],   /* (trance) */
+    drums: [[[D.K, '9000900090009000', 118, 124], [D.OH, '0090009000900090', 90, 100], [D.CP, '0000900000009000', 104, 112], [D.HH, '5555555555555555', 44, 60], [D.RD, '0090009000900090', 50, 60]]],
+    fills: ['roll'], pad: { progs: [[0, 5, 6], [0, 5, 2, 6], [5, 6, 0], [0, 6, 5, 6]], stacks: [[0, 2, 4], [0, 2, 4, 7]], span: 8, rhythm: 'gate', vel: 88 },
+    bass: 'roulante', dust: 'stab' },
+  { id: 'gouffre', name: 'GOUFFRE', bpm: 140, swing: 0, root: 5, scale: 2, steps: 32, mut: 0.25, vel: 'trois',   /* (dubstep, half-time) */
+    drums: [[[D.K, '9000000000300000', 110, 124], [D.SN, '0000000090000000', 118, 124], [D.HH, '6060606060606060', 42, 88], [D.OH, '0000000300000000', 80, 92], [D.SN, '0000000000000200', 26, 36]],
+    [[D.K, '9000000000000300', 110, 124], [D.SN, '0000000090000000', 118, 124], [D.HH, '5555555555555555', 42, 88, { rat: 0.15 }], [D.RIM, '0003000000000030', 60, 80]]],
+    fills: ['stutter', 'roll'], pad: { progs: [[0], [0, 1], [0, 5]], stacks: [[0, 4], [0, 2, 4]], span: 32, rhythm: 'pad', vel: 60 },
+    bass: 'half', dust: 'glitch' },
+  { id: 'acier', name: 'ACIER', bpm: 174, swing: 0, root: 4, scale: 0, steps: 32, mut: 0.3, vel: 'trois',   /* (neurofunk, dark dnb: two-step neuro, fifths) */
+    drums: [[[D.K, '9000000900000000', 110, 124], [D.SN, '0000900000009000', 118, 124], [D.SN, '0003000000030000', 26, 36, { nud: -4 }], [D.HH, '7070707070707070', 42, 88], [D.SN2, '0000000000000030', 70, 90, { rat: 0.3 }]]],
+    fills: ['stutter', 'roll'], pad: { progs: [[0], [0, 5], [0, 1]], stacks: [[0, 4]], span: 32, rhythm: 'pad', vel: 58 },
+    bass: 'half', dust: 'glitch' },
+  { id: 'ondee', name: 'ONDÉE', bpm: 174, swing: 0, root: 6, scale: 1, steps: 32, mut: 0.25, vel: 'trois',   /* (liquid dnb) */
+    drums: [[[D.K, '9000000000900000', 104, 120], [D.SN, '0000900000009000', 116, 124], [D.SN, '0003000000030000', 26, 36, { nud: -4 }], [D.RD, '9090909090909090', 50, 72], [D.SH, '0303030303030303', 30, 42]]],
+    fills: ['roll'], pad: { progs: [[0, 3], [0, 5, 3, 4], [1, 4, 0]], stacks: [[0, 2, 4, 6, 8]], span: 16, rhythm: 'pad', vel: 66, par: true, root: false, strum: 3 },
+    bass: 'half', dust: 'stab' },
+  { id: 'mirage', name: 'MIRAGE', bpm: 92, swing: 0, root: 7, scale: 3, steps: 32, mut: 0.15, vel: 'machine', acc: [0, 8],   /* (dreamwave: kick 1 and 3, major 1-4-5) */
+    drums: [[[D.K, '9000000090000000', 112, 120], [D.RIM, '0000900000009000', 96, 106], [D.SN, '0000900000009000', 100, 108], [D.HH, '3030303030303030', 40, 56]]],
+    fills: ['toms'], pad: { progs: [[0, 3, 4], [0, 3, 4, 3], [0, 5, 3, 4]], stacks: [[0, 2, 4], [0, 2, 4, 6]], span: 16, rhythm: 'pad', vel: 76 },
+    bass: 'octaves', dust: 'melo' },
+  { id: 'spectre', name: 'SPECTRE', bpm: 132, swing: 0, root: 4, scale: 0, steps: 32, mut: 0.15, crash: true, vel: 'machine', acc: [0, 4, 8, 12],   /* (darksynth: iv-i, a galloping bass) */
+    drums: [[[D.K, '9000900090009000', 118, 124], [D.SN, '0000900000009000', 116, 124], [D.HH, '0090009000900090', 70, 86], [D.HH, '0000000000000303', 44, 52]]],
+    fills: ['toms', 'roll'], pad: { progs: [[0, 3], [3, 0], [0, 5, 3, 6], [0, 3, 5, 4]], stacks: [[0, 2, 4]], span: 16, rhythm: 'pad', vel: 80 },
+    bass: 'galop', dust: 'stab' },
+  { id: 'pellicule', name: 'PELLICULE', bpm: 92, swing: 18, root: 5, scale: 3, steps: 32, mut: 0.2, vel: 'jouee',   /* (Boards of Canada: boom bap, fifths, nostalgia) */
+    drums: [[[D.K, '9000000900900000', 100, 116], [D.SN, '0000900000009000', 100, 116, { nud: 4 }], [D.HH, '6060606060606060', 44, 70], [D.SH, '0002000200020002', 28, 40]]],
+    fills: ['toms'], pad: { progs: [[0, 5], [0, 3], [5, 3, 0, 4], [0, 1]], stacks: [[0, 4], [0, 1, 4], [0, 4, 8]], span: 8, rhythm: 'swell', vel: 66 },
+    bass: 'sur_kick', dust: 'melo' },
+  { id: 'braise', name: 'BRAISE', bpm: 112, swing: 32, root: 1, scale: 1, steps: 32, mut: 0.2, vel: 'jouee',   /* (amapiano: shakers, soft kick, log drum) */
+    drums: [[[D.K, '9000900090009000', 84, 96], [D.SH, '7575757575757575', 34, 64], [D.RIM, '0003003000300030', 72, 92], [D.CP, '0000000000009000', 90, 100], [D.CG, '0000000300000030', 60, 80]]],
+    fills: ['toms'], pad: { progs: [[1, 4, 0], [0, 3], [1, 4], [0, 5, 1, 4]], stacks: [[0, 2, 4, 6, 8]], span: 8, rhythm: 'stab', vel: 82, par: true, root: false },
+    bass: 'log', dust: 'stab' },
+  { id: 'bitume', name: 'BITUME', bpm: 176, swing: 0, root: 4, scale: 2, steps: 32, mut: 0.15, crash: true, vel: 'machine', acc: [0, 8],   /* (free party, hardtek, tribe) */
+    drums: [[[D.K, '9000900090009000', 122, 127], [D.OH, '0090009000900090', 80, 94], [D.HH, '3333333333333333', 40, 54]],
+    [[D.K, '9000900090009000', 122, 127], [D.OH, '0090009000900090', 80, 94], [D.TL, '0000000300300000', 76, 92], [D.TH, '0030000000000300', 76, 92]]],
+    poly: [[D.TL, 5, 2, 84], [D.CG, 3, 1, 76]],
+    fills: ['kicks', 'roll'], pad: { progs: [[0], [0, 1]], stacks: [[0, 4, 7]], span: 32, rhythm: 'rare', vel: 80 },
+    bass: ['sur_kick', 'acid303'], dust: 'stab' },
+  { id: 'chrome', name: 'CHROME', bpm: 128, swing: 0, root: 9, scale: 0, steps: 32, mut: 0.2, vel: 'machine', acc: [0, 6],   /* (electro, electroclash: the 808 kick broken) */
+    drums: [[[D.K, '9000009000909000', 116, 124], [D.CP, '0000900000009000', 108, 116], [D.HH, '9090909090909090', 56, 76], [D.RIM, '0000000300000300', 64, 80]]],
+    fills: ['roll'], pad: { progs: [[0], [0, 6], [0, 5]], stacks: [[0, 2, 4]], span: 16, rhythm: 'rare', vel: 80 },
+    bass: 'galop', dust: 'glitch' },
+  { id: 'ether', name: 'ÉTHER', bpm: 80, swing: 0, root: 2, scale: 5, steps: 64, mut: 0.1, vel: 'jouee',   /* (ambient: no beat, long chords, a pedal) */
+    drums: [[[D.SH, '0000000200000002', 22, 30], [D.BL, '0000000000000100', 30, 40]]],
+    fills: [], pad: { progs: [[0, 4], [0, 1], [0, 5, 3]], stacks: [[0, 2, 4, 8], [0, 4, 8]], span: 32, rhythm: 'pad', vel: 58, strum: 8 },
+    bass: 'pedale', dust: 'melo' }
 ];
 /* the bus: what one track leaves the next (kick, snare, hats, accents: steps; root: the chord's root a step (MIDI
  * 36..47 + its octave) or -1; next: the next chord's root) */
@@ -232,6 +327,7 @@ function gChordHits(kind, R, span, bars) {
   else if (kind === 'pump') { if (R.chance(0.5)) for (let x = 0; x < span; x += 2) h.push([x, 1.5, x % 4 ? -12 : 0, 0]); else { h.push([0, span, 0, 0]); for (let x = 4; x < span; x += 4) h.push([x - 1, 0.5, -24, cPct(60)]); } }
   else if (kind === 'rare') { h.push([0, 1, 0, cAB(1, 2)]); if (R.chance(0.6)) h.push([10, 1, -10, cPct(50)]); }
   else if (kind === 'pad') h.push([0, span, 0, 0]);
+  else if (kind === 'gate') { const gt = R.pickOf(['1011011010110101', '1101101101101011', '1011101110111010']); for (let x = 0; x < span; x++) if (gt[x % 16] === '1') h.push([x, 0.5, x % 4 ? -14 : 0, 0]); }   /* (the trance gate) */
   else if (kind === 'comp') { h.push([0, span - 0.5, 0, 0]); if (R.chance(0.6) && span >= 16) h.push([R.pickOf([10, 11, 14]), 2, -16, cPct(70)]); }
   else if (kind === 'hoover') for (let x = 0; x < span; x += 4) h.push([x, 2, x % 8 ? -10 : 0, 0]);   /* (the hoover on the beats) */
   return h.filter(([x]) => x < span);
@@ -280,6 +376,14 @@ const G_BASS = {
   roulante(R, dn) { const m = Array(16).fill(null); for (let b = 0; b < 16; b += 4) { m[b + 1] = { k: 'r', len: 0.8, v: -20 }; m[b + 2] = { k: 'r', len: 0.8, ac: true }; m[b + 3] = { k: R.chance(0.15) ? '5' : 'r', len: 0.8 }; } return m; },   /* (KBBB: the 3 after each kick, the 1st softer, never on the kick) */
   octaves(R, dn) { const m = Array(16).fill(null), disco = R.chance(0.4); for (let st = 0; st < 16; st += 2) { m[st] = { k: (st / 2) % 2 ? 'o' : 'r', len: disco ? 0.8 : 1.5, ac: st % 4 === 0 }; if (disco && (st / 2) % 2) m[st + 1] = { k: 'o', len: 0.6, v: -14 }; }
     if (R.chance(0.6)) m[14] = { k: R.pickOf(['5', '7', 'b']), len: 1.5 }; return m; },
+  pedale(R, dn) { const m = Array(16).fill(null), at = R.pickOf([[0, 7], [3, 11], [0, 10, 13], [6, 14], [0, 3, 10]]);   /* (one note, a few attacks: minimal, hypnotic) */
+    at.forEach((x, i) => { if (!i || R.chance(0.5 + dn * 0.4)) m[x] = { k: 'r', len: R.pickOf([1, 1.5, 2.5]), ac: !i }; }); return m; },
+  autour(R, dn) { const m = Array(16).fill(null), at = R.pickOf([[3, 6, 11, 14], [2, 7, 10, 15], [3, 7, 11], [1, 6, 10, 14]]);   /* (around the kick and the stabs: deep house) */
+    at.forEach((x, i) => { if (!i || R.chance(0.55 + dn * 0.4)) m[x] = { k: i ? R.wpick({ r: 4, 5: 1, 7: 1, o: 1 }) : 'r', len: R.pickOf([1, 1.5, 2]), ac: !i }; }); return m; },
+  log(R, dn) { const m = Array(16).fill(null);                                    /* (the amapiano log drum: x..x...x..x..x.., sliding) */
+    [0, 3, 7, 10, 13].forEach((x, i) => { if (!i || R.chance(0.6 + dn * 0.35)) m[x] = { k: R.wpick({ r: 4, o: 2, 5: 2, 3: 1 }), len: 0.8, sl: R.chance(0.3), ac: x === 0 || x === 10 }; }); return m; },
+  galop(R, dn) { const m = Array(16).fill(null), w = R.pickOf([['r', 'r', 'r'], ['r', 'o', 'r'], ['r', 'r', 'o']]);   /* (darksynth, electro: an 8th and two 16ths a beat) */
+    for (let b = 0; b < 16; b += 4) [0, 2, 3].forEach((x, i) => { if (!i || R.chance(0.6 + dn * 0.4)) m[b + x] = { k: b === 12 && i === 2 && R.chance(0.5) ? R.pickOf(['5', 'b']) : w[i], len: i ? 0.5 : 0.9, ac: !i }; }); return m; },
   half(R, dn) { return null; },
   sur_kick(R, dn) { return null; }
 };
@@ -312,11 +416,11 @@ function genBass(g, R, s, sc, root, bus, dn, vr, hum) {
     const role = form[b], bar = role === 'A' || tt ? A : A.map((x, q) => q && R.chance(vr * 2 * g.mut * (role === 'V' ? 0.5 : 0.8)) ? G_BASS[bk](R, dn)[R.ri(16)] || null : x);
     for (let q = 0; q < 16; q++) {
       const st = b * 16 + q, m = bar[tt ? st % Lm : q];
-      if (change(st + 1) && st + 1 < s && R.chance(0.5) && bk !== 'roulante' && bk !== 'contretemps' && !(bk === 'acid303' && !m)) {
+      if (change(st + 1) && st + 1 < s && R.chance(0.5) && bk !== 'roulante' && bk !== 'contretemps' && bk !== 'pedale' && !(bk === 'acid303' && !m)) {
         P.put(st, 1.05, approach(st, bus.root[st + 1]), tt ? 80 : 94, 0, 1 | SEQ_SLIDE, 6); continue;
       }
       if (!m) continue;
-      if ((bk === 'contretemps' || bk === 'roulante') && bus.kick.has(st)) continue;    /* (never on the kick) */
+      if ((bk === 'contretemps' || bk === 'roulante' || bk === 'autour' || bk === 'log') && bus.kick.has(st)) continue;    /* (never on the kick) */
       const k = change(st) && R.chance(0.68) ? 'r' : m.k;                                // (the root where the chord changes)
       const next = bar[tt ? (st + 1) % Lm : (q + 1) % 16], sl = m.sl && next;
       P.put(st, sl ? 1.05 : m.len, fold(gTone(sc, root, bus, st, k), lo, k === 'oo' || k === 'o' ? hi + 12 : hi), vOf(m), 0, (m.rat || 1) | (sl ? SEQ_SLIDE : 0) | (m.ac ? SEQ_ACCENT : 0), q % 4 === 0 ? 8 : 6);
@@ -515,7 +619,7 @@ function drawGen() {
     const h = el('div', '', g.name); h.style.cssText = 'font-family:var(--head);font-weight:800;font-size:24px;letter-spacing:.03em;color:' + (i === GEN.g ? 'var(--acc)' : 'var(--ink)');
     b.append(h, el('div', 'dim', L('genAbout')[i]), el('div', 'dim', g.bpm + ' BPM · ' + NOTE_NAMES[g.root] + ' ' + L('scales')[g.scale]));
     b.children[1].style.fontSize = '12.5px'; b.children[2].style.cssText = 'font-size:11px;margin-top:6px';
-    b.onclick = () => { GEN.g = i; GEN.root = g.root; GEN.scale = g.scale; GEN.steps = g.steps; if (GPV.on) { GPV.bpm = g.bpm; GPV.swing = g.swing; } genKeep(); drawGen(); };
+    b.onclick = () => { GEN.g = i; GEN.root = g.root; GEN.scale = g.scale; GEN.steps = g.steps; GEN.dmode = g.dust === 'melo' ? 1 : 0; if (GPV.on) { GPV.bpm = g.bpm; GPV.swing = g.swing; } genKeep(); drawGen(); };
     gl.appendChild(b);
   });
   c.appendChild(gl);
