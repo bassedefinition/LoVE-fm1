@@ -260,8 +260,8 @@ static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", 
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
                     P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
-                    P_AFL[4] = { SP_FTYPE, SP_A_TRACK, SP_A_FM, SP_A_MUFFLE },                                   /* (LoVE) ACID: its FILTER (DIODE PURE ANALOG), Devilfish's TRACK FM MUFFLER */
-                    P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_VOICE, SP_PRIO }, P_AVO2[4] = { SP_A_ACCDEC, SP_A_SOFT, SP_A_WIDE, SP_TRIM },   /* (LoVE, project 25) ACID's VOICE, VOICE 2 */
+                    P_AFL[4] = { SP_FTYPE, SP_A_SAT, SP_A_TRACK, SP_A_MUFFLE },                                  /* (LoVE) ACID: its FILTER (DIODE PURE ANALOG), SAT (2026-12-20), Devilfish's TRACK MUFFLER */
+                    P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_A_FM, SP_VOICE }, P_AVO2[4] = { SP_PRIO, -1, -1, -1 },   /* (LoVE, project 25) ACID's VOICE, VOICE 2 (2026-12-20: FM here, NOTE on VOICE 2, for SAT) */
                     P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },                                               /* (ACID: LFO > AMP is its FM) */
                     P_HALO1[4] = { SP_E7, SP_E2, SP_E1, SP_E6 }, P_HENV[4] = { SP_E4, SP_E5, -1, -1 },   /* (LoVE, Loup: HALO's essentials) SOUND BRIGHT GRIT WIDTH; ENV (5.28): MOTION VELO (ALG, RATIO: off) */
                     P_A303[4] = { SP_E0, SP_E1, SP_E2, SP_E4 }, P_AMORE[4] = { SP_E5, SP_E6, SP_E7, SP_TRIM }, P_AENV[4] = { SP_E3, SP_A_ACCDEC, SP_A_SOFT, SP_A_WIDE },   /* (5.28) ACID: 303 CUT RES ENV ACCENT, MORE, ENV DEC ACCDEC SOFT WIDE */
@@ -324,14 +324,15 @@ COLD static const pdesc *pdesc_of(int engine, int k)
     }
     if (engine == ENG_ACID) {                                           /* (LoVE, project 25) the 303's Devilfish knobs, in slots it had unused */
         static const char *const N_WIDE[2] = { "303", "WIDE" };
-        static const pdesc A[8] = { { "SUB", PF_PCT, 0, 0 }, { "TRACK", PF_PCT, 0, 0 }, { "MUFFLE", PF_PCT, 0, 0 }, { "SOFT", PF_PCT, 0, 0 },
-                                    { "ACCDEC", PF_NUM, 0, 0 }, { "PW", PF_PCT, 0, 0 }, { "FM", PF_PCT, 0, 0 }, { "RANGE", PF_LIST, 2, N_WIDE } };
-        int a = k == SP_A_SUB ? 0 : k == SP_A_TRACK ? 1 : k == SP_A_MUFFLE ? 2 : k == SP_A_SOFT ? 3 : k == SP_A_ACCDEC ? 4 : k == SP_A_PW ? 5 : k == SP_A_FM ? 6 : k == SP_A_WIDE ? 7 : -1;
+        static const pdesc A[9] = { { "SUB", PF_PCT, 0, 0 }, { "TRACK", PF_PCT, 0, 0 }, { "MUFFLE", PF_PCT, 0, 0 }, { "SOFT", PF_PCT, 0, 0 },
+                                    { "ACCDEC", PF_NUM, 0, 0 }, { "PW", PF_PCT, 0, 0 }, { "FM", PF_PCT, 0, 0 }, { "RANGE", PF_LIST, 2, N_WIDE },
+                                    { "SAT", PF_PCT, 0, 0 } };
+        int a = k == SP_A_SUB ? 0 : k == SP_A_TRACK ? 1 : k == SP_A_MUFFLE ? 2 : k == SP_A_SOFT ? 3 : k == SP_A_ACCDEC ? 4 : k == SP_A_PW ? 5 : k == SP_A_FM ? 6 : k == SP_A_WIDE ? 7 : k == SP_A_SAT ? 8 : -1;
         static const pdesc DET = { "DETUNE", PF_PCT, 0, 0 };   /* (LoVE) WAVE REESE: PW is its two saws' detune */
         if (a == 5 && gb_ev(&S.trk[trk].patch, 5) == 1) return &DET;
         if (a >= 0) return &A[a];
     }
-    if (engine == ENG_ACID && (k == SP_REL || k == SP_EFLT || k == SP_EPIT
+    if (engine == ENG_ACID && (k == SP_EFLT || k == SP_EPIT
         || k == SP_LPIT || k == SP_GLIDE || k == SP_GLMODE || k == SP_DETUNE)) return &none;   /* (LoVE) the 303 has its own
                                                             envelopes and pitch (EDIT > 303: ENV DEC; MORE: SLID): these did nothing on it */
     if (engine == ENG_FM6 && (k == SP_ATK || k == SP_DEC || k == SP_SUS || k == SP_REL || k == SP_EFLT || k == SP_ESHP || k == SP_ESYNC
@@ -1110,7 +1111,7 @@ COLD static int pg_shown(int pg)                 /* (4.0) a page this track has 
     if ((pg == PG_ROLL || pg == PG_GROOVE) && !is_drum(trk)) return 0;   /* (5.48: PULSE's ARP; its SWING) */
     if (is_drum(trk) && (pg == PG_ENVDEST || pg == PG_LFO || pg == PG_LFO3 || pg == PG_LFODEST || pg == PG_SEL || pg == PG_SEL2)) return 0;   /* (PULSE: none) */
     int en = S.trk[trk].patch.engine;
-    if ((en == ENG_FM6 && pg == PG_FILTER) || (en == ENG_ACID && (pg == PG_VOICE2 || pg == PG_ENVDEST))) return 0;   /* (5.28: their values on PAD, MORE, ENV) */
+    if ((en == ENG_FM6 && pg == PG_FILTER) || (en == ENG_ACID && pg == PG_ENVDEST)) return 0;   /* (5.28: their values on PAD, MORE, ENV) */
     return pg != PG_AFLT || en == ENG_ACID;   /* (LoVE: ANALOG cut; the page is the 303's FILTER now) */
 }
 COLD static int grp_of(int b, const uint8_t **l)  /* (4.0) a button's pages, on this track */

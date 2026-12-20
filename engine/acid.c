@@ -94,6 +94,7 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
      * (free on ACID): 0 DIODE (the diodes' squeeze, the default), 1 PURE (Open303, linear), 2 ANALOG (the squeeze full) */
     static const float AN[3] = { ACID_DIODE, 0.0f, 1.0f };   /* (LoVE, Loup 2026-12-19: DIODE first, the default) */
     bass303_set_analog(b, AN[gb_pv(p->p, SP_FTYPE) % 3]);
+    b->sat = p->p[SP_A_SAT];   /* (LoVE, Loup 2026-12-20) SAT: the squeeze, 0 = clean (0..127 kept as 0..1) */
     pots(b, acid_pf[i], m->ke, m->cut);
     extras(b, acid_x[i], p->p);
     if (v->state == V_ON && v->note != acid_note[i]) {       /* LEGATO: the voice layer moved the note, the 303 slides */

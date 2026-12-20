@@ -79,6 +79,7 @@ enum {
 #define SP_A_ACCDEC  SP_DEC         /* ACC DEC: the accented notes' decay, 30 .. 3000 ms (7 = 194 ms, the 303's) */
 #define SP_A_PW      SP_SUS         /* PW: the square's width (64 = the 303's) */
 #define SP_A_FM      SP_LAMP        /* FM: the oscillator into the cutoff */
+#define SP_A_SAT     SP_REL         /* (LoVE, project 35) SAT: the filter's squeeze (DIODE, ANALOG), 127 = full, 0 = clean */
 #define SP_A_WIDE    SP_ESYNC       /* DEC WIDE: DEC's range 30 ms .. 3 s (Devilfish) instead of 200 ms .. 2 s */
 int gb_acid_def(int k);             /* an ACID extra's value as before (-1: k is none) */
 #define GB_NPARAM 48                /* SP_N and room */

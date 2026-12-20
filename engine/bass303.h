@@ -163,6 +163,7 @@ typedef struct bass303 {
     float sm_pw[BASS303_CTRL + 1];
     float cut_s, sc_s, off_s, reso_s;
     float analog;                       /* 0 .. 1 */
+    float sat;                          /* (LoVE) SAT: the squeeze's amount, 0 (clean) .. 1 (bass303_init) */
     /* (LoVE) the extras (bass303_set: BASS303_DECWIDE ..): 0 = off */
     int dec_wide;
     float atk_pw[BASS303_CTRL + 1], atk_y;   /* SOFT ATK: the amp's attack (atk_on: the notes not accented) */

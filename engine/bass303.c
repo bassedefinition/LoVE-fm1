@@ -494,6 +494,7 @@ void bass303_init(bass303_t *b)
 
     /* fixed (Open303 constructor + setSampleRate) */
     b->rc1_c = rc_coeff(3.0f, BASS303_SR);           /* normalAttack */
+    b->sat = 1.0f;                                   /* (LoVE) SAT: the filter's squeeze, full */
     /* (LoVE) the accent sweep (C13 on the 303): charged from the envelope slowly, emptied slower, so that accents
      * close together climb on what the last one left (the "wow"); Open303 follows the envelope in 15 ms instead */
     b->rc2_c = rc_coeff(300.0f, BASS303_SR);
@@ -803,7 +804,12 @@ static void run(bass303_t *b, float *out, int n)
     const float lpc = lite ? 0.01415f : 0.00710f;          /* (LoVE) 100 Hz, one pole */
     /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
     const int lim = r > 1.0f || b->reso_s > 1.0f;
-    const float an = b->analog, an_d = an < 0.0f ? 1.0f : 0.25f + 2.75f * an * r, an_i = 1.0f / an_d;   /* (DIODE, an -1: a fixed squeeze, RESO kept: the loud parts squashed, the peak rings on) */   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
+    /* (LoVE, Loup 2026-12-20: "un signal vraiment clean") SAT scales the squeeze (DIODE's, ANALOG's): 0 = the ladder clean,
+     * as PURE; past RESO 1 (~RES 85) a soft ceiling stays (0.1 at SAT 0: the self-oscillation needs one; +6 dB at RES 127) */
+    const float an = b->analog;
+    float an_d = an == 0.0f ? 0.0f : (an < 0.0f ? 1.0f : 0.25f + 2.75f * an * r) * b->sat;
+    if (lim && an_d < 0.1f + 0.2f * b->sat) an_d = 0.1f + 0.2f * b->sat;   /* (PURE at SAT 1: 0.3, as it was) */
+    const float an_i = an_d > 0.0f ? 1.0f / an_d : 0.0f;   /* (DIODE, an -1: a fixed squeeze, RESO kept: the loud parts squashed, the peak rings on) */   /* (the squeeze grows with RESO: at 0 it is nearly the line, Loup 2026-12-02) */
     float os[BASS303_OS];
     bass303_morph_mix_t mix;
     const int morph = BASS303_MORPH_OSC && square == BASS303_WAVE_MORPH;
@@ -973,8 +979,7 @@ static void run(bass303_t *b, float *out, int n)
                     fby = fb_b0 * (t - fbx) + fb_a1 * fby;
                     fbx = t;
                     t = ym - fby;
-                    if (an != 0.0f && (t > 1e-4f || t < -1e-4f)) t = muffle(t, an_d, an_i);   /* (LoVE) ANALOG: the ladder's input squeezed (below 1e-4 the curve is the line) */
-                    else if (lim) t = muffle(t, 0.3f, 1.0f / 0.3f);   /* (LoVE) PURE past RESO 1: a soft ceiling, the 303 sings, never blows up */
+                    if (an_d > 0.0f && (t > 1e-4f || t < -1e-4f)) t = muffle(t, an_d, an_i);   /* (LoVE) DIODE / ANALOG: the ladder's input squeezed (below 1e-4 the curve is the line); PURE past RESO 1: a soft ceiling */
                     y1 += 2.0f * fb0 * (t - y1 + y2);
                     y2 += fb0 * (y1 - 2.0f * y2 + y3);
                     y3 += fb0 * (y2 - 2.0f * y3 + y4);

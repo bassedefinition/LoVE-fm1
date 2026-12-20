@@ -38,12 +38,14 @@ BUTTONS = [
                "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
                "A layer held + HOME tapped: LOCK")),
     dict(key="EDIT", count=True, engine=True, pages=[
-        ("FILTER", ["FILTER", "TRACK", "FM", "MUFFLE"], "ACID seulement : le filtre (DIODE par défaut, PURE, ANALOG), son suivi du clavier, la FM de l'oscillateur sur la coupure, l'écrêtage doux du VCA (Devilfish)",
-         "ACID only: the filter (DIODE by default, PURE, ANALOG), its key tracking, the oscillator's FM on the cutoff, the VCA's soft clip (Devilfish)", ("ACID",)),
+        ("FILTER", ["FILTER", "SAT", "TRACK", "MUFFLE"], "ACID seulement : le filtre (DIODE par défaut, PURE, ANALOG), sa saturation (100 % : le grain du filtre ; 0 : un son propre, quel que soit le filtre), son suivi du clavier, l'écrêtage doux du VCA (Devilfish)",
+         "ACID only: the filter (DIODE by default, PURE, ANALOG), its saturation (100 %: the filter's grit; 0: a clean sound, whatever the filter), its key tracking, the VCA's soft clip (Devilfish)", ("ACID",)),
         ("VOICE", ["VOICES", "GLIDE", "TYPE", "NOTE"], "POLY, MONO, LEGATO ; le glide ; la priorité",
          "POLY, MONO, LEGATO; glide; priority", ("DUST", "HALO")),
-        ("VOICE", ["SUB", "PW", "VOICES", "NOTE"], "ACID : sous-oscillateur carré −1 octave, largeur du carré (WAVE SQR ; DETUNE en REESE), MONO ou LEGATO, priorité",
-         "ACID: square sub-oscillator −1 octave, square width (WAVE SQR; DETUNE on REESE), MONO or LEGATO, priority", ("ACID",)),
+        ("VOICE", ["SUB", "PW", "FM", "VOICES"], "ACID : sous-oscillateur carré −1 octave, largeur du carré (WAVE SQR ; DETUNE en REESE), la FM de l'oscillateur sur la coupure, MONO ou LEGATO",
+         "ACID: square sub-oscillator −1 octave, square width (WAVE SQR; DETUNE on REESE), the oscillator's FM on the cutoff, MONO or LEGATO", ("ACID",)),
+        ("VOICE 2", ["NOTE", "", "", ""], "ACID : la priorité des notes tenues ensemble",
+         "ACID: which held note plays", ("ACID",)),
         ("VOICE 2", ["TRIM", "DETUNE", "", ""], "le niveau du son, le désaccord (pan et mute : sur HOME)",
          "the sound's level, detune (pan and mute: on HOME)", ("DUST", "HALO")),
         ("VOICE 2", ["TRIM", "DETUNE", "START", ""], "DUST en SLICE ou KIT : le niveau, le désaccord, la partie ou la case sur la 1re touche",
