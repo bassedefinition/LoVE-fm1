@@ -22,7 +22,8 @@ const char *const gb_dkit_names[GB_NKITS] = { "PULSE", "PULSE", "PULSE", "PULSE"
  * that takes a trigger another voice holds ends that voice (an LXR engine plays one hit at a time, as the hats choke) */
 static const int8_t LXR_TRIG[16] = { 0, 1, 3, 2, 5, 6, 5, 2, 3, 2, 2, 4, 4, 5, 2, 4 };
 static const int8_t LXR_OFS[16] = { 0, 0, 0, 0, 0, 0, -3, 7, 3, -5, 5, 0, 5, 12, 10, 12 };
-#define LXR_GAIN 2.0f                                       /* (to level with the other kits: tests/level_tool.c) */
+#define LXR_GAIN 1.26f                                      /* (to level with the other kits: tests/level_tool.c; LoVE 2026-12-20, Loup
+                                                             * "PULSE plus fort que les autres": 2.0 -> 1.26, -4 dB, measured in a mix: host/twin.c levels) */
 static uint32_t lxr_gen[LLXR_ENGINES], lxr_last = 0xFFFFFFFFu;
 static void lxr_block(int kit)
 {

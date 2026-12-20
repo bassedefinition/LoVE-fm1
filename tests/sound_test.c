@@ -657,7 +657,7 @@ static void lxr_test(void)
     }
     printf("  PULSE %.1f dB, peak %.2f\n", e, worst);
     CHECK(!stuck && !silent && worst < 1.5f, "lxr: stuck %d, silent %d, peak %.2f", stuck, silent, worst);
-    CHECK(e > -8.0 && e < -1.0, "lxr: PULSE at %.1f dB, SLOOP's kits -8 .. -2", e);
+    CHECK(e > -12.0 && e < -5.0, "lxr: PULSE at %.1f dB, -12 .. -5 (LoVE 2026-12-20: 4 dB under SLOOP's kits, level with the synths)", e);
     float soft = lxr_hit(GB_KIT_LXR, 2, 0.6f, 100, 0), acc = lxr_hit(GB_KIT_LXR, 2, 1.25f, 100, 0);
     CHECK(acc > soft * 1.2f, "lxr: the accent not louder (%g, %g)", soft, acc);
     for (int k = 1; k < 5; k++) { float pk = lxr_hit(GB_KIT_LXR + k, 0, 1.0f, 300, 0); CHECK(pk > 0.01f && pk < 1.5f, "lxr: %s's kick %g", gb_dkit_names[GB_KIT_LXR + k], pk); }

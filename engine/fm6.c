@@ -78,7 +78,7 @@ static int scale_kbd(int note, const fm6_op *o)
 static int scale_rate(int note, int sens) { int x = note / 3 - 7; x = x < 0 ? 0 : x > 31 ? 31 : x; return (sens * x) >> 3; }
 
 /* a track's patch, through the macros (made once a block when anything changed: one core) */
-typedef struct { fm6_patch p; float dt[6]; int16_t e[8]; uint8_t ok, alg, gen; int16_t uid; } eff_t;   /* (gen: its sound or algorithm changed) */
+typedef struct { fm6_patch p; float dt[6]; int16_t e[8]; uint8_t ok, alg, gen, pend; int16_t uid; } eff_t;   /* (gen: its sound or algorithm changed; pend: the old one kept a block for the notes' fade) */
 /* the bank's voices in use (B1..B27), a track each */
 fm6_patch fm6_user[GB_NTRACK];
 volatile int16_t fm6_user_id[GB_NTRACK] = { -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -121,17 +121,23 @@ static const float LFO_HZ[100] = {
     25.746653f, 27.173913f, 27.578599f, 29.052876f, 30.693677f, 31.191516f, 32.658393f, 34.317090f, 34.674064f, 36.416606f,
     38.197097f, 38.550501f, 40.387722f, 40.749796f, 42.625746f, 44.326241f, 44.883303f, 46.772685f, 48.590865f, 49.261084f };
 
-GB_SMALL static void fm6_block(const gb_patch *gp, int t, float beat)
+/* the track's patch made again if anything changed; now: a note starts, the new sound at once (no block of the old) */
+GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
 {
-    (void)beat;
     eff_t *E = &EF[t];
     int16_t e[8]; for (int k = 0; k < 8; k++) e[k] = (int16_t)gb_ev(gp, k);
     int16_t uid = e[7] >= FM6_NFACTORY && fm6_user_id[t] == e[7] ? e[7] : -1;
     int same = E->ok && E->uid == uid; for (int k = 0; k < 8 && same; k++) same = E->e[k] == e[k];
-    if (!same) {
+    if (same) E->pend = 0;
+    else if (E->ok && !E->pend && !now && (E->e[7] != e[7] || E->uid != uid || E->e[0] != e[0])) {
         /* (LoVE, Loup: "ça bug quand on touche aux paramètres de HALO") another sound or algorithm: the notes playing
-         * fade out in a block (they would go on with the new one's operators and envelopes: a burst, a click) */
-        if (E->ok && (E->e[7] != e[7] || E->uid != uid || E->e[0] != e[0])) E->gen++;
+         * fade out in a block (they would go on with the new one's operators and envelopes: a burst, a click).
+         * (Loup 2026-12-20: "ça craque quand je change les presets de HALO") that block with the OLD sound's operators,
+         * the new one from the next block: faded with the new one's, the fade was itself a click */
+        E->gen++; E->pend = 1; same = 1;
+    }
+    if (!same) {
+        E->pend = 0;
         const fm6_patch *src = e[7] < FM6_NFACTORY ? &fm6_factory[e[7]] : uid >= 0 ? &fm6_user[t] : &fm6_init_voice;   /* (a bank slot not read yet: the init voice) */
         E->uid = uid;
         E->p = *src;
@@ -152,6 +158,12 @@ GB_SMALL static void fm6_block(const gb_patch *gp, int t, float beat)
         }
         E->ok = 1;
     }
+}
+GB_SMALL static void fm6_block(const gb_patch *gp, int t, float beat)
+{
+    (void)beat;
+    eff_t *E = &EF[t];
+    fm6_make(gp, t, 0);
     /* the LFO: its speed, wave, delay (once a block) */
     lfo_t *L = &LF[t];
     const fm6_patch *p = &E->p;
@@ -228,6 +240,7 @@ GB_SMALL static void fm6_start(gb_voice *v, const gb_patch *gp, int fresh)
 {
     int t = v->track;
     fm6_block(gp, t, 0.0f);                                           /* (the patch as it is now) */
+    if (EF[t].pend) fm6_make(gp, t, 1);                               /* (a sound changed in this block: the note on the new one) */
     const eff_t *E = &EF[t];
     const fm6_patch *p = &E->p;
     note_t *n = N(v);

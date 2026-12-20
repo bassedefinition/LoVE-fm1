@@ -132,7 +132,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine != ENG_DRUM && strcmp(gb_presets[i].name, "USR SLICE")) { idx[n] = i; gn[n] = preset_gain(i); n++; }
     double target = 0;
     for (int pass = 0; pass < (check ? 1 : 8); pass++) {
-        for (int j = 0; j < n; j++) { g_try = gn[j]; db[j] = heard3(idx[j], 0); }
+        for (int j = 0; j < n; j++) { g_try = gn[j]; int e = gb_presets[idx[j]].engine; db[j] = heard3(idx[j], 0) - (e == ENG_SAMPLE || e == ENG_SLICE || e == ENG_ACID ? 3.0 : 0.0); }   /* (2026-12-20, Loup: DUST and ACID +3 dB on purpose, in their engines: measured without it) */
         g_try = -1.0;
         if (pass == 0) { memcpy(srt, db, sizeof(double) * n); qsort(srt, n, sizeof(double), cmp); target = srt[n / 2]; }
         if (check) break;
@@ -159,7 +159,7 @@ int main(int argc, char **argv)
     }
     int bad = 0; double lo = 99, hi = -99;
     for (int j = 0; j < n; j++) {
-        double d = db[j] - target - (gb_presets[idx[j]].engine == ENG_SAMPLE || gb_presets[idx[j]].engine == ENG_SLICE ? 3.0 : 0.0);   /* (2026-12-20, Loup: DUST +3 dB on purpose, your samples) */
+        double d = db[j] - target;
         if (d < lo) lo = d;
         if (d > hi) hi = d;
         if (fabs(d) > 1.5) { bad++; printf("  %s: %+.1f dB\n", gb_presets[idx[j]].name, d); }
