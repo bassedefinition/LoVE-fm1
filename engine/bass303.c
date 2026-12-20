@@ -604,6 +604,7 @@ void bass303_note_on(bass303_t *b, int note, int accent, int slide)
         note = 127;
     f = b->tuning * fm_exp2f((float)(note - 69) * (1.0f / 12.0f));
     set_accent_state(b, accent);
+    b->boost = 0.45f + 4.0f * b->accent_gain;   /* (LoVE) the main envelope's push on the amp (faded at note off: run) */
     b->osc_freq = f;
     if (!(slide && b->gate)) {           /* triggerNote; else slideToNote (no retrigger) */
         b->slew_y = f;                   /* pitchSlewLimiter.setState */
@@ -782,7 +783,6 @@ static void run(bass303_t *b, float *out, int n)
     /* (LoVE) 808: the amp decays on DECAY (a8_pw), held or released: a long tail, no cut at note off */
     const int s808 = b->wave == BASS303_WAVE_SINE, reese = b->wave == BASS303_WAVE_REESE;
     const float *amp_pw = s808 ? b->a8_pw : b->gate ? b->ampd_pw : b->amp_acc ? b->ampa_pw : b->ampn_pw;
-    const float amp_boost = b->gate || s808 ? 0.45f + 4.0f * acc : 0.0f;
     const float rdet = b->rdet;
     float phase2 = b->phase2;
     /* the overload guard's lite mode: no oversampling; a change of rate jumps to the new rate's
@@ -838,7 +838,11 @@ static void run(bass303_t *b, float *out, int n)
             b->snap = 1;
         }
         n_inc = b->slew_y * (1.0f / fso);
-        n_a = b->amp_y + amp_boost * b->env_y;
+        /* (LoVE, Loup 2026-12-19: "une saturation étrange dans la release") the main envelope's push on the amp
+         * (0.45 + 4 x accent) went off with the gate at once: an accented note fell -10 dB in 2 ms (a crackle on the
+         * bass, as a clip) before its 50 ms release. Now faded out in 6 ms (sm_pw): the fall is smooth, the tail as long */
+        if (!b->gate && !s808) b->boost = fm_flush(b->boost * b->sm_pw[m]);
+        n_a = b->amp_y + b->boost * b->env_y;
         if (soft) {                                            /* (LoVE) SOFT ATK: y -> 1, from 0 at a trigger */
             if (b->trig) b->atk_y = 0.0f;
             b->atk_y = 1.0f - (1.0f - b->atk_y) * b->atk_pw[m];
