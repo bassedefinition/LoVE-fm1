@@ -3442,7 +3442,7 @@ COLD static void ed_request(void)
             ed_send(cmd, 6 + m); return;
         }
         if (sub == 2) {
-            if (saving || ed_wr.on || ed_sm.on || ed_bk.phase) { ed_err(ED_ERR_BUSY); return; }
+            if (saving || ed_wr.on || ed_sm.on || ed_sm.phase || ed_bk.phase) { ed_err(ED_ERR_BUSY); return; }
             uint32_t m = n < 4 ? 0u : (uint32_t)(r[2] | r[3] << 8);
             if (m != XB_FM6_LEN && m != XB_FM6_LEN2 && m != XB_FM6_LEN3) { ed_err(ED_ERR_BAD); return; }
             ed_bk.on = 1; ed_bk.which = (uint8_t)which; ed_bk.total = m; ed_bk.got = 0;
@@ -3735,7 +3735,7 @@ COLD static void ed_job_done(int ok)
         if (ok && ed_bk.phase == 1 && ed_bk.total > POOL_SECT) { ed_bk.phase = 3; if (!ed_job(ed_bk.at + POOL_SECT, 0, sbuf + POOL_SECT, ed_bk.total - POOL_SECT, 1)) return; ok = 0; }   /* (32 voices: its second sector) */
         if (ok && (ed_bk.phase == 1 || ed_bk.phase == 3) && ed_bk.dir) { ed_bk.phase = 2; if (!pool_dir_job()) return; ok = 0; }   /* (LoVE) the pool's directory: where it is */
         if (ok && ed_bk.phase == 2) { ed_pool.from = pool_next_at(&pool) == POOL_DIR_A ? 0u : 1u; pool = ed_pool; }
-        ed_bk.phase = 0;
+        ed_bk.phase = 0; ed_sm.phase = 0;                     /* (pool_dir_job's mark: else the samples stay "busy" until a restart) */
         if (!ok) { ed_err(ED_ERR_FLASH); return; }
         ed_bank_apply();
         for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];

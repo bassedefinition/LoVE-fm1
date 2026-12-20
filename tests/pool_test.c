@@ -29,7 +29,9 @@ int main(void)
     { pool_dir w = d; w.at[POOL_BK + 2] = 0x9B000u; w.size[POOL_BK + 2] = 0x1000u;
       CHECK(pool_valid(&w) && pool_write(&w, b) == POOL_DIR_BYTES, "with a bank: all slots");
       CHECK(!pool_parse(&e, b, POOL_DIR_BYTES) && e.at[POOL_BK + 2] == 0x9B000u && e.size[POOL_BK + 2] == 0x1000u && e.size[0] == 0x3000u, "the bank read back");
-      CHECK(pool_place(&w, POOL_BK + 3, 0x1000u) == 0x9C000u, "the next bank: after it"); }
+      CHECK(pool_place(&w, POOL_BK + 3, 0x2000u) == 0xDE000u, "the next bank: at the top, the room left whole: %x", pool_place(&w, POOL_BK + 3, 0x2000u));
+      CHECK(pool_place(&w, POOL_BK + 2, 0x1000u) == 0xDF000u, "a bank low in the room, written again: moves up");
+      w.size[23] = 0; CHECK(pool_place(&w, POOL_BK + 3, 0x2000u) == 0xFA000u, "the next bank: the pool's very end"); }
 
     /* refused: a flipped bit, erased flash, a short buffer, a bad place */
     memcpy(b, a, sizeof a); b[20] ^= 1; CHECK(pool_parse(&e, b, POOL_DIR_BYTES), "bad CRC");
