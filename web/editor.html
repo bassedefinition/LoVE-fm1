@@ -638,6 +638,7 @@ const fmtFilt = v => v === 64 ? 'OFF' : v < 64 ? 'LP' + (64 - v) : 'HP' + (v - 6
 function soundName(tk) {
   if (tk.preset === 0xFFFF) return 'OWN SOUND';
   const k = tk.preset & 0x7FFF, ed = tk.preset & 0x8000 ? ' *' : '';
+  if (k >= 2250 && k < 2274) return (POOL.slots && POOL.slots[k - 2250] ? slotLabel(k - 2250) : 'U' + (k - 2249)) + ed;   /* (DUST on a slot of yours: fw SM_BASE) */
   if (k >= 2000) return dxName(k - 2000) + ed;
   if (k >= 1000) { const u = NAMES.user[k - 1000]; return (u ? u.name : 'USER ' + (k - 999)) + ed; }
   const p = NAMES.presets[k]; return (p ? p.name : '#' + k) + ed;
