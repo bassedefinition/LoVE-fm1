@@ -395,6 +395,11 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(gn.g === 3 && gn.same.every(x => x) && Math.abs(gn.bpm - 118) < 0.2, 'GENERATORS: NÉON on the 4 tracks as written, its tempo (' + gn.same + ', ' + gn.bpm + ')');
   check(gn.cards === 8 && gn.names.join() === 'ÉCLATS,VELOURS,ABYSSE,NÉON,ACIDE,JUNGLE,BRUME,MARTEAU', 'GENERATORS: the 8 genres (' + gn.names + ')');
   check(await pg.evaluate(() => { const o = genRender(GENRES[4], { steps: 32, dens: 50, root: 9, scale: 0, seed: 7, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], dmode: 1 }); return [0, 1, 2, 3].every(t => o[t].length > 0 && o[t].length <= 128) && o[2].some(n => n.rat & SEQ_SLIDE) && !!document.querySelector('#tab_gen canvas.genroll') && !!$('b_genplay'); }), 'GENERATORS: ACIDE writes its 4 tracks (a 303 line with slides), the take drawn, ▶ there');
+  check(await pg.evaluate(() => { let ok = true; for (let seed = 1; seed <= 20; seed++) {   /* (Skynet's identity rules: what makes the genre) */
+    const ab = genRender(GENRES[2], { steps: 32, dens: 50, root: 7, scale: 2, seed, tseed: [0, 0, 0, 0], which: [2, 3] }), k = new Set(ab[3].filter(n => n.note === 0).map(n => n.at));
+    const ve = genRender(GENRES[1], { steps: 32, dens: 50, root: 5, scale: 0, seed, tseed: [0, 0, 0, 0], which: [3] })[3];
+    const ns = ab[2]; ok = ok && !ns.some(n => k.has(n.at)) && !ve.some(n => n.note === 0 && n.at === 16 * 96) && ns.every((n, i) => !ns[i + 1] || n.at + n.len <= ns[i + 1].at + 10); }
+    return ok; }), 'GENERATORS: identity: ABYSSE bass never on the kick and one voice, VELOURS 2-step without the kick on the 1 of bar 2');
   await shot('generators');
   await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
   const gu = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
