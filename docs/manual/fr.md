@@ -291,7 +291,7 @@ Un bouton envoyé deux fois de suite fait comme un double tap : la page suivante
 
 # Piste 1 · DUST, le sampler {: .ch-sample }
 
-La piste DUST joue **vos sons**, de trois façons, au choix de <kbd>EDIT</kbd> KNOB 1 **MODE** : **SAMPLE**, un sample joué comme un instrument ; **SLICE**, les parties d'un seul sample ou d'un loop, une par touche ; **KIT**, un sample entier par touche, comme un Drum Rack. Le MODE reste quand vous changez de source. L'écran dessine la forme d'onde : la boucle éclairée en SAMPLE, les coupes et la partie jouée en SLICE, les 16 cases et celle jouée en KIT.
+La piste DUST joue **vos sons**, de trois façons, au choix de <kbd>EDIT</kbd> KNOB 1 **MODE** : **SAMPLE**, un sample joué comme un instrument ; **SLICE**, les parties d'un seul sample ou d'un loop, une par touche ; **KIT**, un sample entier par touche, comme un Drum Rack. Le MODE reste quand vous changez de source. L'écran dessine la forme d'onde : la boucle éclairée en SAMPLE, les coupes et la partie jouée en SLICE, les 16 cases et celle jouée en KIT. Choisir un MODE va sur la première de vos cases qui lui convient (un kit pour KIT) et l'écran le dit (**KIT · nom**).
 
 ## Le mode SAMPLE <b class="st ok">DISPONIBLE</b>
 
@@ -301,7 +301,7 @@ La piste DUST joue **vos sons**, de trois façons, au choix de <kbd>EDIT</kbd> K
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| SAMPLE | le son : une de vos cases U1–U24 (DUST n'a plus de sons d'usine : il ne joue que vos samples ; case vide : **NONE**, silence) |
+| SAMPLE | le son : un de vos instruments U1–U24 (une case à un sample ou à plusieurs zones de touches ; DUST n'a pas de sons d'usine : case vide **NONE**, silence) |
 | TUNE | la hauteur, en demi-tons |
 | BITS | la résolution, en bits : de 16 (propre) à 4 (le plus écrasé) ; moins de bits, plus de grain lo-fi |
 | LOOP | OFF : le sample une fois ; ON : en boucle tant que la note tient |
@@ -364,7 +364,7 @@ Le nouveau sampler de LoVE (inspiré de MASIF) remplace les 4 cases de SLOOP par
 
 ## Envoyer un sample ou un break (éditeur web)
 
-Onglet **Samples**, trois onglets comme les trois modes : **SAMPLE**, **KIT**, **SLICE**. Chacun liste vos cases de ce type : **MODIFIER** relit la case depuis la FM-1 pour la retoucher, **JOUER SUR DUST** la met sur la piste dans ce mode, **SUPPRIMER** libère sa place, **+ NOUVEAU** en crée une. En SAMPLE, la **ROOT NOTE** se choisit par son nom de note, ou **DETECT** la trouve (au 1/16 de demi-ton). Pour une nouvelle case, choisissez un fichier audio (ou **● RECORD** depuis l'entrée de l'ordinateur), réglez START et END, écoutez, inversez, bouclez. Pour un break, **as a BREAK (slices)** :
+Onglet **Samples**, trois onglets comme les trois modes : **SAMPLE**, **KIT**, **SLICE**. Chacun liste vos cases de ce type : **MODIFIER** relit la case depuis la FM-1 pour la retoucher, **JOUER SUR DUST** la met sur la piste dans ce mode, **SUPPRIMER** libère sa place, **+ NOUVEAU** en crée une. En SAMPLE, la **ROOT NOTE** se choisit par son nom de note, ou **DETECT** la trouve (au 1/16 de demi-ton). Pour une nouvelle case, choisissez un fichier audio (ou **● RECORD** depuis l'entrée de l'ordinateur), réglez START et END, écoutez, inversez, bouclez. **RENOMMER** (ou un double-clic sur la case dans « Sur ta FM-1 ») change le nom d'une case sans toucher au son. Un instrument à plusieurs zones (plages de touches) va dans l'onglet SAMPLE. Pour un break, **as a BREAK (slices)** :
 
 - coupez-le en **AUTO** (une tranche par frappe, jusqu'à 8, 12 ou 16), en **GRID** (4, 8 ou 16 tranches égales) ou à la main (double-clic ajoute ou retire une coupe ; **SNAP 1/16** cale les coupes sur les doubles-croches) ;
 - dites combien de mesures il dure : le tempo s'affiche ;
@@ -382,7 +382,7 @@ La piste HALO est une **FM à six opérateurs** (le moteur FM6), compatible avec
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>PRESETS</kbd> tourné : <b>SOUNDS</b> <i>la seule porte</i></p>
 
-<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. <kbd>PRESETS</kbd> choisit et fait défiler ; les touches **jouent** toujours le son choisi pour l'essayer, elles ne changent jamais de son ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris. Sur DUST, HALO et ACID, les sons d'usine sont réunis dans **une seule catégorie FACTORY**, rangés par type (basses, claviers, orgues, nappes, plucks, stabs…). PULSE garde ses KITS.
+<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. <kbd>PRESETS</kbd> choisit et fait défiler ; les touches **jouent** toujours le son choisi pour l'essayer, elles ne changent jamais de son ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris. Sur HALO et ACID, les sons d'usine sont réunis dans **une seule catégorie FACTORY**, rangés par type (basses, claviers, orgues, nappes, plucks, stabs…). **Sur DUST**, SOUNDS liste **vos cases** U1–U24 en trois catégories, **KITS**, **SLICES** et **SAMPLES** (une catégorie vide n'apparaît pas) ; en choisir une met DUST dans le bon MODE. **Sur PULSE**, SOUNDS liste les **9 kits** (INIT, KIT 606… KIT 909, KIT 1… KIT 4).
 
 Les nappes sont rangées en trois catégories de 32 :
 
@@ -523,7 +523,7 @@ Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur
 
 ## Les kits
 
-Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606**, **707**, **808**, **909**, et vos **KIT 1 à KIT 4**. Page **KIT** (<kbd>SEL</kbd>), KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, KIT 1… KIT 4) ; **PRESETS** tourné fait de même depuis n'importe quelle page de PULSE (l'écran dit **PULSE · 808 · 4/9**). PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
+Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606**, **707**, **808**, **909**, et vos **KIT 1 à KIT 4**. Page **KIT** (<kbd>SEL</kbd>), KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, KIT 1… KIT 4) ; **PRESETS** tourné ouvre depuis n'importe quelle page de PULSE la même liste **SOUNDS** que les autres pistes, avec les 9 kits. PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
 
 | Kit | |
 |---|---|
@@ -910,7 +910,7 @@ Avec le MIDI de LoVE tel qu'il est, le MiniLab joue déjà toutes les pistes :
 | 74 | le filtre de piste : 64 ouvert, en dessous coupe-haut, au-dessus coupe-bas (ACID : CUT de la 303) |
 | 76 | vitesse du LFO |
 | 91, 93, 94 | envoi reverb, chorus, delay |
-| 0 + Program Change | le son (banques 9–11 : les nappes DX7 du HALO) |
+| 0 + Program Change | le son (DUST : vos cases remplies dans l'ordre, programme 0 = la première ; banques 9–11 : les nappes DX7 du HALO) |
 
 ### La page mixage <b class="st ok">DISPONIBLE</b>
 
@@ -1052,20 +1052,39 @@ Tout est **déterministe** : la même graine et les mêmes réglages redonnent l
 
 ## La page Générateurs de l'éditeur web <b class="st ok">DISPONIBLE</b>
 
-En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'éditeur web, onglet **Générateurs**. On part d'un **genre**, qui donne un tempo, une tonalité et un caractère :
+En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'éditeur web, onglet **Générateurs**. On part d'un **genre** (23 au choix), qui donne un tempo, une tonalité et un caractère :
 
 | Genre | Style | Tempo et tonalité |
 |---|---|---|
-| **ÉCLATS** | IDM | 168 BPM, ré dorien |
-| **VELOURS** | UK garage 2-step | 132 BPM, fa mineur, swing 55 |
-| **ABYSSE** | deep techno / house hypnotique et indus | 124 BPM, sol phrygien |
-| **NÉON** | French touch / outrun | 118 BPM, mi mineur |
+| **ÉCLATS** | IDM, drill'n'bass | 168 BPM, ré dorien |
+| **VELOURS** | UK garage, 2-step | 132 BPM, fa mineur |
+| **ABYSSE** | Deep techno, dub | 124 BPM, sol phrygien |
+| **NÉON** | French touch, outrun | 118 BPM, mi mineur |
+| **ACIDE** | Acid house et techno | 126 BPM, la mineur |
+| **JUNGLE** | Jungle, drum'n'bass | 170 BPM, do mineur |
+| **BRUME** | Lo-fi hip-hop, boom bap | 88 BPM, ré dorien |
+| **MARTEAU** | Hardcore, gabber | 180 BPM, do# mineur harmonique |
+| **SOIE** | Deep house | 122 BPM, do dorien |
+| **PAILLETTES** | French touch, filter house | 124 BPM, la dorien |
+| **SPIRALE** | Techno hypnotique | 128 BPM, mi phrygien |
+| **ÉPURE** | Minimal, microhouse | 124 BPM, ré mineur |
+| **AURORE** | Trance | 138 BPM, si mineur |
+| **GOUFFRE** | Dubstep | 140 BPM, fa phrygien |
+| **ACIER** | Neurofunk, drum'n'bass sombre | 174 BPM, mi mineur |
+| **ONDÉE** | Liquid drum'n'bass | 174 BPM, fa# dorien |
+| **MIRAGE** | Dreamwave | 92 BPM, sol majeur |
+| **SPECTRE** | Darksynth | 132 BPM, mi mineur |
+| **PELLICULE** | Boards of Canada | 92 BPM, fa majeur |
+| **BRAISE** | Amapiano | 112 BPM, do# dorien |
+| **BITUME** | Free party, hardtek, tribe | 176 BPM, mi phrygien |
+| **CHROME** | Electro, electroclash | 128 BPM, la mineur |
+| **ÉTHER** | Ambient | 80 BPM, ré lydien |
 
 - **Tonalité** et **gamme** : mineur, dorien, phrygien, majeur, mineur harmonique, lydien.
 - **Pas** (16, 32 ou 64), **densité**, et **destination** : le pattern qui joue ou un des patterns 1 à 8.
 - **Son tempo et son swing** : cochée, le projet prend ceux du genre.
 - **Pistes à cocher** : une piste non cochée garde ses notes, mais elle guide quand même les autres (une basse écrite à la main oriente les accords, par exemple).
-- **🎲** : une nouvelle prise, pour tout ou pour une seule piste. Chaque prise a un **numéro** : le même numéro redonne le même résultat.
+- **▶ ÉCOUTER** joue la prise dans l'éditeur, **GÉNÉRER** l'écrit sur la FM-1. **🎲** tire une autre prise (pour tout ou une seule piste) sans rien écrire. **VARIATION** : combien les mesures s'écartent de la première ; **GROOVE** : le jeu du genre (caisse claire en retard, accords grattés, accents), jamais de placement au hasard. Chaque prise a un **numéro** : le même numéro redonne le même résultat.
 - **↶ comme avant** : remet les patterns d'avant la génération.
 
 # L'éditeur web {: .ch-love }

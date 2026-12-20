@@ -1072,10 +1072,10 @@ static void sc_midi(void)
     for (int i = 0; i < 80 && snd_voices(&S); i++) wait_ms(100);   /* (a pad's release: SOFT PAD rings a few seconds) */
     EXPECT(snd_voices(&S) == 0, "notes left on after their note-offs, 9 s on (%d voices)", snd_voices(&S));
     /* a program change: track 1's sound changes */
-    int before = preset_of[0];
-    midi_send(0xC0, 5, 0); wait_ms(200);
-    printf("[%8.3f]    program change 5: track 1's preset %d -> %d\n", tw_s(), before, preset_of[0]);
-    EXPECT(preset_of[0] != before, "a program change did nothing");
+    int before = preset_of[1];                       /* (LoVE: on HALO; DUST's programs are your slots, none in the twin) */
+    midi_send(0xC1, 5, 0); wait_ms(200);
+    printf("[%8.3f]    program change 5: track 2's preset %d -> %d\n", tw_s(), before, preset_of[1]);
+    EXPECT(preset_of[1] != before, "a program change did nothing");
     /* the clock: SYNC EXT, START, 24 pulses a beat at 100 BPM, then STOP */
     MC.sync = MIDI_SYNC_EXT;
     midi_send(0xFA, 0, 0);
@@ -1132,7 +1132,7 @@ static void sc_midi2(void)
         EXPECT(pan < 0.01f && rev > 0.99f && fabsf(dly - 64 / 127.0f) < 0.01f, "channel %d: pan or sends not set", c + 1);
         EXPECT(pb, "channel %d: the bend not followed", c + 1);
         if (!is_drum(t)) EXPECT(held && !still, "channel %d: the sustain pedal (held %d, ended %d)", c + 1, held, !still);
-        EXPECT(pc, "channel %d: a program change did nothing", c + 1);
+        if (t) EXPECT(pc, "channel %d: a program change did nothing", c + 1);   /* (DUST: your slots, none in the twin) */
     }
     wait_ms(1500);
     EXPECT(snd_voices(&S) == 0, "notes left on (%d voices)", snd_voices(&S));
