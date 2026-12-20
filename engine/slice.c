@@ -179,7 +179,7 @@ static int slc_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *ou
         dc *= dk;
         k += kd;
         lp += (s + GB_BIAS - lp) * k;
-        out[i] = lp * 0.5f;
+        out[i] = lp * 0.708f;                          /* (LoVE 2026-12-20, Loup: DUST a bit under the other tracks: +3 dB) */
     }
     SV(v).frac = fr; SV(v).s0 = s0; SV(v).s1 = s1; SV(v).lp = lp; SV(v).dec = dc; SV(v).ramp = rp;
     SV(v).pos = pos; SV(v).pred = pr; SV(v).idx = ix;

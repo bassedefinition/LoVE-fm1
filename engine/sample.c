@@ -199,7 +199,7 @@ GB_HOT static int smp_render(gb_voice *v, const gb_patch *p, const gb_mod *m, fl
         if (dg > 0.0f) s = gb_softclip(s + s * dg);
         k += dk;
         lp += (s + GB_BIAS - lp) * k;
-        out[i] = lp * 0.5f;
+        out[i] = lp * 0.708f;                          /* (LoVE 2026-12-20, Loup: DUST a bit under the other tracks: +3 dB) */
         if (ended) break;
     }
     SS(v).frac = fr; SS(v).s0 = s0; SS(v).s1 = s1; SS(v).lp = lp; SS(v).ended = (uint8_t)ended;
