@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 34u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 35u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -37,7 +37,8 @@
                                                    * 29 (LoVE): DUST's KIT volumes; 30: each cell's PITCH DECAY PLAY;
                                                    * 31: each track's QUANT grid; 32: HOME's LO CUT;
                                                    * 33: each drum sound's own swing (seq nsw; older: as the track);
-                                                   * 34: PULSE's BELL model (6; 27..33's 6 was SAMPLE: gone) */
+                                                   * 34: PULSE's BELL model (6; 27..33's 6 was SAMPLE: gone);
+                                                   * 35: ACID's SAT (SP_A_SAT on its unused REL; older: 127, the squeeze full) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -736,7 +737,10 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     if (ver < 25) {                                   /* older: ACID's unused ATK DEC SUS ... as the 303 played them */
         for (int t = 0; t < PRJ_NTRK && t < GB_NTRACK; t++) if (s->trk[t].patch.engine == ENG_ACID)
             for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0) gb_patch_set(&s->trk[t].patch, k, gb_acid_def(k));
-        if (x && x->ps) ps_acid_old(x->ps);
+        if (x && x->ps) ps_acid_old(x->ps, -1);
+    } else if (ver < 35) {                            /* older: ACID's REL unused, its SAT full (as it sounded) */
+        for (int t = 0; t < PRJ_NTRK && t < GB_NTRACK; t++) if (s->trk[t].patch.engine == ENG_ACID) gb_patch_set(&s->trk[t].patch, SP_A_SAT, 127);
+        if (x && x->ps) ps_acid_old(x->ps, SP_A_SAT);
     }
     if (ver < 3 && x) {                               /* older: the effects as they were, no preset known */
         x->dly_div = 0xFF;

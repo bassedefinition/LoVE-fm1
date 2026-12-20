@@ -3787,8 +3787,15 @@ static void sc_acidflt(void)
     EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 1 && !strcmp(V.knob[kn].value, "PURE"), "FILTER +1: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
     turn(ENC_KNOB1 + kn, 1); wait_ms(150); shot("acid-filter");
     EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2 && !strcmp(V.knob[kn].value, "ANALOG"), "FILTER +2: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    {   /* (LoVE, Loup 2026-12-20) SAT, beside it: the squeeze full at first, down to 0 (clean), kept */
+        int ks = knob_named("SAT");
+        EXPECT(ks >= 0 && gb_pv(S.trk[2].patch.p, SP_A_SAT) == 127 && !strcmp(V.knob[ks].value, "100"), "ACID: no SAT 100 by FILTER (%d %d)", ks, gb_pv(S.trk[2].patch.p, SP_A_SAT));
+        if (ks >= 0) { turn(ENC_KNOB1 + ks, -127); wait_ms(150); shot("acid-sat"); }
+        EXPECT(gb_pv(S.trk[2].patch.p, SP_A_SAT) == 0, "SAT not down to 0 (%d)", gb_pv(S.trk[2].patch.p, SP_A_SAT));
+    }
     check_project_roundtrip("ACID FILTER");
     EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2, "ACID's FILTER not kept (%d)", gb_pv(S.trk[2].patch.p, SP_FTYPE));
+    EXPECT(gb_pv(S.trk[2].patch.p, SP_A_SAT) == 0, "ACID's SAT not kept (%d)", gb_pv(S.trk[2].patch.p, SP_A_SAT));
     keydown(white_key[3]); double pk = peak_over(300); keyup(white_key[3]); wait_ms(300);
     EXPECT(pk > 0.002, "ACID on ANALOG silent (%.4f)", pk);
     trk = 1; tap(B_HOME); wait_ms(200); int other = 0;
