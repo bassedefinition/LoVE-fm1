@@ -443,8 +443,6 @@ COLD static void kit_clear(int k);
 COLD static int kit_blank(int k);
 /* (LoVE, Loup 2026-12-02) the tracks' names: DUST the sampler, HALO the pads and keys, ACID the 303, PULSE the drums */
 static const char *const TRK_NAME[4] = { "DUST", "HALO", "ACID", "PULSE" };
-/* (5.37) DUST's factory KIT, its 16 sounds in the keys' order (tools/mklovebank.py KIT_NAMES) */
-static const char *const KIT_NAME[16] = { "OPERA", "MEOW", "GUN", "HEY", "KICK", "SNARE", "CLAP", "HAT", "LASER", "RISE", "WOOF", "CHOIR", "DROP", "BOOM", "SCRTCH", "HORN" };
 static uint8_t glue_sel = 3;                       /* (LoVE) GLO > GLUE: the track KNOB 2 shows (PULSE first: the kick) */
 /* (LoVE) what GLUE and the limiter take off the mix now, in tenths of a dB (the meter on GLUE and TRACKS) */
 static int gr_db10(void)
@@ -539,9 +537,11 @@ COLD static int snd_ok(int f)
  * LOOP) are not offered; DUST's modes still start from them, on a slot of yours */
 #define fact_smp(i) ((gb_presets[i].engine == ENG_SAMPLE && gb_presets[i].e[0] < 5) || (gb_presets[i].engine == ENG_SLICE && (gb_presets[i].e[0] == 0 || gb_presets[i].e[0] == 25)))
 COLD static const char *usr_label(int k);
-COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : sm_id(f) ? usr_label(f - SM_BASE) : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? (lp_ok(f - LP_BASE) ? lp_nm[f - LP_BASE] : "") : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
+COLD static const char *dust_src(void);
+/* (a hidden one, a project or a clip from before 5.64: what DUST plays now, a slot of yours or NONE, never its old name) */
+COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : sm_id(f) ? usr_label(f - SM_BASE) : f >= 0 && f < gb_npresets && fact_smp(f) ? dust_src() : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? (lp_ok(f - LP_BASE) ? lp_nm[f - LP_BASE] : "") : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
 /* your favourites (as SLOOP 2.7's): 16 places, the first category of SOUNDS, each on its white key; kept with your sounds */
-COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && !sm_id(f) && (f >= gb_npresets || gb_presets[f].engine != ENG_DRUM); }
+COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && !sm_id(f) && (f >= gb_npresets || (gb_presets[f].engine != ENG_DRUM && !fact_smp(f))); }
 /* (LoVE) a favourite the track shown can take (your sounds: checked when chosen, their engine is in the flash) */
 COLD static int fav_here(int f) { return f >= FB_BASE ? trk_takes(trk, ENG_FM6) : f >= US_BASE ? !is_drum(trk) : f >= 0 && f < gb_npresets && trk_takes(trk, gb_presets[f].engine); }
 /* SOUNDS (3.2; EDIT 6/6, and what PRESETS opens): the sounds by category, 16 a page, each on its white key. The
@@ -556,7 +556,11 @@ static int16_t sb_o[16];                                           /* the page's
 static uint32_t sb_t, fav_t;
 /* (LoVE 2026-12-20, Loup: "le kit est rangé dans une page sample") a slot of yours by kind: 0 a kit (sent as one), 1 a break
  * or sound cut (SLICE), 2 one sound (SAMPLE, an instrument); -1 empty */
-COLD static int sm_kind(int k) { int z = smp_user_nz(k); return !z ? -1 : kit_sheet(k + 1) ? 0 : z == 1 ? 2 : 1; }
+COLD static int sm_kind(int k)
+{
+    int z = smp_user_nz(k); const smp_zone *a = smp_zone_of(SMP_USR | (uint32_t)k << 5);
+    return !z ? -1 : kit_sheet(k + 1) ? 0 : z == 1 || a->hi > a->lo ? 2 : 1;   /* (an instrument: one zone, or zones over key ranges; a kit's and a break's: a key each) */
+}
 COLD static int sb_list(int c, int first, int16_t *o)              /* category c: its 16 sounds from `first`; its places */
 {
     int n = 0;
@@ -1550,7 +1554,7 @@ COLD static void fill_view(ui_view *v)
     { int g = gr_db10(); v->gr10 = (uint16_t)(g < 5 ? 0 : g);   /* (under half a dB: no meter) */ }
     v->octave = (int8_t)(is_drum(trk) ? 0 : oct); v->hot_k = (uint8_t)((uint32_t)(now - t_hot) < 1000000u * lsb ? hot_k : 255u);
     v->pat_badge = (int8_t)Q.t[trk].cur; v->pat_next = (uint8_t)(Q.t[trk].next != SEQ_NONE ? Q.t[trk].next : 255u);
-    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0; v->kit_names = 0; v->kit_sheet = 0; v->kit_hit = -1; v->kit_vol = 0; v->wave = 0; v->wv_ls = v->wv_le = v->wv_hit = 255; v->wcut_n = 0;
+    v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0; v->kit_sheet = 0; v->kit_hit = -1; v->kit_vol = 0; v->wave = 0; v->wv_ls = v->wv_le = v->wv_hit = 255; v->wcut_n = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
     /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM") the heart's 2 frames a beat: the beat's first quarter
@@ -2196,7 +2200,7 @@ COLD static void fill_view(ui_view *v)
                 int n = t->brk ? t->brk : div < 4 ? 4 << div : t->non ? t->non : 1;
                 v->chop_n = (uint8_t)(t->len ? n : 0); v->chop_s = (uint8_t)(gb_ev(q, 2) % n);
                 v->kit_hit = (int8_t)(last_notes[trk] >= 60 ? (last_notes[trk] - 60) % n : -1);   /* (key k: cell k) */
-                v->kit_names = src == 0 && n == 16 ? KIT_NAME : 0; v->kit_sheet = kit_sheet(src); v->kit_vol = dust_kit(q) ? kvol : 0;
+                v->kit_sheet = kit_sheet(src); v->kit_vol = dust_kit(q) ? kvol : 0;
                 if (dust_slice(q) && wave_of((uint32_t)slice_zone(src), t->len)) {   /* (5.38) a break of yours: drawn, its cuts, the slice played */
                     int m = n < 16 ? n : 16; v->wave = wv; v->wcut_n = (uint8_t)m;
                     for (int j = 0; j <= m; j++) { uint32_t at = j == n ? t->len : t->brk ? 2u * (smp_zone_of((uint32_t)slice_zone(src) + (uint32_t)j)->off - smp_zone_of((uint32_t)slice_zone(src))->off) : div < 4 ? (uint32_t)((uint64_t)t->len * (uint32_t)j / (uint32_t)n) : j < t->non ? (uint32_t)t->on[j] * 4u : t->len;
@@ -3063,7 +3067,7 @@ static void apply_preset(int t, int np);
 COLD static void ed_apply(int a, int k)               /* a track's sound from the editor: a preset, a bank's, a pad, yours, a kit */
 {
     if (k >= UK_BASE) return; else if (fb_split(k, 0) >= 0) apply_bank(a, k); else if (k >= LP_BASE) apply_pad(a, k - LP_BASE); else if (k >= FB_BASE) return;
-    else if (k >= US_BASE) { if (!is_drum(a)) apply_user(a, k - US_BASE); } else if (k < gb_npresets && trk_takes(a, gb_presets[k].engine)) apply_preset(a, k);
+    else if (k >= US_BASE) { if (!is_drum(a)) apply_user(a, k - US_BASE); } else if (k < gb_npresets && trk_takes(a, gb_presets[k].engine) && !fact_smp(k)) apply_preset(a, k);
 }
 /* program n: the n-th sound in PRESETS' order (the factory's, then yours); Bank Select before it reaches further, as
  * on SLOOP: bank 1 the sounds 128..255, bank 8 your sounds straight (program n: your place n). The drum track: kit n */
@@ -3087,7 +3091,7 @@ COLD static int midi_nth_preset(int t, int n, int *count)
     int c, j = 0, at = -1;
     for (int r = 1; r <= gb_npresets; r++)
         for (int i = 0; i < gb_npresets; i++)
-            if (preset_rank(i, &c) == r && trk_takes(t, gb_presets[i].engine)) { if (j == n) at = i; j++; }   /* (the kits and the rest: each its own ranks) */
+            if (preset_rank(i, &c) == r && trk_takes(t, gb_presets[i].engine) && !fact_smp(i)) { if (j == n) at = i; j++; }   /* (the kits and the rest: each its own ranks) */
     if (count) *count = j;
     return at;
 }
@@ -4578,9 +4582,9 @@ COLD static int snd_load(int f)                          /* a sound onto the tra
 {
     if (f >= UK_BASE) return 0;
     if (sm_id(f)) {                                      /* (LoVE) a slot of yours on DUST: its MODE by what it holds */
-        int k = f - SM_BASE, z = smp_user_nz(k);
-        if (trk || !z) return 0;
-        int to = kit_sheet(k + 1) ? 2 : z == 1 ? 0 : 1; dust_on(to, k); preset_of[0] = f;
+        int k = f - SM_BASE, to = 2 - sm_kind(k);
+        if (trk || to > 2) return 0;
+        dust_on(to, k);
         char b[32], *p = put_s(b, to == 2 ? "KIT · " : to ? "SLICE · " : "SAMPLE · "); put_s(p, usr_label(k))[0] = 0; say(b); return 1;
     }
     if (fb_split(f, 0) >= 0) return apply_bank(trk, f);
@@ -4634,29 +4638,38 @@ COLD static void apply_preset(int t, int np)             /* a track's sound: a p
  * DUST's MODE, knob 1 of EDIT: SAMPLE (one sound played on the keys, at their pitch), SLICE (one sound or loop cut, a
  * part on each key), KIT (a sound on each key, each cell its VOLUME PITCH PLAY DECAY). A slot of yours is kept where it fits */
 COLD static void dust_pin(int kit) { gb_patch_set(&S.trk[0].patch, SP_X0, kit ? 127 : 1); base[0][SP_X0] = S.trk[0].patch.p[SP_X0]; }
-COLD static void dust_on(int to, int slot)      /* DUST in MODE to (0 SAMPLE 1 SLICE 2 KIT) on slot of yours (-1: the mode's start) */
+COLD static void dust_on(int to, int slot)      /* DUST in MODE to (0 SAMPLE 1 SLICE 2 KIT) on slot of yours (-1: none) */
 {
     gb_patch *q = &S.trk[0].patch; int first = -1;
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
     if (first < 0) return;
-    apply_preset(0, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
-    if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[0][SP_E0] = q->p[SP_E0]; }
+    apply_preset(0, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (the mode's start: KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
+    if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[0][SP_E0] = q->p[SP_E0]; preset_of[0] = SM_BASE + slot; }   /* (SOUNDS: SAMPLES, on it) */
     if (to) dust_pin(to == 2);
     if (to == 2 && slot >= 0) kit_sheet_load(slot + 1);  /* (a kit of yours: its cells as sent) */
 }
-COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KIT; (5.40) a slot of yours kept where it plays */
+COLD static const char *dust_src(void)          /* what DUST plays: a slot of yours, else NONE */
 {
-    gb_patch *q = &S.trk[trk].patch;
-    int m = dust_kit(q) ? 2 : q->engine == ENG_SLICE, to = m + (d > 0 ? 1 : -1), first = -1;
+    const gb_patch *q = &S.trk[0].patch; int v = gb_ev(q, 0), k = q->engine == ENG_SLICE ? v - 1 : v - smp_nsets();
+    return k >= 0 && k < SMP_NUSR && smp_user_nz(k) ? usr_label(k) : "NONE";
+}
+/* slot k in MODE to: SAMPLE an instrument; SLICE any (strict: a break or a sound cut); KIT several sounds (strict: a kit sent as one) */
+COLD static int dust_fits(int to, int k, int strict)
+{
+    int m = sm_kind(k);
+    return m < 0 ? 0 : to == 2 ? smp_user_nz(k) >= 2 && (!strict || !m) : to ? !strict || m == 1 : m == 2;
+}
+COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KIT; (5.40) a slot of yours kept where it fits */
+{
+    gb_patch *q = &S.trk[0].patch;
+    int m = dust_kit(q) ? 2 : q->engine == ENG_SLICE, to = m + (d > 0 ? 1 : -1);
     if (to < 0 || to > 2 || trk) return;
-    int src = gb_ev(q, 0), slot = m ? (src >= 1 && src <= SMP_NUSR ? src - 1 : -1) : src - smp_nsets();
-    if (slot >= SMP_NUSR || (slot >= 0 && !smp_user_nz(slot)) || (to == 2 && smp_user_nz(slot) < 2)) slot = -1;   /* (KIT: a slot of sounds) */
+    int src = gb_ev(q, 0), slot = m ? src - 1 : src - smp_nsets();
+    if (slot < 0 || slot >= SMP_NUSR || !dust_fits(to, slot, 0)) slot = -1;
     /* (LoVE 2026-12-20, Loup: "j'ai mis des samples dans un kit mais j'arrive pas à y accéder") no factory sound now: the
-     * first slot of yours that fits the MODE (KIT: a kit sent as one, else a slot of sounds; SAMPLE: one sound), not NONE */
-    for (int pass = 0; slot < 0 && pass < 2; pass++)
-        for (int i = 0; i < SMP_NUSR && slot < 0; i++) { int z = smp_user_nz(i);
-            if (to == 2 ? z >= 2 && (pass || kit_sheet(i + 1)) : to ? z >= 1 && (pass || !kit_sheet(i + 1)) : z == 1) slot = i; }
-    (void)first; dust_on(to, slot); if (slot >= 0) preset_of[0] = SM_BASE + slot;   /* (SOUNDS: SAMPLES, on it) */
+     * first slot of yours that fits the MODE, the closest kind first */
+    for (int pass = 0; slot < 0 && pass < 2; pass++) for (int i = 0; i < SMP_NUSR && slot < 0; i++) if (dust_fits(to, i, !pass)) slot = i;
+    dust_on(to, slot);
     char b[32], *p = put_s(b, to == 2 ? "KIT · " : to ? "SLICE · " : "SAMPLE · ");
     put_s(p, slot >= 0 ? usr_label(slot) : "NONE")[0] = 0; say(b);
 }
@@ -4811,11 +4824,19 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
         if (s != v - d) { ktog_stop(); if (k) kit_sheet_load(s); }   /* (5.42: a kit of yours, its cells as sent) */
         dust_pin(k); v = s;
     }
+    if (pi == SP_E0 && q->engine == ENG_SAMPLE) {          /* (LoVE) SAMPLE's: only your instruments (no factory sound now) */
+        int b = smp_nsets(), s = v - d, x = s < b ? b - 1 : s;
+        for (int n = d < 0 ? -d : d; n; ) { x += d > 0 ? 1 : -1; if (x < b || x >= b + SMP_NUSR) break; if (sm_kind(x - b) == 2) { s = x; n--; } }
+        v = s;
+    }
     v = v < r->min ? r->min : v > r->max ? r->max : v;
     base[trk][pi] = q->p[pi] = gb_nv(v, r->min, r->max);
     if (pi == SP_VOICE || pi == SP_PRIO) snd_owner_off(&S, GB_OWNER(OWN_KEY, 0));   /* (the notes held so far: let go) */
     ml_knob(trk, pi + 1);
-    if (preset_of[trk] >= 0) preset_of[trk] = -preset_of[trk] - 2;       /* edited: from that preset, now its own */
+    if (!trk && pi == SP_E0) {                                             /* (DUST's source: on that slot, as SOUNDS chose it) */
+        int k = gb_ev(q, 0) - (q->engine == ENG_SLICE ? 1 : smp_nsets());
+        preset_of[0] = k >= 0 && k < SMP_NUSR && smp_user_nz(k) ? SM_BASE + k : -1;
+    } else if (preset_of[trk] >= 0) preset_of[trk] = -preset_of[trk] - 2;   /* edited: from that preset, now its own */
     lock_param = pi;                                                       /* (what a step's lock is on, next) */
     if (!is_drum(trk)) for (unsigned i = 0; i < sizeof LOCKABLE; i++) if (LOCKABLE[i] == pi) motion_rec(pi);
 }
