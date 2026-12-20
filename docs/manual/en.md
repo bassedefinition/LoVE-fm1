@@ -301,7 +301,7 @@ The DUST track plays **your sounds**, three ways, chosen with <kbd>EDIT</kbd> KN
 
 | Setting | What it does |
 |---|---|
-| SAMPLE | the sound: SUB, KEYS, CHORD, PAD, VOX (factory, made for LoVE), or one of your slots U1–U24 |
+| SAMPLE | the sound: one of your slots U1–U24 (DUST has no factory sounds any more: it plays only your samples; an empty slot: **NONE**, silence) |
 | TUNE | the pitch, in semitones |
 | BITS | the resolution, in bits: from 16 (clean) down to 4 (most crushed); fewer bits, more lo-fi grit |
 | LOOP | OFF: the sample once; ON: looped while the note is held |
@@ -324,7 +324,7 @@ In MIDI on channel 1, note 60 is slice 1. The sequencer plays the slices in the 
 
 | Setting | What it does |
 |---|---|
-| SOURCE | **LOOP** (a bar of drums at 120 BPM, built in) or a sound or break from your slots U1–U24 |
+| SOURCE | a sound or break from your slots U1–U24 (empty: **NONE**) |
 | SLICES | **4, 8, 16, 32** equal slices, **AUTO** (one per hit, found for you) or, for a break sent from the editor, its cuts |
 | PITCH | faster = higher |
 | TRIG | **ONE** the slice to its end; **GATE** while the key is held; **LOOP** looped while it is held |
@@ -334,7 +334,7 @@ In MIDI on channel 1, note 60 is slice 1. The sequencer plays the slices in the 
 | TONE | a gentle filter |
 
 <div class="tip" markdown="1">
-At 120 BPM and SLICES 16, the LOOP's slices fall on the steps: playing the 16 in order gives the bar back.
+A one-bar break sent with its tempo and SLICES 16: the slices fall on the steps, playing the 16 in order gives the bar back.
 </div>
 
 ## KIT mode <b class="st ok">AVAILABLE</b>
@@ -345,14 +345,14 @@ Like a Drum Rack: **a whole sample on each white key**. The screen shows the 16 
 
 | Setting | What it does |
 |---|---|
-| SOURCE | factory **KIT** (OPERA, MEOW, GUN, HEY, drums, LASER, RISE, DROP…) or a kit from your slots U1–U24 |
+| SOURCE | a kit from your slots U1–U24 (made in the web editor, **Make a kit** tab; empty: **NONE**) |
 | VOLUME | the cell's level |
 | PITCH | its pitch, ±24 semitones |
 | PLAY | **ONE** played whole; **GATE** while the key is held; **LOOP** looped while held; **TOGGLE** one tap starts the loop, another stops it |
 | DECAY | its fall (OFF: whole) |
 | BACK · TONE | backwards, the filter: for the whole kit |
 
-In the web editor, **Samples** tab, each cell of a kit gets a name and settings (NAME, PLAY, VOLUME, PITCH, DECAY) and goes with the kit.
+In the web editor, **Samples** > **KIT** tab, each cell of a kit gets a name and settings (NAME, PLAY, VOLUME, PITCH, DECAY) and goes with the kit.
 
 ## Your samples: 24 slots <b class="st ok">AVAILABLE</b>
 
@@ -364,7 +364,7 @@ LoVE's new sampler (after MASIF) replaces SLOOP's 4 slots with **24 slots of any
 
 ## Sending a sample or a break (web editor)
 
-**Samples** tab: choose an audio file (or **● RECORD** from the computer's input), set START and END, listen, reverse, loop. For a break, **as a BREAK (slices)**:
+**Samples** tab, three tabs like the three modes: **SAMPLE**, **KIT**, **SLICE**. Each lists your slots of that kind: **EDIT** reads the slot back from the FM-1 to rework it, **PLAY ON DUST** puts it on the track in that mode, **DELETE** frees its room, **+ NEW** makes one. In SAMPLE, the **ROOT NOTE** is picked by note name, or **DETECT** finds it (to 1/16 of a semitone). For a new slot, choose an audio file (or **● RECORD** from the computer's input), set START and END, listen, reverse, loop. For a break, **as a BREAK (slices)**:
 
 - cut it with **AUTO** (a slice per hit, up to 8, 12 or 16), **GRID** (4, 8 or 16 equal slices) or by hand (double-click adds or removes a cut; **SNAP 1/16** puts the cuts on the 16ths);
 - say how many bars it lasts: the tempo shows;
@@ -458,7 +458,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapped, pages **303** (1/4: CUT, RES, ENV, ACCENT), **MORE** (2/4: WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/4: FILTER, TRACK, FM, MUFFLE), **VOICE** (4/4: SUB, PW, VOICES, NOTE). Its envelope under <kbd>ENV</kbd>: DEC, ACCDEC, SOFT, RANGE. On 303 and FILTER the screen draws the filter curve (CUT, RES); on ENV, the envelope (SOFT, DEC).
+<kbd>EDIT</kbd> tapped, pages **303** (1/5: CUT, RES, ENV, ACCENT), **MORE** (2/5: WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/5: FILTER, SAT, TRACK, MUFFLE), **VOICE** (4/5: SUB, PW, FM, VOICES), **VOICE 2** (5/5: NOTE). Its envelope under <kbd>ENV</kbd>: DEC, ACCDEC, SOFT, RANGE. On 303 and FILTER the screen draws the filter curve (CUT, RES); on ENV, the envelope (SOFT, DEC).
 
 | Setting | What it does |
 |---|---|
@@ -470,7 +470,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | WAVE | **SAW**, **REESE** (two detuned saws), **808** (a sine with a long tail, set by DEC) or **SQR** (square) |
 | DRIVE | drive after the filter |
 | SLIDE | the glide time between two tied notes, even in semitones, up as well as down |
-| **FILTER** | page 3/4, KNOB 1: the filter's character. **DIODE** (default): the ladder's diodes squash the loud peaks, the resonance keeps ringing; **PURE**: the clean 303 filter; **ANALOG**: a hard squash. Kept with the sound; in the web editor, the ACID sound's FILTER knob |
+| **FILTER** | page 3/5, KNOB 1: the filter's character. **DIODE** (default): the ladder's diodes squash the loud peaks, the resonance keeps ringing; **PURE**: the clean 303 filter; **ANALOG**: a hard squash. Kept with the sound; in the web editor, the ACID sound's FILTER knob. **SAT**, next to it: the filter's saturation, from 100 % (its grit) to 0 (a clean sound, whatever the filter) |
 | TRACK | the filter follows the keyboard: the higher the note, the more it opens |
 | FM | the oscillator modulates the cutoff: a sharper bite |
 | MUFFLE | a soft clip on the VCA that rounds and thickens |
@@ -484,7 +484,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 **No dead knobs**: the 303 has its own envelope, so on ACID <kbd>ENV</kbd> opens its **ENV** page: DEC, ACCDEC, SOFT, RANGE (the depth, ENV, stays on the 303 page). Voice settings that do nothing on the 303 are not on its pages: the LFO to pitch and volume, GLIDE and TYPE (the glide is SLIDE), DETUNE; PAN is on HOME, MUTE on GLO. In **LFO DEST**, the 4th slot is empty on ACID.
 
-The track's factory sounds: **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**, **808 BASS**, **REESE**.
+The track's factory sounds: **ACID 303**, **ACID SQR**, **CLEAN SQR** (a clean square, without the diodes' squash), **DEEP 303**, **SCREAM 303**, **808 BASS**, **REESE**.
 
 ## Writing an acid line
 
@@ -535,7 +535,7 @@ Like a Drum Rack, PULSE has **nine kits**: **INIT**, four factory kits **606**, 
 
 Kits are **kept with the project**; **NEW** keeps them too (a new project starts on INIT, your kits stay). A project from before 0.9 B5.20 whose drums had been edited opens on **KIT 1**, which holds its sounds. Each sound's **PAN**, **CHOKE** and **VELO**, and the drums' level, reverb and pan stay with the track: changing kit leaves them alone.
 
-**And your samples?** Since 0.9 B5.51, PULSE no longer plays samples: the SAMPLE model and the USR kits are gone, so that every cell stays a real engine. A kit of samples (a gabber kick, your hits) goes on **DUST**, **KIT** mode: one sample per key, each with VOLUME, PITCH, PLAY and DECAY. In the web editor, **Kit from samples** tab, **INTO DUST** puts it there in one go. An older project opens without losing a track: a SAMPLE cell takes back its key's own sound, drums on a USR kit come back on PULSE.
+**And your samples?** Since 0.9 B5.51, PULSE no longer plays samples: the SAMPLE model and the USR kits are gone, so that every cell stays a real engine. A kit of samples (a gabber kick, your hits) goes on **DUST**, **KIT** mode: one sample per key, each with VOLUME, PITCH, PLAY and DECAY. In the web editor, **Make a kit** tab, **INTO DUST** puts it there in one go. An older project opens without losing a track: a SAMPLE cell takes back its key's own sound, drums on a USR kit come back on PULSE.
 
 ## The drum pages <b class="st ok">AVAILABLE</b>
 
@@ -1085,8 +1085,8 @@ The tabs, on the left:
 | **Song** | the song line by line |
 | **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
 | **Generators** | the generators by genre (chapter *The generators*) <b class="st ok">AVAILABLE</b> |
-| **Samples** | your slots: sending, slicing, recording (DUST chapter) |
-| **Kit from samples** | up to 16 WAVs on the pads, placed by their names; **INTO DUST** writes them to a U slot and DUST plays them as its **KIT** (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME, PITCH, PLAY, DECAY); **SEND** only writes the slot. At the bottom, **PULSE plays**: the **INIT**, **606**, **707**, **808**, **909**, **KIT 1** to **KIT 4** buttons pick PULSE's kit (as KNOB 1 on the KIT page does); **Back to INIT** resets the chosen KIT to INIT (its cells are lost, after a confirmation) |
+| **Samples** | your slots, in three tabs SAMPLE, KIT, SLICE: edit, play on DUST, delete, sending, slicing, recording (DUST chapter) |
+| **Make a kit** | up to 16 WAVs on the pads, placed by their names; **INTO DUST** writes them to a U slot and DUST plays them as its **KIT** (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME, PITCH, PLAY, DECAY); **SEND** only writes the slot. At the bottom, **PULSE plays**: the **INIT**, **606**, **707**, **808**, **909**, **KIT 1** to **KIT 4** buttons pick PULSE's kit (as KNOB 1 on the KIT page does); **Back to INIT** resets the chosen KIT to INIT (its cells are lost, after a confirmation) |
 | **Drum kit** | the kits, TUNE and DECAY per pad |
 | **FM6 bank** | your 8 named DX7 banks, B1–B32, your .syx files (HALO chapter) |
 | **Projects** | the project, the library, the full backup |
@@ -1141,7 +1141,7 @@ If LoVE ever restarts by itself, **menu > SYNC** shows the full report until pow
 
 - The **SOFT PAD** sound is almost silent under a fast arpeggio (slow attack): use a snappier pad for arpeggios.
 - In MIDI, one voice may stay on after the note-offs: CC 123 (ALL NOTES OFF) or stopping (<kbd>PLAY</kbd>) ends it.
-- The drums' SOURCE, FILTER, HIT, AMP and MIX pages are not in the web editor yet.
+- An old project that played a DUST factory sound (SUB, KEYS, LOOP, the OPERA kit…) opens silent on DUST: put one of your samples there.
 
 # Appendix A · The HALO track's DX7 voices {: .ch-pad .annex }
 
@@ -1183,7 +1183,7 @@ Every setting's name as it shows above a knob, A to Z, with the button that lead
 - **Generators**: ideas from X0X-RMX (Grids, TB-3PO), SHIFL, MYCEL-8, ALTER; the Grids table comes from Mutable Instruments.
 - **DX7 pads**: Yamaha (HISTO), SynprezFM / Dexed (LIBRES), the learnfm community (HOMMAGES). See appendix A.
 - **m-bootloader**, **M-Flasher**, the pi32v2 toolchain: Julius Vitkauskas (MIT).
-- **Factory samples**: CC0 (VCSL, VSCO-2 CE, Sonic Pi).
+- **Test samples** (not in the firmware): CC0 (VCSL, VSCO-2 CE, Sonic Pi).
 - **Fonts**: Inter and Barlow Condensed, SIL Open Font License 1.1.
 
 LoVE is not made or endorsed by M-VAVE or Arturia. Installing third-party firmware is at your own risk.

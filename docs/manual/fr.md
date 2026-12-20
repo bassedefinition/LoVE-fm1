@@ -301,7 +301,7 @@ La piste DUST joue **vos sons**, de trois façons, au choix de <kbd>EDIT</kbd> K
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| SAMPLE | le son : SUB, KEYS, CHORD, PAD, VOX (les sons d'usine, faits pour LoVE), ou une de vos cases U1–U24 |
+| SAMPLE | le son : une de vos cases U1–U24 (DUST n'a plus de sons d'usine : il ne joue que vos samples ; case vide : **NONE**, silence) |
 | TUNE | la hauteur, en demi-tons |
 | BITS | la résolution, en bits : de 16 (propre) à 4 (le plus écrasé) ; moins de bits, plus de grain lo-fi |
 | LOOP | OFF : le sample une fois ; ON : en boucle tant que la note tient |
@@ -324,7 +324,7 @@ En MIDI sur le canal 1, la note 60 est la tranche 1. Le séquenceur joue les tra
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| SOURCE | **LOOP** (une mesure de batterie à 120 BPM, intégrée) ou un son ou un break de vos cases U1–U24 |
+| SOURCE | un son ou un break de vos cases U1–U24 (vide : **NONE**) |
 | SLICES | **4, 8, 16, 32** tranches égales, **AUTO** (une par frappe, trouvée pour vous) ou, pour un break envoyé de l'éditeur, ses coupes |
 | PITCH | plus vite = plus aigu |
 | TRIG | **ONE** la tranche jusqu'au bout ; **GATE** tant que la touche est tenue ; **LOOP** en boucle tant qu'elle est tenue |
@@ -334,7 +334,7 @@ En MIDI sur le canal 1, la note 60 est la tranche 1. Le séquenceur joue les tra
 | TONE | un filtre doux |
 
 <div class="tip" markdown="1">
-À 120 BPM et SLICES 16, les tranches du LOOP tombent sur les pas : jouer les 16 dans l'ordre rend la mesure.
+Un break d'une mesure envoyé avec son tempo et SLICES 16 : les tranches tombent sur les pas, jouer les 16 dans l'ordre rend la mesure.
 </div>
 
 ## Le mode KIT <b class="st ok">DISPONIBLE</b>
@@ -345,14 +345,14 @@ Comme un Drum Rack : **un sample entier par touche blanche**. L'écran montre le
 
 | Réglage | Ce qu'il fait |
 |---|---|
-| SOURCE | **KIT** d'usine (OPERA, MEOW, GUN, HEY, une batterie, LASER, RISE, DROP…) ou un kit de vos cases U1–U24 |
+| SOURCE | un kit de vos cases U1–U24 (fait dans l'éditeur web, onglet **Créer un kit** ; vide : **NONE**) |
 | VOLUME | le niveau de la case |
 | PITCH | sa hauteur, ±24 demi-tons |
 | PLAY | **ONE** lu en entier ; **GATE** tant que la touche est tenue ; **LOOP** en boucle tant qu'elle est tenue ; **TOGGLE** un appui lance la boucle, un autre l'arrête |
 | DECAY | sa chute (OFF : entière) |
 | BACK · TONE | à l'envers, le filtre : pour tout le kit |
 
-Dans l'éditeur web, onglet **Samples**, chaque case d'un kit se nomme et se règle (NAME, PLAY, VOLUME, PITCH, DECAY) et part avec le kit.
+Dans l'éditeur web, onglet **Samples** > **KIT**, chaque case d'un kit se nomme et se règle (NAME, PLAY, VOLUME, PITCH, DECAY) et part avec le kit.
 
 ## Vos samples : 24 cases <b class="st ok">DISPONIBLE</b>
 
@@ -364,7 +364,7 @@ Le nouveau sampler de LoVE (inspiré de MASIF) remplace les 4 cases de SLOOP par
 
 ## Envoyer un sample ou un break (éditeur web)
 
-Onglet **Samples** : choisissez un fichier audio (ou **● RECORD** depuis l'entrée de l'ordinateur), réglez START et END, écoutez, inversez, bouclez. Pour un break, **as a BREAK (slices)** :
+Onglet **Samples**, trois onglets comme les trois modes : **SAMPLE**, **KIT**, **SLICE**. Chacun liste vos cases de ce type : **MODIFIER** relit la case depuis la FM-1 pour la retoucher, **JOUER SUR DUST** la met sur la piste dans ce mode, **SUPPRIMER** libère sa place, **+ NOUVEAU** en crée une. En SAMPLE, la **ROOT NOTE** se choisit par son nom de note, ou **DETECT** la trouve (au 1/16 de demi-ton). Pour une nouvelle case, choisissez un fichier audio (ou **● RECORD** depuis l'entrée de l'ordinateur), réglez START et END, écoutez, inversez, bouclez. Pour un break, **as a BREAK (slices)** :
 
 - coupez-le en **AUTO** (une tranche par frappe, jusqu'à 8, 12 ou 16), en **GRID** (4, 8 ou 16 tranches égales) ou à la main (double-clic ajoute ou retire une coupe ; **SNAP 1/16** cale les coupes sur les doubles-croches) ;
 - dites combien de mesures il dure : le tempo s'affiche ;
@@ -458,7 +458,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapé, pages **303** (1/4 : CUT, RES, ENV, ACCENT), **MORE** (2/4 : WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/4 : FILTER, TRACK, FM, MUFFLE), **VOICE** (4/4 : SUB, PW, VOICES, NOTE). Son enveloppe sous <kbd>ENV</kbd> : DEC, ACCDEC, SOFT, RANGE. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur ENV, l'enveloppe (SOFT, DEC).
+<kbd>EDIT</kbd> tapé, pages **303** (1/5 : CUT, RES, ENV, ACCENT), **MORE** (2/5 : WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/5 : FILTER, SAT, TRACK, MUFFLE), **VOICE** (4/5 : SUB, PW, FM, VOICES), **VOICE 2** (5/5 : NOTE). Son enveloppe sous <kbd>ENV</kbd> : DEC, ACCDEC, SOFT, RANGE. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur ENV, l'enveloppe (SOFT, DEC).
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -470,7 +470,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | WAVE | **SAW** (dents de scie), **REESE** (deux dents de scie désaccordées), **808** (un sinus à longue chute, réglée par DEC) ou **SQR** (carré) |
 | DRIVE | la saturation après le filtre |
 | SLIDE | le temps du glissé entre deux notes liées, régulier en demi-tons, à la montée comme à la descente |
-| **FILTER** | page 3/4, KNOB 1 : le caractère du filtre. **DIODE** (par défaut) : les diodes de l'échelle tassent les crêtes fortes, la résonance continue de sonner ; **PURE** : le filtre 303 propre ; **ANALOG** : un écrasement fort. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID |
+| **FILTER** | page 3/5, KNOB 1 : le caractère du filtre. **DIODE** (par défaut) : les diodes de l'échelle tassent les crêtes fortes, la résonance continue de sonner ; **PURE** : le filtre 303 propre ; **ANALOG** : un écrasement fort. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID. **SAT**, à côté : la saturation du filtre, de 100 % (son grain) à 0 (un son propre, quel que soit le filtre) |
 | TRACK | le filtre suit le clavier : plus la note est haute, plus il s'ouvre |
 | FM | l'oscillateur module la coupure : un grain plus mordant |
 | MUFFLE | un écrêtage doux du VCA, qui arrondit et épaissit |
@@ -484,7 +484,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 **Pas de potard mort** : la 303 a sa propre enveloppe, donc sur ACID <kbd>ENV</kbd> ouvre sa page **ENV** : DEC, ACCDEC, SOFT, RANGE (la profondeur, ENV, reste sur la page 303). Les réglages de voix qui n'agissent pas sur la 303 ne sont pas sur ses pages : le LFO vers la hauteur et le volume, GLIDE et TYPE (le glissé, c'est SLIDE), DETUNE ; PAN est sur HOME, MUTE sur GLO. Dans **LFO DEST**, la 4e case est vide sur ACID.
 
-Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **DEEP 303**, **SCREAM 303**, **808 BASS**, **REESE**.
+Les sons d'usine de la piste : **ACID 303**, **ACID SQR**, **CLEAN SQR** (un carré propre, sans l'écrasement des diodes), **DEEP 303**, **SCREAM 303**, **808 BASS**, **REESE**.
 
 ## Écrire une ligne acid
 
@@ -535,7 +535,7 @@ Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606*
 
 Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau projet repart sur l'INIT, vos kits restent là). Un projet d'avant la 0.9 B5.20 dont la batterie avait été modifiée s'ouvre sur **KIT 1**, qui reprend ses sons. Le **PAN**, le **CHOKE** et la **VELO** de chaque son, le niveau, la reverb et le pan de la batterie restent liés à la piste : changer de kit ne les touche pas.
 
-**Et vos samples ?** Depuis la 0.9 B5.51, PULSE ne joue plus de samples : le modèle SAMPLE et les kits USR sont partis, pour que chaque case reste un vrai moteur. Un kit de samples (un kick gabber, vos frappes) va sur **DUST**, mode **KIT** : un sample par touche, chacun avec VOLUME, PITCH, PLAY et DECAY. Dans l'éditeur web, onglet **Kit d'échantillons**, **DANS DUST** l'y met d'un coup. Un ancien projet s'ouvre sans perte de piste : une case SAMPLE reprend le son de sa touche, une batterie sur un kit USR repart sur PULSE.
+**Et vos samples ?** Depuis la 0.9 B5.51, PULSE ne joue plus de samples : le modèle SAMPLE et les kits USR sont partis, pour que chaque case reste un vrai moteur. Un kit de samples (un kick gabber, vos frappes) va sur **DUST**, mode **KIT** : un sample par touche, chacun avec VOLUME, PITCH, PLAY et DECAY. Dans l'éditeur web, onglet **Créer un kit**, **DANS DUST** l'y met d'un coup. Un ancien projet s'ouvre sans perte de piste : une case SAMPLE reprend le son de sa touche, une batterie sur un kit USR repart sur PULSE.
 
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
@@ -1085,8 +1085,8 @@ Les onglets, à gauche :
 | **Song** | le morceau ligne par ligne |
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
 | **Générateurs** | les générateurs par genre (chapitre *Les générateurs*) <b class="st ok">DISPONIBLE</b> |
-| **Samples** | vos cases : envoi, découpe, enregistrement (chapitre DUST) |
-| **Kit d'échantillons** | jusqu'à 16 WAV sur les pads, rangés d'après leur nom ; **DANS DUST** les écrit dans une case U et DUST les joue en **KIT** (pad 1 = case 1, la touche blanche la plus grave ; chaque case se règle ensuite sur la FM-1 : VOLUME, PITCH, PLAY, DECAY) ; **ENVOYER** écrit seulement la case. En bas, **PULSE joue** : les boutons **INIT**, **606**, **707**, **808**, **909**, **KIT 1** à **KIT 4** choisissent le kit de PULSE (comme KNOB 1 de la page KIT) ; **Revenir à INIT** remet le KIT choisi à l'INIT (ses cases sont perdues, après confirmation) |
+| **Samples** | vos cases, en trois onglets SAMPLE, KIT, SLICE : modifier, jouer sur DUST, supprimer, envoi, découpe, enregistrement (chapitre DUST) |
+| **Créer un kit** | jusqu'à 16 WAV sur les pads, rangés d'après leur nom ; **DANS DUST** les écrit dans une case U et DUST les joue en **KIT** (pad 1 = case 1, la touche blanche la plus grave ; chaque case se règle ensuite sur la FM-1 : VOLUME, PITCH, PLAY, DECAY) ; **ENVOYER** écrit seulement la case. En bas, **PULSE joue** : les boutons **INIT**, **606**, **707**, **808**, **909**, **KIT 1** à **KIT 4** choisissent le kit de PULSE (comme KNOB 1 de la page KIT) ; **Revenir à INIT** remet le KIT choisi à l'INIT (ses cases sont perdues, après confirmation) |
 | **Drum kit** | les kits, TUNE et DECAY par pad |
 | **FM6 bank** | vos 8 banques DX7 nommées, B1–B32, vos fichiers .syx (chapitre HALO) |
 | **Projects** | le projet, la bibliothèque, la sauvegarde complète |
@@ -1141,7 +1141,7 @@ Si LoVE redémarre tout seul, **menu > SYNC** affiche le rapport complet jusqu'�
 
 - La nappe **SOFT PAD** est presque muette sous un arpège rapide (attaque lente) : prenez une nappe plus nerveuse pour l'arpège.
 - En MIDI, il arrive qu'une voix reste allumée après les note-off : CC 123 (ALL NOTES OFF) ou l'arrêt (<kbd>PLAY</kbd>) la coupe.
-- Les pages SOURCE, FILTER, HIT, AMP et MIX de la batterie ne sont pas encore dans l'éditeur web.
+- Un ancien projet qui jouait un son d'usine de DUST (SUB, KEYS, LOOP, kit OPERA…) s'ouvre en silence sur DUST : mettez-y un de vos samples.
 
 # Annexe A · Les voix DX7 de la piste HALO {: .ch-pad .annex }
 
@@ -1183,7 +1183,7 @@ Chaque nom de réglage tel qu'il s'affiche au-dessus d'un potard, de A à Z, ave
 - **Générateurs** : idées de X0X-RMX (Grids, TB-3PO), SHIFL, MYCEL-8, ALTER ; la table Grids vient de Mutable Instruments.
 - **Nappes DX7** : Yamaha (HISTO), SynprezFM / Dexed (LIBRES), communauté learnfm (HOMMAGES). Voir l'annexe A.
 - **m-bootloader**, **M-Flasher**, chaîne pi32v2 : Julius Vitkauskas (MIT).
-- **Samples d'usine** : CC0 (VCSL, VSCO-2 CE, Sonic Pi).
+- **Samples de test** (hors firmware) : CC0 (VCSL, VSCO-2 CE, Sonic Pi).
 - **Polices** : Inter et Barlow Condensed, SIL Open Font License 1.1.
 
 LoVE n'est ni fait, ni soutenu par M-VAVE ou Arturia. Installer un firmware tiers se fait à vos risques.
