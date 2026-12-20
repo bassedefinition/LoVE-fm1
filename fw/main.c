@@ -531,6 +531,9 @@ COLD static int snd_ok(int f)
 {
     return f < 0 ? 0 : f < gb_npresets ? 1 : f >= UK_BASE ? 0 : fb_split(f, 0) >= 0 ? fbv_ok(f) : f >= LP_BASE ? lp_ok(f - LP_BASE) : f >= FB_BASE ? 0 : f >= US_BASE && f < US_BASE + US_N && us_used(f - US_BASE);
 }
+/* (LoVE, Loup 2026-12-20) DUST has no factory samples now: the sounds made of them (SAMPLE's sets 0..4, SLICE's KIT and
+ * LOOP) are not offered; DUST's modes still start from them, on a slot of yours */
+#define fact_smp(i) ((gb_presets[i].engine == ENG_SAMPLE && gb_presets[i].e[0] < 5) || (gb_presets[i].engine == ENG_SLICE && (gb_presets[i].e[0] == 0 || gb_presets[i].e[0] == 25)))
 COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? (lp_ok(f - LP_BASE) ? lp_nm[f - LP_BASE] : "") : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
 /* your favourites (as SLOOP 2.7's): 16 places, the first category of SOUNDS, each on its white key; kept with your sounds */
 COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && (f >= gb_npresets || gb_presets[f].engine != ENG_DRUM); }
@@ -555,7 +558,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (c >= SB_BANK && c < SB_LP0) { int b = c - SB_BANK; for (int i = 0; i < 16; i++) if (fbb_ok(b, first + i)) o[i] = (int16_t)fb_id(b, first + i); return fb_at[b] && fb_used[b] ? fb_nv[b] : 0; }
     if (c >= SB_LP0) { for (int i = 0; i < 16; i++) if (first + i < 32) o[i] = (int16_t)(LP_BASE + (c - SB_LP0) * 32 + first + i); return 32; }
     if (!is_drum(trk)) {                                           /* (LoVE, Loup) a synth track's factory sounds: one category, FACTORY, by kind */
-        for (int k = 0; k < K_N; k++) for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == k && k != K_KIT && trk_takes(trk, gb_presets[i].engine)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
+        for (int k = 0; k < K_N; k++) for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == k && k != K_KIT && trk_takes(trk, gb_presets[i].engine) && !fact_smp(i)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
         return n;
     }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine) && !(gb_presets[i].engine == ENG_DRUM && gb_presets[i].e[0])) {   /* (project 24: one PULSE kit; the LXR's 1..4 hidden) */ if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }

@@ -75,7 +75,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await pg.evaluate(() => randomize()); await pg.waitForTimeout(1200);
   const after = await pg.evaluate(async () => (await getSound(SND.t)).v);
   check(after.some((v, i) => v !== before[i]), 'SOUND: RANDOM heard on the FM-1');
-  const nItems = await pg.$$eval('#tab_sound .list div:not(.hd)', d => d.length); check(nItems > 20, 'SOUND: the browser lists sounds (' + nItems + ')');
+  const nItems = await pg.$$eval('#tab_sound .list div:not(.hd)', d => d.length); check(nItems > 10, 'SOUND: the browser lists sounds (' + nItems + ')');   /* (2026-12-20: DUST's factory-sample sounds hidden) */
   await pg.click('#tab_sound .list div:not(.hd) >> nth=3'); await pg.waitForTimeout(900);
   /* (LoVE) ACID: WAVE by its names, PW named DETUNE on REESE; the TRANCE GATE's patterns, one chosen by a click */
   await pg.evaluate(() => { SND.t = 2; drawSound(); return soundLoad(); }); await pg.waitForTimeout(900);

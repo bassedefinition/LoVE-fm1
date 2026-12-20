@@ -3931,6 +3931,10 @@ int main(int argc, char **argv)
         if (!a) { fprintf(stderr, "build/fw/fw.area: build the firmware first\n"); return 2; }
         size_t n = fread(tw_flash + 0x4000, 1, TW_FLASH - 0x4000, a); fclose(a); (void)n;
         memset(tw_flash, 0x00, 0x4000);
+        /* (LoVE 2026-12-20) the FM-1 ships no factory samples (fw/build.sh: assets/samples-none.bin); the twin puts the
+         * test bank in the bank's place, its sounds the scenarios' material (DUST's default sound, the slots sent) */
+        FILE *tb = fopen("assets/samples.bin", "rb");
+        if (tb) { size_t m = fread(tw_flash + 0x4000 + SMP_BANK_AT, 1, TW_FLASH - 0x4000 - SMP_BANK_AT, tb); fclose(tb); (void)m; }
     }
     tw_flash_init();
     garble_all();
