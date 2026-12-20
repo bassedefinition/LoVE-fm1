@@ -379,7 +379,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await shot('projects-lib');
   /* (LoVE, Loup: "genres in the MIDI generators") GENERATORS: NÉON by hand (its card, GENERATE): the 4 patterns on the
    * FM-1 are the ones the genre writes for that take, its tempo set; ↶ puts the patterns back; VELOURS on the drums
-   * alone: the 2-step kick (the 1, then the 3 skipped), the other tracks kept; the 4 genres drawn */
+   * alone: the 2-step kick (the 1, then the 3 skipped), the other tracks kept; the 8 genres drawn */
   await tab('gen'); await pg.waitForTimeout(500);
   const gnBefore = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
   await pg.evaluate(() => { GEN.which = [0, 1, 2, 3]; GEN.seed = 4242; GEN.tseed = [0, 0, 0, 0]; GEN.dens = 50; GEN.pt = 255; GEN.tempo = true; drawGen(); });
@@ -393,7 +393,8 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   });
   console.log('  generators:', JSON.stringify(gn));
   check(gn.g === 3 && gn.same.every(x => x) && Math.abs(gn.bpm - 118) < 0.2, 'GENERATORS: NÉON on the 4 tracks as written, its tempo (' + gn.same + ', ' + gn.bpm + ')');
-  check(gn.cards === 4 && gn.names.join() === 'ÉCLATS,VELOURS,ABYSSE,NÉON', 'GENERATORS: the 4 genres (' + gn.names + ')');
+  check(gn.cards === 8 && gn.names.join() === 'ÉCLATS,VELOURS,ABYSSE,NÉON,ACIDE,JUNGLE,BRUME,MARTEAU', 'GENERATORS: the 8 genres (' + gn.names + ')');
+  check(await pg.evaluate(() => { const o = genRender(GENRES[4], { steps: 32, dens: 50, root: 9, scale: 0, seed: 7, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], dmode: 1 }); return [0, 1, 2, 3].every(t => o[t].length > 0 && o[t].length <= 128) && o[2].some(n => n.rat & SEQ_SLIDE) && !!document.querySelector('#tab_gen canvas.genroll') && !!$('b_genplay'); }), 'GENERATORS: ACIDE writes its 4 tracks (a 303 line with slides), the take drawn, ▶ there');
   await shot('generators');
   await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
   const gu = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
