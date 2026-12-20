@@ -790,6 +790,8 @@ static void sc_kitsheet(void)
     smp_user_scan(0, tw_slot, 512u + len); wait_ms(300);
     tap(B_EDIT); wait_ms(300); turn(ENC_KNOB1, 2); wait_ms(300);
     EXPECT(dust_kit(&S.trk[0].patch), "DUST not on KIT");
+    /* (2026-12-20, Loup: his kit not found on the FM-1) MODE to KIT lands on the kit of yours, its sheet taken, not NONE */
+    EXPECT(gb_ev(&S.trk[0].patch, 0) == 1 && kply[3] == 4, "MODE KIT: not on the kit of yours (%d)", gb_ev(&S.trk[0].patch, 0));
     turn(ENC_KNOB2, 1); wait_ms(300);
     EXPECT(gb_ev(&S.trk[0].patch, 0) == 1, "KIT: SOURCE not the slot (%d)", gb_ev(&S.trk[0].patch, 0));
     EXPECT(kvol[0] == 100 && kvol[5] == 95 && kpit[0] == -8 && kpit[15] == 7 && kdec[3] == 124 && kply[2] == 3 && kply[3] == 4, "the sheet not taken (%d %d %d %d %d %d)", kvol[5], kpit[0], kpit[15], kdec[3], kply[2], kply[3]);

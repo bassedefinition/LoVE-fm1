@@ -4613,12 +4613,19 @@ COLD static void dust_mode(int d)              /* (5.39) SAMPLE <-> SLICE <-> KI
     if (to < 0 || to > 2 || trk) return;
     int src = gb_ev(q, 0), slot = m ? (src >= 1 && src <= SMP_NUSR ? src - 1 : -1) : src - smp_nsets();
     if (slot >= SMP_NUSR || (slot >= 0 && !smp_user_nz(slot)) || (to == 2 && smp_user_nz(slot) < 2)) slot = -1;   /* (KIT: a slot of sounds) */
+    /* (LoVE 2026-12-20, Loup: "j'ai mis des samples dans un kit mais j'arrive pas à y accéder") no factory sound now: the
+     * first slot of yours that fits the MODE (KIT: a kit sent as one, else a slot of sounds; SAMPLE: one sound), not NONE */
+    for (int pass = 0; slot < 0 && pass < 2; pass++)
+        for (int i = 0; i < SMP_NUSR && slot < 0; i++) { int z = smp_user_nz(i);
+            if (to == 2 ? z >= 2 && (pass || kit_sheet(i + 1)) : to ? z >= 1 && (pass || !kit_sheet(i + 1)) : z == 1) slot = i; }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
     if (first < 0) return;
     apply_preset(trk, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
     if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[trk][SP_E0] = q->p[SP_E0]; }
     if (to) dust_pin(to == 2);
-    say(to == 2 ? "MODE · KIT" : to ? "MODE · SLICE" : "MODE · SAMPLE");
+    if (to == 2 && slot >= 0) kit_sheet_load(slot + 1);  /* (a kit of yours: its cells as sent) */
+    char b[32], *p = put_s(b, to == 2 ? "KIT · " : to ? "SLICE · " : "SAMPLE · ");
+    put_s(p, slot >= 0 ? usr_label(slot) : "NONE")[0] = 0; say(b);
 }
 /* ---------------------------------------------------------------- SOUNDS: the categories, the favourites */
 COLD static int sb_cat_ok(int c)                         /* a category this track has */
