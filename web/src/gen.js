@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * (LoVE, Loup: "les générateurs MIDI sont très mid, on peut faire beaucoup mieux") GENERATORS: eight genres that write
+ * (LoVE, Loup: "les générateurs MIDI sont très mid, on peut faire beaucoup mieux") GENERATORS: eight genres (rules from Loup's Skynet Composer research) that write
  * the 4 tracks' patterns at once, in the key chosen, played as a band plays:
  *  - phrases, not dice: each track rolls ONE bar (its motif), the next bars repeat it with variations (A A' A B), the
  *    fill comes at the end of the phrase, every 4 bars whatever the length (a condition A:B on 16 or 32 steps);
  *  - the drums from weighted grids per genre (a digit a step: how likely AND how loud, so the ghosts are soft), the
- *    groove of the genre (late snares in boom bap, laid back hats), humanised (a few ticks, a few velocity points);
+ *    groove of the genre (late snares in boom bap, swing as the genre swings, the velocity model of its machines),
+ *    never random timing (quantised beats better than jittered ones: Skynet's research);
  *  - real chords: a progression of the genre, its colour (7ths, 9ths, sus, quartal, dub), voice-led (the inversion
  *    that moves least), strummed where the genre does, in the genre's rhythm (stabs, pumps, dub echoes, pads);
  *  - the bass on the chord under it (root, octave, fifth, 7th), around the kick, with slides, accents and an
@@ -15,7 +16,7 @@
  * A note: { at (ticks, 96 a step), len, note, vel, cond (0 always, 1 FILL, 0x4n n*10 %, 0x80|B<<3|A-1 A:B), rat (the
  * repeats, |SEQ_SLIDE |SEQ_ACCENT) }; drums: the pad (0 KICK .. 15 BELL, core.js PADS). At most 128 a pattern. */
 words({
-  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks: ▶ listens to the take here, GENERATE writes its patterns on the FM-1 (the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the human feel (timing, velocity). 🎲 a new take of the same genre (or only one track\'s): drawn at once, heard with ▶, written with GENERATE. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
+  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks: ▶ listens to the take here, GENERATE writes its patterns on the FM-1 (the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. 🎲 a new take of the same genre (or only one track\'s): drawn at once, heard with ▶, written with GENERATE. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
   genGenre: 'Genre', genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genGo: 'GENERATE',
   genUndo: '↶ as before', genSeed: 'take', genDone: 'Generated: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
   genPlay: '▶ LISTEN', genStop: '■ STOP', genDust: 'DUST', genDustM: ['slices', 'melody'],
@@ -29,7 +30,7 @@ words({
     'Lo-fi hip-hop, boom bap: lazy snare, swung hats, strummed jazz chords (ii-V-I), a walking bass.',
     'Hardcore, gabber: a kick on every beat, rumble bass after the kicks, hoover stabs, kick rolls in the fills.']
 }, {
-  tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes : ▶ écoute la prise ici, GÉNÉRER écrit ses patterns sur le FM-1 (celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu humain (placement, vélocité). 🎲 une autre prise du même genre (ou d\'une seule piste) : dessinée tout de suite, écoutée avec ▶, écrite avec GÉNÉRER. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
+  tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes : ▶ écoute la prise ici, GÉNÉRER écrit ses patterns sur le FM-1 (celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu du genre (caisse claire en retard, accords grattés, accents, vélocités), jamais de placement au hasard. 🎲 une autre prise du même genre (ou d\'une seule piste) : dessinée tout de suite, écoutée avec ▶, écrite avec GÉNÉRER. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
   genGenre: 'Genre', genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
   genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Généré : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
   genPlay: '▶ ÉCOUTER', genStop: '■ STOP', genDust: 'DUST', genDustM: ['tranches', 'mélodie'],
@@ -84,61 +85,64 @@ const gForm = n => n >= 4 ? ['A', 'V', 'A', 'B', 'A', 'V', 'A', 'B'].slice(0, n)
 const gFillCond = n => n >= 4 ? 0 : n === 2 ? cAB(2, 2) : cAB(4, 4);
 const gCrashCond = n => n >= 4 ? 0 : n === 2 ? cAB(1, 2) : cAB(1, 4);
 
-/* ---- the genres ----
- * drums: kits to pick from, each lanes [pad, 16 digits (0 never, 9 always; the digit is also the loudness), vel low,
- *   vel high, {rat: chance of a ratchet, nud: ticks late, mut: how much it varies, cnd: chance of a % condition}];
- *   fills: the kinds of fill; crash: a crash on the phrase's first beat.
- * pad: progs (scale degrees), stacks (the chord's colour, degrees above), span (steps a chord), rhythm, strum (ticks).
- * bass / dust: the style of line. */
+/* ---- the genres (rules from Loup's Skynet Composer research, "SKYNET règles de génération par genre v2") ----
+ * drums: kits to pick from, each lanes [pad, 16 digits (0 never, 9 always: the step's priority, Grids-like, so more
+ *   density only ADDS notes; the digit also sets how loud), vel low, vel high, {rat: chance of a ratchet, nud: ticks
+ *   late (systematic, the genre's feel: no random timing), cnd: chance of a % condition}]; poly: a percussion looping
+ *   on its own odd length (3, 5, 7 steps: drifts against the bar, techno); vel: the velocity model (machine: 2 values +
+ *   an accent line on the step for every pad, as a TR-909; trois: backbeat strong, hats on 3 levels, ghosts at 1/4;
+ *   jouee: around the step's mean); mut: how much the bars vary (0.2 measured right: Jaccard ~0.86).
+ * swing: the FM-1's (0 straight .. 100 = 75/25; MPC % = 50 + swing / 4); the kick on even steps never moves.
+ * pad: progs (scale degrees), stacks (the colour), span (steps a chord), rhythm, strum (ticks), par (the same shape
+ *   moved in a block, "chord memory"), root (keep the root in the chord: off where the bass has it).
+ * bass: how it sits with the kick (bk: acid303 contretemps roulante octaves syncopee sur_kick half jump). */
 const GENRES = [
-  { id: 'eclats', name: 'ÉCLATS', bpm: 168, swing: 0, root: 2, scale: 1, steps: 32, mut: 0.55,
-    drums: [[[D.K, '9000002090000300', 100, 124], [D.SN, '0000902000009010', 40, 118, { rat: 0.15 }], [D.HH, '7575757575757575', 45, 100, { rat: 0.3, cnd: 0.2 }],
+  { id: 'eclats', name: 'ÉCLATS', bpm: 168, swing: 0, root: 2, scale: 1, steps: 32, mut: 0.4, vel: 'trois',
+    drums: [[[D.K, '9000002090000300', 100, 124], [D.SN, '0000902000009010', 40, 124, { rat: 0.15 }], [D.HH, '7575757575757575', 42, 92, { rat: 0.3, cnd: 0.2 }],
       [D.RIM, '0010000300100003', 60, 100, { rat: 0.4 }], [D.K2, '0000000000000040', 70, 100]],
-    [[D.K, '9000000900200000', 100, 124], [D.SN, '0000900000009000', 100, 120], [D.SN, '0201002001020100', 35, 70, { rat: 0.3 }],
-      [D.HH, '9393939393939393', 45, 100, { rat: 0.35 }], [D.TL, '0000000000000300', 70, 100], [D.BL, '0003000000030000', 60, 90, { cnd: 0.5 }]]],
-    fills: ['stutter', 'roll', 'toms'], pad: { progs: [[0, 5], [0, 3], [5, 3, 0, 4], [0, 6, 5, 3]], stacks: [[0, 2, 4, 6, 8], [0, 3, 6, 9], [0, 1, 4, 6]], span: 16, rhythm: 'swell', vel: 70 },
+    [[D.K, '9000000900200000', 100, 124], [D.SN, '0000900000009000', 100, 124], [D.SN, '0201002001020100', 28, 40, { rat: 0.3 }],
+      [D.HH, '9393939393939393', 42, 92, { rat: 0.35 }], [D.TL, '0000000000000300', 70, 100], [D.BL, '0003000000030000', 60, 90, { cnd: 0.5 }]]],
+    fills: ['stutter', 'roll', 'toms'], pad: { progs: [[0, 5], [0, 3], [5, 3, 0, 4], [0, 6, 5, 3]], stacks: [[0, 4], [0, 3, 6], [0, 2, 4, 6, 8]], span: 8, rhythm: 'swell', vel: 70 },
     bass: 'jump', dust: 'glitch' },
-  { id: 'velours', name: 'VELOURS', bpm: 132, swing: 55, root: 5, scale: 0, steps: 32, mut: 0.3,
-    drums: [[[D.K, '9000000000900000', 110, 124], [D.K, '0000000400000003', 70, 90], [D.CP, '0000900000009000', 112, 120], [D.SN, '0000000000005000', 70, 85],
-      [D.HH, '0090009000900090', 90, 104], [D.HH, '3030303030303030', 40, 62], [D.OH, '0000000000000040', 80, 95], [D.RIM, '0005000500050005', 70, 92, { cnd: 0.3 }], [D.SH, '1111111111111111', 30, 45]],
-    [[D.K, '9000000000090000', 110, 124], [D.K, '0000000300000400', 70, 90], [D.CP, '0000900000009000', 112, 120], [D.HH, '0090009000900090', 90, 104],
-      [D.HH, '4040404040404040', 40, 62, { rat: 0.08 }], [D.RIM, '0004000400400004', 70, 92], [D.CG, '0000000030000003', 60, 85]]],
-    fills: ['roll', 'toms'], pad: { progs: [[0, 3], [0, 5], [3, 4], [0, 3, 5, 4], [5, 3]], stacks: [[0, 2, 4, 6], [0, 2, 4, 6, 8]], span: 8, rhythm: 'stab', vel: 92 },
-    bass: 'roll', dust: 'stab' },
-  { id: 'abysse', name: 'ABYSSE', bpm: 124, swing: 8, root: 7, scale: 2, steps: 32, mut: 0.25,
-    drums: [[[D.K, '9000900090009000', 118, 124], [D.OH, '0090009000900090', 85, 96], [D.HH, '3535353535353535', 45, 70, { cnd: 0.3 }], [D.CP, '0000700000007000', 90, 104],
-      [D.RIM, '0003000200030020', 70, 95, { cnd: 0.4 }], [D.SH, '2222222222222222', 30, 50]],
-    [[D.K, '9000900090009000', 118, 124], [D.K2, '0000000000000030', 60, 75], [D.OH, '0090009000900090', 85, 96], [D.SN2, '0000000400040000', 70, 95, { rat: 0.2 }],
-      [D.TL, '0010000000100100', 70, 95, { cnd: 0.3 }], [D.HH, '5050505050505050', 45, 70]]],
-    fills: ['hat', 'roll'], pad: { progs: [[0], [0, 5], [0, 6], [0, 3]], stacks: [[0, 2, 4, 8], [0, 4, 6, 9]], span: 32, rhythm: 'dub', vel: 76 },
-    bass: 'offbeat', dust: 'stab' },
-  { id: 'neon', name: 'NÉON', bpm: 118, swing: 0, root: 4, scale: 0, steps: 32, mut: 0.2, crash: true,
-    drums: [[[D.K, '9000900090009000', 120, 126], [D.SN, '0000900000009000', 116, 122], [D.CP, '0000800000008000', 100, 112], [D.HH, '6090609060906000', 60, 100],
-      [D.HH, '0101010101010101', 40, 50], [D.OH, '0000000000000090', 90, 100]]],
-    fills: ['roll', 'toms'], pad: { progs: [[0, 5, 2, 6], [0, 5, 3, 4], [0, 3, 5, 6]], stacks: [[0, 2, 4, 7]], span: 8, rhythm: 'pump', vel: 94 },
-    bass: 'octave', dust: 'stab' },
-  { id: 'acide', name: 'ACIDE', bpm: 130, swing: 10, root: 9, scale: 0, steps: 32, mut: 0.3, crash: true,
-    drums: [[[D.K, '9000900090009000', 120, 126], [D.OH, '0090009000900090', 88, 100], [D.HH, '7474747474747474', 50, 92], [D.CP, '0000900000009000', 104, 116],
-      [D.RIM, '0000000300000030', 70, 92], [D.SH, '2222222222222222', 30, 45]],
-    [[D.K, '9000900090009000', 120, 126], [D.OH, '0090009000900090', 88, 100], [D.HH, '5050505050505050', 50, 80], [D.CP, '0000900000009000', 104, 116],
-      [D.TL, '0000003000000300', 70, 95], [D.CG, '0300000003000000', 60, 85, { cnd: 0.3 }]]],
-    fills: ['roll', 'hat'], pad: { progs: [[0], [0, 6], [0, 5]], stacks: [[0, 4, 7], [0, 2, 4]], span: 32, rhythm: 'rare', vel: 76 },
-    bass: 'acid', dust: 'stab' },
-  { id: 'jungle', name: 'JUNGLE', bpm: 172, swing: 5, root: 0, scale: 0, steps: 32, mut: 0.4,
-    drums: [[[D.K, '9000000000900000', 110, 124], [D.K, '0000000000030000', 80, 100], [D.SN, '0000900000009000', 112, 122], [D.SN, '0002001020000201', 35, 60, { rat: 0.25, nud: -3 }],
-      [D.HH, '6363636363636363', 45, 90, { rat: 0.1 }]],
-    [[D.K, '9090000000990000', 100, 124], [D.SN, '0000900606009006', 60, 120, { rat: 0.15 }], [D.HH, '7777777777777777', 45, 85, { rat: 0.12 }], [D.RD, '0000000500000005', 60, 80]]],
-    fills: ['stutter', 'roll'], pad: { progs: [[0, 5], [0, 3], [0, 6, 5], [0, 2]], stacks: [[0, 2, 4, 6, 8]], span: 32, rhythm: 'pad', vel: 66, strum: 3 },
-    bass: 'sub', dust: 'break' },
-  { id: 'brume', name: 'BRUME', bpm: 86, swing: 58, root: 2, scale: 1, steps: 32, mut: 0.25,
-    drums: [[[D.K, '9000000300900000', 104, 120], [D.K, '0000000000000300', 70, 90], [D.SN, '0000900000009000', 104, 118, { nud: 7 }], [D.SN, '0000000200000002', 30, 50, { nud: 4 }],
-      [D.HH, '7050705070507050', 55, 88, { nud: 3 }], [D.RIM, '0000000000000300', 60, 80, { nud: 5 }], [D.SH, '0303030303030303', 30, 45, { nud: 6 }]]],
-    fills: ['toms'], pad: { progs: [[1, 4, 0], [0, 5, 1, 4], [3, 2, 1, 0], [0, 3]], stacks: [[0, 2, 4, 6, 8], [0, 2, 4, 6]], span: 16, rhythm: 'comp', vel: 78, strum: 6 },
-    bass: 'walk', dust: 'break' },
-  { id: 'marteau', name: 'MARTEAU', bpm: 180, swing: 0, root: 1, scale: 4, steps: 32, mut: 0.2, crash: true,
-    drums: [[[D.K, '9000900090009000', 124, 127], [D.OH, '0090009000900090', 80, 95], [D.CP, '0000600000006000', 95, 110], [D.HH, '0303030303030303', 40, 60]]],
-    fills: ['stutter', 'kicks'], pad: { progs: [[0, 5], [0, 6, 5, 4], [0, 3]], stacks: [[0, 4, 7], [0, 2, 4]], span: 16, rhythm: 'hoover', vel: 88 },
-    bass: 'rumble', dust: 'stab' }
+  { id: 'velours', name: 'VELOURS', bpm: 132, swing: 32, root: 5, scale: 0, steps: 32, mut: 0.22, vel: 'jouee',   /* (2-step: kicks 1 and 11, none on the 1 of bar 2) */
+    drums: [[[D.K, '9000000000900000', 104, 124], [D.K, '0000000300000003', 70, 90], [D.CP, '0000900000009000', 112, 120], [D.RIM, '0003000000030000', 64, 88],
+      [D.OH, '0090009000000090', 88, 100], [D.HH, '3030303030303030', 38, 60], [D.SH, '1111111111111111', 30, 45]],
+    [[D.K, '9000000000900000', 104, 124], [D.CP, '0000900000009000', 112, 120], [D.OH, '0090009000000090', 88, 100],
+      [D.HH, '4040404040404040', 38, 60, { rat: 0.08 }], [D.RIM, '0004000400400004', 64, 90], [D.CG, '0000000030000003', 60, 85]]],
+    skip1: true, fills: ['roll', 'toms'], pad: { progs: [[0, 3], [0, 5], [3, 4], [0, 3, 5, 4], [5, 3]], stacks: [[0, 2, 4, 6], [0, 2, 4, 6, 8]], span: 8, rhythm: 'stab', vel: 92 },
+    bass: 'syncopee', dust: 'stab' },
+  { id: 'abysse', name: 'ABYSSE', bpm: 124, swing: 20, root: 7, scale: 2, steps: 32, mut: 0.2, vel: 'machine', acc: [0, 8],
+    drums: [[[D.K, '9000900090009000', 112, 124], [D.OH, '0090009000900090', 84, 96], [D.HH, '3535353535353535', 50, 70, { cnd: 0.3 }], [D.CP, '0000700000007000', 92, 104], [D.SH, '2222222222222222', 34, 48]],
+    [[D.K, '9000900090009000', 112, 124], [D.K2, '0000000000000030', 60, 75], [D.OH, '0090009000900090', 84, 96], [D.SN2, '0000000400040000', 70, 95, { rat: 0.2 }], [D.HH, '5050505050505050', 50, 70]]],
+    poly: [[D.RIM, 5, 2, 82], [D.CG, 7, 3, 74], [D.TL, 3, 1, 78], [D.BL, 7, 2, 64]],
+    fills: ['hat', 'roll'], pad: { progs: [[0], [0, 5], [0, 6], [0, 3]], stacks: [[0, 2, 4, 6], [0, 4, 6, 9]], span: 32, rhythm: 'dub', vel: 76, par: true, root: false },
+    bass: ['contretemps', 'roulante'], dust: 'stab' },
+  { id: 'neon', name: 'NÉON', bpm: 118, swing: 16, root: 4, scale: 0, steps: 32, mut: 0.18, crash: true, vel: 'machine', acc: [0, 4, 8, 12],
+    drums: [[[D.K, '9000900090009000', 116, 124], [D.SN, '0000900000009000', 114, 122], [D.CP, '0000800000008000', 100, 108, { nud: -4 }], [D.HH, '6090609060906000', 70, 96],
+      [D.HH, '0101010101010101', 44, 52], [D.OH, '0000000000000090', 90, 100]]],
+    fills: ['roll', 'toms'], pad: { progs: [[0, 5, 2, 6], [0, 5, 3, 4], [0, 3, 5, 6]], stacks: [[0, 2, 4]], span: 8, rhythm: 'pump', vel: 94 },
+    bass: 'octaves', dust: 'stab' },
+  { id: 'acide', name: 'ACIDE', bpm: 126, swing: 8, root: 9, scale: 0, steps: 32, mut: 0.2, crash: true, vel: 'machine', acc: [0, 8],
+    drums: [[[D.K, '9000900090009000', 116, 124], [D.OH, '0090009000900090', 86, 98], [D.HH, '7474747474747474', 56, 86], [D.CP, '0000900000009000', 104, 114], [D.SH, '2222222222222222', 32, 44]],
+    [[D.K, '9000900090009000', 116, 124], [D.OH, '0090009000900090', 86, 98], [D.HH, '5050505050505050', 56, 80], [D.CP, '0000900000009000', 104, 114]]],
+    poly: [[D.RIM, 3, 1, 78], [D.CG, 5, 2, 72], [D.TL, 7, 2, 80]],
+    fills: ['roll', 'hat'], pad: { progs: [[0], [0, 6], [0, 5]], stacks: [[0, 4, 7], [0, 2, 4]], span: 32, rhythm: 'rare', vel: 76, par: true },
+    bass: 'acid303', dust: 'stab' },
+  { id: 'jungle', name: 'JUNGLE', bpm: 170, swing: 4, root: 0, scale: 0, steps: 32, mut: 0.4, vel: 'jouee',
+    drums: [[[D.K, '9000000000900000', 110, 124], [D.K, '0000000000030000', 80, 100], [D.SN, '0000900000009000', 116, 124], [D.SN, '0002001020000201', 26, 40, { rat: 0.25, nud: -4 }],
+      [D.HH, '6363636363636363', 45, 88, { rat: 0.1, nud: -2 }]],
+    [[D.K, '9090000000990000', 100, 124], [D.SN, '0000900606009006', 60, 124, { rat: 0.15 }], [D.HH, '7777777777777777', 42, 84, { rat: 0.12, nud: -2 }], [D.RD, '0000000500000005', 60, 80]]],
+    fills: ['stutter', 'roll'], pad: { progs: [[0, 5], [0, 3], [0, 6, 5], [0, 2]], stacks: [[0, 2, 4, 6, 8]], span: 32, rhythm: 'pad', vel: 66, strum: 3, par: true, root: false },
+    bass: 'half', dust: 'break' },
+  { id: 'brume', name: 'BRUME', bpm: 88, swing: 18, root: 2, scale: 1, steps: 32, mut: 0.2, vel: 'trois',
+    drums: [[[D.K, '9000000900900000', 104, 120], [D.K, '0000000000000300', 70, 90], [D.SN, '0000900000009000', 116, 124, { nud: 6 }], [D.SN, '0000000200000002', 26, 36, { nud: 4 }],
+      [D.HH, '9050905090509050', 42, 92, { nud: 3 }], [D.RIM, '0000000000000300', 60, 80, { nud: 5 }], [D.SH, '0303030303030303', 30, 45, { nud: 6 }]]],
+    fills: ['toms'], pad: { progs: [[1, 4, 0], [0, 5, 1, 4], [3, 2, 1, 0], [0, 3]], stacks: [[0, 2, 4, 6, 8], [0, 2, 4, 6]], span: 16, rhythm: 'comp', vel: 78, strum: 6, root: false },
+    bass: 'sur_kick', dust: 'break' },
+  { id: 'marteau', name: 'MARTEAU', bpm: 180, swing: 0, root: 1, scale: 4, steps: 32, mut: 0.15, crash: true, vel: 'machine', acc: [0, 8],
+    drums: [[[D.K, '9000900090009000', 124, 127], [D.OH, '0090009000900090', 80, 95], [D.CP, '0000900000009000', 100, 110], [D.HH, '0303030303030303', 40, 56]]],
+    fills: ['kicks', 'stutter'], pad: { progs: [[0, 5], [0, 6, 5, 4], [0, 3]], stacks: [[0, 4, 7], [0, 2, 4]], span: 16, rhythm: 'hoover', vel: 88, par: true },
+    bass: 'sur_kick', dust: 'stab' }
 ];
 /* the bus: what one track leaves the next (kick, snare, hats, accents: steps; root: the chord's root a step (MIDI
  * 36..47 + its octave) or -1; next: the next chord's root) */
@@ -146,27 +150,38 @@ const genBus = steps => ({ kick: new Set(), snare: new Set(), hat: new Set(), ac
 
 /* ---- drums ---- */
 const gProb = (d, dn) => d >= 9 ? 1 : d <= 0 ? 0 : Math.pow(d / 9, 1.6 - dn * 1.2);
+const gEuclid = (k, n, rot) => [...Array(n)].map((_, i) => ((i + rot) * k) % n < k);
 function genFill(kind, R, from) {
   const f = [];
   if (kind === 'roll') for (let st = from; st < 16; st++) f.push([st, D.SN, 55 + (st - from) * 60 / (16 - from), st === 15 ? 3 : R.chance(0.35) ? 2 : 1]);
   else if (kind === 'toms') { f.push([from, D.SN, 100, 1]); for (let st = from + 1; st < 16; st++) f.push([st, st < from + 3 ? D.TH : D.TL, 90 + (st - from) * 6, st === 15 && R.chance(0.5) ? 2 : 1]); }
   else if (kind === 'stutter') for (let st = from; st < 16; st++) f.push([st, (st - from) % 2 ? D.SN : D.K, 95 + (st - from) * 6, 2 + R.ri(3)]);
-  else if (kind === 'kicks') for (let st = from; st < 16; st++) f.push([st, D.K, 110 + (st - from) * 4, st >= 14 ? 4 : 2]);
+  else if (kind === 'kicks') for (let st = from; st < 16; st++) f.push([st, D.K, 110 + (st - from) * 4, 1 + Math.min(3, (st - from) >> 1)]);   /* (a kick roll that speeds up) */
   else if (kind === 'hat') f.push([12, D.HH, 90, 3], [13, D.HH, 80, 2], [14, D.OH, 104, 1], [15, D.SN, 100, 4]);
   return f;
 }
+/* a hit's velocity by the genre's model: d the digit, lo..hi the lane's range, acc the step accented (machine) */
+function gVel(model, pad, d, lo, hi, q, acc, R, hum) {
+  const mean = lo + (hi - lo) * (d - 1) / 8;
+  if (model === 'machine') return (d >= 6 ? hi : lo) - 10 + (acc ? Math.round(10 * hum * 2) : 0);
+  if (model === 'trois' && (pad === D.HH || pad === D.OH || pad === D.RD || pad === D.SH)) return (q % 4 === 0 ? 88 : q % 2 === 0 ? 65 : 42) + (R.r() - 0.5) * 8 * hum * 2;
+  if (model === 'trois' && (pad === D.SN || pad === D.CP) && d >= 9) return 124 - R.ri(4);
+  return mean + (R.r() + R.r() - 1) * 7 * hum * 2;                          /* (jouee: around the mean, sd ~7 at groove 50) */
+}
 function genDrums(g, R, s, dn, vr, hum) {
   const P = genPat(s), kit = R.pickOf(g.drums), n = s / 16, form = gForm(n), fc = gFillCond(n);
-  /* the motif: one bar rolled, each lane's hits */
-  const roll = (lane, st) => { const d = +lane[1][st]; return d && R.chance(gProb(d, dn)) ? d : 0; };
-  const A = kit.map(l => [...Array(16)].map((_, st) => roll(l, st)));
+  /* the motif: one bar; each lane-step gets its threshold once, so the density only adds or removes, the motif stays */
+  const thr = () => kit.map(() => [...Array(16)].map(() => R.r()));
+  const play = (lane, st, u) => { const d = +lane[1][st]; return d && u < gProb(d, dn) ? d : 0; };
+  const U = thr(), A = kit.map((l, li) => [...Array(16)].map((_, st) => play(l, st, U[li][st])));
+  const accs = new Set(g.acc || []); if (g.vel === 'machine' && R.chance(0.5)) accs.add(R.pickOf([2, 6, 10, 14]));
   const fillKind = R.pickOf(g.fills), fillFrom = n >= 4 && R.chance(0.35) ? 8 : R.chance(0.3) ? 14 : 12;
   for (let b = 0; b < n; b++) {
-    const o = b * 16, role = form[b];
+    const o = b * 16, role = form[b], V = thr();
     const bar = A.map((row, li) => row.map((d, st) => {
-      const raw = +kit[li][1][st], m = (kit[li][4] && kit[li][4].mut) || g.mut;
+      const raw = +kit[li][1][st];
       if (role === 'A' || raw >= 9 || raw === 0) return d;
-      return R.chance(vr * m * (role === 'V' ? 1 : 0.6)) ? roll(kit[li], st) : d;   /* (a variation: some steps rolled again) */
+      return R.chance(vr * 2 * g.mut * (role === 'V' ? 1 : 0.6)) ? play(kit[li], st, V[li][st]) : d;   /* (a variation: a few steps again) */
     }));
     const fills = role === 'B' ? genFill(fillKind, R, fillFrom) : [];
     const open = new Set(); kit.forEach((l, li) => { if (l[0] === D.OH) bar[li].forEach((d, st) => { if (d) open.add(st); }); });
@@ -175,28 +190,34 @@ function genDrums(g, R, s, dn, vr, hum) {
       for (let st = 0; st < 16; st++) {
         const d = bar[li][st]; if (!d) continue;
         if (pad === D.HH && open.has(st)) continue;                                   /* (the open hat chokes the closed one) */
+        if (g.skip1 && b % 2 === 1 && pad === D.K && st === 0) continue;              /* (2-step: no kick on the 1 of the 2nd bar) */
         if (fills.length && fc === 0 && st >= fillFrom && pad !== D.HH && pad !== D.OH && pad !== D.K) continue;   /* (the fill replaces the snares) */
-        const kick = pad <= 1, v = lo + (hi - lo) * (d - 1) / 8 + (kick ? 0 : (R.r() - 0.5) * hum * 18);
-        const nud = kick ? 0 : (op.nud || 0) + (R.r() - 0.5) * hum * 10;
+        const kick = pad <= 1, v = gVel(g.vel, pad, d, lo, hi, st, accs.has(st), R, hum);
         const cond = d < 9 && op.cnd && R.chance(op.cnd) ? R.pickOf([cPct(50), cPct(70), cAB(1, 2), cAB(2, 2)]) : 0;
-        P.put(o + st, pad === D.OH ? 1.5 : pad === D.HH ? 0.5 : 0.75, pad, v, cond, op.rat && d < 9 && R.chance(op.rat) ? 2 + R.ri(2) : 1, d >= 9 ? 9 : 2 + Math.round(d / 2), st || kick ? nud : 0);
+        P.put(o + st, pad === D.OH ? 1.5 : pad === D.HH ? 0.5 : 0.75, pad, v, cond, op.rat && d < 9 && R.chance(op.rat) ? 2 + R.ri(2) : 1, d >= 9 ? 9 : 2 + Math.round(d / 2), kick ? 0 : Math.round((op.nud || 0) * hum * 2));
       }
     });
     for (const [st, pad, v, rat] of fills) P.put(o + st, 0.75, pad, v, fc, rat, 6);
     if (g.crash && b === 0) P.put(o, 2, D.CR, 100, gCrashCond(n), 1, 6);
   }
+  if (g.poly && R.chance(0.35 + dn * 0.6)) {                                        /* (a loop of 3, 5 or 7 steps over the bars) */
+    const [pad, len, k, v] = R.pickOf(g.poly), e = gEuclid(k, len, R.ri(len));
+    for (let st = 0; st < s; st++) if (e[st % len] && st % 4) P.put(st, 0.5, pad, v - (st % 2 ? 8 : 0), 0, 1, 3);
+  }
   return P;
 }
 
-/* ---- chords: voice-led (of the inversions and octaves, the one that moves least from the last, near the middle) ---- */
+/* ---- chords: the colour of the genre, spaced as the harmonic series wants (wide in the low end), between 50 and 76,
+ * voice-led (the inversion that moves least) or moved in a block (parallel, chord memory) ---- */
+function gSpaceBad(c) { let bad = 0; for (let i = 1; i < c.length; i++) { const gap = c[i] - c[i - 1], lo = c[i - 1]; if (lo < 60 && gap < 5 || lo < 67 && gap < 3 || gap < 1) bad++; } return bad; }
 function gVoice(sc, root, deg, stack, prev) {
   const base = stack.map(k => gDeg(sc, 48 + root, deg + k)).sort((a, b) => a - b);
   let best = base, bc = 1e9;
-  for (let inv = 0; inv < base.length; inv++) for (const sh of [-12, 0, 12]) {
+  for (let inv = 0; inv < base.length; inv++) for (const sh of [-24, -12, 0, 12]) {
     const c = base.map((x, i) => x + (i < inv ? 12 : 0) + sh).sort((a, b) => a - b);
-    if (c[0] < 45 || c[c.length - 1] > 84) continue;
+    if (c[0] < 50 || c[c.length - 1] > 79) continue;
     const mid = c.reduce((a, x) => a + x, 0) / c.length;
-    const cost = (prev ? c.reduce((a, x, i) => a + Math.abs(x - prev[Math.min(i, prev.length - 1)]), 0) : 0) + Math.abs(mid - 63) * 0.8;
+    const cost = (prev ? c.reduce((a, x, i) => a + Math.abs(x - prev[Math.min(i, prev.length - 1)]), 0) : 0) + Math.abs(mid - 64) * 0.8 + gSpaceBad(c) * 9;
     if (cost < bc) { bc = cost; best = c; }
   }
   return best;
@@ -206,27 +227,32 @@ function gChordHits(kind, R, span, bars) {
   const h = [];
   if (kind === 'swell') { h.push([0, span, 0, 0]); if (span >= 16 && R.chance(0.5)) h.push([span - 4, 3, -14, cPct(50)]); }
   else if (kind === 'stab') { const rh = R.pickOf([[0, 3, 6], [3, 6], [2, 5], [0, 6], [3, 7]]); for (const x of rh) if (x < span) h.push([x, R.chance(0.6) ? 1 : 1.5, x ? -6 : 0, 0]); }
-  else if (kind === 'dub') { const at = R.pickOf([[3, 11], [2, 10], [3, 6, 11]]); for (let b = 0; b * 16 < span; b++) for (const x of at) {
-    const st = b * 16 + x; if (st >= span) continue; h.push([st, 1, 0, 0]); h.push([st + 3, 1, -22, cPct(70)]); if (R.chance(0.6)) h.push([st + 6, 1, -36, cPct(50)]); } }   /* (the stab and its echoes, softer, by chance) */
+  else if (kind === 'dub') { const at = R.pickOf([[2, 10], [6, 14], [2, 6, 14]]); for (let b = 0; b * 16 < span; b++) for (const x of at) {        /* (stabs on the off-beats, their echoes softer, by chance) */
+    const st = b * 16 + x; if (st >= span) continue; h.push([st, 1, 0, 0]); h.push([st + 3, 1, -22, cPct(70)]); if (R.chance(0.6)) h.push([st + 6, 1, -36, cPct(50)]); } }
   else if (kind === 'pump') { if (R.chance(0.5)) for (let x = 0; x < span; x += 2) h.push([x, 1.5, x % 4 ? -12 : 0, 0]); else { h.push([0, span, 0, 0]); for (let x = 4; x < span; x += 4) h.push([x - 1, 0.5, -24, cPct(60)]); } }
   else if (kind === 'rare') { h.push([0, 1, 0, cAB(1, 2)]); if (R.chance(0.6)) h.push([10, 1, -10, cPct(50)]); }
   else if (kind === 'pad') h.push([0, span, 0, 0]);
   else if (kind === 'comp') { h.push([0, span - 0.5, 0, 0]); if (R.chance(0.6) && span >= 16) h.push([R.pickOf([10, 11, 14]), 2, -16, cPct(70)]); }
-  else if (kind === 'hoover') for (let x = 2; x < span; x += 4) h.push([x, 1, x % 8 === 2 ? 0 : -10, 0]);
+  else if (kind === 'hoover') for (let x = 0; x < span; x += 4) h.push([x, 2, x % 8 ? -10 : 0, 0]);   /* (the hoover on the beats) */
   return h.filter(([x]) => x < span);
 }
 function genPad(g, R, s, sc, root, bus, vr, hum) {
-  const P = genPat(s), c = g.pad, prog = R.pickOf(c.progs), stack = R.pickOf(c.stacks);
+  const P = genPat(s), c = g.pad, prog = R.pickOf(c.progs), stack0 = R.pickOf(c.stacks);
+  const stack = c.root === false && stack0.length >= 4 ? stack0.slice(1) : stack0;          /* (rootless: the bass has it) */
   const span = Math.min(s, Math.max(4, Math.floor(Math.min(c.span, s / prog.length) / 4) * 4)), nch = Math.max(1, Math.round(s / span));
-  let prev = null; const hitsA = gChordHits(c.rhythm, R, span, s / 16);
+  let prev = null, shape = null; const hitsA = gChordHits(c.rhythm, R, span, s / 16);
   for (let k = 0; k < nch; k++) {
-    const deg = prog[k % prog.length], nx = prog[(k + 1) % prog.length], ch = gVoice(sc, root, deg, stack, prev); prev = ch;
-    const first = k * span, last = Math.min(s, first + span), rt = gDeg(sc, 36 + root, deg), nrt = gDeg(sc, 36 + root, nx);
+    const deg = prog[k % prog.length], nx = prog[(k + 1) % prog.length], rt = gDeg(sc, 36 + root, deg), nrt = gDeg(sc, 36 + root, nx);
+    let ch;
+    if (c.par && shape) { ch = shape.map(x => x + (rt - shape.rt)); while (ch[0] < 50) ch = ch.map(x => x + 12); while (ch[ch.length - 1] > 79) ch = ch.map(x => x - 12); }
+    else { ch = gVoice(sc, root, deg, stack, prev); if (c.par) { shape = [...ch]; shape.rt = rt; } }
+    prev = ch;
+    const first = k * span, last = Math.min(s, first + span);
     for (let st = first; st < last; st++) { bus.root[st] = fold(rt, 36, 47); bus.next[st] = fold(nrt, 36, 47); }
     const hits = k && R.chance(vr * 0.5) ? gChordHits(c.rhythm, R, span, s / 16) : hitsA;   /* (the motif, sometimes another) */
     for (const [h, len, dv, cond] of hits) ch.forEach((n, i) => {
-      const strum = (c.strum || 0) * i + (R.r() - 0.5) * hum * 6;
-      P.put(first + h, Math.max(0.5, Math.min(len, last - first - h) - 0.1), n, c.vel + dv - i * 2 + (R.r() - 0.5) * hum * 10, cond, 1, 8 - (h ? 1 : 0) - (i > 3 ? 2 : 0), h || strum > 0 ? Math.max(0, strum) : 0);
+      const strum = Math.round((c.strum || 0) * i * hum * 2);
+      P.put(first + h, Math.max(0.5, Math.min(len, last - first - h) - 0.1), n, c.vel + dv - i * 2, cond, 1, 8 - (h ? 1 : 0) - (i > 3 ? 2 : 0), strum);
     });
     if (c.rhythm === 'swell' && R.chance(0.4)) P.put(first + 2 + R.ri(Math.max(1, last - first - 3)), 1, gDeg(sc, 72 + root, R.pickOf([0, 2, 4, 6])), 62, cPct(50), 1, 2);
   }
@@ -234,48 +260,69 @@ function genPad(g, R, s, sc, root, bus, vr, hum) {
   return P;
 }
 
-/* ---- bass: tones of the chord under the step, a motif of a bar repeated on the chords, the approach notes ---- */
+/* ---- bass: how it sits with the kick (the genre's), tones of the chord under it, a motif repeated on the chords,
+ * the root on the chord changes, one approach note before them (-1, +1, +2, +5 semitones, as in real bass lines),
+ * one voice (a note ends where the next starts), 28..50 ---- */
 function gTone(sc, root, bus, st, k) {
   const rt = bus.root[st] >= 0 ? bus.root[st] : fold(36 + root, 36, 47);
   return { r: rt, o: rt + 12, oo: rt + 24, 5: gStep(sc, root, rt, 4), 3: gStep(sc, root, rt, 2), 7: gStep(sc, root, rt, 6), b: gStep(sc, root, rt, -1), a: gStep(sc, root, rt, 1), c: rt - 1 }[k];
 }
-/* the motif of each style: 16 steps of { k: tone, len, ac: accent, sl: slide, rat } or null */
+/* the motif of each style: 16 steps (acid303: its own length) of { k: tone, len, ac: accent, sl: slide, rat, v } or null */
 const G_BASS = {
-  acid(R, dn) { return [...Array(16)].map((_, st) => (!st || R.chance(0.5 + dn * 0.35)) ? { k: R.wpick({ r: 6, o: 4, 5: 1, 3: 1, 7: 1, b: 1 }), ac: R.chance(st % 4 ? 0.3 : 0.15), sl: R.chance(0.25), len: 0.55 } : null); },
-  jump(R, dn) { return [...Array(16)].map((_, st) => (!st || R.chance(0.4 + dn * 0.4)) ? { k: R.wpick({ r: 4, o: 3, oo: 1, 5: 1, 7: 1, c: 1 }), ac: R.chance(0.3), sl: R.chance(0.2), len: R.pickOf([0.4, 0.75]), rat: R.chance(0.12) ? 2 + R.ri(2) : 1 } : null); },
-  roll(R, dn) { const rh = R.pickOf([[0, 3, 6, 10, 11], [0, 3, 7, 10, 14], [0, 6, 8, 11, 14], [0, 2, 6, 10, 13]]), m = Array(16).fill(null);
-    rh.forEach((x, i) => { if (!i || R.chance(0.6 + dn * 0.35)) m[x] = { k: i ? R.wpick({ r: 4, o: 2, 5: 1, 7: 1 }) : 'r', len: R.pickOf([1, 1.5, 2]), sl: R.chance(0.2), ac: !i }; }); return m; },
-  offbeat(R, dn) { const m = Array(16).fill(null), fifth = R.chance(0.35); for (let st = 0; st < 16; st++) { const q = st % 4;
-    if (q === 2) m[st] = { k: 'r', len: 0.5, ac: true }; else if ((q === 3 || q === 1) && R.chance(0.15 + dn * 0.5)) m[st] = { k: fifth && q === 3 ? '5' : 'r', len: 0.4 }; } return m; },
-  octave(R, dn) { const m = Array(16).fill(null), eighth = R.chance(0.7); for (let st = 0; st < 16; st += eighth ? 2 : 1) m[st] = { k: (eighth ? st / 2 : st) % 2 ? 'o' : 'r', len: eighth ? 1.5 : 0.75, ac: st % 4 === 0 };
+  acid303(R, dn) { const L = R.pickOf([16, 16, 16, 12, 14, 15]);              /* (a 303 line: 16 steps, or an odd length that drifts) */
+    const m = [...Array(L)].map((_, st) => (!st || R.chance(0.45 + dn * 0.35)) ? { k: R.wpick({ r: 6, o: 4, 5: 1, 3: 1, 7: 1, b: 1 }), ac: R.chance(st % 4 ? 0.3 : 0.15), sl: R.chance(0.25), len: 0.55 } : null);
+    m.forEach((x, i) => { if (x && x.sl && m[(i + 1) % L] && R.chance(0.4)) m[(i + 1) % L].k = m[(i + 1) % L].k === 'o' ? 'r' : 'o'; });   /* (slide + octave jump) */
+    return m; },
+  jump(R, dn) { return [...Array(16)].map((_, st) => (!st || R.chance(0.35 + dn * 0.35)) ? { k: R.wpick({ r: 4, o: 3, oo: 1, 5: 1, 7: 1, c: 1 }), ac: R.chance(0.3), sl: R.chance(0.2), len: R.pickOf([0.4, 0.75]), rat: R.chance(0.12) ? 2 + R.ri(2) : 1 } : null); },
+  syncopee(R, dn) { const rh = R.pickOf([[0, 3, 6, 10, 11], [0, 3, 7, 10, 14], [0, 6, 8, 11, 14], [0, 2, 6, 10, 13]]), m = Array(16).fill(null);
+    rh.forEach((x, i) => { if (!i || R.chance(0.55 + dn * 0.35)) m[x] = { k: i ? R.wpick({ r: 4, o: 2, 5: 1, 7: 1 }) : 'r', len: R.pickOf([1, 1.5, 2]), sl: R.chance(0.2), ac: !i }; }); return m; },
+  contretemps(R, dn) { const m = Array(16).fill(null), dbl = R.chance(0.2 + dn * 0.4); for (let st = 2; st < 16; st += 4) { m[st] = { k: 'r', len: 0.5, ac: true }; if (dbl) m[st + 1] = { k: R.chance(0.3) ? '5' : 'r', len: 0.4, v: -16 }; } return m; },
+  roulante(R, dn) { const m = Array(16).fill(null); for (let b = 0; b < 16; b += 4) { m[b + 1] = { k: 'r', len: 0.8, v: -20 }; m[b + 2] = { k: 'r', len: 0.8, ac: true }; m[b + 3] = { k: R.chance(0.15) ? '5' : 'r', len: 0.8 }; } return m; },   /* (KBBB: the 3 after each kick, the 1st softer, never on the kick) */
+  octaves(R, dn) { const m = Array(16).fill(null), disco = R.chance(0.4); for (let st = 0; st < 16; st += 2) { m[st] = { k: (st / 2) % 2 ? 'o' : 'r', len: disco ? 0.8 : 1.5, ac: st % 4 === 0 }; if (disco && (st / 2) % 2) m[st + 1] = { k: 'o', len: 0.6, v: -14 }; }
     if (R.chance(0.6)) m[14] = { k: R.pickOf(['5', '7', 'b']), len: 1.5 }; return m; },
-  sub(R, dn) { const rh = R.pickOf([[0, 10], [0, 6, 10], [0, 3, 10, 13], [0, 7, 10]]), m = Array(16).fill(null);
-    rh.forEach((x, i) => { m[x] = { k: i ? R.wpick({ r: 4, o: 1, 5: 1, 3: 1 }) : 'r', len: (rh[i + 1] || 16) - x - 0.2, sl: i > 0 && R.chance(0.35) }; }); return m; },
-  walk(R, dn) { const m = Array(16).fill(null); m[0] = { k: 'r', len: 3 }; m[7] = R.chance(0.6) ? { k: R.pickOf(['5', '3', 'o']), len: 1.5 } : null; m[10] = { k: R.pickOf(['r', '5', '3']), len: 2 };
-    if (R.chance(0.3 + dn * 0.4)) m[13] = { k: R.pickOf(['a', '3', '5']), len: 1 }; return m; },
-  rumble(R, dn) { const m = Array(16).fill(null); for (let b = 0; b < 16; b += 4) { m[b + 1] = { k: 'r', len: 0.9, ac: true }; m[b + 2] = { k: R.chance(0.2) ? 'o' : 'r', len: 0.9 }; if (R.chance(0.4 + dn * 0.4)) m[b + 3] = { k: 'r', len: 0.8, v: -30 }; } return m; }
+  half(R, dn) { return null; },
+  sur_kick(R, dn) { return null; }
 };
+function gMono(P, s) {                                   /* (one voice: a note never rings past the next one's start, but a slide's overlap) */
+  const ns = P.notes.sort((a, b) => a.at - b.at);
+  for (let i = 0; i < ns.length; i++) { const nx = ns.find((x, j) => j > i && x.at > ns[i].at); if (!nx) { ns[i].len = Math.min(ns[i].len, s * 96 - ns[i].at); continue; }
+    ns[i].len = Math.max(12, Math.min(ns[i].len, nx.at - ns[i].at + (ns[i].rat & SEQ_SLIDE ? 10 : -4))); }
+  for (let i = ns.length - 1; i > 0; i--) if (ns[i].at === ns[i - 1].at) ns.splice(ns[i].prio > ns[i - 1].prio ? i - 1 : i, 1);
+  return P;
+}
 function genBass(g, R, s, sc, root, bus, dn, vr, hum) {
-  const P = genPat(s), n = s / 16, form = gForm(n), A = G_BASS[g.bass](R, dn), lo = g.bass === 'rumble' ? 30 : 28, hi = g.bass === 'jump' ? 64 : 58;
+  const P = genPat(s), n = s / 16, form = gForm(n), bk = Array.isArray(g.bass) ? R.pickOf(g.bass) : g.bass, lo = 28, hi = bk === 'jump' ? 58 : 50;
+  const tt = bk === 'acid303', vOf = m => tt ? (m.ac ? 127 : 80) : (m.ac ? 112 : 96) + (m.v || 0);
+  const kicks = bus.drums && bus.kick.size ? [...bus.kick].sort((a, b) => a - b) : [...Array(s / 4)].map((_, i) => i * 4).filter(x => bk !== 'half' || x % 16 === 0 || x % 16 === 10);
+  const change = st => st > 0 && bus.root[st] >= 0 && bus.root[st] !== bus.root[st - 1];
+  const approach = (st, to) => { const iv = +R.wpick({ '-1': 27, 1: 21, 2: 12, 5: 10, '-2': 8 }); return fold(to + iv, lo, hi); };
+  if (bk === 'sur_kick' || bk === 'half') {                /* (the bass with the kick: a note on each kick, held to the next: the sub of dnb, boom bap, the gabber kick that IS the bass) */
+    const gab = g.id === 'marteau';
+    kicks.forEach((st, i) => {
+      if (bk === 'half' && i && !R.chance(0.5 + dn * 0.4) && !change(st)) return;
+      const nx = kicks[i + 1] !== undefined ? kicks[i + 1] : s, k = change(st) || !i ? 'r' : R.wpick({ r: 6, 5: 1, o: gab ? 0.01 : 1, 3: 1 });
+      P.put(st, gab ? 0.9 : Math.max(0.5, nx - st - 0.2), fold(gTone(sc, root, bus, st, k), lo, hi), st % 16 === 0 ? 112 : 100, 0, 1 | (bk === 'half' && i && R.chance(0.25) ? SEQ_SLIDE : 0), 8);
+    });
+    for (let st = 2; st < s; st++) if (change(st) && R.chance(0.5) && !bus.kick.has(st - 1) && !bus.kick.has(st - 2) && !gab)   /* (an approach, never a 16th next to a kick) */
+      P.put(st - 1, 0.9, approach(st - 1, bus.root[st]), 90, 0, 1, 6);
+    return gMono(P, s);
+  }
+  const A = G_BASS[bk](R, dn), Lm = A.length;
   for (let b = 0; b < n; b++) {
-    const role = form[b], bar = role === 'A' ? A : A.map((x, q) => q && R.chance(vr * (role === 'V' ? 0.25 : 0.35)) ? G_BASS[g.bass](R, dn)[R.ri(16)] || null : x);
+    const role = form[b], bar = role === 'A' || tt ? A : A.map((x, q) => q && R.chance(vr * 2 * g.mut * (role === 'V' ? 0.5 : 0.8)) ? G_BASS[bk](R, dn)[R.ri(16)] || null : x);
     for (let q = 0; q < 16; q++) {
-      const st = b * 16 + q; let m = bar[q];
-      const change = bus.next[st] >= 0 && st + 1 < s && bus.root[st + 1] !== bus.root[st];
-      if (change && R.chance(0.55) && g.bass !== 'rumble' && g.bass !== 'offbeat') {          /* (into the next chord: a step or a half-step away, sliding) */
-        const to = bus.next[st], ap = R.chance(0.5) ? to + (R.chance(0.5) ? 1 : -1) : gStep(sc, root, to, R.chance(0.5) ? 1 : -1);
-        P.put(st, 1.05, fold(ap, lo, hi), 96, 0, 1 | SEQ_SLIDE, 6); continue;
+      const st = b * 16 + q, m = bar[tt ? st % Lm : q];
+      if (change(st + 1) && st + 1 < s && R.chance(0.5) && bk !== 'roulante' && bk !== 'contretemps' && !(bk === 'acid303' && !m)) {
+        P.put(st, 1.05, approach(st, bus.root[st + 1]), tt ? 80 : 94, 0, 1 | SEQ_SLIDE, 6); continue;
       }
       if (!m) continue;
-      if ((g.bass === 'offbeat' || g.bass === 'rumble') && bus.kick.has(st)) continue;    /* (around the kick) */
-      let note = gTone(sc, root, bus, st, m.k);
-      if (g.bass === 'acid' && R.chance(vr * 0.08)) note += 12;
-      const next = bar[(q + 1) % 16], sl = m.sl && next;                                // (a slide only into a note)
-      const v = (m.ac ? 120 : 92) + (m.v || 0) + (R.r() - 0.5) * hum * 12;
-      P.put(st, sl ? 1.05 : m.len, fold(note, lo, m.k === 'oo' || m.k === 'o' ? hi + 12 : hi), v, 0, (m.rat || 1) | (sl ? SEQ_SLIDE : 0) | (m.ac ? SEQ_ACCENT : 0), q % 4 === 0 ? 8 : 6);
+      if ((bk === 'contretemps' || bk === 'roulante') && bus.kick.has(st)) continue;    /* (never on the kick) */
+      const k = change(st) && R.chance(0.68) ? 'r' : m.k;                                // (the root where the chord changes)
+      const next = bar[tt ? (st + 1) % Lm : (q + 1) % 16], sl = m.sl && next;
+      P.put(st, sl ? 1.05 : m.len, fold(gTone(sc, root, bus, st, k), lo, k === 'oo' || k === 'o' ? hi + 12 : hi), vOf(m), 0, (m.rat || 1) | (sl ? SEQ_SLIDE : 0) | (m.ac ? SEQ_ACCENT : 0), q % 4 === 0 ? 8 : 6);
     }
   }
-  return P;
+  return gMono(P, s);
 }
 
 /* ---- DUST: slices (60.. = slice 1..) as a break rearranged or chops, or a melody in the key ---- */
@@ -284,11 +331,11 @@ function genDustSlices(g, R, s, bus, dn, vr, hum) {
   let A;
   if (st0 === 'break') {                     /* (a break in 16 slices, played in order where it is strong, then cut up) */
     A = [...Array(16)].map((_, q) => { const strong = q % 4 === 0 || q === 10;
-      if (!strong && !R.chance(0.35 + dn * 0.5)) return null;
+      if (!strong && !R.chance(0.25 + dn * 0.4)) return null;
       const r = R.r(); return { sl: r < 0.55 ? q : r < 0.8 ? R.pickOf([0, 2, 4, 8, 10, 12]) : -1, len: R.pickOf([1, 1, 2]), rat: R.chance(0.12) ? 2 + R.ri(2) : 1 }; });
     A.forEach((x, q) => { if (x && x.sl < 0) x.sl = q ? (A[q - 1] ? A[q - 1].sl : q) : 0; });   /* (-1: the last slice again, a stutter) */
   } else if (st0 === 'glitch') {
-    A = [...Array(16)].map(() => R.chance(0.3 + dn * 0.4) ? { sl: R.ri(16), len: R.pickOf([0.5, 1]), rat: R.chance(0.35) ? 2 + R.ri(3) : 1, cnd: R.chance(0.25) ? cPct(50) : 0 } : null);
+    A = [...Array(16)].map(() => R.chance(0.2 + dn * 0.35) ? { sl: R.ri(16), len: R.pickOf([0.5, 1]), rat: R.chance(0.35) ? 2 + R.ri(3) : 1, cnd: R.chance(0.25) ? cPct(50) : 0 } : null);
   } else {                                   /* (chops: 2 to 4 slices, a rhythm away from the kick, answered at the end) */
     const set = [...Array(2 + R.ri(3))].map(() => R.ri(8)), at = R.pickOf([[2, 5, 7, 11, 14], [3, 6, 9, 14], [1, 5, 8, 13], [2, 6, 10, 14], [3, 7, 10]]);
     A = Array(16).fill(null); at.forEach((x, i) => { if (!i || R.chance(0.55 + dn * 0.4)) A[x] = { sl: set[i % set.length], len: R.pickOf([1, 2]), rat: R.chance(0.1) ? 2 : 1 }; });
@@ -297,9 +344,9 @@ function genDustSlices(g, R, s, bus, dn, vr, hum) {
     const role = form[b];
     for (let q = 0; q < 16; q++) {
       let m = A[q];
-      if (role !== 'A' && q >= 8 && R.chance(vr * 0.4)) m = m ? { ...m, sl: (m.sl + 1 + R.ri(7)) % 16 } : R.chance(0.3) ? { sl: R.ri(16), len: 1, rat: role === 'B' ? 3 : 1 } : null;
+      if (role !== 'A' && q >= 8 && R.chance(vr * 0.25)) m = m ? { ...m, sl: (m.sl + 1 + R.ri(7)) % 16 } : R.chance(0.3) ? { sl: R.ri(16), len: 1, rat: role === 'B' ? 3 : 1 } : null;
       if (!m) continue;
-      P.put(b * 16 + q, m.len, 60 + m.sl, (q % 4 ? 92 : 108) + (R.r() - 0.5) * hum * 16, m.cnd || 0, m.rat || 1, q % 4 ? 5 : 6, q ? (R.r() - 0.5) * hum * 8 : 0);
+      P.put(b * 16 + q, m.len, 60 + m.sl, (q % 4 ? 92 : 108) + (R.r() - 0.5) * hum * 16, m.cnd || 0, m.rat || 1, q % 4 ? 5 : 6, 0);
     }
   }
   return P;
@@ -320,7 +367,7 @@ function genDustMelody(g, R, s, sc, root, bus, dn, vr, hum) {
       if (q % 4 === 0) { const tones = [0, 2, 4].map(k => gStep(sc, root, rt + (hiPhrase ? 36 : 24), k)); note = tones.reduce((a, x) => Math.abs(x - note) < Math.abs(a - note) ? x : a); }   // (strong steps on the chord)
       deg = d;
       const len = Math.max(0.5, Math.min(3, ((cell[i + 1] !== undefined ? cell[i + 1] : 16) - q) - 0.2));
-      P.put(st, len, fold(note, 60, 86), (q % 4 ? 90 : 106) + (R.r() - 0.5) * hum * 16, 0, 1, q % 4 ? 5 : 6, q ? (R.r() - 0.5) * hum * 8 : 0);
+      P.put(st, len, fold(note, 60, 86), (q % 4 ? 90 : 106) + (R.r() - 0.5) * hum * 16, 0, 1, q % 4 ? 5 : 6, 0);
     });
   }
   return P;
@@ -333,7 +380,7 @@ function genBusFrom(bus, t, P, s) {
 }
 /* the four patterns of genre g: { [track]: notes }, for the tracks in `which` (the others read from `have`) */
 function genRender(g, o) {
-  const s = o.steps, dn = o.dens / 100, vr = (o.vari !== undefined ? o.vari : 50) / 100, hum = (o.hum !== undefined ? o.hum : 40) / 100, bus = genBus(s), out = {};
+  const s = o.steps, dn = o.dens / 100, vr = (o.vari !== undefined ? o.vari : 50) / 100, hum = (o.hum !== undefined ? o.hum : 50) / 100, bus = genBus(s), out = {};
   const seedOf = t => (o.seed * 7919 + (o.tseed[t] || 0) * 104729 + t * 31 + g.name.length * 13) >>> 0;
   for (const t of [GT.D, GT.P, GT.B, GT.S]) {
     if (!o.which.includes(t)) { if (o.have && o.have[t]) genBusFrom(bus, t, o.have[t], s); continue; }
@@ -389,7 +436,7 @@ function gpvTick() {
   while (GPV.next < ahead) {
     const from = GPV.next, to = from + 0.05, k = Math.floor((from - GPV.t0) / loop), base = GPV.t0 + k * loop;
     for (const tr of [GT.D, GT.P, GT.B, GT.S]) for (const n of (GPV.out[tr] || [])) {
-      const stp = n.at / 96, sw = Math.floor(stp) % 2 ? GPV.swing / 100 * st * 0.33 : 0;
+      const stp = n.at / 96, sw = stp % 2 === 1 ? GPV.swing / 100 * st / 2 : 0;
       let t = base + stp * st + sw; if (t < from) t += loop; if (t < from || t >= to) continue;
       if (n.cond & 0x80) { const B = (n.cond >> 3) & 15, A = (n.cond & 7) + 1; if (k % B !== A - 1) continue; }
       else if ((n.cond & 0xF0) === 0x40 && Math.random() * 10 >= (n.cond & 15)) continue;
@@ -435,7 +482,7 @@ function drawGenRolls() {
 }
 
 /* ---- the page ---- */
-const GEN = { g: 0, root: GENRES[0].root, scale: GENRES[0].scale, steps: 32, dens: 50, vari: 50, hum: 40, dmode: 0, seed: 1, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], pt: 255, tempo: true, undo: null, el: null };
+const GEN = { g: 0, root: GENRES[0].root, scale: GENRES[0].scale, steps: 32, dens: 50, vari: 50, hum: 50, dmode: 0, seed: 1, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], pt: 255, tempo: true, undo: null, el: null };
 try { const k = JSON.parse(localStorage.getItem('love.gen') || 'null'); if (k) Object.assign(GEN, k, { undo: null, el: null, cv: null, playB: null, undoB: null }); if (GEN.g >= GENRES.length) GEN.g = 0; } catch (e) {}
 const genKeep = () => { try { const { undo, el: e, cv, playB, undoB, ...k } = GEN; localStorage.setItem('love.gen', JSON.stringify(k)); } catch (e) {} drawGenRolls(); if (GPV.on) GPV.out = genTake(); };
 async function genGo(only) {
