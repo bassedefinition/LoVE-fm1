@@ -159,7 +159,7 @@ int main(int argc, char **argv)
     }
     int bad = 0; double lo = 99, hi = -99;
     for (int j = 0; j < n; j++) {
-        double d = db[j] - target;
+        double d = db[j] - target - (gb_presets[idx[j]].engine == ENG_SAMPLE || gb_presets[idx[j]].engine == ENG_SLICE ? 3.0 : 0.0);   /* (2026-12-20, Loup: DUST +3 dB on purpose, your samples) */
         if (d < lo) lo = d;
         if (d > hi) hi = d;
         if (fabs(d) > 1.5) { bad++; printf("  %s: %+.1f dB\n", gb_presets[idx[j]].name, d); }
