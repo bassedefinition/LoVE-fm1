@@ -890,6 +890,11 @@ static void clock_out_block(void)
     }
 }
 static void record_now(int t);
+/* (LoVE) the mix's reverb on the second core (engine/sound.c snd_mix), as the voices; a failure as theirs */
+static void (*par_fn)(void *); static void *par_arg;
+static void job_par(uint32_t arg) { (void)arg; par_fn(par_arg); }
+static int par_run(void (*fn)(void *), void *arg) { if (!two || !hs[HS_CORE2]) return 0; par_fn = fn; par_arg = arg; return cpu1_run(job_par, 0); }
+static int par_wait(void) { if (cpu1_wait(4000u) == 0) return 0; cpu1_stop(); two = 0; c1_fail++; if (!c1_lost) c1_lost = 1; return -1; }
 __attribute__((noinline)) static void render_block(int32_t *out)
 {
     crumb.fx = (uint32_t)(S.pk.fx + 1); crumb.blocks = gb_blocks; crumb_at(W_SEQ);
@@ -5672,6 +5677,7 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     keys_map();
     BOOT_STEP(5);
     if (c1 == 0 && cpu1_core_id() == 1u) two = 1;
+    gb_par_run = par_run; gb_par_wait = par_wait;
     snd_init(&S, fxmem, pmem); S.mix_gain = 2.83f;  /* (3.4.2, issue #16: 6 dB up before the limiter; LoVE: 9 dB, measured:
                                                      * a 4-track groove at the tracks' 70 % peaks at -3.9 dBFS, unlimited; all
                                                      * at 100 %, 0.2 dB of limiting at most. The DAC stays 6 dB under the

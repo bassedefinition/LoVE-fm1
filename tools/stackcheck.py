@@ -67,7 +67,8 @@ for m in re.finditer(r"\]\s+(\S+)\s+PROGBITS\s+([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9
 # what a call through a pointer reaches, by who makes it (the sources: the tick's callback, the second core's job,
 # the engines' table, the sequencer's hooks, the store's flash steps); any other is listed, its targets unknown
 ENG = sorted(f for f in taken if re.search(r"_(render|start|release|block|spread|stop|tick|on|off)$", f))
-FAM = {"irq_tick": ["tick"], "cpu1_main": ["job_voices"],
+FAM = {"irq_tick": ["tick"], "cpu1_main": ["job_voices", "job_par"],
+       "job_par": ["rev_job_run"], "snd_mix": ["par_run", "par_wait"],   # (LoVE: the mix's reverb, on the second core)
        "seq_play": ["sq_on", "sq_off", "sq_locks"], "play_range": ["sq_on", "sq_off", "sq_locks"],
        "seq_advance_by": ["sq_switched"]}                       # (3.4.2: a pattern changed, its sound before its notes)
 # (3.4.3) the project's writer and reader serve the sound from inside (app/project.c project_yield)
@@ -103,7 +104,7 @@ def depth(f, ind_ok=True):
 
 # (the rooms: fw/ram.ld's .stack, 512 bytes for the interrupts (ssp), the rest the main stack; hal/fm1/cpu1_entry.S)
 ROOTS = [("app_main", "core 0, main stack", 0x1C00), ("irq_tick", "core 0, the tick's interrupt (+28 its entry)", 0x200),
-         ("job_voices", "core 2", 6144)]
+         ("job_voices", "core 2", 6144), ("job_par", "core 2, the mix's reverb", 6144)]
 bad = 0
 for r, what, room in ROOTS:
     d, p = depth(r)

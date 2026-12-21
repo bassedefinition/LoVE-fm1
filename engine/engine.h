@@ -370,6 +370,10 @@ void texture_mix(gb_sound *s, float *ml, float *mr, float duck0, float duck1);
 void texture_reset(void);
 void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts);
 void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out);
+/* (LoVE) the second core for a part of the mix (the reverb, while this one does the delay and the tracks' parts): set
+ * by the firmware; run: 1 it took fn(arg); wait: 0 done, else not (then done here). Unset: all on this core */
+extern int (*gb_par_run)(void (*fn)(void *), void *arg);
+extern int (*gb_par_wait)(void);
 void master_init(gb_sound *s, int16_t *mem);
 void master_pre(gb_sound *s, const float *ml, const float *mr, float *dl, float *dr, float *rl, float *rr, float *dry_l, float *dry_r);
 void master_post(gb_sound *s, float *ml, float *mr, const float *dry_l, const float *dry_r);

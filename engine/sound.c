@@ -13,7 +13,13 @@ float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];        /* (the PC tests read t
 #endif
 void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low);
 
-void fx_render(gb_sound *s, const float *dl, const float *dr, const float *rl, const float *rr, float *ol, float *or_);
+void fx_delay(gb_sound *s, const float *dl, const float *dr, float *ol, float *or_);
+int fx_reverb(gb_sound *s, const float *rl, const float *rr, float *ev, float *od);
+void fx_rev_add(const float *ev, const float *od, float *ol, float *or_);
+int (*gb_par_run)(void (*fn)(void *), void *arg);
+int (*gb_par_wait)(void);
+typedef struct { gb_sound *s; const float *rl, *rr; float *ev, *od; int on; } rev_job;
+static void rev_job_run(void *a) { rev_job *j = a; j->on = fx_reverb(j->s, j->rl, j->rr, j->ev, j->od); }
 
 /* ---------------------------------------------------------------- the sound's parameters (SLOOP's ranges) */
 const gb_pd gb_sp[SP_N] = {
@@ -866,7 +872,16 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
     float dry_l[GB_BLOCK], dry_r[GB_BLOCK];
     texture_mix(s, ml, mr, duck0, duck1);                              /* (the bed, dry) */
     master_pre(s, ml, mr, dl, dr, rl, rr, dry_l, dry_r);
-    fx_render(s, dl, dr, rl, rr, ml, mr);
+    /* the effects: the reverb on the second core if there is one (its sums into the bus's first track, read
+     * already), the delay and the tracks' parts for the next block here meanwhile; then the reverb added, as before
+     * after the delay (the same samples to the bit, tests: TWIN_HASH) */
+    static rev_job rj;                                                 /* (read by the other core: not on a stack) */
+    rj.s = s; rj.rl = rl; rj.rr = rr; rj.ev = b->l[0]; rj.od = b->r[0]; rj.on = 0;
+    int par = gb_par_run && gb_par_run(rev_job_run, &rj);
+    fx_delay(s, dl, dr, ml, mr);
+    tracks_tick(s);                                                    /* the tracks' parts for the next block */
+    if (!par || (gb_par_wait && gb_par_wait() != 0)) rev_job_run(&rj);
+    if (rj.on) fx_rev_add(rj.ev, rj.od, ml, mr);
     if (cho_any || s->cho_ph != 0.0f) chorus_block(s, cl, ml, mr);   /* (once started it runs on: its tail) */
     master_post(s, ml, mr, dry_l, dry_r);
     mono_lows(ml, mr, &s->mono_lp);
@@ -880,7 +895,6 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
         s->vis_w = (uint16_t)w;
     }
     s->duck_pos = s->duck_pos < 1e8f ? s->duck_pos + (float)GB_BLOCK : s->duck_pos;
-    tracks_tick(s);                                                    /* the tracks' parts for the next block */
     gb_blocks++;
     /* the master and the limiter: the whole block is known before it is played, so the gain is lowered before
      * the peak arrives (a block of look-ahead, no added latency) */
