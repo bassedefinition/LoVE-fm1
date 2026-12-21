@@ -118,7 +118,7 @@ La compilation produit aussi `build/fw/LoVE.fwsc`, un paquet au format de M-VAVE
 
 <b class="st ok">DISPONIBLE</b> LoVE a son propre démarrage : un écran titre, le cœur brillant en volume (celui des pages) et le mot **LoVE** dessiné, dans les couleurs des quatre pistes. Un bouton, une touche ou un potard interrompt l'animation.
 
-Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS, les quatre pistes (LEVEL, PAN, LO CUT, HI CUT) : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste le cœur (sur les pages sans dessin, il bat au tempo : 8 images par temps, il gonfle et sautille sur le temps, pivote d'un côté puis de l'autre) et l'animation de démarrage. La pile : trois barres, stables sur batterie ; en charge (ordinateur ou chargeur), les barres acquises et la suivante qui clignote.
+Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS, les quatre pistes (LEVEL, PAN, LO CUT, HI CUT) : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste l'animation de démarrage avec son cœur (depuis la 0.9 B5.74, le cœur n'est plus sur les pages : le son passe avant l'animation). La pile : trois barres, stables sur batterie ; en charge (ordinateur ou chargeur), les barres acquises et la suivante qui clignote.
 
 # Prise en main {: .ch-love }
 
@@ -181,7 +181,7 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs sont en haut de l'écran, et **une valeur ne s'affiche jamais deux fois** : le potard que vous tournez passe en blanc, là où il est. Le milieu de l'écran montre ce que fait le son (une courbe de filtre, une enveloppe, un LFO, en un trait de 2 px sur un fond pâle) ; une page sans dessin montre le cœur. **Une seule couleur par écran**, celle de la piste : jauges, cadrans et noms des potards la prennent ; les valeurs et les textes prennent une teinte pâle de la piste, et seul le potard que vous tournez passe en blanc. Le cœur de la piste s'affiche dans sa couleur. C'est un cœur brillant en volume, éclairé comme un objet : ombre profonde, lumière pastel, contre-jour, reflet net. Pendant la lecture, il tourne d'un côté à chaque temps, la lumière tourne avec lui, et trois étincelles font le tour d'un anneau en une mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, TRANCE GATE, la forme d'onde de DUST) le gardent.
+Sur les pages de réglages, les quatre valeurs sont en haut de l'écran, et **une valeur ne s'affiche jamais deux fois** : le potard que vous tournez passe en blanc, là où il est. Le milieu de l'écran montre ce que fait le son (une courbe de filtre, une enveloppe, un LFO, en un trait de 2 px sur un fond pâle) ; une page sans dessin montre ses quatre potards en faders, avec leurs valeurs (depuis la 0.9 B5.74, à la place du cœur). **Une seule couleur par écran**, celle de la piste : jauges, cadrans et noms des potards la prennent ; les valeurs et les textes prennent une teinte pâle de la piste, et seul le potard que vous tournez passe en blanc.
 
 **Les onglets** : au pied de chaque page de réglages, les pages de son bouton s'alignent en onglets (comme <kbd>GLO</kbd> > **MIX**), celle où vous êtes allumée ; trop nombreux, ils défilent, un repère pâle au bord dit qu'il y en a d'autres. En haut, le nom de la piste et son son remplacent le numéro. **FX** > **PUNCH** et **GLO** > **MUTE** ont les leurs à droite des potards ; NOTES et CLIPS n'en ont pas (pas la place).
 
@@ -1127,15 +1127,26 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b> <i>puis SELECT tourné : les sections</i></p>
 
-<kbd>HOME</kbd> tenu 0,7 s : **SCREEN** (KNOB 1 : **KNOB ACCEL**, l'accélération des potards), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4 : la **VERSION**, par exemple **0.9 B5.55** ; l'éditeur web l'affiche aussi). <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+<kbd>HOME</kbd> tenu 0,7 s, huit sections (rangées depuis la 0.9 B5.75) : <kbd>SELECT</kbd> les sections, KNOB 1–4 leurs réglages, <kbd>HOME</kbd> ferme.
+
+| Section | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+|---|---|---|---|---|
+| **PANEL** | LIGHTS | KEYS | NOTES | KNOB ACCEL (l'accélération des potards) |
+| **AUDIO** | SPEAKER LOWCUT | USB AUDIO | USB RATE | FILTER RESO |
+| **REC** | TRACK | START | DRUM PREVIEW | |
+| **MIDI** | IN | GOT | OUT | BEND |
+| **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
+| **SYNC** | SYNC | CLOCK OUT | | |
+| **LOAD** | 2ND CORE | | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.75** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+
+**LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 
 ## Le MIDI (menu)
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b>, <kbd>SELECT</kbd> jusqu'à <b>MIDI</b></p>
 
-Trois sections du menu : **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, CLOCK), **SYNC** (SYNC, CPU).
-
-Le potard **CPU** de SYNC est toujours affiché, USB branché ou non : la charge **moyenne/pire** depuis l'allumage (par exemple 41/63%). Si une surcharge arrête le second cœur du processeur, LoVE le relance tout seul ; tant qu'il est arrêté, la valeur se termine par **1C** (par exemple 45/80% 1C).
+Trois sections du menu : **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, LEARN CLEAR), **SYNC** (SYNC, CLOCK OUT). La charge du processeur est dans **LOAD**.
 
 | Réglage | Où | Choix |
 |---|---|---|
@@ -1158,7 +1169,7 @@ La FM-1 est aussi une **carte son USB** (44,1 ou 48 kHz) : enregistrez votre liv
 | <kbd>PLAY</kbd> | le menu de **m-bootloader** (BOOT APP, DOWNLOAD MODE, MIDI MODE pour réinstaller) |
 | <kbd>OCT-</kbd> + <kbd>OCT+</kbd> | le calibrage des boutons et potards |
 
-Si LoVE redémarre tout seul, **menu > SYNC** affiche le rapport complet jusqu'à l'extinction : notez-le.
+Si LoVE redémarre tout seul, **menu > SYSTEM** affiche le rapport complet jusqu'à l'extinction : notez-le.
 
 ## Problèmes connus
 
