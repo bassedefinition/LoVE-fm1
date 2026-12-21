@@ -101,6 +101,7 @@ typedef struct {
                                                    - 1), the playhead (64ths; 255 none), the steps shown (0: 16), the steps in a
                                                    bar (the track's DIV, 3.3.8; 0: 16) */
     ui_songrow sg[5]; uint8_t sg_n;                /* UI_SONG: the rows shown */
+    const uint8_t (*ln_scn)[7];                    /* UI_LAUNCH (LoVE): each scene's name (6 characters, 0 ends it) and colour (0 none, 1..8) */
     uint8_t ln_next[4], ln_prog[4], ln_top, ln_copy;   /* UI_LAUNCH: each track's clip waiting for the bar (255 none), its loop
                                                    0..100 played; the first scene on the keys; the clip held to copy (row * 5 + track + 1, 0 the scene; 255 none) */
     /* the dials */
