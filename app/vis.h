@@ -6,6 +6,7 @@
 
 void vis_splash(uint32_t ms, const char *ver, const uint16_t *col);   /* the start: the heart drawn in, at ms (col: the tracks') */
 void vis_splash_draw(void);
-void vis_pxheart(int cx, int y0, int p, uint16_t c, uint16_t bg, unsigned lvl, int sweep, unsigned in);   /* the pixel heart, 13 x 12 blocks of p px (pages and start) */
-void vis_sparks(int cx, int cy, int d, int q, uint16_t c);
+/* the pixel heart, 13 x 12 blocks of p px centred on cx, cy (pages and start): turned (yaw in 24ths of a turn), a light
+ * at column sweep, in of 32 blocks shown, its glow (0..32) and its ring of sparks (phase in 24ths, 0..32) */
+void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, int yaw, int sweep, unsigned in, unsigned glow, int ph, unsigned sp);
 #define VIS_SPLASH_MS 2600u

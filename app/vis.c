@@ -13,25 +13,68 @@
 static const char HT[12][14] = {
     "..111...111..", ".14431.14331.", "1455331433331", "1453333333321", "1433333333321", "1333333333221",
     ".13333333221.", "..133333221..", "...1333221...", "....13321....", ".....121.....", "......1......" };
-void vis_pxheart(int cx, int y0, int p, uint16_t c, uint16_t bg, unsigned lvl, int sweep, unsigned in)
+/* (LoVE, Loup 2026-12-21: "un effet 3D de rotation, des petites sparkles, un glow" for the pages' heart, minimal on
+ * the FM-1) the same 13 x 12 blocks turned about its upright axis: yaw in 24ths of a turn (-5..5), each column as wide
+ * as the turn shows it, the near side a little taller (perspective), its thickness showing on the far side; a glow
+ * behind it (one pass over its box, dithered), three sparks on a tilted ring round it, the ones behind hidden by it.
+ * Still 2 pictures a beat: fw/main.c's pulse, the ring a step a picture (one turn a bar). */
+static const int8_t SIN24[24] = { 0, 8, 16, 23, 28, 31, 32, 31, 28, 23, 16, 8, 0, -8, -16, -23, -28, -31, -32, -31, -28, -23, -16, -8 };
+#define sn24(k) SIN24[((k) + 24) % 24]                          /* sin of k/24 of a turn, x 32 (k from -24) */
+static void spark(int x, int y, int l, uint16_t c, uint16_t bg, unsigned a)   /* a star of light, 4 points of l px, a 0..32 */
 {
-    int x0 = cx - 13 * p / 2;
-    if (!gfx_visible(x0, y0, 13 * p, 12 * p)) return;
-    uint16_t body = gfx_mix(bg, c, lvl), T[6];
-    T[1] = gfx_mix(bg, body, 11u); T[2] = gfx_mix(bg, body, 22u); T[3] = body; T[4] = gfx_mix(body, WH, 10u); T[5] = gfx_mix(body, WH, 24u);
-    for (int r = 0; r < 12; r++) for (int k = 0; k < 13; k++) {
-        int t = HT[r][k] - '0'; if (t <= 0) continue;
-        if (in < 32u && ((unsigned)(r * 7 + k * 13 + (r * k) % 5) * 37u % 32u) >= in) continue;   /* (the start: the blocks come in, scattered) */
-        uint16_t col = T[t];
-        int d = k + r / 2 - sweep; if (t >= 2 && d >= 0 && d < 3) col = gfx_mix(col, WH, d == 1 ? 22u : 12u);   /* a light passing over it */
-        gfx_fill(x0 + k * p, y0 + r * p, p, p, col);
+    uint16_t tip = gfx_mix(bg, c, a * 3u / 8u), arm = gfx_mix(bg, c, a * 3u / 4u);
+    gfx_fill(x - l, y, 2 * l + 2, 2, tip); gfx_fill(x, y - l, 2, 2 * l + 2, tip);
+    gfx_fill(x - l / 2, y, l + 2, 2, arm); gfx_fill(x, y - l / 2, 2, l + 2, arm); gfx_fill(x, y, 2, 2, gfx_mix(bg, gfx_mix(c, WH, 26u), a));
+}
+static void ring_sparks(int cx, int cy, int r, int ph, uint16_t c, uint16_t bg, unsigned a, int front)
+{
+    for (int k = 0; k < 3; k++) {
+        int q = ph + 8 * k, z = sn24(q);                       /* z > 0: in front of the heart */
+        if ((z > 0) != front || !a) continue;
+        int x = cx + r * sn24(q + 6) / 32, y = cy + r * z / 112, d = front ? 32 : 16 + z / 2;   /* (a ring seen from a little above) */
+        unsigned b = a * (unsigned)d / 32u;
+        spark(x, y, front ? 5 + z / 4 : 3, c, bg, b);
     }
 }
-/* the sparks round it, on a beat */
-void vis_sparks(int cx, int cy, int d, int q, uint16_t c)
+void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, int yaw, int sweep, unsigned in, unsigned glow, int ph, unsigned sp)
 {
-    static const int8_t DX[4] = { -1, 1, -1, 1 }, DY[4] = { -1, -1, 1, 1 };
-    for (int k = 0; k < 4; k++) gfx_fill(cx + DX[k] * d - q / 2, cy + DY[k] * d * 3 / 5 - q / 2, q, q, c);
+    int R = 10 * p;                                            /* the box: the heart, its glow, its ring */
+    if (!gfx_visible(cx - R, cy - 7 * p, 2 * R, 14 * p)) return;
+    uint16_t body = gfx_mix(bg, c, lvl), T[6];
+    if (glow) {                                                /* the glow: glow (1 - d^2/R^2), 4 x 4 ordered dither */
+        static const uint8_t BY[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+        int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);
+        int x0 = cx - R > tx ? cx - R : tx, x1 = cx + R < tx + tw ? cx + R : tx + tw;
+        int y0 = cy - 7 * p > ty ? cy - 7 * p : ty, y1 = cy + 7 * p < ty + th ? cy + 7 * p : ty + th, D2 = R * R;
+        for (int y = y0; y < y1; y++) {
+            int dy = (y - cy + p) * 7 / 4;
+            for (int x = x0; x < x1; x++) {
+                int dx = x - cx, e = D2 - dx * dx - dy * dy; if (e <= 0) continue;
+                int a = (int)((unsigned)(e * 256 / D2) * glow / 16u);   /* (in 16ths) */
+                a = (a + BY[(y & 3) * 4 + (x & 3)]) >> 4; if (a) gfx_fill(x, y, 1, 1, gfx_mix(bg, c, (unsigned)a));
+            }
+        }
+    }
+    ring_sparks(cx, cy, 8 * p, ph, c, bg, sp, 0);
+    int co = sn24(yaw + 6), si = sn24(yaw);                   /* (cos, sin x 32) */
+    int xe[14], ye[13];
+    for (int k = 0; k <= 13; k++) xe[k] = cx - 64 + ((2 * k - 13) * p * co + 4096) / 64;   /* (rounded down: even columns) */
+    T[1] = gfx_mix(bg, body, 11u); T[2] = gfx_mix(bg, body, 22u); T[3] = body; T[4] = gfx_mix(body, WH, 10u); T[5] = gfx_mix(body, WH, 24u);
+    int th = si * p / 40;                                       /* its thickness, seen on the far side */
+    for (int pass = th ? 0 : 1; pass < 2; pass++)
+        for (int k = 0; k < 13; k++) {
+            int f = 256 + (2 * k - 12) * si / 3;               /* (the near side taller) */
+            for (int r = 0; r <= 12; r++) ye[r] = cy + (2 * r - 12) * p * f / 512;
+            int xa = xe[k], xb = xe[k + 1]; if (xb <= xa) xb = xa + 1;
+            for (int r = 0; r < 12; r++) {
+                int t = HT[r][k] - '0'; if (t <= 0) continue;
+                uint16_t col = pass ? T[t] : gfx_mix(bg, body, 7u);
+                if (in < 32u && ((unsigned)(r * 7 + k * 13 + (r * k) % 5) * 37u % 32u) >= in) continue;   /* (the start: the blocks come in, scattered) */
+                if (pass && t >= 2) { int d = k + r / 2 - sweep; if (d >= 0 && d < 3) col = gfx_mix(col, WH, d == 1 ? 22u : 12u); }   /* a light passing over it */
+                gfx_fill(pass ? xa : xa - th, ye[r], xb - xa, ye[r + 1] - ye[r], col);
+            }
+        }
+    ring_sparks(cx, cy, 8 * p, ph, c, bg, sp, 1);
 }
 static float ease(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return 1.0f - (1.0f - x) * (1.0f - x) * (1.0f - x); }
 static float back(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; float c = 1.7f; return 1.0f + (c + 1.0f) * (x - 1.0f) * (x - 1.0f) * (x - 1.0f) + c * (x - 1.0f) * (x - 1.0f); }
@@ -60,11 +103,6 @@ static void logo(int x0, int cy, float s, int sw)
         }
     }
 }
-static void glint(int x, int y, unsigned a)          /* a star of light, 4 points */
-{
-    uint16_t c = gfx_mix(0, WH, a), d = gfx_mix(0, ROSE, a);
-    gfx_fill(x - 1, y - 1, 2, 2, c); gfx_fill(x - 5, y - 1, 4, 2, d); gfx_fill(x + 1, y - 1, 4, 2, d); gfx_fill(x - 1, y - 5, 2, 4, d); gfx_fill(x - 1, y + 1, 2, 4, d);
-}
 /* the start (vis_splash_draw for ms since the start), a title screen: the heart comes in block by block, the title
  * stretches open under it, a light runs over both, the heart beats once with its sparks, two glints on the title;
  * the tracks' four colours under it, a city at night at the foot */
@@ -90,11 +128,11 @@ void vis_splash_draw(void)
     float b = 1.0f - (t - 1.45f) / 0.18f * ((t - 1.45f) < 0.0f ? -1.0f : 1.0f);   /* (the beat: up and down in 0.36 s) */
     unsigned in = t < 0.5f ? (unsigned)(t * 64.0f) : 32u;
     int p = b > 0.4f ? 8 : 7;
-    vis_pxheart(120, 10 + (7 - p) * 6, p, ROSE, 0, 32u, (int)(sw / (float)p) - 4, in);
-    if (b > 0.0f) vis_sparks(120, 50, 72, 6, gfx_mix(0, ROSE, (unsigned)(32.0f * b)));
+    unsigned a = b > 0.0f ? (unsigned)(32.0f * b) : 0u;   /* (the beat: its glow and its sparks, as on the pages) */
+    vis_heart3d(120, 52, p, ROSE, 0, 32u, 0, (int)(sw / (float)p) - 4, in, a / 2u, 3, a);
     logo(120 - LOGO_W, 146, back((t - 0.4f) / 0.45f), (int)(sw * 0.5f) - 70);
-    if (t > 1.6f) { float g = (t - 1.6f) * 3.0f; unsigned a = (unsigned)(32.0f * (g < 1.0f ? g : g < 2.0f ? 2.0f - g : 0.0f)); if (a) glint(46, 110, a);
-                    g = (t - 1.9f) * 3.0f; a = g > 0.0f ? (unsigned)(32.0f * (g < 1.0f ? g : g < 2.0f ? 2.0f - g : 0.0f)) : 0u; if (a) glint(206, 112, a); }
+    if (t > 1.6f) { float g = (t - 1.6f) * 3.0f; unsigned a = (unsigned)(32.0f * (g < 1.0f ? g : g < 2.0f ? 2.0f - g : 0.0f)); if (a) spark(46, 110, 5, ROSE, 0, a);
+                    g = (t - 1.9f) * 3.0f; a = g > 0.0f ? (unsigned)(32.0f * (g < 1.0f ? g : g < 2.0f ? 2.0f - g : 0.0f)) : 0u; if (a) spark(206, 112, 5, ROSE, 0, a); }
     for (int k = 0; k < 4; k++) { float r = ease((t - 0.8f - 0.1f * (float)k) / 0.3f); if (r > 0.0f) gfx_fill(64 + 29 * k, 194, (int)(25.0f * r), 3, SPL_COL[k]); }
     if (SPL_VER && t > 1.6f) gfx_text_c(&font_s, 120, 222, SPL_VER, gfx_mix(0, RGB(150, 150, 160), (unsigned)(t > 2.0f ? 32.0f : (t - 1.6f) * 80.0f)));
 }

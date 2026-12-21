@@ -299,13 +299,15 @@ static void graph_big(const ui_view *v)
         return;
     }
     if (v->wave) { graph_wave(v); return; }
-    /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo (lub on the beat, dub after) a
-     * block bigger, its edge darker, a shine top left, four sparks out on each beat; rectangles only (beta 5's drawn
-     * heart lagged the pages; 2 frames a beat: fw/main.c's pulse) */
+    /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo, a block bigger, facing, its glow
+     * full and its three sparks lit; between beats it rests turned (a side each beat, in 3D), the sparks a step on
+     * round their ring (once round a bar, so where they are says the beat). Rectangles only, 2 pictures a beat as
+     * before (fw/main.c's pulse; Loup 2026-12-21: "minimal au niveau des ressources") */
     uint16_t c = tcol(v);
-    int beat = v->playing && (v->pulse == 0 || v->pulse == 2), p = beat ? 8 : 7;
-    vis_pxheart(120, cy + 2 - 6 * p, p, c, BG, v->playing ? (beat ? 32u : 26u) : 22u, -9, 32u);
-    if (beat) vis_sparks(120, cy - 4, v->pulse ? 50 : 58, v->pulse ? 4 : 6, gfx_mix(BG, c, v->pulse ? 20u : 32u));   /* further and brighter on the bar's first */
+    int beat = v->playing && (v->pulse == 0 || v->pulse == 2), ph = ((v->beat + 3) & 3) * 6;
+    if (!v->playing) vis_heart3d(120, cy + 2, 7, c, BG, 22u, 1, -9, 32u, 3u, 0, 0u);
+    else if (beat) vis_heart3d(120, cy + 2, 8, c, BG, 32u, 0, -9, 32u, v->pulse ? 12u : 16u, ph, 32u);   /* (the bar's first glows more) */
+    else { int y = v->beat & 1 ? 2 : -2; vis_heart3d(120, cy + 2, 7, c, BG, 26u, y, 6 - 2 * y, 32u, 5u, ph + 3, 16u); }   /* (the light slides as it turns) */
 }
 /* four bars, as the knobs (FX's sends) */
 static void graph_bars(const ui_view *v, uint16_t c)
