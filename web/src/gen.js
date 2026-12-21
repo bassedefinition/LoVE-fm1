@@ -251,13 +251,26 @@ const genBus = steps => ({ kick: new Set(), snare: new Set(), hat: new Set(), ac
 const gSwNud = (g, st, nud) => nud && st % 2 === 1 && g.swing ? nud + Math.round(g.swing * 48 / 100) : nud;
 const gProb = (d, dn) => d >= 9 ? 1 : d <= 0 ? 0 : Math.pow(d / 9, 1.6 - dn * 1.2);
 const gEuclid = (k, n, rot) => [...Array(n)].map((_, i) => ((i + rot) * k) % n < k);
+/* the fills: a kind (the genre's, or one of the common ones), then drawn with its own parameters each take: which
+ * snare (SN, SN 2, CLAP), which toms order, the rhythm cell (16ths, 8ths, ratchets as 32nds or triplets), rising or
+ * falling, where it starts. A take keeps a small fill (bar 4) and a big one (bar 8) of different kinds, so the
+ * fills are not always the same and still come back where they belong */
+const G_FILLS_ALL = ['roll', 'toms', 'call', 'flam', 'triplet', 'build', 'cut'];
 function genFill(kind, R, from) {
-  const f = [];
-  if (kind === 'roll') for (let st = from; st < 16; st++) f.push([st, D.SN, 55 + (st - from) * 60 / (16 - from), st === 15 ? 3 : R.chance(0.35) ? 2 : 1]);
-  else if (kind === 'toms') { f.push([from, D.SN, 100, 1]); for (let st = from + 1; st < 16; st++) f.push([st, st < from + 3 ? D.TH : D.TL, 90 + (st - from) * 6, st === 15 && R.chance(0.5) ? 2 : 1]); }
-  else if (kind === 'stutter') for (let st = from; st < 16; st++) f.push([st, (st - from) % 2 ? D.SN : D.K, 95 + (st - from) * 6, 2 + R.ri(3)]);
+  const f = [], len = 16 - from, sn = R.pickOf([D.SN, D.SN, D.SN2, D.CP]), up = R.chance(0.75);
+  const vel = (st, lo = 60, hi = 118) => { const x = (st - from) / Math.max(1, len - 1); return lo + (hi - lo) * (up ? x : 1 - x * 0.6); };
+  const cell = R.pickOf(['1111', '1011', '1101', '1010', '1110']);
+  if (kind === 'roll') { const r32 = R.chance(0.4); for (let st = from; st < 16; st++) if (cell[(st - from) % 4] === '1' || st >= 14) f.push([st, sn, vel(st), st === 15 ? 2 + R.ri(3) : r32 ? 2 : 1]); }
+  else if (kind === 'toms') { const ord = R.pickOf(['HHLL', 'HLHL', 'SHHL', 'HLLL', 'SHLL', 'LHLH']);
+    for (let st = from; st < 16; st++) { if (cell[(st - from) % 4] !== '1' && st < 15) continue; const c = ord[Math.floor((st - from) * 4 / len)]; f.push([st, c === 'H' ? D.TH : c === 'L' ? D.TL : sn, vel(st, 84, 120), st === 15 && R.chance(0.4) ? 2 : 1]); } }
+  else if (kind === 'stutter') for (let st = from; st < 16; st++) f.push([st, (st - from) % 2 ? sn : D.K, 95 + (st - from) * 6, 2 + R.ri(3)]);
   else if (kind === 'kicks') for (let st = from; st < 16; st++) f.push([st, D.K, 110 + (st - from) * 4, 1 + Math.min(3, (st - from) >> 1)]);   /* (a kick roll that speeds up) */
-  else if (kind === 'hat') f.push([12, D.HH, 90, 3], [13, D.HH, 80, 2], [14, D.OH, 104, 1], [15, D.SN, 100, 4]);
+  else if (kind === 'hat') f.push([12, D.HH, 90, 3], [13, D.HH, 80, 2], [14, D.OH, 104, 1], [15, sn, 100, R.pickOf([2, 3, 4])]);
+  else if (kind === 'call') { const at = R.pickOf([[13, 15], [12, 14, 15], [13, 14], [11, 13, 15]]); for (const st of at) f.push([st, sn, 104 + R.ri(16), 1]); f.push([R.pickOf([14, 12]), D.K, 112, 1]); }   /* (a syncopated answer) */
+  else if (kind === 'flam') for (const st of R.pickOf([[12, 14, 15], [14, 15], [10, 12, 14, 15]])) f.push([st, R.chance(0.5) ? D.CP : sn, 100 + R.ri(20), 2]);
+  else if (kind === 'triplet') for (let st = from; st < 16; st += 2) f.push([st, R.chance(0.5) ? sn : R.pickOf([D.TH, D.TL]), vel(st, 80, 120), 3]);   /* (3 in an 8th: a triplet feel) */
+  else if (kind === 'build') { for (let st = from; st < 16; st++) { const q = (st - from) / len; if (q < 0.5 && (st - from) % 2) continue; f.push([st, sn, vel(st, 50, 122), q >= 0.75 ? 2 : 1]); } }   /* (8ths, then 16ths, then 32nds) */
+  else if (kind === 'cut') for (let st = from; st < 16; st++) { if (!R.chance(0.7)) continue; f.push([st, R.pickOf([D.K, sn, sn, D.SN2]), 90 + R.ri(30), R.pickOf([1, 1, 2, 3, 4])]); }   /* (the break cut up) */
   return f;
 }
 /* a hit's velocity by the genre's model: d the digit, lo..hi the lane's range, acc the step accented (machine) */
@@ -268,11 +281,18 @@ function gVel(model, pad, d, lo, hi, q, acc, R, hum) {
   if (model === 'trois' && (pad === D.SN || pad === D.CP) && d >= 9) return 124 - R.ri(4);
   return mean + (R.r() + R.r() - 1) * 7 * hum * 2;                          /* (jouee: around the mean, sd ~7 at groove 50) */
 }
+/* what may move, pad by pad (the research for Loup, 2026-12-21): the kick and the backbeat make the genre and stay (guides:
+ * "keep kick and snare stable"; Skynet: kick written, not euclidean); the closed hats move most (velocity, ghosts,
+ * rolls), the percussions nearly as much (looser, polymetric), the ghost snares half, the open hats a little (they
+ * mark the off-beat). A bar varies by its place in an 8-bar phrase (drummers vary most at bars 4 and 8: GMD
+ * 0.60 / 0.62, least right after the 1) */
+const gMob = (pad, d) => pad <= 1 ? 0.15 : (pad === D.SN || pad === D.CP) ? (d >= 9 ? 0 : 0.6) : pad === D.HH ? 1 : pad === D.OH ? 0.35 : pad === D.CR ? 0 : 0.9;
+const G_PHRASE = [0, 0.6, 0.3, 1.4, 0.15, 0.8, 0.4, 1.6];
 function genDrums(g, R, s, dn, vr, hum) {
   const P = genPat(s), n = s / 16, form = gForm(n), fc = gFillCond(n);
   /* (a take of its own: the kit's soft steps weighed again (x0.5..1.5), the core ones (9) and the empty ones (0) kept,
    * and sometimes a spice: a percussion on a euclid of 3, 5 or 7 over 16, its own rotation) */
-  const kit = R.pickOf(g.drums).map(([pad, w, ...rest]) => [pad, w.split('').map(c => +c === 0 || +c >= 9 ? c : String(clamp(Math.round(+c * (0.5 + R.r())), 1, 8))).join(''), ...rest]);
+  const kit = R.pickOf(g.drums).map(([pad, w, ...rest]) => [pad, w.split('').map(c => +c === 0 || +c >= 9 ? c : String(clamp(Math.round(+c * (1 + (R.r() * 2 - 1) * 0.6 * gMob(pad, +c))), 1, 8))).join(''), ...rest]);
   if (g.drums[0].length > 2 && R.chance(0.55)) { const k = R.pickOf([3, 5, 7]), rot = R.ri(16), e = gEuclid(k, 16, rot);
     kit.push([R.pickOf([D.SH, D.CG, D.RIM, D.BL, D.TH]), e.map((x, i) => x && i % 4 ? '4' : '0').join(''), 52, 76]); }
   /* the motif: one bar; each lane-step gets its threshold once, so the density only adds or removes, the motif stays */
@@ -280,15 +300,18 @@ function genDrums(g, R, s, dn, vr, hum) {
   const play = (lane, st, u) => { const d = +lane[1][st]; return d && u < gProb(d, dn) ? d : 0; };
   const U = thr(), A = kit.map((l, li) => [...Array(16)].map((_, st) => play(l, st, U[li][st])));
   const accs = new Set(g.acc || []); if (g.vel === 'machine' && R.chance(0.5)) accs.add(R.pickOf([2, 6, 10, 14]));
-  const fillKind = R.pickOf(g.fills), fillFrom = n >= 4 && R.chance(0.35) ? 8 : R.chance(0.3) ? 14 : 12;
+  const pool = g.fills.length ? [...g.fills, ...g.fills, ...G_FILLS_ALL.filter(k => !g.fills.includes(k) && (k !== 'cut' || g.mut >= 0.3))] : [];
+  const fillS = pool.length ? R.pickOf(pool) : null, fillB = pool.length ? R.pickOf(pool.filter(k => k !== fillS)) || fillS : null;   /* (the small fill, the big one) */
+  const fromS = R.pickOf([12, 12, 14, 13]), fromB = R.pickOf([8, 12, 12, 10]);
   for (let b = 0; b < n; b++) {
     const o = b * 16, role = form[b], V = thr();
     const bar = A.map((row, li) => row.map((d, st) => {
       const raw = +kit[li][1][st];
-      if (role === 'A' || raw >= 9 || raw === 0) return d;
-      return R.chance(vr * 2 * g.mut * (role === 'V' ? 1 : 0.6)) ? play(kit[li], st, V[li][st]) : d;   /* (a variation: a few steps again) */
+      if (!b || raw >= 9 || raw === 0) return d;
+      return R.chance(vr * 2 * g.mut * gMob(kit[li][0], raw) * G_PHRASE[b % 8]) ? play(kit[li], st, V[li][st]) : d;   /* (a variation: a few steps again, by the pad's mobility and the bar's place) */
     }));
-    const fills = role === 'B' ? genFill(fillKind, R, fillFrom) : [];
+    const big = n < 4 ? R.chance(0.5) : b % 8 === 7, fillFrom = big ? fromB : fromS;
+    const fills = role === 'B' && fillS ? genFill(big ? fillB : fillS, R, fillFrom) : [];
     const open = new Set(); kit.forEach((l, li) => { if (l[0] === D.OH) bar[li].forEach((d, st) => { if (d) open.add(st); }); });
     kit.forEach((l, li) => {
       const [pad, , lo, hi, op = {}] = l;
@@ -315,14 +338,18 @@ function genDrums(g, R, s, dn, vr, hum) {
 /* ---- chords: the colour of the genre, spaced as the harmonic series wants (wide in the low end), between 50 and 76,
  * voice-led (the inversion that moves least) or moved in a block (parallel, chord memory) ---- */
 function gSpaceBad(c) { let bad = 0; for (let i = 1; i < c.length; i++) { const gap = c[i] - c[i - 1], lo = c[i - 1]; if (lo < 60 && gap < 5 || lo < 67 && gap < 3 || gap < 1) bad++; } return bad; }
-function gVoice(sc, root, deg, stack, prev) {
+function gVoice(sc, root, deg, stack, prev, move) {
   const base = stack.map(k => gDeg(sc, 48 + root, deg + k)).sort((a, b) => a - b);
   let best = base, bc = 1e9;
   for (let inv = 0; inv < base.length; inv++) for (const sh of [-24, -12, 0, 12]) {
     const c = base.map((x, i) => x + (i < inv ? 12 : 0) + sh).sort((a, b) => a - b);
-    if (c[0] < 50 || c[c.length - 1] > 79) continue;
+    if (c[0] < 50 || c[c.length - 1] > 79 || c.some((x, i) => i && x === c[i - 1])) continue;
     const mid = c.reduce((a, x) => a + x, 0) / c.length;
-    const cost = (prev ? c.reduce((a, x, i) => a + Math.abs(x - prev[Math.min(i, prev.length - 1)]), 0) : 0) + Math.abs(mid - 64) * 0.8 + gSpaceBad(c) * 9;
+    let cost = (prev ? c.reduce((a, x, i) => a + Math.abs(x - prev[Math.min(i, prev.length - 1)]), 0) : 0) + Math.abs(mid - 64) * 0.8 + gSpaceBad(c) * 9;
+    if (prev) {        /* (the top voice is heard as a melody: it should move, mostly by step: real pads 12 % static, 52 % by step) */
+      const dt = Math.abs(c[c.length - 1] - prev[prev.length - 1]);
+      cost += dt === 0 ? (move ? 40 : 3) : dt <= 2 ? 0 : dt <= 4 ? 1.2 : 2.5 + (dt - 4) * 0.5;
+    }
     if (cost < bc) { bc = cost; best = c; }
   }
   return best;
@@ -342,29 +369,62 @@ function gChordHits(kind, R, span, bars) {
   else if (kind === 'hoover') for (let x = 0; x < span; x += 4) h.push([x, 2, x % 8 ? -10 : 0, 0]);   /* (the hoover on the beats) */
   return h.filter(([x]) => x < span);
 }
+/* how the chords move (from the research for Loup, 2026-12-21): the top voice moves by step; the notes two chords
+ * share are held, not struck again (sustained pads); a chord change can be pushed an 8th or a 16th early, the bass
+ * with it (house, garage, trance: "pushed chords"); the phrase's last chord can be another one, a turnaround ("a
+ * different chord in the 8th bar"); a sustained chord can come in suspended (4th) and resolve to its 3rd; a chord that
+ * stays (techno) is revoiced so its top voice moves; the rhythm changes where the phrase ends (bars 4 and 8) */
+const G_SUSTAIN = { pad: 1, swell: 1, comp: 1 };
 function genPad(g, R, s, sc, root, bus, vr, hum) {
-  const P = genPat(s), c = g.pad, stack0 = R.pickOf(c.stacks);
+  const P = genPat(s), c = g.pad, stack0 = R.pickOf(c.stacks), sus = G_SUSTAIN[c.rhythm];
   /* (a take of its own: the progression started on another of its chords, or one chord swapped for its relative a third away) */
   let prog = [...R.pickOf(c.progs)];
   if (prog.length > 1 && R.chance(0.3)) { const r = R.ri(prog.length); prog = [...prog.slice(r), ...prog.slice(0, r)]; }
   if (prog.length > 2 && R.chance(0.35)) { const i = 1 + R.ri(prog.length - 1); prog[i] += R.chance(0.5) ? 2 : -2; }
   const stack = c.root === false && stack0.length >= 4 ? stack0.slice(1) : stack0;          /* (rootless: the bass has it) */
   const span = Math.min(s, Math.max(4, Math.floor(Math.min(c.span, s / prog.length) / 4) * 4)), nch = Math.max(1, Math.round(s / span));
-  let prev = null, shape = null; const hitsA = gChordHits(c.rhythm, R, span, s / 16);
+  const degs = [...Array(nch)].map((_, k) => prog[k % prog.length]);
+  if (nch >= 4 && R.chance(prog.length > 1 ? 0.4 : 0.2) || nch >= 2 && prog.length === 1 && s >= 32 && R.chance(0.3)) {                                   /* (the turnaround: the last chord another) */
+    const alt = [4, 6, 2, 5, 3].filter(d => d !== degs[nch - 1] && d !== degs[0]); degs[nch - 1] = R.pickOf(alt);
+  }
+  /* pushed changes: how early (steps) this take pushes, and which changes */
+  const pushable = { stab: 0.55, pump: 0.45, comp: 0.5, gate: 0.4, pad: 0.35, swell: 0.3 }[c.rhythm] || 0;
+  const pa = R.chance(pushable) ? R.pickOf([2, 2, 1]) : 0;
+  const starts = degs.map((_, k) => k * span - (k && pa && R.chance(0.7) ? pa : 0)); starts.push(s);
+  let prev = null, shape = null, held = new Map(); const hitsA = gChordHits(c.rhythm, R, span, s / 16);
   for (let k = 0; k < nch; k++) {
-    const deg = prog[k % prog.length], nx = prog[(k + 1) % prog.length], rt = gDeg(sc, 36 + root, deg), nrt = gDeg(sc, 36 + root, nx);
+    const deg = degs[k], nx = degs[(k + 1) % nch], rt = gDeg(sc, 36 + root, deg), nrt = gDeg(sc, 36 + root, nx);
     let ch;
-    if (c.par && shape) { ch = shape.map(x => x + (rt - shape.rt)); while (ch[0] < 50) ch = ch.map(x => x + 12); while (ch[ch.length - 1] > 79) ch = ch.map(x => x - 12); }
-    else { ch = gVoice(sc, root, deg, stack, prev); if (c.par) { shape = [...ch]; shape.rt = rt; } }
+    if (c.par && shape && k && deg === degs[k - 1] && R.chance(0.5)) {          /* (the same chord again: the same shape turned over, its top voice moves) */
+      ch = R.chance(0.5) ? [...prev.slice(1), prev[0] + 12] : [prev[prev.length - 1] - 12, ...prev.slice(0, -1)]; while (ch[0] < 50) ch = ch.map(x => x + 12); while (ch[ch.length - 1] > 79) ch = ch.map(x => x - 12); }
+    else if (c.par && shape) { ch = shape.map(x => x + (rt - shape.rt)); while (ch[0] < 50) ch = ch.map(x => x + 12); while (ch[ch.length - 1] > 79) ch = ch.map(x => x - 12); }
+    else { ch = gVoice(sc, root, deg, stack, prev, k > 0 && deg === degs[k - 1] && R.chance(0.6)); if (c.par) { shape = [...ch]; shape.rt = rt; } }
     prev = ch;
-    const first = k * span, last = Math.min(s, first + span);
-    for (let st = first; st < last; st++) { bus.root[st] = fold(rt, 36, 47); bus.next[st] = fold(nrt, 36, 47); }
-    const hits = k && R.chance(vr * 0.5) ? gChordHits(c.rhythm, R, span, s / 16) : hitsA;   /* (the motif, sometimes another) */
-    for (const [h, len, dv, cond] of hits) ch.forEach((n, i) => {
-      const strum = gSwNud(g, first + h, Math.round((c.strum || 0) * i * hum * 2));
-      P.put(first + h, Math.max(0.5, Math.min(len, last - first - h) - 0.1), n, c.vel + dv - i * 2, cond, 1, 8 - (h ? 1 : 0) - (i > 3 ? 2 : 0), strum);
-    });
-    if (c.rhythm === 'swell' && R.chance(0.4)) P.put(first + 2 + R.ri(Math.max(1, last - first - 3)), 1, fold(gDeg(sc, 72 + root, R.pickOf([0, 2, 4, 6])), 72, 84), 62, cPct(50), 1, 2);
+    const first = k * span, a = starts[k], z = starts[k + 1];
+    for (let st = a; st < z; st++) { bus.root[st] = fold(rt, 36, 47); bus.next[st] = fold(nrt, 36, 47); }
+    const endBar = Math.floor((first + span) / 16), atEnd = endBar % 4 === 0;
+    const hits = k && R.chance(vr * (atEnd ? 1 : 0.25)) ? gChordHits(c.rhythm, R, span, s / 16) : hitsA;   /* (the rhythm changes where the phrase ends) */
+    /* a suspension: the 3rd comes in as the 4th and falls to it at half the chord (sustained, not parallel, a 3rd in the stack) */
+    const third = gDeg(sc, 0, deg + 2) % 12, s4 = gDeg(sc, 0, deg + 3) % 12;
+    const susp = sus && !c.par && k && stack.includes(2) && !stack.includes(3) && R.chance(0.3) ? ch.findIndex(n => n % 12 === third) : -1;
+    const nheld = new Map(), turn = span >= 32 && R.chance(0.5) ? [ch[ch.length - 1] - 12, ...ch.slice(0, -1)].map(x => x < 50 ? x + 12 : x).sort((p, q) => p - q) : null;   /* (a long chord: its 2nd bar turned over) */
+    for (const [h, len, dv, cond] of hits) {
+      const at = h ? first + h : a; if (at < a || at >= z) continue;
+      (turn && h >= 16 ? turn : ch).forEach((n, i) => {
+        const L = Math.max(0.5, Math.min(len + (h ? 0 : first - a), z - at) - 0.1), v = c.vel + dv - i * 2, pr = 8 - (h ? 1 : 0) - (i > 3 ? 2 : 0);
+        const strum = gSwNud(g, at, Math.round((c.strum || 0) * i * hum * 2));
+        if (sus && !h && held.has(n) && i !== susp) { const o = held.get(n); o.len = Math.round((at + L) * 96) - o.at; nheld.set(n, o); return; }   /* (a common note held over) */
+        if (i === susp && !h) {
+          const up = n + ((s4 - third + 12) % 12), half = Math.max(1, Math.floor(L / 2));
+          P.put(at, half - 0.05, up, v, cond, 1, pr, strum); P.put(at + half, L - half, n, v - 6, cond, 1, pr);
+          return;
+        }
+        P.put(at, L, n, v, cond, 1, pr, strum);
+        if (sus && !h && L >= (z - at) - 0.2) nheld.set(n, P.notes[P.notes.length - 1]);
+      });
+    }
+    held = nheld;
+    if (c.rhythm === 'swell' && R.chance(0.4)) P.put(first + 2 + R.ri(Math.max(1, span - 3)), 1, fold(gDeg(sc, 72 + root, R.pickOf([0, 2, 4, 6])), 72, 84), 62, cPct(50), 1, 2);
   }
   bus.pad = true;
   return P;

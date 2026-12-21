@@ -405,6 +405,12 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     if ([0, 1, 2, 3].some(t => o[t].length > 128 || o[t].some(n => n.at >= steps * 96 || n.vel < 1 || n.vel > 127))) bad.push(g.name + ' notes');
     if (b.some((n, i) => n.note < 28 || n.note > 62 || (b[i + 1] && n.at + n.len > b[i + 1].at + 10))) bad.push(g.name + ' bass');
     if (o[1].some(n => n.note < 48 || n.note > 84)) bad.push(g.name + ' pad'); } return [...new Set(bad)]; });
+  const gk = await pg.evaluate(() => { const bad = [];   /* (what makes the genre stays from take to take: the kick on the beats, the backbeat) */
+    for (const id of ['neon', 'aurore', 'soie', 'marteau']) for (let seed = 1; seed <= 10; seed++) { const g = GENRES.find(x => x.id === id), d = genRender(g, { steps: 64, dens: 50, root: 0, scale: 0, seed, tseed: [0, 0, 0, 0], which: [3] })[3];
+      for (let b = 0; b < 4; b++) for (const q of [0, 4, 8, 12]) if (!d.some(n => n.note === 0 && n.at === (b * 16 + q) * 96)) bad.push(id + ' kick ' + (b * 16 + q));
+      for (let b = 0; b < 3; b++) for (const q of [4, 12]) if (!d.some(n => (n.note === 2 || n.note === 3) && Math.abs(n.at - (b * 16 + q) * 96) <= 8)) bad.push(id + ' backbeat ' + (b * 16 + q)); }
+    return [...new Set(bad)]; });
+  check(!gk.length, 'GENERATORS: 10 takes of NÉON, AURORE, SOIE, MARTEAU keep the four on the floor and the backbeat (' + gk + ')');
   check(!gh.length, 'GENERATORS: every genre, 16/32/64/128 steps: at most 128 notes, the bass in 28..62 and one voice, the chords in 48..84 (' + gh + ')');
   await shot('generators');
   await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
