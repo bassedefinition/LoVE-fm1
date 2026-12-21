@@ -334,8 +334,7 @@ COLD static const pdesc *pdesc_of(int engine, int k)
     if (engine == ENG_ACID && (k == SP_EFLT || k == SP_EPIT
         || k == SP_LPIT || k == SP_GLIDE || k == SP_GLMODE || k == SP_DETUNE)) return &none;   /* (LoVE) the 303 has its own
                                                             envelopes and pitch (EDIT > 303: ENV DEC; MORE: SLID): these did nothing on it */
-    if (engine == ENG_FM6 && (k == SP_ATK || k == SP_DEC || k == SP_SUS || k == SP_REL || k == SP_EFLT || k == SP_ESHP || k == SP_ESYNC
-        || k == SP_LAMP)) return &none;   /* (LoVE, Loup: HALO's obscure knobs) FM6 plays its operators' own envelopes: the ADSR and
+    if (engine == ENG_FM6 && (k == SP_ATK || k == SP_DEC || k == SP_SUS || k == SP_REL || k == SP_EFLT || k == SP_ESHP || k == SP_ESYNC)) return &none;   /* (LoVE, Loup: HALO's obscure knobs) FM6 plays its operators' own envelopes: the ADSR and
                                              what it moves did nothing on it (sound.c: ownenv 1); its pitch envelope stays */
     if (k == SP_ESHP || k == SP_LSHP) {                                 /* (LoVE) SLOOP's SHAPE: only HALO's FM6 has one (its feedback) */
         static const pdesc fb = { "FB", PF_BI, 0, 0 };
@@ -3071,11 +3070,8 @@ COLD static void midi_control(int ch, int t, int cc, int val)
     switch (d.what) {
     case CC_PARAM:                                   /* a value of the sound, over its range (SLOOP's map) */
         if (is_drum(t) || d.param >= SP_N) return;
-        if (cc == 1 && d.param == SP_LPIT) {         /* (LoVE, Loup: "la modwheel fait quelque chose de très étrange") the mod wheel: a
-                                                      * vibrato from none (down) to ~1.5 semitones (up); before: the LFO's whole
-                                                      * bipolar range, down = 12 semitones of wobble, never back to none */
-            gb_patch_set(&k->patch, SP_LPIT, val * 8 / 127); base[t][SP_LPIT] = k->patch.p[SP_LPIT]; break;
-        }
+        if (cc == 1 && d.param == SP_LPIT) { k->wheel = x; break; }   /* (LoVE, Loup) the mod wheel: how much of the LFO (its page's
+                                                      * RATE, WAVE, depths to PITCH / AMP...) is heard, none (down) .. all (up) */
         base[t][d.param] = k->patch.p[d.param] = x; edited(t); break;
     case CC_BRIGHT: case CC_RES: {                   /* the engine's cutoff (else the track's filter), its resonance */
         int e = is_drum(t) || ch > 15 ? -1 : d.what == CC_BRIGHT ? gb_edesc[k->patch.engine].cut : gb_edesc[k->patch.engine].res;

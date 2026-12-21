@@ -234,6 +234,7 @@ typedef struct {
     /* the sound's track-wide parts (sound.c, SPEC-SON), made once a block before the voices */
     uint32_t lfo_ph;                        /* the LFO: its phase (a turn = 2^32), value (with its fade), S&H, fade */
     float lfo, lfo_rnd, lfo_fade;
+    float wheel;                            /* (LoVE, Loup) the mod wheel (CC 1, the pressure) 0..1: how much of the LFO is heard (1 until moved) */
     float att_inc, dec_k, rel_k, sus;       /* the envelope's steps this block (a sample's) */
     float last_pitch;                       /* POLY glide: from the last note played */
     uint8_t slide;                          /* the sequencer's slide into the next note (a glide without GLIDE) */

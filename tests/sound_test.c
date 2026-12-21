@@ -276,16 +276,18 @@ static void split_test(void)
 
 /* the LFO: a tremolo at 4 Hz makes the level breathe 4 times a second; at depth 0 the sound is as without it */
 static double block_rms(const int32_t *o) { double a = 0; for (int j = 0; j < GB_BLOCK * 2; j++) { double v = o[j] / 8388608.0; a += v * v; } return a; }
+static int lfo_fm; static float lfo_wheel = 1.0f;   /* (LoVE) the tremolo on HALO's FM6 too; the mod wheel */
 static int lfo_render(int rate, int wave, int pit, int amp, double *rms, int nblk)
 {
     snd_init(&S, fxmem, 0); sm_jump(&S.master, 1.0f);
-    /* (LoVE) the tremolo on SAMPLE (FM6 keeps its own amplitude: LFO > AMP does nothing there); depth 0 and the
+    /* (LoVE) the tremolo on SAMPLE (and on FM6 with lfo_fm); depth 0 and the
      * vibrato on FM6's held organ (SAMPLE's piano decays: its level is never steady) */
     gb_patch *p = &S.trk[1].patch;
-    if (amp) { gb_patch_default(p, ENG_SAMPLE); p->poly = 2; gb_patch_set(p, SP_E0, TSET); gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_E2, 0); }
+    if (amp && !lfo_fm) { gb_patch_default(p, ENG_SAMPLE); p->poly = 2; gb_patch_set(p, SP_E0, TSET); gb_patch_set(p, SP_E4, 115); gb_patch_set(p, SP_SUS, 127); gb_patch_set(p, SP_E2, 0); }
     else organ_patch(1, 2);
     gb_patch_set(p, SP_ATK, 0);
     gb_patch_set(p, SP_LRATE, rate); gb_patch_set(p, SP_LWAVE, wave); gb_patch_set(p, SP_LPIT, pit); gb_patch_set(p, SP_LAMP, amp);
+    S.trk[1].wheel = lfo_wheel;
     sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f);
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 81, 0.8f);   /* (high: a block holds periods whole enough)*/
     int32_t o[GB_BLOCK * 2];
@@ -316,6 +318,15 @@ static void lfo_test(void)
     lfo_render(r4, 0, 20, 0, c, NB);
     int differ = 0; for (int i = 0; i < NB; i++) if (c[i] != b[i]) differ = 1;
     CHECK(differ, "the vibrato changed nothing");
+    /* (LoVE, Loup) HALO: LFO > AMP breathes its held organ too; the mod wheel down, none of the LFO */
+    static double d[NB];
+    for (int w = 1; w >= 0; w--) {
+        lfo_fm = 1; lfo_wheel = (float)w; lfo_render(r4, 0, 0, 127, d, NB); lfo_fm = 0; lfo_wheel = 1.0f;
+        for (int i = 0; i + 8 <= NB; i++) { double t = 0; for (int j = 0; j < 8; j++) t += d[i + j]; d[i] = t; }
+        double dmx = 0, dmn = 1e9; for (int i = 100; i + 8 <= NB; i++) { if (d[i] > dmx) dmx = d[i]; if (d[i] < dmn) dmn = d[i]; }
+        if (w) CHECK(dmx > dmn * 4.0, "HALO: LFO > AMP, the level breathes (%.3g .. %.3g)", dmn, dmx);
+        else CHECK(dmx < dmn * 1.5, "HALO: the mod wheel down, the level steady (%.3g .. %.3g)", dmn, dmx);
+    }
 }
 
 
