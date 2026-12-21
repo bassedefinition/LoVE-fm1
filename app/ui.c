@@ -305,9 +305,9 @@ static void graph_big(const ui_view *v)
      * before (fw/main.c's pulse; Loup 2026-12-21: "minimal au niveau des ressources") */
     uint16_t c = tcol(v);
     int beat = v->playing && (v->pulse == 0 || v->pulse == 2), ph = ((v->beat + 3) & 3) * 6;
-    if (!v->playing) vis_heart3d(120, cy + 2, 7, c, BG, 22u, 1, -9, 32u, 3u, 0, 0u);
-    else if (beat) vis_heart3d(120, cy + 2, 8, c, BG, 32u, 0, -9, 32u, v->pulse ? 12u : 16u, ph, 32u);   /* (the bar's first glows more) */
-    else { int y = v->beat & 1 ? 2 : -2; vis_heart3d(120, cy + 2, 7, c, BG, 26u, y, 6 - 2 * y, 32u, 5u, ph + 3, 16u); }   /* (the light slides as it turns) */
+    if (!v->playing) vis_heart3d(120, cy + 2, 7, c, BG, 22u, 1, -99, 32u, 3u, 0, 0u);
+    else if (beat) vis_heart3d(120, cy + 2, 8, c, BG, 32u, 0, -99, 32u, v->pulse ? 12u : 16u, ph, 32u);   /* (the bar's first glows more) */
+    else { int y = v->beat & 1 ? 2 : -2; vis_heart3d(120, cy + 2, 7, c, BG, 26u, y, -99, 32u, 5u, ph + 3, 16u); }   /* (its light moves as it turns) */
 }
 /* four bars, as the knobs (FX's sends) */
 static void graph_bars(const ui_view *v, uint16_t c)
