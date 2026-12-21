@@ -5550,8 +5550,9 @@ COLD static int save_now(void)
     }
 }
 /* the sample bank's place in the area (tools/mkfw.py reads it here): its end on the area's (flash 0x78000), the
- * firmware's room before it (LoVE 5.37: 0x61000, flash 0x65000, the bank 74 KB with the KIT of 16 sounds; 5.36: 0x67000; 2026-12-04: 0x5F800; 0x5E000 before, 6 KB of 0xFF after the bank) */
-#define SMP_BANK_AT 0x5F000u
+ * firmware's room before it (LoVE 5.37: 0x61000, flash 0x65000, the bank 74 KB with the KIT of 16 sounds; 5.36: 0x67000; 2026-12-04: 0x5F800; 0x5E000 before, 6 KB of 0xFF after the bank; 0x5F000 until 2026-12-21: the bank is empty since 5.64,
+ * 0x5F600 gives the firmware 1.5 KB and keeps the twin's 84 KB test bank, assets/samples.bin, below flash 0x78000) */
+#define SMP_BANK_AT 0x5F600u
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
     /* the projects: SPI0 taken from the flash window (we run from RAM), the last project back */
