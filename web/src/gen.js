@@ -103,7 +103,10 @@ function genPat(steps) {
       notes.push({ at: clamp(Math.round(step * 96 + nud), 0, steps * 96 - 1), len: Math.max(12, Math.round(len * 96)), note: note & 127, vel: clamp(Math.round(vel), 1, 127), cond, rat, prio });
     },
     done() {
-      notes.sort((a, b) => b.prio - a.prio || a.at - b.at);
+      /* (over 128, the least important go, the same places in every bar: weak 16ths before 8ths before beats, so the
+       * bars still repeat) */
+      const w = n => { const q = Math.floor(n.at / 96) % 16; return (q % 4 === 0 ? 0 : q % 2 === 0 ? 16 : 32) + q; };
+      notes.sort((a, b) => b.prio - a.prio || w(a) - w(b) || a.at - b.at);
       const keep = notes.slice(0, 128).map(({ prio, ...n }) => n);
       return keep.sort((a, b) => a.at - b.at || a.note - b.note);
     }
@@ -650,7 +653,7 @@ function drawGen() {
   const row = el('div', 'tools');
   const rs = select(NOTE_NAMES.map((n, i) => [i, n]), GEN.root, v => { GEN.root = +v; genKeep(); });
   const ss = select(L('scales').map((n, i) => [i, n]), GEN.scale, v => { GEN.scale = +v; genKeep(); });
-  const st = select([[16, '16'], [32, '32'], [64, '64']], GEN.steps, v => { GEN.steps = +v; if (GPV.on) GPV.steps = GEN.steps; genKeep(); });
+  const st = select([[16, '16'], [32, '32'], [64, '64'], [128, '128']], GEN.steps, v => { GEN.steps = +v; if (GPV.on) GPV.steps = GEN.steps; genKeep(); });
   const pt = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); });
   const tl = el('label', 'dim'), tc = el('input'); tc.type = 'checkbox'; tc.checked = GEN.tempo; tc.onchange = () => { GEN.tempo = tc.checked; genKeep(); }; tl.append(tc, ' ' + L('genTempo'));
   row.append(el('span', 'dim', L('genKey')), rs, ss, el('span', 'dim', L('genSteps')), st, el('span', 'dim', L('genTo')), pt, tl);
