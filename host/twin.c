@@ -65,10 +65,12 @@ void twin_tick(void)
     }
     if (!tw_audio_on) tw_safe_point();
 }
+static uint32_t tw_hash = 2166136261u;
 static double tw_cost_avg; static int tw_spikes; static double tw_spike_max;
 void twin_audio(const int32_t *lr, uint32_t frames)
 {
     tw_audio_on = 1;
+    for (uint32_t i = 0; i < 2 * frames; i++) tw_hash = (tw_hash ^ (uint32_t)lr[i]) * 16777619u;   /* (the sound to the bit: TWIN_HASH) */
     {   /* the cost: a half that takes 25 times the usual (and over 5 ms on the PC) is a spike, as on the FM-1 a PEAK */
         double c = (double)tw_half_cpu_ns;
         if (tw_cost_avg > 0.0 && c > 25.0 * tw_cost_avg && c > 5e6) {
@@ -126,6 +128,7 @@ void twin_end(int code)
     if (tw_underruns) { printf("TWIN: %u halves made too late (the last played again: a crackle), the last at %.3f s\n", tw_underruns, tw_underrun_at * 1e-9); if (!code && getenv("TWIN_BYTE_NS")) code = 75; }
     printf("TWIN: %.1f s simulated, %d checks, %d failed; flash: %u erases, %u writes; window: %d stale reads; core 2: %u jobs\n",
            tw_s(), tw_checks, tw_fails, tw_erases, tw_writes, tw_stale_reads, cpu1_jobs());
+    if (getenv("TWIN_HASH")) printf("TWIN: sound hash %08x\n", tw_hash);
     fflush(stdout);
     if (getenv("TWIN_PROF")) {                   /* (3.4.3) the main loop's jobs, the worst first */
         for (int i = 0; i < twp_k; i++) for (int j = i + 1; j < twp_k; j++) if (twp[j].max > twp[i].max) { __typeof__(twp[0]) x = twp[i]; twp[i] = twp[j]; twp[j] = x; }
@@ -437,6 +440,18 @@ static void sc_follow(void)
     wait_ms(300);
     EXPECT(trk == 2 && sticky == PG_FILTER && hot_k == 2, "ACID's SLIDE set: track %d, page %d, knob %d", trk, sticky, hot_k);
     shot("follow-slide");
+}
+/* the engine's load: the demo, then a HALO chord over it (TWIN_HASH: the sound to the bit, to keep an optimisation's
+ * samples the same) */
+static void sc_cpubench(void)
+{
+    boot_wait();
+    for (int i = 0; i < 400 && splash_on; i++) wait_ms(10);
+    tap(B_PLAY); wait_ms(12000);
+    trk = 1; for (int k = 0; k < 6; k++) keydown(k * 2); wait_ms(4000);
+    for (int k = 0; k < 6; k++) keyup(k * 2); wait_ms(3000);
+    trk = 2; for (int k = 0; k < 4; k++) { keydown(k); wait_ms(250); keyup(k); }
+    wait_ms(2000);
 }
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
 {
@@ -3942,7 +3957,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
+    { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "halopre", sc_halopre } };
 static void (*tw_sc)(void);

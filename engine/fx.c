@@ -55,7 +55,7 @@ GB_SMALL void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low)
  * kept at GB_BLOCK + 2 frames or more, so nothing this block writes is read in this block. */
 _Static_assert((GB_DLY_FRAMES & (GB_DLY_FRAMES - 1)) == 0, "the delay's length must be a power of two");
 #define DLY_MIN ((float)(GB_BLOCK + 2))
-GB_HOT __attribute__((noinline)) static void delay_block(gb_sound *s, const float *dl, const float *dr, float *ol, float *or_)
+GB_HOT void fx_delay(gb_sound *s, const float *dl, const float *dr, float *ol, float *or_)
 {
     /* the time glides (no click when it changes, G3); clamped at the block's two ends, so not per sample */
     const float tmax = (float)(GB_DLY_FRAMES - 2);
@@ -182,15 +182,17 @@ GB_HOT __attribute__((noinline)) static int rev_idle(gb_sound *s)
     for (int i = 0; i < 8; i++) { uint32_t p = s->rev_pos[i] + GB_BLOCK; s->rev_pos[i] = p >= s->rev_n[i] ? p - s->rev_n[i] : p; }
     return 1;
 }
-GB_HOT __attribute__((noinline)) static void reverb_block(gb_sound *s, const float *rl, const float *rr, float *ol, float *or_)
+/* (LoVE) the block's reverb into ev and od (the even and the odd lines' sums), added to the mix by fx_rev_add; 0: it
+ * is idle, nothing to add. Apart from the delay, so that the second core can make it while the first does the delay
+ * and the tracks' parts (snd_mix): the same numbers, added in the same order */
+GB_HOT int fx_reverb(gb_sound *s, const float *rl, const float *rr, float *ev, float *od)
 {
     float g = gb_clampf(s->rev_fb, 0.0f, 0.97f), k = 1.0f - gb_clampf(s->rev_damp, 0.0f, 0.95f);
     if (s->freeze) { g = 0.995f; k = 0.85f; }                   /* FREEZE: held (a little damping: it never rings) */
     int quiet = fx_silent(rl, rr);
-    if (quiet && s->rev_quiet >= REV_QUIET && rev_idle(s)) return;
+    if (quiet && s->rev_quiet >= REV_QUIET && rev_idle(s)) return 0;
     float sum[GB_BLOCK], inp[GB_BLOCK], inm[GB_BLOCK];
     for (int i = 0; i < 8; i++) rev_read(s->rev_line[i], s->rev_pos[i], s->rev_n[i], &s->rev_lp[i], k, rev_y[i]);
-    float ev[GB_BLOCK], od[GB_BLOCK];                         /* the even and the odd lines' sums */
     GB_UNROLL4
     for (int n = 0; n < GB_BLOCK; n++) ev[n] = ((rev_y[0][n] + rev_y[2][n] + rev_y[4][n] + rev_y[6][n]) + GB_BIAS) - GB_BIAS;
     GB_UNROLL4   /* (LoVE: + GB_BIAS - GB_BIAS: a sum far below hearing becomes an exact 0, not a denormal for the products below) */
@@ -199,17 +201,16 @@ GB_HOT __attribute__((noinline)) static void reverb_block(gb_sound *s, const flo
     for (int n = 0; n < GB_BLOCK; n++) {
         sum[n] = (ev[n] + od[n]) * 0.25f;                      /* 2/N */
         inp[n] = (rl[n] + rr[n]) * 0.35f;
-        ol[n] += ev[n] * 0.5f; or_[n] += od[n] * 0.5f;
     }
     int32_t nz = rev_diffuse(s, inp);
     for (int n = 0; n < GB_BLOCK; n++) inm[n] = -inp[n];
     for (int i = 0; i < 8; i++)
         s->rev_pos[i] = rev_write(s->rev_line[i], s->rev_pos[i], s->rev_n[i], rev_y[i], sum, i & 1 ? inm : inp, g, &nz);
     s->rev_quiet = quiet && nz == 0 ? (uint16_t)(s->rev_quiet + (s->rev_quiet < REV_QUIET)) : 0;
+    return 1;
 }
-
-GB_HOT void fx_render(gb_sound *s, const float *dl, const float *dr, const float *rl, const float *rr, float *ol, float *or_)
+GB_HOT void fx_rev_add(const float *ev, const float *od, float *ol, float *or_)
 {
-    delay_block(s, dl, dr, ol, or_);
-    reverb_block(s, rl, rr, ol, or_);
+    GB_UNROLL4
+    for (int n = 0; n < GB_BLOCK; n++) { ol[n] += ev[n] * 0.5f; or_[n] += od[n] * 0.5f; }
 }
