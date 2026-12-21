@@ -160,6 +160,8 @@ static void pack_tests(void)
             seq_pat *pt = &Q1.t[t].pat[i];
             pt->steps = (uint16_t)(1 + prnd() % SEQ_MAXSTEPS);
             int n = (int)(prnd() % (SEQ_PATEV + 1)); if (r % 7 == 0) n = SEQ_PATEV;
+            int nl = (int)(prnd() % (SEQ_LOCKS + 1));
+            if (!seq_room(&Q1, pt, n, nl)) n = nl = 0;          /* (the pool full: the rest empty) */
             uint32_t tick = 0;
             for (int e = 0; e < n; e++) {
                 seq_ev *v = &pt->ev[e];
@@ -176,7 +178,7 @@ static void pack_tests(void)
                 uint32_t ra = kind >= 4 && prnd() % 3 == 0 ? (1 + prnd() % 4) | (prnd() & 0x30u) : 1u; v->ratchet = (uint8_t)ra;
             }
             pt->n = (uint16_t)n;
-            pt->nlock = (uint8_t)(prnd() % (SEQ_LOCKS + 1));
+            pt->nlock = (uint8_t)nl;
             for (int l = 0; l < pt->nlock; l++) { pt->lk[l].step = (uint8_t)(prnd() % 128); pt->lk[l].param = (uint8_t)(prnd() % 64); pt->lk[l].value = (uint8_t)prnd(); }
         }
         int n = project_save(&Q1, &S1, 0, big, sizeof big);
@@ -377,14 +379,17 @@ static void max_tests(void)
     static seq_hist h1, h2; static psounds P1, P2;
     seq_init(&Q1, 44100, 120.0f, &h1); snd_init(&S1, fx1, 0); seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
     for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
-        seq_pat *pt = &Q1.t[t].pat[i]; pt->steps = SEQ_MAXSTEPS; uint32_t tick = 0;
-        for (int e = 0; e < SEQ_PATEV; e++) {
+        /* (LoVE, 16 scenes) the largest of before: 8 patterns a track, full, each its own sound; the 8 more untouched */
+        seq_pat *pt = &Q1.t[t].pat[i]; if (i >= 8) { ps_copy(&P1, t, 0, i); continue; }
+        pt->steps = SEQ_MAXSTEPS; uint32_t tick = 0;
+        int full = seq_room(&Q1, pt, SEQ_PATEV, SEQ_LOCKS);
+        for (int e = 0; full && e < SEQ_PATEV; e++) {
             seq_ev *v = &pt->ev[e]; tick += prnd() % 95u;
             v->tick = (uint16_t)tick; v->len = (uint16_t)(prnd() & 0xFFFFu); v->note = (uint8_t)(prnd() % 128u); v->vel = (uint8_t)(1u + prnd() % 127u);
             v->cond = (uint8_t)(prnd() % 200u); v->ratchet = (uint8_t)((1u + prnd() % 4u) | (prnd() & 0x30u));
         }
-        pt->n = SEQ_PATEV; pt->nlock = SEQ_LOCKS;
-        for (int l = 0; l < SEQ_LOCKS; l++) { pt->lk[l].step = (uint8_t)(prnd() % 128u); pt->lk[l].param = (uint8_t)(prnd() % 64u); pt->lk[l].value = (uint8_t)prnd(); }
+        pt->n = full ? SEQ_PATEV : 0; pt->nlock = full ? SEQ_LOCKS : 0;
+        for (int l = 0; l < pt->nlock; l++) { pt->lk[l].step = (uint8_t)(prnd() % 128u); pt->lk[l].param = (uint8_t)(prnd() % 64u); pt->lk[l].value = (uint8_t)prnd(); }
         gb_patch lp = S1.trk[t].patch; lp.engine = (uint8_t)(prnd() % 8u); float own[GB_NPARAM]; for (int k = 0; k < GB_NPARAM; k++) own[k] = (float)(prnd() % 256u) / 255.0f;
         for (int k = 0; k < 16; k++) { lp.dtune[k] = (int8_t)(prnd() % 16u) - 8; lp.ddec[k] = (int8_t)(prnd() % 8u) - 4; for (int j = 1; j < GB_DV_N; j++) lp.dv[k][j] = (uint8_t)(1 + prnd() % 3u); lp.dv[k][0] = (uint8_t)(prnd() % 6u); for (int j = 0; j < GB_DY_N; j++) lp.dy[k][j] = (int8_t)(1 + prnd() % 3u); }
         ps_take(&P1, t, i, &lp, own, (int)(prnd() % 1000u));
@@ -393,9 +398,10 @@ static void max_tests(void)
     for (int i = 0; i < SEQ_SONG; i++) { Q1.song[i].bar = (uint16_t)(i * 9); Q1.song[i].mute = 31; for (int t = 0; t < SEQ_NTRK; t++) Q1.song[i].pat[t] = (uint8_t)(prnd() % SEQ_NPAT); }
     for (int t = 0; t < SEQ_NTRK; t++) for (int k = 0; k < 16; k++) { for (int j = 1; j < GB_DV_N; j++) S1.trk[t].patch.dv[k][j] = (uint8_t)(prnd() % 5u); for (int j = 0; j < GB_DY_N; j++) S1.trk[t].patch.dy[k][j] = 1; }   /* (24, 23) every drum sound shaped, its MIX */
     /* (4.0) each track's current pattern as last saved: full too, and different (format 16) */
-    static seq_pat K1[SEQ_NTRK], K2[SEQ_NTRK];
+    static seq_patbuf K1[SEQ_NTRK], K2[SEQ_NTRK];
     for (int t = 0; t < SEQ_NTRK; t++) {
-        seq_pat *k = &K1[t]; *k = Q1.t[t].pat[Q1.t[t].cur]; k->steps = 77;
+        seq_buf_init(&K1[t]); seq_buf_init(&K2[t]);
+        seq_pat *k = &K1[t].h; seq_pat_assign(&Q1, k, &Q1.t[t].pat[Q1.t[t].cur]); k->steps = 77;
         for (int e = 0; e < SEQ_PATEV; e++) k->ev[e].note = (uint8_t)((k->ev[e].note + 5) & 127);
     }
     static uint8_t UK1[PRJ_NUKIT][16][GB_DV_N], UK2[PRJ_NUKIT][16][GB_DV_N]; memset(UK1, 0x05, sizeof UK1);   /* (28: every cell of every kit not INIT's) */
@@ -424,13 +430,26 @@ static void max_tests(void)
     CHECK(same && Q2.song_n == SEQ_SONG, "the largest project came back different");
     CHECK(!memcmp(KP1, KP2, 16) && !memcmp(KD1, KD2, 16) && !memcmp(KY1, KY2, 16), "(30) the KIT cells' PITCH DECAY PLAY came back different");
     int ksame = 1, kgot = 0;                             /* (the largest: as many as fit; each one kept, as it was) */
-    for (int t = 0; t < SEQ_NTRK; t++) { const seq_pat *a = &K1[t], *b = &K2[t];
+    for (int t = 0; t < SEQ_NTRK; t++) { const seq_pat *a = &K1[t].h, *b = &K2[t].h;
         if (!X2.keep_got[t]) continue;
         kgot++;
         if (a->n != b->n || a->steps != b->steps || a->nlock != b->nlock) ksame = 0;
         for (int e = 0; e < a->n && ksame; e++) if (a->ev[e].note != b->ev[e].note || a->ev[e].len != b->ev[e].len) ksame = 0; }
     printf("  (4.0) %d of %d patterns as last saved kept\n", kgot, SEQ_NTRK);
     CHECK(ksame && kgot >= 1, "(4.0) the patterns as last saved came back different (%d kept)", kgot);
+    {   /* (LoVE, 16 scenes) the 8 more used too: made, their own length and sound; still fits (the saved ones give way) */
+        for (int t = 0; t < SEQ_NTRK; t++) for (int i = 8; i < SEQ_NPAT; i++) {
+            Q1.t[t].pat[i].made = 1; Q1.t[t].pat[i].steps = (uint16_t)(17 + i);
+            gb_patch lp = S1.trk[t].patch; float own[GB_NPARAM]; for (int k = 0; k < GB_NPARAM; k++) own[k] = (float)(prnd() % 256u) / 255.0f;
+            for (int k = 0; k < 16; k++) { for (int j = 1; j < GB_DV_N; j++) lp.dv[k][j] = (uint8_t)(1 + prnd() % 3u); for (int j = 0; j < GB_DY_N; j++) lp.dy[k][j] = (int8_t)(1 + prnd() % 3u); }
+            ps_take(&P1, t, i, &lp, own, (int)(prnd() % 1000u));
+        }
+        int n16 = project_save(&Q1, &S1, &X1, whole, sizeof whole);
+        printf("  16 scenes used: %d bytes\n", n16);
+        CHECK(n16 > 0 && n16 <= (int)STORE_PMAX, "16 scenes: the largest project (%d bytes) does not fit its place", n16);
+        CHECK(project_load(&Q2, &S2, &X2, whole, (uint32_t)n16) == 0 && Q2.t[2].pat[12].steps == 29, "16 scenes: the project does not come back");
+        n = project_save(&Q1, &S1, &X1, whole, sizeof whole);
+    }
     whole[n / 2] ^= 0x40; int bad = project_load_from(0, 0, 0, fetch_fn, (uint32_t)n, 1); whole[n / 2] ^= 0x40;
     (void)bad;                                           /* (a byte changed may still make a file: the store's CRC catches it) */
     CHECK(project_load_from(0, 0, 0, fetch_fn, (uint32_t)n - 1, 1) < 0, "a cut file passed the check");

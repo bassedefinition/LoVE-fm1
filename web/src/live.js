@@ -139,7 +139,7 @@ function drawLive() {
   const pads = [], heads = [];
   for (const t of SHOWN) { const h = el('div', 'nm', trkName(t)); h.style.cssText = 'cursor:pointer;font-weight:700;font-size:12px;text-align:center;color:' + TCOL[t]; h.onclick = () => act(9, t); h.title = L('pickTrk'); g.appendChild(h); heads.push(h); pads[t] = []; }
   g.appendChild(el('div', 'dim', L('scene')));
-  for (let p = 0; p < 8; p++) {
+  for (let p = 0; p < CLIP_N; p++) {
     for (const t of SHOWN) {
       const d = el('div', 'pad clip'); d.dataset.tp = SHOWN.indexOf(t) + '.' + p; d.style.setProperty('--c', TCOL[t]);
       d.append(el('span', 'tri', ''), el('span', 'snd', ''), el('span', 'cn', String(p + 1)), el('i', 'prog'));
@@ -381,7 +381,7 @@ async function clipPaste() {
 }
 async function clipDup() {
   const c = LIVE.csel; if (!c || !LV) return;
-  const used = LV.t[c.t].used; let q = -1; for (let i = c.p + 1; i < 8; i++) if (!(used >> i & 1)) { q = i; break; }
+  const used = LV.t[c.t].used; let q = -1; for (let i = c.p + 1; i < CLIP_N; i++) if (!(used >> i & 1)) { q = i; break; }
   if (q < 0) { log(L('cNoRoom'), 'bad'); return; }
   try { const P = await patRead(c.t, c.p); await clipPut(c.t, q, { steps: P.steps, notes: P.notes, locks: P.locks }); await act(17, c.t << 4 | c.p, c.t << 4 | q); clipSnds(); clipSel(c.t, q); log(L('cDuped') + clipName(c.t, c.p) + ' → ' + (q + 1), 'ok'); } catch (e) { fail(e); }
 }

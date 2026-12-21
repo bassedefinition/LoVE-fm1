@@ -394,9 +394,10 @@ function soon(key, fn, ms = 40) { clearTimeout(pend[key]); pend[key] = setTimeou
 const NAMES = { presets: [], kits: [], user: [], kinds: [] };
 /* (LoVE) each clip's own sound (fw/main.c ED_NAMES kind 4): CS[t][p] = { k (-1 none), ed (edited), name } */
 const CS = [];
+let CLIP_N = 16;                                    /* (LoVE 2026-12-21) clips a track: 16 scenes (8 before beta 5.70) */
 async function clipSounds() {
-  let first = 0, total = 1; const N = 8;
-  while (first < total) { const b = await ask(ED.NAMES, [4, first & 255, first >> 8]); total = u16(b, 3); const n = b[5]; if (!n) break;
+  let first = 0, total = 1, N = CLIP_N;
+  while (first < total) { const b = await ask(ED.NAMES, [4, first & 255, first >> 8]); total = u16(b, 3); N = CLIP_N = Math.max(1, total / 4 | 0); const n = b[5]; if (!n) break;
     for (let i = 0; i < n; i++) { const o = 6 + 15 * i, k = first + i, t = Math.floor(k / N), p = k % N, v = b[o] | (b[o + 1] & 0x7F) << 8;
       (CS[t] = CS[t] || [])[p] = { k: v === 0x7FFF ? -1 : v, ed: !!(b[o + 1] & 0x80) && v !== 0x7FFF, name: str(b, o + 2, 13) }; }
     first += n; }
@@ -726,7 +727,7 @@ function drawLive() {
   const pads = [], heads = [];
   for (const t of SHOWN) { const h = el('div', 'nm', trkName(t)); h.style.cssText = 'cursor:pointer;font-weight:700;font-size:12px;text-align:center;color:' + TCOL[t]; h.onclick = () => act(9, t); h.title = L('pickTrk'); g.appendChild(h); heads.push(h); pads[t] = []; }
   g.appendChild(el('div', 'dim', L('scene')));
-  for (let p = 0; p < 8; p++) {
+  for (let p = 0; p < CLIP_N; p++) {
     for (const t of SHOWN) {
       const d = el('div', 'pad clip'); d.dataset.tp = SHOWN.indexOf(t) + '.' + p; d.style.setProperty('--c', TCOL[t]);
       d.append(el('span', 'tri', ''), el('span', 'snd', ''), el('span', 'cn', String(p + 1)), el('i', 'prog'));
@@ -968,7 +969,7 @@ async function clipPaste() {
 }
 async function clipDup() {
   const c = LIVE.csel; if (!c || !LV) return;
-  const used = LV.t[c.t].used; let q = -1; for (let i = c.p + 1; i < 8; i++) if (!(used >> i & 1)) { q = i; break; }
+  const used = LV.t[c.t].used; let q = -1; for (let i = c.p + 1; i < CLIP_N; i++) if (!(used >> i & 1)) { q = i; break; }
   if (q < 0) { log(L('cNoRoom'), 'bad'); return; }
   try { const P = await patRead(c.t, c.p); await clipPut(c.t, q, { steps: P.steps, notes: P.notes, locks: P.locks }); await act(17, c.t << 4 | c.p, c.t << 4 | q); clipSnds(); clipSel(c.t, q); log(L('cDuped') + clipName(c.t, c.p) + ' → ' + (q + 1), 'ok'); } catch (e) { fail(e); }
 }
@@ -1263,10 +1264,10 @@ function drawSeq() {
   const top = el('div', 'row'); top.style.marginBottom = '8px';
   for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === R.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
-  const ps = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
+  const ps = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
   /* (LoVE, Loup: "je vois pas l'import / export MIDI") the .mid file's buttons up here, by the pattern, not under the roll */
-  const mp = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], 255); mp.title = L('midiHelp');
+  const mp = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], 255); mp.title = L('midiHelp');
   const mi = button('⤓ ' + L('midiIn'), () => pick(midiImport, '.mid,.midi,audio/midi'), 'sm'), mo = button('⤒ ' + L('midiOut'), () => midiFile(+mp.value), 'sm');
   mi.title = mo.title = L('midiHelp');
   top.append(ps, fl, button('↻', rollLoad, 'sm'), mi, mo, mp);
@@ -1690,7 +1691,7 @@ function drawSongTable() {
   SONG.e.forEach((e, i) => {
     const tr = el('tr'); tr.appendChild(el('td', 'dim', String(i + 1)));
     const bi = el('input', 'cell'); bi.type = 'number'; bi.min = 0; bi.value = e.bar + 1; bi.onchange = () => e.bar = clamp((+bi.value | 0) - 1, 0, 65535); const td0 = el('td'); td0.appendChild(bi); tr.appendChild(td0);
-    for (const t of SHOWN) { const td = el('td'); const s = select([...Array(8)].map((_, p) => [p, String(p + 1)]), e.pat[t], v => e.pat[t] = +v); s.style.width = '52px';
+    for (const t of SHOWN) { const td = el('td'); const s = select([...Array(CLIP_N)].map((_, p) => [p, String(p + 1)]), e.pat[t], v => e.pat[t] = +v); s.style.width = '52px';
       const m = button('M', () => { e.mute ^= 1 << t; m.classList.toggle('on', !!(e.mute >> t & 1)); }, 'sm red' + (e.mute >> t & 1 ? ' on' : '')); td.append(s, m); tr.appendChild(td); }
     const td = el('td'); td.append(button('↑', () => { if (i) { [SONG.e[i - 1], SONG.e[i]] = [SONG.e[i], SONG.e[i - 1]]; drawSongTable(); } }, 'sm'), button('×', () => { SONG.e.splice(i, 1); drawSongTable(); }, 'sm')); tr.appendChild(td);
     tb.appendChild(tr);
@@ -2474,7 +2475,7 @@ function drawGen() {
   const rs = select(NOTE_NAMES.map((n, i) => [i, n]), GEN.root, v => { GEN.root = +v; genKeep(); });
   const ss = select(L('scales').map((n, i) => [i, n]), GEN.scale, v => { GEN.scale = +v; genKeep(); });
   const st = select([[16, '16'], [32, '32'], [64, '64'], [128, '128']], GEN.steps, v => { GEN.steps = +v; if (GPV.on) GPV.steps = GEN.steps; genKeep(); });
-  const pt = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); });
+  const pt = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); });
   const tl = el('label', 'dim'), tc = el('input'); tc.type = 'checkbox'; tc.checked = GEN.tempo; tc.onchange = () => { GEN.tempo = tc.checked; genKeep(); }; tl.append(tc, ' ' + L('genTempo'));
   row.append(el('span', 'dim', L('genKey')), rs, ss, el('span', 'dim', L('genSteps')), st, el('span', 'dim', L('genTo')), pt, tl);
   c.appendChild(row);
@@ -2791,7 +2792,7 @@ words({
   after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
   root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot U{k} on the FM-1?', smpDone: 'Sample sent: U', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ hear', stopIt: '■', files: ' file(s)', noAudio: 'This file could not be read as audio: ',
-  projTitle: 'Your project', projHelp: 'The FM-1 keeps one project, at its fullest (8 patterns of up to 128 steps on every track, each its own sound). Keep the others here, as files.\n⇩ FILE: the project saved on the FM-1. ⇧ FILE: a file in its place (what was there is replaced), then opened. OPEN: the saved one again (what is not saved is lost).\nTHE PROJECT NOW: as it is, even unsaved. BACKUP: the project and your sounds in one file; RESTORE writes them back.',
+  projTitle: 'Your project', projHelp: 'The FM-1 keeps one project, at its fullest (16 clips of up to 128 steps on every track, 4096 notes in all, each clip its own sound). Keep the others here, as files.\n⇩ FILE: the project saved on the FM-1. ⇧ FILE: a file in its place (what was there is replaced), then opened. OPEN: the saved one again (what is not saved is lost).\nTHE PROJECT NOW: as it is, even unsaved. BACKUP: the project and your sounds in one file; RESTORE writes them back.',
   cur: 'saved', used: 'saved', emptyP: 'nothing saved yet', dl: '⇩ file', up: '⇧ file', openP: 'OPEN', now: '⇩ THE PROJECT NOW', backup: 'BACKUP ALL', restore: 'RESTORE…',
   sureP: 'Replace the project on the FM-1 by this file? Keep it first as a file (⇩) if you want it again.', got: 'Saved: ', wrote: 'Sent: the FM-1 saved it and opened it.', opened: 'Opened: the saved project', bkDone: 'Backup: ', bkBad: 'Not a LoVE backup (.s3b).',
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
@@ -2807,7 +2808,7 @@ words({
   after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
   root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case U{k} de la FM-1 ?', smpDone: 'Échantillon envoyé : U', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ écouter', stopIt: '■', files: ' fichier(s)', noAudio: 'Ce fichier n\'a pas pu être lu comme de l\'audio : ',
-  projTitle: 'Ton projet', projHelp: 'Le FM-1 garde un projet, au plus plein (8 patterns jusqu\'à 128 pas sur chaque piste, chacun avec son son). Garde les autres ici, en fichiers.\n⇩ FICHIER : le projet sauvé sur le FM-1. ⇧ FICHIER : un fichier à sa place (ce qui y était est remplacé), puis ouvert. OUVRIR : le projet sauvé à nouveau (ce qui n\'est pas sauvé est perdu).\nLE PROJET MAINTENANT : tel qu\'il est, même non sauvé. SAUVEGARDE : le projet et tes sons dans un fichier ; RESTAURER les réécrit.',
+  projTitle: 'Ton projet', projHelp: 'Le FM-1 garde un projet, au plus plein (16 clips jusqu\'à 128 pas sur chaque piste, 4096 notes en tout, chacun avec son son). Garde les autres ici, en fichiers.\n⇩ FICHIER : le projet sauvé sur le FM-1. ⇧ FICHIER : un fichier à sa place (ce qui y était est remplacé), puis ouvert. OUVRIR : le projet sauvé à nouveau (ce qui n\'est pas sauvé est perdu).\nLE PROJET MAINTENANT : tel qu\'il est, même non sauvé. SAUVEGARDE : le projet et tes sons dans un fichier ; RESTAURER les réécrit.',
   cur: 'sauvé', used: 'sauvé', emptyP: 'rien de sauvé encore', dl: '⇩ fichier', up: '⇧ fichier', openP: 'OUVRIR', now: '⇩ LE PROJET MAINTENANT', backup: 'TOUT SAUVEGARDER', restore: 'RESTAURER…',
   sureP: 'Remplacer le projet du FM-1 par ce fichier ? Garde-le d\'abord en fichier (⇩) si tu le veux encore.', got: 'Enregistré : ', wrote: 'Envoyé : le FM-1 l\'a sauvé et ouvert.', opened: 'Ouvert : le projet sauvé', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde LoVE (.s3b).',
   sureBk: 'Écrire cette sauvegarde sur le FM-1 : son projet et tes sons ? Ce qui y est maintenant est remplacé.', restored: 'Restauré : ',

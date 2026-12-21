@@ -171,8 +171,6 @@ static int ev_unpack(rd *r, seq_pat *p, uint32_t n)      /* 0: n notes read, eac
 
 static uint32_t ones16(uint32_t m) { uint32_t n = 0; for (int l = 0; l < 16; l++) n += (m >> l) & 1u; return n; }
 /* (18, 22, 23, 24) a drum track's 16 sounds: which have bytes (16 bits), then theirs, n each */
-#define PRJ_DX_MAX (2u + 2u + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u * GB_DY_N) \
-                    + 2u + (uint32_t)(SEQ_NTRK + SEQ_NPAT) * (2u + 16u * GB_DV_N) + 16u)   /* (18 and 22 empty, 19..21's bytes, 23's dy, 24's dv) */
 static void xs_put(wr *w, const int8_t *dx, int n)      /* (23's dy) */
 {
     uint32_t m = 0;
@@ -234,6 +232,49 @@ static void dk_get(rd *r, int8_t *dk)
 {
     uint32_t m = r16(r);
     for (int l = 0; l < 16; l++) if ((m >> l) & 1u) { int v = (int8_t)r8(r); if (dk) dk[l] = (int8_t)(v < GB_DDK_MIN ? GB_DDK_MIN : v > GB_DDK_MAX ? GB_DDK_MAX : v); }
+}
+/* 18..33: what follows each track's pattern as last saved (its length counted first: the largest project must fit) */
+static void save_tail(wr *wp, const seq_t *q, const gb_sound *s, const project_extra *x)
+{
+    wr w = *wp;
+    /* 18 (LoVE): the drum sounds' shapes: since 24 in dv (empty) */
+    w8(&w, 0u); w8(&w, 0u);
+    /* 19 (LoVE): DUCK: how long, then each track's depth */
+    w8(&w, s->duck_len); for (int t = 0; t < PRJ_NTRK; t++) w8(&w, t < GB_NTRACK ? s->duck_trk[t] : 100u);
+    /* 20 (LoVE): GLUE: its amount 0..100, the tracks it leaves (a bit each) */
+    { int g = (int)(s->glue * 100.0f + 0.5f); w8(&w, (uint32_t)(g < 0 ? 0 : g > 100 ? 100 : g)); w8(&w, s->glue_excl & 0xFFu); }
+    /* 21 (LoVE): the master's COLOUR: TILT and LOW -100..100 (+100), DRIVE 0..100 */
+    { const float c[3] = { s->tilt, s->lowsh, s->odrive };
+      for (int i = 0; i < 3; i++) { int x = (int)(c[i] * 100.0f + (c[i] >= 0.0f ? 0.5f : -0.5f)) + (i < 2 ? 100 : 0); w8(&w, (uint32_t)(x < 0 ? 0 : x > 200 ? 200 : x)); } }
+    /* 22 (LoVE): the drum sounds' fine decays: since 24 in dv (empty) */
+    w8(&w, 0u); w8(&w, 0u);
+    /* 23 (LoVE): each drum sound's PAN CHOKE VELO (dy), the tracks' then the drum patterns' (24: those 3) */
+    w8(&w, SEQ_NTRK);
+    for (int t = 0; t < SEQ_NTRK; t++) xs_put(&w, &s->trk[t].patch.dy[0][0], GB_DY_N);
+    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
+    /* (LoVE 2026-12-21) a drum pattern with the current one's sound: nothing (the load gives it the current one's) */
+#define PS_OWN(i) ((i) == q->t[PS_DRUM].cur || !ps_same(x->ps, PS_DRUM, (i), q->t[PS_DRUM].cur))
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) { if (PS_OWN(i)) xs_put(&w, &x->ps->d[i].dy[0][0], GB_DY_N); else w16(&w, 0u); }
+    /* 24 (LoVE): PULSE: each drum sound's MODEL and values, the tracks' then the drum patterns' */
+    w8(&w, SEQ_NTRK);
+    for (int t = 0; t < SEQ_NTRK; t++) dv_put(&w, s->trk[t].patch.dv);
+    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
+    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) { if (PS_OWN(i)) dv_put(&w, x->ps->d[i].dv); else w16(&w, 0u); }
+    /* 26 (LoVE): the delay's PING-PONG */
+    w8(&w, s->dly_pp);
+    /* 28 (LoVE): PULSE's kits: the one played, then yours */
+    w8(&w, x && x->ukit ? x->pkit : 0u); w8(&w, x && x->ukit ? PRJ_NUKIT : 0u);
+    if (x && x->ukit) for (int k = 0; k < PRJ_NUKIT; k++) dv_put(&w, x->ukit[k]);
+    for (int i = 0; i < 16; i++) w8(&w, x ? x->kvol[i] : 100u);   /* 29: DUST's KIT, each sound's volume */
+    for (int i = 0; i < 16; i++) { int k = x && x->kpit; w8(&w, k ? (uint8_t)x->kpit[i] : 0u); w8(&w, k ? x->kdec[i] : 127u); w8(&w, k ? x->kply[i] : 1u); }   /* 30: each cell's PITCH DECAY PLAY */
+    for (int t = 0; t < SEQ_NTRK; t++) w8(&w, q->t[t].qgrid);   /* 31: each track's QUANT grid */
+    for (int t = 0; t < SEQ_NTRK; t++) w8(&w, (uint32_t)(s->trk[t].lcut.tgt * 100.0f + 0.5f));   /* 32: HOME's LO CUT, its own high-pass */
+    for (int i = 0; i < 16; i++) w8(&w, q->nsw[i]);   /* 33: each drum sound's swing (0: the track's) */
+    *wp = w;
+}
+static __attribute__((noinline)) uint32_t tail_len(const seq_t *q, const gb_sound *s, const project_extra *x)
+{
+    wr c = { 0, 0, 0, 0, 0, 0, 0, 0 }; save_tail(&c, q, s, x); return c.n;
 }
 static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_extra *x)
 {
@@ -319,15 +360,16 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int i = 0; i < 4; i++) w8(&w, x ? x->fxv[i] : 0xFFu);   /* 14 */
     /* 16 (4.0, SLOOP 2.8's sections): each track's current pattern as last saved, and its sound as last saved (the
      * header holds the sound as it is now): a pattern played again comes back as it was saved */
+    uint32_t tail = tail_len(q, s, x);
     for (int t = 0; t < SEQ_NTRK; t++) {
         int cur = q->t[t].cur;
-        const seq_pat *k = x && x->keep ? &x->keep[t] : 0, *c = &q->t[t].pat[cur];
+        const seq_pat *k = x && x->keep ? &x->keep[t].h : 0, *c = &q->t[t].pat[cur];
         int diff = k && (k->n != c->n || k->steps != c->steps || k->nlock != c->nlock ||
                          memcmp(k->ev, c->ev, sizeof k->ev[0] * k->n) || memcmp(k->lk, c->lk, sizeof k->lk[0] * k->nlock));
         uint32_t fl = (x && x->ps ? 1u : 0u) | (diff ? 2u : 0u), need = 1u, rest = 0;
         if (fl & 1u) need += PS_BYTES + (t == PS_DRUM ? PS_DRUM_BYTES : 0u);
         for (int u = t + 1; u < SEQ_NTRK; u++) rest += 1u + (x && x->ps ? PS_BYTES + (u == PS_DRUM ? PS_DRUM_BYTES : 0u) : 0u);
-        if (diff && w.n + need + 5u + 8u * k->n + 3u * k->nlock + rest + PRJ_DX_MAX > STORE_PMAX) fl &= ~2u;   /* (the largest project: it must fit
+        if (diff && w.n + need + 5u + 8u * k->n + 3u * k->nlock + rest + tail > STORE_PMAX) fl &= ~2u;   /* (the largest project: it must fit
                                                          its place; the pattern as it is counts as saved then) */
         w8(&w, fl); PY();
         if (fl & 1u) { uint8_t b[PS_BYTES + PS_DRUM_BYTES]; int n = ps_write(x->ps, t, cur, b); for (int i = 0; i < n; i++) w8(&w, b[i]); }
@@ -337,37 +379,7 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
             for (int l = 0; l < k->nlock; l++) { w8(&w, k->lk[l].step); w8(&w, k->lk[l].param); w8(&w, k->lk[l].value); }
         }
     }
-    /* 18 (LoVE): the drum sounds' shapes: since 24 in dv (empty) */
-    w8(&w, 0u); w8(&w, 0u);
-    /* 19 (LoVE): DUCK: how long, then each track's depth */
-    w8(&w, s->duck_len); for (int t = 0; t < PRJ_NTRK; t++) w8(&w, t < GB_NTRACK ? s->duck_trk[t] : 100u);
-    /* 20 (LoVE): GLUE: its amount 0..100, the tracks it leaves (a bit each) */
-    { int g = (int)(s->glue * 100.0f + 0.5f); w8(&w, (uint32_t)(g < 0 ? 0 : g > 100 ? 100 : g)); w8(&w, s->glue_excl & 0xFFu); }
-    /* 21 (LoVE): the master's COLOUR: TILT and LOW -100..100 (+100), DRIVE 0..100 */
-    { const float c[3] = { s->tilt, s->lowsh, s->odrive };
-      for (int i = 0; i < 3; i++) { int x = (int)(c[i] * 100.0f + (c[i] >= 0.0f ? 0.5f : -0.5f)) + (i < 2 ? 100 : 0); w8(&w, (uint32_t)(x < 0 ? 0 : x > 200 ? 200 : x)); } }
-    /* 22 (LoVE): the drum sounds' fine decays: since 24 in dv (empty) */
-    w8(&w, 0u); w8(&w, 0u);
-    /* 23 (LoVE): each drum sound's PAN CHOKE VELO (dy), the tracks' then the drum patterns' (24: those 3) */
-    w8(&w, SEQ_NTRK);
-    for (int t = 0; t < SEQ_NTRK; t++) xs_put(&w, &s->trk[t].patch.dy[0][0], GB_DY_N);
-    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
-    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) xs_put(&w, &x->ps->d[i].dy[0][0], GB_DY_N);
-    /* 24 (LoVE): PULSE: each drum sound's MODEL and values, the tracks' then the drum patterns' */
-    w8(&w, SEQ_NTRK);
-    for (int t = 0; t < SEQ_NTRK; t++) dv_put(&w, s->trk[t].patch.dv);
-    w8(&w, x && x->ps ? SEQ_NPAT : 0u);
-    if (x && x->ps) for (int i = 0; i < SEQ_NPAT; i++) dv_put(&w, x->ps->d[i].dv);
-    /* 26 (LoVE): the delay's PING-PONG */
-    w8(&w, s->dly_pp);
-    /* 28 (LoVE): PULSE's kits: the one played, then yours */
-    w8(&w, x && x->ukit ? x->pkit : 0u); w8(&w, x && x->ukit ? PRJ_NUKIT : 0u);
-    if (x && x->ukit) for (int k = 0; k < PRJ_NUKIT; k++) dv_put(&w, x->ukit[k]);
-    for (int i = 0; i < 16; i++) w8(&w, x ? x->kvol[i] : 100u);   /* 29: DUST's KIT, each sound's volume */
-    for (int i = 0; i < 16; i++) { int k = x && x->kpit; w8(&w, k ? (uint8_t)x->kpit[i] : 0u); w8(&w, k ? x->kdec[i] : 127u); w8(&w, k ? x->kply[i] : 1u); }   /* 30: each cell's PITCH DECAY PLAY */
-    for (int t = 0; t < SEQ_NTRK; t++) w8(&w, q->t[t].qgrid);   /* 31: each track's QUANT grid */
-    for (int t = 0; t < SEQ_NTRK; t++) w8(&w, (uint32_t)(s->trk[t].lcut.tgt * 100.0f + 0.5f));   /* 32: HOME's LO CUT, its own high-pass */
-    for (int i = 0; i < 16; i++) w8(&w, q->nsw[i]);   /* 33: each drum sound's swing (0: the track's) */
+    save_tail(&w, q, s, x);
     *wp = w;
 }
 int project_save(const seq_t *q, const gb_sound *s, const project_extra *x, uint8_t *buf, uint32_t cap)
@@ -510,6 +522,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         q->t[t].cur = (uint8_t)(cu < SEQ_NPAT ? cu : 0); q->t[t].next = SEQ_NONE;
         for (int i = 0; i < SEQ_NPAT; i++) { q->t[t].pat[i].n = 0; q->t[t].pat[i].nlock = 0; q->t[t].pat[i].steps = 16; q->t[t].pat[i].made = 0; }
     }
+    seq_pool_reset(q);                                /* (LoVE: the patterns' events in one pool) */
     count = r16(&r);
     for (uint32_t c = 0; c < count; c++) {
         uint32_t t = r8(&r), i = r8(&r);
@@ -521,7 +534,13 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         }
         seq_pat *p = &q->t[t].pat[i];
         PY();
-        p->steps = (uint16_t)r16(&r); p->n = (uint16_t)r16(&r); p->nlock = (uint8_t)(ver >= 2 ? r8(&r) : 0u);
+        uint32_t st = r16(&r), pn = r16(&r), pl = ver >= 2 ? r8(&r) : 0u;
+        if (!seq_room(q, p, (int)pn, (int)pl)) {     /* (LoVE) more than the pool holds (a file of 16 full patterns a track) */
+            if (ver >= 15) { r8(&r); r.n += r16(&r) + pl * 3u; }
+            else r.n += pn * evb + pl * 3u;
+            continue;
+        }
+        p->steps = (uint16_t)st; p->n = (uint16_t)pn; p->nlock = (uint8_t)pl;
         p->made = (uint8_t)(!p->n && !p->nlock && p->steps == 16);   /* (an entry for nothing: a clip made empty, LoVE) */
         uint32_t md = ver >= 15 ? r8(&r) : 0u, nb = ver >= 15 ? r16(&r) : 0u;
         if (md == 1u) {                               /* 15: packed (their bytes: nb, checked above) */
@@ -644,7 +663,8 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
             r.n += n;
         }
         if (fl & 2u) {
-            seq_pat tmp, *k = x && x->keep ? &x->keep[t] : &tmp;
+            seq_patbuf tmp; seq_buf_init(&tmp);
+            seq_pat *k = x && x->keep ? &x->keep[t].h : &tmp.h;
             k->steps = (uint16_t)r16(&r); k->n = (uint16_t)r16(&r); k->nlock = (uint8_t)r8(&r);
             for (int e = 0; e < k->n; e++) {
                 k->ev[e].tick = (uint16_t)r16(&r); k->ev[e].len = (uint16_t)r16(&r);
