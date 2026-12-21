@@ -10,4 +10,3 @@ uint32_t sys_reset_bits(void);           /* P3_RST_SRC as found: bit 0 power-on,
 void sys_wdt_arm(void);                  /* reset mode, ~4 s */
 void sys_wdt_feed(void);
 void sys_wdt_stop(void);
-uint32_t sys_p33_timeouts(void);

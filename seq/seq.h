@@ -147,7 +147,7 @@ int seq_count(const seq_t *s, int trk);                  /* events in the curren
 /* live */
 void seq_mute(seq_t *s, int trk, int on);
 #define SEQ_NQGRID 5
-extern const uint8_t seq_qgrid_ticks[SEQ_NQGRID];
+extern const uint16_t seq_qgrid_ticks[SEQ_NQGRID];
 extern const char *const seq_qgrid_name[SEQ_NQGRID];
 void seq_record(seq_t *s, int on, int trk);              /* a take starts (one undo step) / ends */
 void seq_key(seq_t *s, int note, int vel, int down, uint32_t latency_frames);   /* writes it if recording */

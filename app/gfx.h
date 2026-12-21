@@ -26,8 +26,6 @@ void gfx_fill(int x, int y, int w, int h, uint16_t c);
 void gfx_frame(int x, int y, int w, int h, int t, uint16_t c);   /* an outline t px thick, inside the box */
 void gfx_rfill(int x, int y, int w, int h, int r, uint16_t c);   /* rounded corners of radius r */
 void gfx_rframe(int x, int y, int w, int h, int r, int t, uint16_t c);
-void gfx_disc(int cx, int cy, int r, uint16_t c);
-void gfx_play(int x, int y, int s, uint16_t c);              /* a triangle pointing right in an s x s box */
 void gfx_line(int x0, int y0, int x1, int y1, uint16_t c);   /* anti-aliased; the ends in 1/16 px */
 void gfx_fill_a(int x, int y, uint16_t c, unsigned a32);     /* a pixel, a32 0..32 of it covered */
 int gfx_text_w(const gfx_font *f, const char *s);

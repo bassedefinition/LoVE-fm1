@@ -18,14 +18,11 @@
 
 extern void isr_tick(void);                    /* irq.S */
 static void (*tick_fn)(void);
-static volatile uint32_t ticks;
 void irq_tick(void)                            /* (from isr_tick) */
 {
     T5_CON |= 0x4000u;
-    ticks++;
     if (tick_fn) tick_fn();
 }
-uint32_t irq_ticks(void) { return ticks; }
 void irq_start(void (*fn)(void))
 {
     __asm__ volatile("cli" ::: "memory");

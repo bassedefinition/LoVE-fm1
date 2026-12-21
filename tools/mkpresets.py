@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Writes app/preset_data.c: the factory sounds. SLOOP 2.8.5's 153 sounds as they are (docs/origin/facts.json, read from
 # SLOOP's sources by tools/legacyfacts.py: their values, not SLOOP's code), for each engine SLOOP 3 has; then the drum
-# kits. The gains (all as loud) come from tools/levels.txt, made by build/level_tool (make levels). Also the map from
-# SLOOP's sounds (its engine, its place in that engine's list) to ours, for the import of SLOOP's projects.
+# kits. The gains (all as loud) come from tools/levels.txt, made by build/level_tool (make levels).
 #   tools/mkpresets.py app/preset_data.c
 import json, os, sys
 
@@ -32,7 +31,7 @@ if os.path.exists(lv):
     for line in open(lv, encoding='utf-8'):
         if '\t' in line: n, g = line.rstrip('\n').split('\t'); gains[n] = float(g)
 
-rows, smap = [], [[] for _ in range(12)]
+rows = []
 # (LoVE) the bank without PIANO, HORNS and PERC (tools/bankdrop.py: the room for the LXR engine): SLOOP's set numbers
 # to the bank's, None for a set that is gone (its sounds go too); the user slots after the sets
 SETS_OLD = ['PIANO', 'BASS', 'VIBES', 'HORNS', 'STRGS', 'FLUTE', 'SCRCH', 'PERC', 'USR1', 'USR2', 'USR3', 'USR4']
@@ -42,10 +41,9 @@ SET_MAP = [None if x in SETS_GONE else SETS_NEW.index(x) for x in SETS_OLD]
 for e in facts['engines']:
     for k, p in enumerate(e['presets']):
         if ENG[e['index']] == 'ENG_SAMPLE':
-            if SET_MAP[p['e'][0]] is None: smap[e['index']].append(0xFF); continue
+            if SET_MAP[p['e'][0]] is None: continue
             p = dict(p, e=[SET_MAP[p['e'][0]]] + list(p['e'][1:]))
-        if ENG[e['index']] is None: smap[e['index']].append(0xFF); continue
-        smap[e['index']].append(len(rows))
+        if ENG[e['index']] is None: continue
         rows.append((p['name'], ENG[e['index']], KIND[kind_of.get((e['index'], p['name']), 'FX')], p))
 # (LoVE 5.36) DUST's own instruments in place of SLOOP's recorded ones (tools/mklovebank.py: SUB KEYS CHORD PAD VOX), at
 # the same places: no sound's number moves. (name, kind, E0..E7 = SET TUNE BITS LOOP CUT - DRIVE -, env A D S R, mono, sends)
@@ -110,12 +108,5 @@ for name, e, xs in ACIDS:
         '"%s",' % name, ', '.join(map(c, e)), ', '.join(xv), round(gains.get(name, 1.0) * 1000)))
 out.append('};')
 out.append('const int gb_npresets = (int)(sizeof gb_presets / sizeof gb_presets[0]);')
-out.append('/* SLOOP\'s sounds, engine by engine in its order: ours (0xFF: not here) */')
-out.append('const uint8_t gb_legacy_n[12] = { %s };' % ', '.join(str(len(m)) for m in smap))
-out.append('const uint8_t gb_legacy_eng[12] = { %s };' % ', '.join(e if e else '0xFF' for e in ENG))
-out.append('const uint8_t gb_legacy_map[12][32] = {')
-for m in smap:
-    out.append('    { %s },' % ', '.join(str(v) for v in m) if m else '    { 0xFF },')
-out.append('};')
 open(sys.argv[1], 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print(len(rows), 'sounds +', len(KITS), 'kits', file=sys.stderr)

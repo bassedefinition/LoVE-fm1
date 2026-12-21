@@ -46,4 +46,3 @@ extern void (*project_yield)(void);
 typedef int (*project_fetch)(uint32_t off, void *dst, uint32_t n);
 int project_load_from(seq_t *q, gb_sound *s, project_extra *x, project_fetch fetch, uint32_t len, int check_only);
 int project_load(seq_t *q, gb_sound *s, project_extra *x, const uint8_t *buf, uint32_t len);
-int project_check(const uint8_t *buf, uint32_t len);   /* 0: a project file of a format we read (its magic, its version) */               /* 0 = loaded */

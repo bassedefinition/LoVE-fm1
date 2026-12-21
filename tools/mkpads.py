@@ -20,7 +20,6 @@ def main():
            ' * LoVE\'s DX7 pads: 5 banks x 32 packed voices (VMEM, 128 bytes), written by tools/mkpads.py from',
            ' * data/pads-dx7/ (the .syx). Provenance and licences of each voice: docs/PADS-DX7.md. */',
            '#include "love_pads.h"', '',
-           'const char *const love_pads_bank_name[LOVE_PADS_NBANK] = { "HISTO", "LIBRES", "HOMMAGES", "KEYS" };', '',
            'const uint8_t love_pads[LOVE_PADS_N][128] = {']
     for bi, bn in enumerate(BANKS):
         for k, v in enumerate(voices(os.path.join(ROOT, 'data', 'pads-dx7', bn + '.syx'))):

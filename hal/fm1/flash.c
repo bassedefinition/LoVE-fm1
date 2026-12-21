@@ -139,7 +139,6 @@ static uint32_t flash_jedec_raw(void)
     cs(1);
     return id;
 }
-uint32_t flash_jedec(void) { int was = xip_off_now; xip_off(); uint32_t id = flash_jedec_raw(); if (!was) xip_on(); return id; }
 /* an erase or a write still running; once done, the window is given back */
 /* (3.4.1) an operation that never ends (a part that does not answer, a status read wrong) would keep the window off
  * for ever: the interface stands still while the loop goes on (no restart by the watchdog: a freeze). Past 2 s (a

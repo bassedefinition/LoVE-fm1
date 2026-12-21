@@ -24,7 +24,7 @@
 #define RING 128u
 #define EMPTY 0xFDu
 static volatile uint8_t ring[RING] __attribute__((aligned(16)));
-static uint32_t rd, count, open_;
+static uint32_t rd, open_;
 
 void trs_midi_open(void)
 {
@@ -59,8 +59,6 @@ int trs_midi_byte(void)
         }
         ring[rd] = EMPTY;                                           /* (a 0xFD with a byte after it: noise, passed) */
         rd = (rd + 1u) % RING;
-        count++;
         if (b != EMPTY) return (int)b;
     }
 }
-uint32_t trs_midi_count(void) { return count; }

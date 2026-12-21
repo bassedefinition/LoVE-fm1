@@ -258,8 +258,7 @@ static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", 
     "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYNC", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SOURCE", "DUCK", "GLUE", "COLOUR", "HIT", "MIX", "FILTER", "AMP", "MIXER", "FILTERS", "ENVELOPES", "MUTE", "PUNCH", "MIX", "ROLL", "SWING" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
-static const int8_t P_OSC[4] = { SP_E0, SP_E1, SP_E2, SP_E3 }, P_FLT[4] = { SP_E4, SP_E5, SP_E6, SP_E7 },
-                    P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
+static const int8_t P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
                     P_AFL[4] = { SP_FTYPE, SP_A_SAT, SP_A_TRACK, SP_A_MUFFLE },                                  /* (LoVE) ACID: its FILTER (DIODE PURE ANALOG), SAT (2026-12-20), Devilfish's TRACK MUFFLER */
                     P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_A_FM, SP_VOICE }, P_AVO2[4] = { SP_PRIO, -1, -1, -1 },   /* (LoVE, project 25) ACID's VOICE, VOICE 2 (2026-12-20: FM here, NOTE on VOICE 2, for SAT) */
                     P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },                                               /* (ACID: LFO > AMP is its FM) */
@@ -528,7 +527,6 @@ static int fb_id(int b, int k) { return b ? FB2_BASE + (b - 1) * 32 + k : FB_BAS
  * taken for B23, its voice never the one the engine waited for, and every bank voice played as the INIT voice) */
 static int fm6_ptch(int t) { return (int)gb_ev(&S.trk[t].patch, 7); }
 static int fbb_ok(int b, int k) { return b >= 0 && b < FB_NBK && k >= 0 && k < fb_nv[b] && fb_at[b] && ((fb_used[b] >> k) & 1u); }
-static int fb_ok(int k) { return fbb_ok(0, k); }
 COLD static int fbv_ok(int f) { int k, b = fb_split(f, &k); return fbb_ok(b, k); }
 COLD static const char *fbv_name(int f)
 {
@@ -1294,7 +1292,7 @@ static void stack_mark(void)                         /* (from main's frame: ever
 
 static uint8_t key_nn[27];                  /* (each key's notes sounding: the panel's part, below) */
 /* ---------------------------------------------------------------- the screen: the view */
-static uint32_t load_avg, load_peak, load_max, late;   /* load_max: the worst since power-on */
+static uint32_t load_avg, load_peak, load_max;         /* load_max: the worst since power-on */
 COLD static void knob(ui_view *v, int i, const char *label, const char *val, int bar, int hot)
 {
     ui_knob *k = &v->knob[i];
@@ -2416,10 +2414,8 @@ COLD static void home_apply(void)
     S.lowcut = (uint8_t)(hs[HS_LOWCUT] ? 2 : 0); S.flt_q = 0.75f + 0.45f * (float)hs[HS_RESO];
     S.usb_full = hs[HS_USB]; usb_audio_rate(hs[HS_RATE]);
 }
-static int home_had;                                  /* the settings came from a project (else: SLOOP's, at power-on) */
 COLD static void home_from(const uint8_t *h)
 {
-    home_had = 1;
     for (int i = 0; i < HS_N; i++) hs[i] = h[i] <= HS_MAX[i] ? h[i] : hs[i];
     if (h[40] <= 16) m_rmch = h[40];
     if (h[41] <= 16) m_fxch = h[41];
@@ -5747,7 +5743,6 @@ static void audio_half(void)
     if (ay_quiet == 2) tw_quiet_half = 1;
 #endif
     int32_t *h = audio_free_half();
-    int pl = audio_playing_half();
     if (ay_quiet == 2) {                                 /* (a load: the sound being replaced is not played) */
         for (uint32_t i = 0; i < 2u * HALF_FRAMES; i++) h[i] = 0;
         audio_half_done(); ay_busy = 0;
@@ -5771,7 +5766,6 @@ static void audio_half(void)
         for (uint32_t i = 0; i < HALF_FRAMES; i++) { int32_t g = (int32_t)(HALF_FRAMES - 1u - i); h[2 * i] = (int32_t)((int64_t)h[2 * i] * g / HALF_FRAMES); h[2 * i + 1] = (int32_t)((int64_t)h[2 * i + 1] * g / HALF_FRAMES); }
         ay_quiet = 2;
     }
-    if (audio_playing_half() != pl) late++;
     audio_half_done();
     uint32_t pct = (time_ticks() - t0) * 100u / half_ticks;
     crumb.load = pct > 999u ? 999u : pct; crumb.voices = (uint32_t)snd_voices(&S);   /* (3.4.4: told after a restart) */

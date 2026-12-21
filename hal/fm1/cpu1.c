@@ -137,7 +137,6 @@ int cpu1_start(void)
     return 0;
 }
 
-int cpu1_running(void) { return running; }
 
 int cpu1_run(cpu1_fn fn, uint32_t arg)
 {
@@ -163,7 +162,6 @@ int cpu1_wait(uint32_t timeout_us)
 }
 
 uint32_t cpu1_jobs(void) { CSYNC(); return mb.jobs; }
-uint32_t cpu1_misreads(void) { CSYNC(); return mb.refused; }
 uint32_t cpu1_core_id(void) { CSYNC(); return mb.cnum; }
 
 /* the chip's USB download mode (m-bootloader SPEC 4.2, 4.3): its marker at the bottom of the retained area, then a

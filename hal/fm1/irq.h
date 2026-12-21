@@ -3,5 +3,4 @@
 #pragma once
 #include <stdint.h>
 void irq_start(void (*fn)(void));
-uint32_t irq_ticks(void);
 void irq_off(void), irq_on(void);

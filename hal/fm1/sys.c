@@ -22,7 +22,7 @@
 #define P3_WDT_CON 0x80u
 #define WDT_TIME 0x0Cu                          /* 0xA ~1 s, 0xB ~2 s, 0xC ~4 s, 0xD ~8 s (nominal) */
 
-static uint32_t timeouts, rst_bits = 0xFFFFFFFFu;
+static uint32_t rst_bits = 0xFFFFFFFFu;
 #define XT __attribute__((section(".xtext.sys")))         /* (at the start only, the window on: from the flash) */
 
 static uint8_t xfer(uint8_t b)
@@ -31,7 +31,7 @@ static uint8_t xfer(uint8_t b)
     P33_DAT = b;
     P33_CON |= 1u << 4;
     (void)P33_CON;
-    while (P33_CON & (1u << 1)) if (--n == 0) { timeouts++; break; }
+    while (P33_CON & (1u << 1)) if (--n == 0) break;
     return (uint8_t)P33_DAT;
 }
 static void sel(uint32_t a)
@@ -81,4 +81,3 @@ XT void sys_wdt_arm(void)
 }
 void sys_wdt_feed(void) { op(1, P3_WDT_CON, 0x40u); }
 void sys_wdt_stop(void) { op(0, P3_WDT_CON, 0); }
-uint32_t sys_p33_timeouts(void) { return timeouts; }

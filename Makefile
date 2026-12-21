@@ -5,7 +5,7 @@ CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off
 ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/drum.c engine/fm6.c engine/fm6_patches.c engine/sample.c engine/slice.c engine/slice_scan.c engine/trackfx.c engine/texture.c engine/engines.c engine/acid.c engine/bass303.c build/liblxr.a
 # (LoVE) the LXR engine (engine/lxr: the LXR firmware by Erica Synths via Tack), with its own flags: Tack's FM-1 shim
 # (fm1_prefix.h: double is float; shim/math.h: fastmath), so the PC computes the device's samples
-LXRSRC = $(sort $(wildcard engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c)) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
+LXRSRC = $(sort $(wildcard engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c)) engine/lxr/tack/lxr_core.c \
          engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c
 LXRFLAGS = -O2 -std=gnu11 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Iengine/lxr -Iengine/lxr/shim -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine \
            -DNUM_PATTERN=16 -DREAL_FS=44100.f -fsingle-precision-constant -fcommon -ffp-contract=off -w

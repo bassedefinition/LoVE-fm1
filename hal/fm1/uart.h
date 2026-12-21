@@ -5,4 +5,3 @@
 #include <stdint.h>
 void trs_midi_open(void);
 int trs_midi_byte(void);                   /* the next byte received, or -1 */
-uint32_t trs_midi_count(void);             /* bytes received since the start */

@@ -129,7 +129,7 @@ static struct {
 #define RXN 64u
 #define TXN 64u
 static uint8_t rxq[RXN][4] __attribute__((section(".lowbss"))), txq[TXN][4] __attribute__((section(".lowbss")));   /* (written before read) */
-static uint32_t rx_w, rx_r, tx_w, tx_r, lost;
+static uint32_t rx_w, rx_r, tx_w, tx_r;
 
 static void pause_(void) { for (int i = 0; i < 40; i++) __asm__ volatile("nop" ::: "memory"); }
 static void sie_wr(uint32_t r, uint32_t v)
@@ -448,7 +448,6 @@ void usb_midi_open(void)
 }
 int usb_midi_ready(void) { return open_ && conf; }
 int usb_host_live(void) { return open_ && conf && !suspended; }
-void usb_midi_close(void) { U_IO_CON0 &= ~0xF0u; open_ = 0; conf = 0; }   /* off the bus (D+ let go) */
 int usb_midi_take(uint8_t pk[4])
 {
     if (rx_r == rx_w) return 0;
@@ -460,10 +459,9 @@ int usb_midi_take(uint8_t pk[4])
 int usb_midi_put(const uint8_t pk[4])
 {
     if (!conf) return 0;
-    if (tx_w - tx_r >= TXN) { lost++; return 0; }
+    if (tx_w - tx_r >= TXN) return 0;
     uint8_t *q = txq[tx_w % TXN];
     q[0] = pk[0]; q[1] = pk[1]; q[2] = pk[2]; q[3] = pk[3];
     tx_w++;
     return 1;
 }
-uint32_t usb_midi_lost(void) { return lost; }
