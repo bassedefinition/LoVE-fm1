@@ -20,6 +20,9 @@ words({
   genGenre: 'Genre', genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genGo: 'GENERATE',
   genUndo: '↶ as before', genSeed: 'take', genDone: 'Generated: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
   genPlay: '▶ LISTEN', genStop: '■ STOP', genDust: 'DUST', genDustM: ['slices', 'melody'],
+  genSec: 'section', genSecs: ['MAIN', 'INTRO', 'BUILD', 'DROP', 'BREAK', 'OUTRO'],
+  genSecTip: ['The take as it is.', 'Kick and hats first, the bass halfway, the snares at the end.', 'The snare roll that speeds up and rises, the kick and the bass out in the last bar.',
+    'Denser, the crash on the 1, harder kick and bass.', 'No kick, one held bass note a chord, the chords in front, the snares back at the end.', 'The intro backwards: the bass and the snares leave halfway.'],
   scales: ['minor', 'dorian', 'phrygian', 'major', 'harmonic minor', 'lydian'],
   genAbout: ['IDM, drill\'n\'bass: broken breaks that mutate, ratchets, a bass that jumps octaves, quartal and 9th chords.',
     'UK garage, 2-step: the kick skips the 3, swung hats, rimshots, minor 7th organ stabs, a rolling bass.',
@@ -49,6 +52,9 @@ words({
   genGenre: 'Genre', genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
   genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Généré : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
   genPlay: '▶ ÉCOUTER', genStop: '■ STOP', genDust: 'DUST', genDustM: ['tranches', 'mélodie'],
+  genSec: 'section', genSecs: ['MAIN', 'INTRO', 'MONTÉE', 'DROP', 'BREAK', 'OUTRO'],
+  genSecTip: ['La prise telle quelle.', 'Kick et charleys d\'abord, la basse à mi-chemin, les caisses claires à la fin.', 'Le roulement de caisse claire qui accélère et monte, kick et basse coupés sur la dernière mesure.',
+    'Plus dense, la crash sur le 1, kick et basse plus durs.', 'Sans kick, une note de basse tenue par accord, les accords devant, les caisses claires reviennent à la fin.', 'L\'intro à l\'envers : la basse et les caisses claires partent à mi-chemin.'],
   scales: ['mineur', 'dorien', 'phrygien', 'majeur', 'mineur harmonique', 'lydien'],
   genAbout: ['IDM, drill\'n\'bass : breaks cassés qui mutent, ratchets, une basse qui saute d\'octave, accords en quartes et 9e.',
     'UK garage, 2-step : le kick saute le 3, charleys swingués, rimshots, stabs d\'orgue en 7e mineure, une basse qui roule.',
@@ -558,18 +564,72 @@ function genBusFrom(bus, t, P, s) {
   if (t === GT.P && P.notes.length) { let rt = -1; for (let st = 0; st < s; st++) { const here = P.notes.filter(n => Math.round(n.at / 96) === st); if (here.length) rt = 36 + Math.min(...here.map(n => n.note)) % 12; bus.root[st] = rt; }
     for (let st = 0; st < s; st++) { let k = st; while (k < s && bus.root[k] === bus.root[st]) k++; bus.next[st] = bus.root[k % s]; } bus.pad = true; }
 }
+/* ---- sections (Loup: "un sélecteur pour choisir entre intro, break, drop, main, outro"): the same take (same motifs,
+ * same chords, same tempo) shaped as a part of the track, so the parts of one song go in different patterns. MAIN is the
+ * take as it is; the others thin it or add to it by the place in the pattern (x 0..1), as producers arrange: an intro
+ * starts on the kick and the hats and lets the bass come in halfway, the backbeat at the end; a build drops the
+ * backbeat for a snare roll that speeds up (4ths, 8ths, 16ths, ratchets), rising, the kick and the bass out at the end;
+ * a drop is denser, the crash on the 1, harder; a break has no kick, the bass one held root a chord, the chords in
+ * front, the snares back only at the end; an outro is the intro backwards. The tracks not ticked stay as they are. */
+const G_SECS = ['main', 'intro', 'build', 'drop', 'break', 'outro'];
+const G_SEC_DN = { intro: -0.15, build: 0, drop: 0.25, break: -0.25, outro: -0.1 };
+const G_BACK = new Set([D.SN, D.CP, D.SN2, D.RIM, D.TL, D.TH, D.CR]);   /* (the backbeat, its fills, the crash) */
+function gSection(sec, t, P, s, R, g, bus, sc, root) {
+  if (!sec || sec === 'main') return;
+  const T = s * 96, x = n => n.at / T, keep = f => { const k = P.notes.filter(f); P.notes.length = 0; P.notes.push(...k); };
+  const vel = (n, f) => { n.vel = clamp(Math.round(f), 1, 127); };
+  const lastBar = s >= 32 ? T - 1536 : T - 384;                          /* (the bar before the next part: its last 4 steps on 16) */
+  if (t === GT.D) {
+    if (sec === 'intro') { keep(n => !(G_BACK.has(n.note) && x(n) < 0.75) && !(n.note === D.OH && x(n) < 0.5) && n.note !== D.CR); P.notes.forEach(n => vel(n, n.vel * (0.75 + 0.25 * x(n)))); }
+    if (sec === 'outro') { keep(n => !(G_BACK.has(n.note) && n.note !== D.CR && x(n) >= 0.5) && !(n.note === D.OH && x(n) >= 0.75)); P.notes.forEach(n => vel(n, n.vel * (1 - 0.3 * x(n)))); }
+    if (sec === 'break') { keep(n => n.note > 1 && !(G_BACK.has(n.note) && x(n) < 0.75) && n.note !== D.CR); P.notes.forEach(n => { if (!G_BACK.has(n.note)) vel(n, n.vel * 0.75); }); }
+    if (sec === 'build') {
+      keep(n => !G_BACK.has(n.note) && !(n.note <= 1 && n.at >= lastBar) && !(n.note === D.OH && x(n) < 0.5)); P.notes.forEach(n => vel(n, n.vel * (0.7 + 0.3 * x(n))));
+      if (g.fills.length) { const sn = R.pickOf([D.SN, D.SN, D.CP, D.SN2]);
+        for (let st = 0; st < s; st++) { const q = st / s, every = q < 0.25 ? 4 : q < 0.5 ? 2 : 1; if (st % every) continue;
+          P.put(st, 0.5, sn, 50 + 72 * q, 0, q >= 0.875 ? 2 + (st % 2) : 1, 7); } }
+    }
+    if (sec === 'drop') { keep(n => n.note !== D.CR || n.at); P.notes.forEach(n => { if (n.note <= 1) vel(n, n.vel + 8); }); if (g.fills.length || g.crash) P.put(0, 2, D.CR, 112, 0, 1, 9); }
+    return;
+  }
+  if (t === GT.B) {
+    if (sec === 'intro') keep(n => x(n) >= 0.5);
+    if (sec === 'outro') keep(n => x(n) < 0.5);
+    if (sec === 'build') { keep(n => n.at < lastBar); P.notes.forEach(n => vel(n, n.vel * (0.8 + 0.2 * x(n)))); }
+    if (sec === 'drop') P.notes.forEach(n => vel(n, n.vel + 6));
+    if (sec === 'break') {                                                /* (one held root a chord: the sub under the break) */
+      P.notes.length = 0; const rt = st => fold(bus.root[st] >= 0 ? bus.root[st] : 36 + root, 28, 50);
+      const at = []; for (let st = 0; st < s; st++) if (st % 16 === 0 || bus.root[st] !== bus.root[st - 1]) at.push(st);
+      at.forEach((st, i) => P.put(st, (at[i + 1] !== undefined ? at[i + 1] : s) - st - 0.1, rt(st), 92, 0, 1, 8));
+    }
+    return;
+  }
+  if (t === GT.P) {
+    if (sec === 'intro') P.notes.forEach(n => vel(n, n.vel - 14 + 10 * x(n)));
+    if (sec === 'outro') P.notes.forEach(n => vel(n, n.vel - 16 * x(n)));
+    if (sec === 'build') P.notes.forEach(n => vel(n, n.vel * (0.75 + 0.3 * x(n))));
+    if (sec === 'break') P.notes.forEach(n => vel(n, n.vel + 8));
+    return;
+  }
+  /* DUST */
+  if (sec === 'intro') keep(n => x(n) >= 0.5);
+  if (sec === 'outro') keep(n => x(n) < 0.5);
+  if (sec === 'build') keep(n => n.at < T - 192);
+  if (sec === 'break') keep(n => Math.floor(n.at / 96) % 4 === 0 || R.chance(0.4));
+}
 /* the four patterns of genre g: { [track]: notes }, for the tracks in `which` (the others read from `have`) */
 function genRender(g, o) {
-  const s = o.steps, dn = o.dens / 100, vr = (o.vari !== undefined ? o.vari : 50) / 100, hum = (o.hum !== undefined ? o.hum : 50) / 100, bus = genBus(s), out = {};
+  const s = o.steps, dn = clamp(o.dens / 100 + (G_SEC_DN[o.sec] || 0), 0, 1), vr = (o.vari !== undefined ? o.vari : 50) / 100, hum = (o.hum !== undefined ? o.hum : 50) / 100, bus = genBus(s), out = {};
   const seedOf = t => (o.seed * 7919 + (o.tseed[t] || 0) * 104729 + t * 31 + g.name.length * 13) >>> 0;
   for (const t of [GT.D, GT.P, GT.B, GT.S]) {
     if (!o.which.includes(t)) { if (o.have && o.have[t]) genBusFrom(bus, t, o.have[t], s); continue; }
     const R = genRng(seedOf(t));
     let P;
-    if (t === GT.D) { P = genDrums(g, R, s, dn, vr, hum); genBusFrom(bus, t, P, s); }
+    if (t === GT.D) { P = genDrums(g, R, s, dn, vr, hum); gSection(o.sec, t, P, s, genRng(seedOf(t) + 77), g, bus, o.scale, o.root); genBusFrom(bus, t, P, s); }
     else if (t === GT.P) P = genPad(g, R, s, o.scale, o.root, bus, vr, hum);
     else if (t === GT.B) P = genBass(g, R, s, o.scale, o.root, bus, dn, vr, hum);
     else P = o.dmode ? genDustMelody(g, R, s, o.scale, o.root, bus, dn, vr, hum) : genDustSlices(g, R, s, bus, dn, vr, hum);
+    if (t !== GT.D) gSection(o.sec, t, P, s, genRng(seedOf(t) + 77), g, bus, o.scale, o.root);
     out[t] = P.done();
   }
   return out;
@@ -641,7 +701,7 @@ async function genPreview() {
 /* the take's tempo: the genre's, moved by the take (±4 BPM, ±2 under 100) */
 const genBpm = (g, seed) => g.bpm + genRng(seed * 31 + 7).ri(g.bpm < 100 ? 5 : 9) - (g.bpm < 100 ? 2 : 4);
 /* the take with the page's settings (drawn, played, and what GENERATE writes when every track is ticked) */
-const genOpts = (which, have) => ({ steps: GEN.steps, dens: GEN.dens, vari: GEN.vari, hum: GEN.hum, dmode: GEN.dmode, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
+const genOpts = (which, have) => ({ steps: GEN.steps, dens: GEN.dens, vari: GEN.vari, hum: GEN.hum, dmode: GEN.dmode, sec: GEN.sec, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
 const genTake = () => { const out = genRender(GENRES[GEN.g], genOpts(GEN.which, GEN.have));
   for (const t of SHOWN) if (!GEN.which.includes(t) && GEN.have && GEN.have[t]) {      /* (a track kept: heard and drawn as it is on the FM-1, looped to the length) */
     const h = GEN.have[t], len = Math.max(1, h.steps) * 96; out[t] = [];
@@ -672,8 +732,8 @@ function drawGenRolls() {
 }
 
 /* ---- the page ---- */
-const GEN = { g: 0, root: GENRES[0].root, scale: GENRES[0].scale, steps: 32, dens: 50, vari: 50, hum: 50, dmode: 0, seed: 1, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], pt: 255, tempo: true, undo: null, el: null };
-try { const k = JSON.parse(localStorage.getItem('love.gen') || 'null'); if (k) Object.assign(GEN, k, { undo: null, el: null, cv: null, playB: null, undoB: null, bpmS: null, have: null }); if (GEN.g >= GENRES.length) GEN.g = 0; } catch (e) {}
+const GEN = { g: 0, root: GENRES[0].root, scale: GENRES[0].scale, steps: 32, dens: 50, vari: 50, hum: 50, dmode: 0, sec: 'main', seed: 1, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], pt: 255, tempo: true, undo: null, el: null };
+try { const k = JSON.parse(localStorage.getItem('love.gen') || 'null'); if (k) Object.assign(GEN, k, { undo: null, el: null, cv: null, playB: null, undoB: null, bpmS: null, have: null }); if (GEN.g >= GENRES.length) GEN.g = 0; if (!G_SECS.includes(GEN.sec)) GEN.sec = 'main'; } catch (e) {}
 const genKeep = () => { try { const { undo, el: e, cv, playB, undoB, bpmS, have, ...k } = GEN; localStorage.setItem('love.gen', JSON.stringify(k)); } catch (e) {} drawGenRolls(); if (GEN.bpmS) GEN.bpmS.textContent = genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'; if (GPV.on) { GPV.out = genTake(); const b = genBpm(GENRES[GEN.g], GEN.seed); if (b !== GPV.bpm) { GPV.bpm = b; GPV.t0 = GPV.next; } } };
 async function genGo(only) {
   const g = GENRES[GEN.g], which = only !== undefined ? [only] : GEN.which;
@@ -684,7 +744,7 @@ async function genGo(only) {
   const out = genRender(g, genOpts(which, have));
   for (const t of which) await patWrite(t, pts[t], GEN.steps, out[t]);
   if (GEN.tempo && only === undefined) { const v = genBpm(g, GEN.seed) * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
-  log(L('genDone').replace('{g}', g.name).replace('{s}', GEN.seed + (only !== undefined ? '.' + GEN.tseed[only] : '')), 'ok');
+  log(L('genDone').replace('{g}', g.name + (GEN.sec !== 'main' ? ' ' + L('genSecs')[G_SECS.indexOf(GEN.sec)] : '')).replace('{s}', GEN.seed + (only !== undefined ? '.' + GEN.tseed[only] : '')), 'ok');
   drawGenUndo();
   return out;
 }
@@ -730,6 +790,9 @@ function drawGen() {
     tr.append(b, button('🎲', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genSeed') + ' · ' + trkName(t)));
   }
   c.appendChild(tr);
+  const sr = el('div', 'tools'); sr.append(el('span', 'dim', L('genSec')));
+  G_SECS.forEach((k, i) => { const b = button(L('genSecs')[i], () => { GEN.sec = k; genKeep(); drawGen(); }, k === GEN.sec ? 'on' : '', L('genSecTip')[i]); b.dataset.sec = k; sr.append(b); });
+  c.appendChild(sr);
   const cv = el('canvas', 'genroll'); cv.style.cssText = 'width:100%;display:block;border-radius:6px;margin:6px 0'; c.appendChild(cv); GEN.cv = cv;
   const go = el('div', 'tools');
   const sd = el('input', 'num'); sd.type = 'number'; sd.min = 1; sd.max = 99999; sd.value = GEN.seed; sd.onchange = () => { GEN.seed = clamp(+sd.value || 1, 1, 99999); genKeep(); };
