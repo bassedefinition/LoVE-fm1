@@ -329,6 +329,7 @@ typedef struct gb_sound {
     int voice_cap;
     uint32_t shed;                                     /* voices the guard faded out */
     uint32_t panics; uint16_t panic_quiet;             /* 3.3.3: snd_panic's count; blocks before its lines are cleared again */
+    uint64_t vpart;                                    /* (LoVE) the voices the second core renders this block (snd_split) */
 } gb_sound;
 
 #define GB_DLY_FRAMES 32768          /* 0.74 s of stereo delay: 128 KB */
@@ -368,6 +369,7 @@ uint32_t tfx_slicer_view(int t, int pat);
 void tfx_reset(void);
 void texture_mix(gb_sound *s, float *ml, float *mr, float duck0, float duck1);
 void texture_reset(void);
+void snd_split(gb_sound *s);
 void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts);
 void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out);
 /* (LoVE) the second core for a part of the mix (the reverb, while this one does the delay and the tracks' parts): set

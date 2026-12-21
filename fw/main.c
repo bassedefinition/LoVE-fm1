@@ -926,6 +926,7 @@ __attribute__((noinline)) static void render_block(int32_t *out)
     } else S.grid = -1.0f;
     for (int t = 0; t < SEQ_NTRK && t < GB_NTRACK; t++) { int w = Q.swing + Q.t[t].swing; S.trk[t].swing = (uint8_t)(w > 100 ? 100 : w); }
     crumb_at(W_VOICES);
+    if (two && hs[HS_CORE2]) snd_split(&S);
     if (two && hs[HS_CORE2] && cpu1_run(job_voices, 0)) {
         snd_render_voices(&S, &busA, 0, 2);
         if (cpu1_wait(4000u) != 0) { cpu1_stop(); two = 0; c1_fail++; if (!c1_lost) c1_lost = 1; snd_render_voices(&S, &busB, 1, 2); }

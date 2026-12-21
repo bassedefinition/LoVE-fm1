@@ -473,7 +473,7 @@ void snd_all_off(gb_sound *s)
 }
 
 /* ---------------------------------------------------------------- the block
- * In two halves, so that two cores can share it: one renders a part of the voices (index % nparts == part)
+ * In two halves, so that two cores can share it: one renders a part of the voices (snd_split: by their cost)
  * (snd_render_voices) into a bus of track buffers, each core its own bus and its own voices; snd_mix (one core) adds the other bus's
  * tracks in, then the strips, the effects, the master and the output, and makes the tracks' parts for the next
  * block. No voice is touched by two cores, and the notes change only between blocks. snd_render is the one-core block. */
@@ -513,6 +513,25 @@ GB_HOT static void env_run(gb_voice *v, const gb_track *k, float *eb)
     v->env = e;
 }
 
+/* (LoVE) which core renders which voice, before the two start: by what each costs (instructions a block, measured on
+ * the twin: an ACID voice is 2.6 HALO voices), the next to the core with less so far; every LXR hit on the second
+ * (its engines share their state). One voice in two, as before, left a core with the ACID and the drums */
+GB_HOT void snd_split(gb_sound *s)
+{
+    static const uint8_t COST[ENG_N] = { [ENG_FM6] = 12, [ENG_DRUM] = 14, [ENG_SAMPLE] = 6, [ENG_SLICE] = 6, [ENG_ACID] = 33 };
+    uint32_t c0 = 0, c1 = 0; uint64_t m = 0;
+    for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) {
+        const gb_voice *v = &s->v[i];
+        if (v->state != V_FREE && v->eng == ENG_DRUM && v->s.dlxr.smp == 3) { m |= 1ull << i; c1 += COST[ENG_DRUM]; }
+    }
+    for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) {
+        const gb_voice *v = &s->v[i];
+        if (v->state == V_FREE || ((m >> i) & 1u)) continue;
+        uint32_t c = v->eng < ENG_N ? COST[v->eng] : 12u;
+        if (c1 < c0) { m |= 1ull << i; c1 += c; } else c0 += c;
+    }
+    s->vpart = m;
+}
 GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
 {
     float vb[GB_BLOCK], eb[GB_BLOCK];
@@ -522,8 +541,7 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
     for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) {
         gb_voice *v = &s->v[i];
         if (v->state == V_FREE) continue;
-        /* (LoVE) every LXR hit on one core, the last part (the second core): its engines share their state (engine/lxr) */
-        if ((v->eng == ENG_DRUM && v->s.dlxr.smp == 3 ? nparts - 1 : i % nparts) != part) continue;
+        if (nparts > 1 && (int)((s->vpart >> i) & 1u) != part) continue;   /* (snd_split) */
         const gb_track *k = &s->trk[v->track];
         const gb_patch *p = &k->patch;
         const gb_engine *e = gb_engines[v->eng];
