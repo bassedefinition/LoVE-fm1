@@ -276,13 +276,12 @@ static void columns(const ui_view *v)
         if (v->knob[i - 1].label && v->knob[i - 1].label[0] && v->knob[i].label && v->knob[i].label[0]) rect(i * 60 - 1, H_HEAD + 4, 1, Y_SEP_END - H_HEAD - 4, C_LINE);
     for (int c = 0; c < 4; c++) column(v, c);
 }
-/* (LoVE, Loup: never a value twice; design-lead) a page with no picture: the heart in the track's colour, beating
- * with the tempo while it plays (the knob turned is the white one above) */
+/* (LoVE, Loup: never a value twice; design-lead) a page with no picture: its knobs as faders (graph_bars) */
 static void graph_wave(const ui_view *v);
+static void graph_bars(const ui_view *v, uint16_t c, int num);
 static void graph_big(const ui_view *v)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
-    int cy = Y_GRAPH + 60;
     if (v->chop_n && !v->wave) {                     /* (LoVE 5.37, Loup: "like Ableton's Drum Rack") KIT: 16 cells, a sound */
         uint16_t c = tcol(v);                        /* each, in the white keys' order (4 a row); the one last played lit */
         int n = v->chop_n < 16 ? v->chop_n : 16;
@@ -300,30 +299,24 @@ static void graph_big(const ui_view *v)
         return;
     }
     if (v->wave) { graph_wave(v); return; }
-    /* (LoVE, Loup 2026-12-21) the heart in volume: on the beat it swells, glows and lights its three sparks, then
-     * settles back; it turns a side, then the other, facing on each beat; its sparks go once round their ring a bar (so
-     * where they are says the beat). UI_HEART_NF pictures a beat (fw/main.c's pulse); stopped, still, a little turned */
-    uint16_t c = tcol(v);
-    if (!v->playing || v->pulse >= UI_HEART_NF) { vis_heart3d(120, cy + 2, 28, c, BG, 22u, 4, -99, 32u, 3u, 0, 0u); return; }
-    int nb = ((v->beat + 3) & 3) * UI_HEART_NF + v->pulse;   /* (the picture's place in the bar) */
-    float u = (float)v->pulse * (1.0f / UI_HEART_NF), e = (1.0f - u) * (1.0f - u) * (1.0f - u);   /* (the swell, falling) */
-    float w = u * (1.0f - u) * 4.0f; w = 0.225f * (w * w - w) + w;   /* (sin of u half a turn) */
-    int yaw = (int)(16.0f * w + 0.5f); if (nb / UI_HEART_NF & 1) yaw = -yaw;
-    vis_heart3d(120, cy + 2 - (int)(3.0f * e + 0.5f), 28 + (int)(5.0f * e + 0.5f),   /* (a little hop on the beat) */
-                c, BG, 26u + (unsigned)(6.0f * e), yaw, -99, 32u,
-                5u + (unsigned)((v->beat == 1 ? 15.0f : 11.0f) * e), nb * 96 / (4 * UI_HEART_NF), 14u + (unsigned)(18.0f * e));
+    /* (Loup 2026-12-21, 5.73: "il y a toujours des craquements, enlève le coeur") the room it had: the four knobs as
+     * faders, as FX's sends, the knob turned white; drawn again only when a value moves */
+    graph_bars(v, tcol(v), 1);
 }
 /* four bars, as the knobs (FX's sends) */
-static void graph_bars(const ui_view *v, uint16_t c)
+static void graph_bars(const ui_view *v, uint16_t c, int num)   /* num: amounts only */
 {
     int oy = Y_GRAPH + G_OY;
     if (!gfx_visible(0, oy, GFX_W, 100)) return;
     for (int i = 0; i < 4; i++) {
         if (!v->knob[i].label || v->knob[i].bar < 0) continue;
+        const char *val = v->knob[i].value;   /* (a fader for an amount; a name, POLY, SIN, OFF: none) */
+        if (num && !((val[0] >= '0' && val[0] <= '9') || ((val[0] == '-' || val[0] == '+') && val[1] >= '0' && val[1] <= '9'))) continue;
         int h = v->knob[i].bar * 80 / 100, x = i * 60 + 28;
         rect(x, oy + 10, 1, 80, C_LINE);
-        rect(x, oy + 90 - h, 1, h, c);
-        rect(x - 3, oy + 90 - h, 7, 1, c);
+        uint16_t k = hot(v, i) ? HOT : c;
+        rect(x, oy + 90 - h, 1, h, k);
+        rect(x - 3, oy + 90 - h, 7, 1, k);
     }
 }
 /* the arpeggiator: what it plays of the chord held, 16 steps */
@@ -518,7 +511,7 @@ static void page_frame(const ui_view *v)
     switch (v->page) {
     case UI_ENV: graph_adsr(v, c); break;
     case UI_LFO: graph_lfo(v, c); break;
-    case UI_FX: graph_bars(v, c); break;
+    case UI_FX: graph_bars(v, c, 0); break;
     case UI_ARP: graph_arp(v, c); break;
     case UI_SLICER:                                      /* (4.0.3) as SLOOP 2.8.5: a step that plays a full bar; GATE a closed
                                                             step as high as it stays open; STUT hatched (it repeats); the playing one */

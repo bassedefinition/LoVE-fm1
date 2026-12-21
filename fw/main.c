@@ -1588,15 +1588,7 @@ COLD static void fill_view(ui_view *v)
     v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0; v->kit_sheet = 0; v->kit_hit = -1; v->kit_vol = 0; v->wave = 0; v->wv_ls = v->wv_le = v->wv_hit = 255; v->wcut_n = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
-    /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM"; 2026-12-21 "quelques frames pour le fluidifier") the
-     * heart's UI_HEART_NF pictures a beat: the picture's place in the beat, 255 stopped */
-    v->pulse = (uint8_t)(!Q.playing ? 255u : Q.tick % (4 * SEQ_TPS) * UI_HEART_NF / (4 * SEQ_TPS));
-    /* (Loup 2026-12-21, 5.72: "ça craque quand je bouge les volumes", the DUST KIT cut short) the sound first: a knob or a
-     * button in hand, or the sound heavy, the heart back to 2 pictures a beat (on it, then resting) as before 5.70; each
-     * picture redraws the screen, and its code and the screen's push out of the flash's cache the samples the sound reads */
-    if (v->pulse < UI_HEART_NF && ((uint32_t)(now - t_hot) < 1500000u * lsb || (uint32_t)(now - t_input) < 1500000u * lsb ||
-                                   load_avg >= 40u || load_peak >= 60u))
-        v->pulse = (uint8_t)(v->pulse < UI_HEART_NF / 4 ? 0u : UI_HEART_NF / 2);
+    v->pulse = 255u;   /* (Loup 2026-12-21: the heart off the pages; no picture a beat, the screen drawn only when it changes) */
     v->focus_k = (uint8_t)((uint32_t)(now - t_hot) < 2000000u * lsb ? hot_k : 255u);
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
