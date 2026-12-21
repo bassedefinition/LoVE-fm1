@@ -40,6 +40,7 @@ enum { UC_NOTE = 1, UC_LOCK = 2, UC_COND = 4, UC_RAT = 8, UC_OUT = 16, UC_PLAY =
 enum { T_EMPTY, T_ON, T_DIM, T_FRAME, T_WHITE, T_RED, T_NONE, T_GAUGE };   /* (3.3.8) GAUGE: filled from the left as far as lvl, in col */
 enum { TF_PLAY = 1, TF_DOT = 2, TF_FILL = 4, TF_NOFILL = 8, TF_BAR = 16, TF_BLINK = 32, TF_LEVEL = 64, TF_WRAP = 128 };   /* LEVEL: a fader along its foot; WRAP: a name, on two lines if one is too short (SOUNDS) */
 
+#define UI_HEART_NF 8                              /* (LoVE) the heart's pictures a beat (fw/main.c pulse) */
 typedef struct { const char *label; char value[10]; int8_t bar; uint8_t hot, dial; } ui_knob;   /* bar 0..100, -1 none */
 typedef struct { char text[11]; uint8_t style, flags; uint16_t col; uint8_t lvl, trks; } ui_tile;   /* lvl: TF_LEVEL, 0..100; trks (LAUNCH, a scene): bit t the track has notes there, bit 4+t it plays it */
 /* a note of the NOTES page: where (quarter steps in the 16 shown), how long, its pitch, NR_* */
@@ -54,7 +55,7 @@ typedef struct {
     /* top bar */
     uint16_t bpm, bar; uint8_t beat, playing, recording, armed;
     uint8_t focus_k, pulse;                        /* (LoVE) a page's body: the knob turned these 2 s (255 none), its big dial; else the
-                                                      heart, pulse 0..7 through the beat (0 on it) */
+                                                      heart, pulse 0..UI_HEART_NF-1 through the beat (0 on it), 255 stopped */
     uint8_t chop_n, chop_s, smp_one; int8_t kit_hit; const uint8_t *kit_sheet;   /* (5.42) a kit of yours: its names, 10 bytes a cell */
     const uint8_t *kit_vol;
     const uint8_t *wave; uint8_t wv_ls, wv_le, wv_hit, wcut_n, wcut[17];   /* (5.38) the sound drawn: 112 peaks 0..90, its loop (255 none), a break's cuts (columns), the slice played */   /* (5.37) KIT: the cell last played, the sounds' names (0: numbers) */
