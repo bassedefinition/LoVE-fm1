@@ -87,7 +87,7 @@ BUTTONS = [
     dict(key="LFO", count=True, pages=[
         ("LFO", ["RATE", "WAVE", "PHASE", "FADE"], "le LFO", "the LFO", None),
         ("LFO 2", ["SYNC", "TRIG", "POL", ""], "calé au tempo, redéclenché, polarité", "tempo sync, retrigger, polarity", None),
-        ("LFO DEST", ["PITCH", "FILTER", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume", "its depths: pitch, filter, feedback (HALO), volume", None)],
+        ("LFO DEST", ["PITCH", "FILTER", "FB", "AMP"], "ses profondeurs : hauteur, filtre, feedback (HALO), volume ; la bande MOD (CC 1) dose tout le LFO, de rien (en bas) à tout (en haut)", "its depths: pitch, filter, feedback (HALO), volume; the MOD strip (CC 1) doses the whole LFO, none (down) to all (up)", None)],
          drums=("FILTER", "sur PULSE : le filtre du son choisi (TONE, RESO, TYPE, DRIVE) et sa courbe", "on PULSE: the chosen sound's filter (TONE, RESO, TYPE, DRIVE) and its curve")),
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),

@@ -157,7 +157,7 @@ GB_SMALL void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem)
         sm_init(&k->send_cho, 0.0f, 20.0f);
         sm_init(&k->filt, 0.0f, 40.0f);
         sm_init(&k->lcut, 0.0f, 40.0f);
-        k->mono_cur = -1; k->lfo_fade = 1.0f; k->last_pitch = -1.0f;
+        k->mono_cur = -1; k->lfo_fade = 1.0f; k->wheel = 1.0f; k->last_pitch = -1.0f;
         gb_patch_default(&k->patch, ENG_FM6);
         for (int l = 0; l < 16; l++) drum_dv_default(k->patch.dv[l], l);   /* (LoVE) PULSE's sounds as the init kit's */
     }
@@ -561,7 +561,7 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
             v->pitch = gb_absf(d) <= v->gstep || v->gstep <= 0.0f ? v->pitch_tgt : v->pitch + (d > 0.0f ? v->gstep : -v->gstep);
         }
         gb_mod m;
-        float penv = v->penv, lfo = k->lfo;
+        float penv = v->penv, w = k->wheel, lfo = k->lfo * w;   /* (LoVE) the mod wheel doses the LFO */
         v->penv = gb_flush(penv * pfall);
         m.env0 = v->env;
         int own = e->ownenv == 1;
@@ -580,14 +580,14 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
         m.pitch = v->pitch + v->fine + k->bend + 0.1875f * (lfo * ks[KS_LPIT] + penv * ks[KS_EPIT]);
         m.dt = gb_minf(gb_note_hz(m.pitch) * GB_ISR, 0.45f);
         float ef = ks[KS_EFLT] + (v->vel > (110.0f / 127.0f) ? 24.0f : 0.0f);
-        m.cut0 = k->lfo_prev * ks[KS_LFLT] + (own ? 0.0f : m.env0) * ef;   /* (LoVE: the LFO's too, from the block's start) */
+        m.cut0 = k->lfo_prev * w * ks[KS_LFLT] + (own ? 0.0f : m.env0) * ef;   /* (LoVE: the LFO's too, from the block's start) */
         m.cut = lfo * ks[KS_LFLT] + m.env1 * ef;
         m.shape = 64.0f + lfo * ks[KS_LSHP] + m.env1 * ks[KS_ESHP];
         int alive = e->render(v, p, &m, vb);                         /* (render writes every frame of vb) */
+        float la = ks[KS_LAMP] * w, lg = la > 0.0f ? 1.0f - (gb_pv(q, SP_LPOL) ? k->lfo : 0.5f * (k->lfo + 1.0f)) * la * (1.0f / 127.0f) : 1.0f;
+        if (own && p->engine == ENG_FM6 && la > 0.0f) { for (int n = 0; n < GB_BLOCK; n++) vb[n] *= lg; }   /* (LoVE, Loup) HALO: LFO > AMP too (ACID's is its FM) */
         if (!own) {                                                    /* the amplitude: envelope x velocity x LFO > AMP */
-            float g = v->vel;
-            float la = ks[KS_LAMP];
-            if (la > 0.0f) g *= 1.0f - (gb_pv(q, SP_LPOL) ? lfo : 0.5f * (lfo + 1.0f)) * la * (1.0f / 127.0f);
+            float g = v->vel * lg;
             if (v->flat) {                                             /* the engine's volume: the ADSR gates */
                 GB_UNROLL4
                 for (int n = 0; n < GB_BLOCK; n++) vb[n] *= g;
