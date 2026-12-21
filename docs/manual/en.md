@@ -118,7 +118,7 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 
 <b class="st ok">AVAILABLE</b> LoVE has its own start: a title screen, the glossy heart in volume (the pages' own) and the word **LoVE** drawn, in the four tracks' colours. A button, key or knob stops the animation.
 
-On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain. The battery: three steady bars on the cell; charging (a computer or a charger), the bars it holds and the next one blinking.
+On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture, it beats with the tempo: 8 pictures a beat, swells and hops on the beat, turns one way then the other) and the start-up animation remain. The battery: three steady bars on the cell; charging (a computer or a charger), the bars it holds and the next one blinking.
 
 # Getting started {: .ch-love }
 
@@ -573,7 +573,7 @@ Channel 4 or 10. **Menu > MIDI 2**, the drum notes setting: **GM** (36 kick, 38 
 
 # The sequencer {: .ch-love }
 
-SLOOP 3's whole sequencer: **8 patterns per track**, up to **128 steps**, each pattern with its own sound.
+SLOOP 3's whole sequencer: **16 patterns per track**, up to **128 steps**, each pattern with its own sound.
 
 ## Writing
 
@@ -631,7 +631,7 @@ Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **l
 
 ## Launching clips <b class="st ok">AVAILABLE</b>
 
-A **clip** is **one track's pattern**: each track has 8. A **scene** is **the same row on all 4 tracks** (pattern 3 everywhere, for example). A launched clip starts **on the next bar**, never in the middle of a beat. **Each clip keeps its own sound**: it comes back when the clip starts.
+A **clip** is **one track's pattern**: each track has 16. All clips' notes share a pool of **4096 notes** (up to **128 a clip**): a clip only takes the room of its notes. A **scene** is **the same row on all 4 tracks** (pattern 3 everywhere, for example). A launched clip starts **on the next bar**, never in the middle of a beat. **Each clip keeps its own sound**: it comes back when the clip starts.
 
 ### On the FM-1: the launch screen
 
@@ -693,7 +693,7 @@ The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID
 <rect x="503" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <rect x="579" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <text x="20" y="182" class="d-s" style="fill:#3A3A42">white keys 1–4 of each track: its 4 scenes (the 1st, the one at the top of the screen)</text>
-<text x="20" y="204" class="d-s" style="fill:#3A3A42">pink black keys 1–4: the whole scene, all 4 tracks; ALGORITHM scrolls the 8 scenes</text>
+<text x="20" y="204" class="d-s" style="fill:#3A3A42">pink black keys 1–4: the whole scene, all 4 tracks; ALGORITHM scrolls the 16 scenes</text>
 </svg>
 <p class="cap">The FM-1's keys, launch screen open. A key launches when let go, on the bar.</p>
 </div>
@@ -702,7 +702,7 @@ The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID
 |---|---|
 | **launch a clip** | its white key, let go: it starts on the next bar |
 | **launch a scene** (all 4 tracks) | one of the first 4 black keys |
-| **see the other scenes** | <kbd>ALGORITHM</kbd> turned: the 8 scenes scroll, 4 are on the keys |
+| **see the other scenes** | <kbd>ALGORITHM</kbd> turned: the 16 scenes scroll, 8 rows on screen, 4 on the keys |
 | **a new clip** | the key of an empty cell: a new clip, kept with the project |
 | **stop a clip** | the key of the clip playing: it stops on the bar; again: it comes back |
 | **erase, lengthen, transpose, shift a clip** | hold its key (or a scene's) and turn: KNOB 1 **ERASE** erases it (an empty cell), KNOB 2 **SIZE** its size x2 / half, KNOB 3 **PITCH** its pitch by semitones (not on PULSE), KNOB 4 **SHIFT** moves it a step; one hold = one undo (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
@@ -799,7 +799,7 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 **SONG**: <kbd>SAVE</kbd> tapped (the launcher), then <kbd>SELECT</kbd> one notch. Key 1: SONG / LOOP; key 2: **SONG REC**, the song records live. It can also be written line by line (SONG: LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
-**What plays is free, the 8 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved. While the playing pattern has unsaved changes, the screen shows a star after its number (**P1\***). The first tap that would leave it (or put it back as saved) only shows **P1 CHANGED: AGAIN TO LEAVE**; another tap within 3 s goes, and the changes are lost. To keep them, hold the key (save). <b class="st ok">AVAILABLE</b>
+**What plays is free, the 16 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved. While the playing pattern has unsaved changes, the screen shows a star after its number (**P1\***). The first tap that would leave it (or put it back as saved) only shows **P1 CHANGED: AGAIN TO LEAVE**; another tap within 3 s goes, and the changes are lost. To keep them, hold the key (save). <b class="st ok">AVAILABLE</b>
 </div>
 
 # Mixing and effects {: .ch-love }
@@ -875,7 +875,7 @@ In the layer: KNOB 1 the track's filter (left low-pass, right high-pass; the mas
 
 # Projects and saving {: .ch-love }
 
-- **One project** lives on the FM-1, guaranteed to fit even when full (4 tracks × 8 patterns of 128 steps, each pattern with its sound, notes and locks, the song).
+- **One project** lives on the FM-1, guaranteed to fit even when full (4 tracks × 16 patterns, 4096 notes in all and up to 128 a pattern, each pattern with its sound, notes and locks, the song).
 - **Autosave**: stopped, after 2.5 s without a touch, at most every 20 s, in flash, safe from a power cut. It never interrupts the sound.
 - **The <kbd>SAVE</kbd> light blinks** (once a second) while changes are not in flash yet: don't switch off then. It stops as soon as everything is saved.
 <p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
