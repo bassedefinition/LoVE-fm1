@@ -20,7 +20,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash is tight (~7.8 KB free on 2026-12-21: 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
+- Flash is tight (~7.8 KB free on 2026-12-21: 7.2 KB after the glossy heart; 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - Changing saved state = bump PVERSION in `app/project.c`, keep older loads working.
 - Any UI page/knob rename: update `docs/manual/controls.py` and the twin walks.
 - Colours: DUST #3D8CFF, HALO #7E5CFF, ACID #F046F0, PULSE #FF9A8C, LoVE rose #FF4FB0. Font Barlow Condensed Bold.

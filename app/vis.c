@@ -61,31 +61,36 @@ void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, i
     }
     ring_sparks(cx, cy, 8 * p, ph, c, bg, sp, 0);
     int co = sn24(yaw + 6), si = sn24(yaw);                   /* (cos, sin x 32) */
-    float fc = (float)co * (1.0f / 32.0f), fs = (float)si * (1.0f / 32.0f);
+    float fc = (float)co * (1.0f / 32.0f), fs = (float)si * (1.0f / 32.0f), lv = (float)lvl * (1.0f / 32.0f);
+    float cr = (float)(c >> 11) * (255.0f / 31.0f) * lv, cg = (float)((c >> 5) & 63) * (255.0f / 63.0f) * lv, cb = (float)(c & 31) * (255.0f / 31.0f) * lv;
     int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);
-    for (int k = 0; k < 26; k++) {
-        int xa = cx + (k - 13) * p * co / 64, xb = cx + (k - 12) * p * co / 64; if (xb <= xa) xb = xa + 1;
+    for (int k = 0; k < 52; k++) {
+        int xa = cx + (k - 26) * p * co / 128, xb = cx + (k - 25) * p * co / 128; if (xb <= xa) continue;
         if (xb <= tx || xa >= tx + tw) continue;
-        float x = ((float)k - 12.5f) * (32.0f / 12.4f) / (float)co, q = x * x + 0.015f;
-        float s = q * rsq(q); s = s * rsq(s); float s3 = 1.0f / (s * s * s);   /* (|x|^1/2, softened) */
-        for (int r = 0; r < 24; r++) {
-            int ya = cy + (r - 12) * p / 2, yb = cy + (r - 11) * p / 2;
-            if (yb <= ty || ya >= ty + th) continue;
-            float Y = 1.25f * (14.1f - (float)r) * (1.0f / 10.2f) - s, d2 = x * x + Y * Y;
+        float x = ((float)k - 25.5f) * (16.0f / 12.4f) / (float)co, q = x * x + 0.025f;
+        float s = q * rsq(q); s = s * rsq(s); float s3 = 0.5f / (s * s * s);   /* (|x|^1/2, softened) */
+        for (int r = 0; r < 48; r++) {
+            int ya = cy + (r - 24) * p / 4, yb = cy + (r - 23) * p / 4;
+            if (yb <= ya || yb <= ty || ya >= ty + th) continue;
+            float Y = 1.25f * (28.7f - (float)r) * (1.0f / 20.4f) - s, d2 = x * x + Y * Y;
             if (d2 >= 1.0f) continue;
-            if (in < 32u && ((unsigned)(r / 2 * 7 + k / 2 * 13 + (r / 2 * k / 2) % 5) * 37u % 32u) >= in) continue;   /* (the start: the blocks come in, scattered) */
-            uint16_t col;
-            if (d2 > 0.9f) col = gfx_mix(bg, body, 7u);         /* the rim */
-            else {
-                float z = (1.0f - d2) * rsq(1.0f - d2), nx = x - 0.5f * Y * x * s3, ny = 1.25f * Y;
-                float n1 = nx * fc + z * fs, nz = z * fc - nx * fs, in2 = rsq(n1 * n1 + ny * ny + nz * nz);
-                float l = (-0.501f * n1 + 0.602f * ny + 0.622f * nz) * in2, h = (-0.278f * n1 + 0.334f * ny + 0.901f * nz) * in2;
-                l = l < 0.0f ? 0.0f : l; h = h < 0.0f ? 0.0f : h; h *= h; h *= h; h = h * h * h * h * h;   /* (h^20) */
-                col = gfx_mix(bg, body, (unsigned)(7.0f + 25.0f * l));
-                if (h > 0.03f) col = gfx_mix(col, WH, h > 1.0f ? 32u : (unsigned)(32.0f * h));
-                int sw = k + r / 2 - 2 * sweep; if (sw >= 0 && sw < 5) col = gfx_mix(col, WH, sw == 2 ? 20u : sw & 1 ? 13u : 6u);   /* a light passing over it */
-            }
-            gfx_fill(xa, ya, xb - xa, yb - ya, col);
+            if (in < 32u && ((unsigned)(r / 4 * 7 + k / 4 * 13 + (r / 4 * k / 4) % 5) * 37u % 32u) >= in) continue;   /* (the start: the blocks come in, scattered) */
+            float z = (1.0f - d2) * rsq(1.0f - d2), nx = x - Y * x * s3, ny = 1.25f * Y;
+            float n1 = nx * fc + z * fs, nz = z * fc - nx * fs, iv = rsq(n1 * n1 + ny * ny + nz * nz);
+            n1 *= iv; ny *= iv; nz *= iv;
+            float l = -0.501f * n1 + 0.602f * ny + 0.622f * nz, h = -0.278f * n1 + 0.334f * ny + 0.901f * nz;
+            float rim = 0.743f * n1 - 0.637f * ny - 0.212f * nz, f = 1.0f - (nz > 0.0f ? nz : 0.0f);
+            l = l < 0.0f ? 0.0f : l; h = h < 0.0f ? 0.0f : h; rim = rim < 0.0f ? 0.0f : rim * f * f * 0.55f;
+            float m = l * (1.2f - 0.2f * l), t = l > 0.75f ? (l - 0.75f) * 1.5f : 0.0f;   /* (shade: deep, a little bluer, to the body; light: to a pastel) */
+            h *= h; h *= h; h *= h; float h4 = h * h; h = h4 * h4 * h * 1.2f; if (h > 1.0f) h = 1.0f;   /* (the shine: h^40) */
+            float rr = 0.18f * cr + 0.82f * cr * m, gg = 0.18f * cg + 0.82f * cg * m, bb = (0.18f * cb + 20.0f * lv) + (0.82f * cb - 20.0f * lv) * m;
+            rr += (cr + (255.0f - cr) * 0.55f - rr) * t + cr * rim; gg += (cg + (255.0f - cg) * 0.55f - gg) * t + cg * rim; bb += (cb + (255.0f - cb) * 0.55f - bb) * t + cb * rim;
+            rr += (255.0f - rr) * h; gg += (255.0f - gg) * h; bb += (255.0f - bb) * h;
+            int sw = k / 2 + r / 4 - 2 * sweep; if (sw >= 0 && sw < 5) { float w = sw == 2 ? 0.6f : sw & 1 ? 0.4f : 0.2f; rr += (255.0f - rr) * w; gg += (255.0f - gg) * w; bb += (255.0f - bb) * w; }   /* a light passing over it */
+            uint16_t col = RGB(rr > 255.0f ? 255 : (int)rr, gg > 255.0f ? 255 : (int)gg, bb > 255.0f ? 255 : (int)bb);
+            float a = (1.0f - d2) * 14.0f;                       /* (its edge smoothed over what is behind) */
+            if (a >= 1.0f) gfx_fill(xa, ya, xb - xa, yb - ya, col);
+            else for (int yy = ya; yy < yb; yy++) for (int xx = xa; xx < xb; xx++) gfx_fill_a(xx, yy, col, (unsigned)(a * 32.0f));
         }
     }
     ring_sparks(cx, cy, 8 * p, ph, c, bg, sp, 1);
