@@ -19,8 +19,8 @@
 #include <stdint.h>
 
 #define SEQ_NTRK 4                       /* (RAM: each track is 18 KB of patterns) */
-#define SEQ_NPAT 8                       /* SAVE + key 1-8 (3.0B9.1: 12 -> 8, the room for SLOOP's sounds; a file may hold 16:
-                                            the others passed over) */
+#define SEQ_NPAT 16                      /* (LoVE, Loup 2026-12-21) 16 scenes on LAUNCH (3.0B9.1 had 8: each pattern then kept
+                                            its 128 events; now their events share a pool, below) */
 #define SEQ_MAXSTEPS 128
 #define SEQ_TPS 96                       /* ticks a step (a step = a 1/16 note) */
 #define SEQ_BAR (16 * SEQ_TPS)           /* ticks a bar (4/4) */
@@ -48,7 +48,15 @@ typedef struct { uint8_t step, param, value; } seq_lock;                      /*
 /* a lock's param: the sound's values (engine.h SP_*, below 48), then the track's mix (as SLOOP's lockable LEVEL, PAN,
  * CHO DLY REV sends, the track's filter: 0..255 over 0..1, the filter -1..1) */
 enum { SEQ_LK_LEVEL = 48, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT, SEQ_LK_END };
-typedef struct { uint16_t n, steps; uint8_t nlock, made; seq_ev ev[SEQ_PATEV]; seq_lock lk[SEQ_LOCKS]; } seq_pat;   /* events sorted by tick; made (LoVE): a clip made on LAUNCH, kept though empty */
+/* A pattern: its events sorted by tick (n of them, at most SEQ_PATEV), its locks (nlock, at most SEQ_LOCKS); made (LoVE): a
+ * clip made on LAUNCH, kept though empty. (LoVE 2026-12-21) ev and lk point into the sequencer's pools (seq_t.evp, lkp):
+ * room for ecap events and lcap locks, the patterns' rooms one after the other in the order of seq_t.t[].pat[] (no gap);
+ * seq_room makes room before more are written. A pattern outside the sequencer (a copy: undo, the saved one) is a
+ * seq_patbuf: its own full arrays. */
+typedef struct { seq_ev *ev; seq_lock *lk; uint16_t n, steps; uint8_t nlock, made, ecap, lcap; } seq_pat;
+typedef struct { seq_pat h; seq_ev ev[SEQ_PATEV]; seq_lock lk[SEQ_LOCKS]; } seq_patbuf;
+#define SEQ_POOLEV (8 * SEQ_NTRK * SEQ_PATEV)  /* every event of the 8 patterns a track had, full: what fitted before fits */
+#define SEQ_POOLLK (8 * SEQ_NTRK * SEQ_LOCKS)
 typedef struct { uint8_t note, on; uint32_t end; } seq_play_note;              /* a note sounding: its end, absolute */
 
 typedef struct {
@@ -69,11 +77,13 @@ typedef struct {
 enum { SEQ_DIV_32, SEQ_DIV_16T, SEQ_DIV_16, SEQ_DIV_8T, SEQ_DIV_8, SEQ_DIV_4T, SEQ_DIV_4, SEQ_DIV_2, SEQ_DIV_BAR, SEQ_DIV_2BAR, SEQ_NDIV };
 extern const char *const seq_div_name[SEQ_NDIV];
 
-typedef struct { uint8_t trk, pat; seq_pat p; } seq_snap;
+typedef struct { uint8_t trk, pat; seq_patbuf p; } seq_snap;
 typedef struct { seq_snap h[SEQ_UNDO]; uint8_t n_undo, n_redo; } seq_hist;   /* undo then redo, in one array */
 typedef struct { uint16_t bar; uint8_t mute, pat[SEQ_NTRK]; } seq_song_ev;  /* from this bar: these patterns, mutes */
 typedef struct seq {
     seq_track t[SEQ_NTRK];
+    seq_ev evp[SEQ_POOLEV];              /* (LoVE) the patterns' events and locks (seq_pat), one after the other */
+    seq_lock lkp[SEQ_POOLLK];
     float rate, bpm;
     int playing, recording, rec_trk;
     uint64_t pos;                        /* absolute position, ticks << 16 */
@@ -199,5 +209,12 @@ void seq_song_set_pat(seq_t *s, int i, int trk, int pat);
 void seq_song_set_count(seq_t *s, int n);
 int seq_song_at(const seq_t *s);
 /* history */
+/* (LoVE 2026-12-21) the patterns' pools: room for ne events and nl locks in p (a pattern of s, or a seq_patbuf: up
+ * to SEQ_PATEV / SEQ_LOCKS), 0 when the pool has no more; a pattern's contents copied (0: no room, to unchanged) */
+int seq_room(seq_t *s, seq_pat *p, int ne, int nl);
+int seq_pat_assign(seq_t *s, seq_pat *to, const seq_pat *from);
+void seq_buf_init(seq_patbuf *b);
+void seq_pool_reset(seq_t *s);                            /* every pattern empty, 16 steps */
+int seq_pool_free(const seq_t *s);                        /* events the pool has room for still */
 int seq_undo(seq_t *s);                                  /* 1 if something was undone */
 int seq_redo(seq_t *s);

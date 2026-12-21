@@ -485,16 +485,17 @@ static int trk_takes(int t, int eng)
  * slot of yours as DUST's sound: SOUNDS' SAMPLES, its MODE by what the slot holds (a kit: KIT; one sound: SAMPLE; else SLICE) */
 #define SM_BASE 2250
 #define sm_id(f) ((f) >= SM_BASE && (f) < SM_BASE + SMP_NUSR)
-static char lp_nm[LOVE_PADS_N][11];
 static int lp_ok(int k) { return k >= 0 && k < LOVE_PADS_N; }
-COLD static void lp_names(void)                          /* (the flash window on: at the start) */
+/* (LoVE 2026-12-21) a DX7 voice's name (its VMEM's last 10 bytes) as shown: read where it is when asked, no longer kept
+ * for every voice (4 KB of RAM, to the clips' 16 scenes); the last ones asked kept in a few rotating places */
+static char nm_ring[4][11]; static uint8_t nm_at;
+COLD static char *vmem_name(const uint8_t *m)
 {
-    for (int k = 0; k < LOVE_PADS_N; k++) {
-        char *n = lp_nm[k]; int e = 0;
-        for (int i = 0; i < 10; i++) { int c = love_pads[k][118 + i] & 127; if (c >= 'a' && c <= 'z') c -= 32; if (c < 32 || c > 95) c = ' '; n[i] = (char)c; if (c != ' ') e = i + 1; }
-        n[e] = 0;
-    }
+    char *n = nm_ring[nm_at++ & 3u]; int e = 0;
+    for (int i = 0; i < 10; i++) { int c = m[i] & 127; if (c >= 'a' && c <= 'z') c -= 32; if (c < 32 || c > 95) c = ' '; n[i] = (char)c; if (c != ' ') e = i + 1; }
+    n[e] = 0; return n;
 }
+COLD static const char *lp_name(int k) { return lp_ok(k) ? vmem_name(&love_pads[k][118]) : ""; }
 /* (LoVE) the pool's slot k as the player sees it: its sample's name, else U1..U24 */
 COLD static const char *usr_label(int k)
 {
@@ -507,10 +508,9 @@ COLD static const char *usr_label(int k)
 static uint32_t fb_at[FB_NBK], fb_used[FB_NBK];       /* each bank: its voices' flash address (0: none), the slots used */
 #define fm6_bank_at fb_at[0]
 #define fm6_bank_used fb_used[0]
-static char fb_nm[FB_NBK][FB_NV][11] __attribute__((section(".lowbss")));   /* (cleared at the start, before the first screen) */
 static char fb_bn[FB_NBK][11];
 static uint8_t fb_nv[FB_NBK];                          /* each bank's voices (27 or 32) */                         /* the banks' names (the editor's; none: DX7, DX7 2..) */
-static uint8_t fb_scan;
+static struct { int16_t f; char n[11]; } fb_nc[16];  /* the bank voices' names last read (f: the sound + 1, 0 none) */
 COLD static int fb_split(int f, int *k)                /* the sound f: its bank (and slot), or -1 if no bank's voice */
 {
     int b = f >= FB2_BASE && f < FB2_BASE + (FB_NBK - 1) * 32 ? 1 + (f - FB2_BASE) / 32 : f >= FB_BASE && f < FB_BASE + FB_NV ? 0 : -1;
@@ -528,7 +528,13 @@ COLD static const char *fbv_name(int f)
 {
     static char b[8]; int k, bk = fb_split(f, &k);
     if (bk < 0 || k >= FB_NV) return "";
-    if (fb_nm[bk][k][0]) return fb_nm[bk][k];
+    int f1 = f + 1; char *c = fb_nc[f1 & 15].n;
+    if (fb_nc[f1 & 15].f != f1) {                       /* (read from the flash: the window back on after) */
+        uint32_t m[3]; c[0] = 0;
+        if (fbb_ok(bk, k) && !flash_read(fb_at[bk] + (uint32_t)k * 128u + 118u, m, 10)) memcpy(c, vmem_name((const uint8_t *)m), 11);
+        fb_nc[f1 & 15].f = (int16_t)f1;
+    }
+    if (c[0]) return c;
     *put_u(put_s(b, "DX7 "), (uint32_t)k + 1u) = 0; return b;
 }
 COLD static int snd_ok(int f)
@@ -541,7 +547,7 @@ COLD static int snd_ok(int f)
 COLD static const char *usr_label(int k);
 COLD static const char *dust_src(void);
 /* (a hidden one, a project or a clip from before 5.64: what DUST plays now, a slot of yours or NONE, never its old name) */
-COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : sm_id(f) ? usr_label(f - SM_BASE) : f >= 0 && f < gb_npresets && fact_smp(f) ? dust_src() : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? (lp_ok(f - LP_BASE) ? lp_nm[f - LP_BASE] : "") : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
+COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : sm_id(f) ? usr_label(f - SM_BASE) : f >= 0 && f < gb_npresets && fact_smp(f) ? dust_src() : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? lp_name(f - LP_BASE) : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
 /* your favourites (as SLOOP 2.7's): 16 places, the first category of SOUNDS, each on its white key; kept with your sounds */
 COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && !sm_id(f) && (f >= gb_npresets || (gb_presets[f].engine != ENG_DRUM && !fact_smp(f))); }
 /* (LoVE) a favourite the track shown can take (your sounds: checked when chosen, their engine is in the flash) */
@@ -769,16 +775,17 @@ COLD static void ps_all(void) { for (int t = 0; t < NTRK; t++) ps_fill(&PS, t, Q
 static void ps_keep(int t) { ps_take(&PS, t, PS.cur[t], &S.trk[t].patch, base[t], preset_of[t]); }   /* live -> its pattern */
 /* each track's current clip as when launched or last saved (LoVE, Loup: a clip left keeps its changes, as in Live;
  * held + the F# on the right on LAUNCH: back to this) */
-static seq_pat keep[NTRK] __attribute__((section(".lowbss")));
+static seq_patbuf keep[NTRK] __attribute__((section(".lowbss")));   /* (seq_buf_init at the start) */
 static int pat_used(int t, int w) { return Q.t[t].pat[w].n || Q.t[t].pat[w].nlock; }
-static void keep_take(int t) { Q.t[t].pat[Q.t[t].cur] = keep[t]; }   /* (the saved one back in place) */
-static void keep_all(void) { for (int t = 0; t < NTRK; t++) keep[t] = Q.t[t].pat[Q.t[t].cur]; }
-static void commit_trk(int t) { keep[t] = Q.t[t].pat[Q.t[t].cur]; ps_keep(t); }   /* (saved: as it is now) */
+static void keep_take(int t) { seq_pat_assign(&Q, &Q.t[t].pat[Q.t[t].cur], &keep[t].h); }   /* (the saved one back in place) */
+static void keep_of(int t) { seq_pat_assign(&Q, &keep[t].h, &Q.t[t].pat[Q.t[t].cur]); }
+static void keep_all(void) { for (int t = 0; t < NTRK; t++) keep_of(t); }
+static void commit_trk(int t) { keep_of(t); ps_keep(t); }   /* (saved: as it is now) */
 /* (LoVE, the Electribe 2's trap: a pattern left came back as saved, its changes lost without a word) the current
  * pattern changed since saved: shown by a * after its number, and asked again before it is left */
 static int pat_mod(int t)
 {
-    const seq_pat *a = &Q.t[t].pat[Q.t[t].cur], *b = &keep[t];
+    const seq_pat *a = &Q.t[t].pat[Q.t[t].cur], *b = &keep[t].h;
     if (Q.t[t].cur >= SEQ_NPAT) return 0;
     return a->n != b->n || a->steps != b->steps || a->nlock != b->nlock || memcmp(a->ev, b->ev, a->n * sizeof(seq_ev)) || memcmp(a->lk, b->lk, a->nlock * sizeof(seq_lock));
 }
@@ -788,7 +795,7 @@ static void ps_follow(void)                         /* (in the audio block: the 
         int cur = Q.t[t].cur, was = PS.cur[t];
         if (cur == was || cur >= SEQ_NPAT) continue;
         if (was < SEQ_NPAT) ps_take(&PS, t, was, &S.trk[t].patch, base[t], preset_of[t]);   /* (LoVE, Loup: as in Live) the clip left: kept as it played, its sound too */
-        keep[t] = Q.t[t].pat[cur];
+        keep_of(t);
         ps_give(&PS, t, cur, &S.trk[t].patch, base[t], &preset_of[t]);
         PS.cur[t] = (uint8_t)cur; Q.t[t].lock_step = -1;
     }
@@ -949,7 +956,7 @@ COLD static void new_project(int with_loop)
 {
     quiet_begin();
     dm_live = 0;                                           /* (the live mutes: a performance's, not the project's) */
-    seq_init(&Q, rate_hz, 92.0f, &HIST); Q.nsw_trk = SEQ_NTRK - 1;   /* (PULSE: its sounds' own swing) */
+    seq_init(&Q, rate_hz, 92.0f, &HIST); for (int t = 0; t < NTRK; t++) seq_buf_init(&keep[t]); Q.nsw_trk = SEQ_NTRK - 1;   /* (PULSE: its sounds' own swing) */
     Q.note_on = sq_on; Q.note_off = sq_off; Q.locks = sq_locks; Q.switched = sq_switched;
     for (int t = 0; t < NTRK; t++) Q.t[t].quant = 100;   /* (3.3.7) a take on the steps, as SLOOP 2.8 recorded (QUANT OFF: as played) */
     static const float LVL[NTRK] = { 0.45f, 0.45f, 0.45f, 0.45f };   /* (4.0.11, Sam: the synths at the same level; 3.4.0: the drums too, their kits louder (engine/drum.c); the sounds' own levels: presets.c) */
@@ -1598,7 +1605,9 @@ COLD static void fill_view(ui_view *v)
         int steps = q->pat[q->cur].steps, at = Q.playing ? (int)seq_step_of(&Q, t) : -1, first = at >= 0 ? at / 16 * 16 : 0;
         int po = preset_origin(preset_of[t]);
         v->col[s] = TRK_COL[t];
-        v->sound[s] = po >= 0 ? snd_name(po) : 0; v->edited[s] = (uint8_t)(preset_of[t] < -1);
+        static char snm[UI_NTRK][16];                     /* (the names kept while the view lives: snd_name's rotate) */
+        if (po >= 0) { const char *nm = snd_name(po); int i = 0; while (nm[i] && i < 15) { snm[s][i] = nm[i]; i++; } snm[s][i] = 0; }
+        v->sound[s] = po >= 0 ? snm[s] : 0; v->edited[s] = (uint8_t)(preset_of[t] < -1);
         v->kind[s] = TRK_NAME[t];                         /* (LoVE, Loup: each track its name; its engine on EDIT) */
         v->mute[s] = q->mute; v->solo[s] = solo[t]; v->rec[s] = (uint8_t)(Q.recording && Q.rec_trk == t);
         v->level[s] = (uint8_t)level_of(t);
@@ -2362,6 +2371,7 @@ static uint8_t fm6_src;                            /* (editor: 0 none / the defa
 COLD static int fb_read(int b, uint32_t at)
 {
     uint32_t u, len;
+    memset(fb_nc, 0, sizeof fb_nc);                      /* (the names read again: the bank may have moved) */
     if (flash_read(at, sbuf, 16) || !(len = xb_len(sbuf)) || flash_read(at, sbuf, len) || xb_check(sbuf, len, 1, &u)) return 0;
     fb_at[b] = at + 16u; fb_used[b] = u; fb_bn[b][0] = 0; fb_nv[b] = (uint8_t)xb_nv(len);
     if (len != XB_FM6_LEN) { int e = 0; for (int i = 0; i < 10; i++) { int c = sbuf[len - 16u + i] & 127; if (c >= 'a' && c <= 'z') c -= 32; if (c < 32 || c > 95) c = ' '; fb_bn[b][i] = (char)c; if (c != ' ') e = i + 1; } fb_bn[b][e] = 0; }
@@ -2389,15 +2399,6 @@ COLD static void fm6_bank_poll(void)
         if (fm6_user_id[t] == p) fm6_user_id[t] = -1;     /* (another slot behind the same PTCH: not the old voice meanwhile) */
         if (fbb_ok(b, sl) && !flash_read(fb_at[b] + (uint32_t)sl * 128u, m, 128)) fm6_user_set(t, p, m);
         else fm6_user_id[t] = -1;                        /* (a slot the bank has not: the init voice, not another bank's) */
-    }
-    if (fb_scan < FB_NBK * FB_NV) {                      /* (3.2) the voices' names (VMEM: its last 10 bytes), one a round */
-        int b = fb_scan / FB_NV, k = fb_scan++ % FB_NV; char *n = fb_nm[b][k]; uint8_t m[128];
-        n[0] = 0;
-        if (fbb_ok(b, k) && !flash_read(fb_at[b] + (uint32_t)k * 128u, m, 128)) {
-            int e = 0;
-            for (int i = 0; i < 10; i++) { int c = m[118 + i] & 127; if (c >= 'a' && c <= 'z') c -= 32; if (c < 32 || c > 95) c = ' '; n[i] = (char)c; if (c != ' ') e = i + 1; }
-            n[e] = 0;
-        }
     }
 }
 /* the settings in effect: the low cut, the filters' resonance, the second core */
@@ -2493,7 +2494,7 @@ COLD static void load_after(project_extra *xp)
             if (!x.pscur_got[t]) ps_take(&PS, t, cur, &S.trk[t].patch, base[t], preset_of[t]);
             for (int i = 0; i < SEQ_NPAT; i++) if (i != cur && !((x.ps_mask[t] >> i) & 1u)) ps_copy(&PS, t, cur, i);
             PS.cur[t] = (uint8_t)cur;
-            if (!x.keep_got[t]) keep[t] = Q.t[t].pat[cur];   /* (an older project: as it is) */
+            if (!x.keep_got[t]) keep_of(t);   /* (an older project: as it is) */
         }
         saved_len = proj_measure(&saved_crc); sig_saved = state_sig();   /* what it is now, to know when it changes */
     }
@@ -2505,10 +2506,11 @@ COLD __attribute__((noinline)) static uint32_t state_sig(void)
     uint32_t h = 2166136261u;
     for (int t = 0; t < NTRK; t++) {
         const gb_patch *q = &S.trk[t].patch; const seq_track *k = &Q.t[t]; const seq_pat *pp = &k->pat[k->cur];
-        const uint8_t *b[4] = { (const uint8_t *)q, (const uint8_t *)q->dy, (const uint8_t *)base[t], (const uint8_t *)pp };
-        const uint32_t n[4] = { __builtin_offsetof(gb_patch, p), sizeof *q - __builtin_offsetof(gb_patch, dy), sizeof base[t],
-                                __builtin_offsetof(seq_pat, ev) + pp->n * sizeof(seq_ev) };
-        for (int j = 0; j < 4; j++) for (uint32_t i = 0; i < n[j]; i++) h = (h ^ b[j][i]) * 16777619u;
+        const uint32_t hd = (uint32_t)pp->n | (uint32_t)pp->steps << 16, hl = (uint32_t)pp->nlock | (uint32_t)pp->made << 8;
+        const uint8_t *b[6] = { (const uint8_t *)q, (const uint8_t *)q->dy, (const uint8_t *)base[t], (const uint8_t *)&hd, (const uint8_t *)&hl, (const uint8_t *)pp->ev };
+        const uint32_t n[6] = { __builtin_offsetof(gb_patch, p), sizeof *q - __builtin_offsetof(gb_patch, dy), sizeof base[t], 4, 4,
+                                pp->n * sizeof(seq_ev) };   /* (the pattern's values, not where its events are: the pool moves them) */
+        for (int j = 0; j < 6; j++) for (uint32_t i = 0; i < n[j]; i++) h = (h ^ b[j][i]) * 16777619u;
         for (int i = 0; i < pp->nlock * (int)sizeof(seq_lock); i++) h = (h ^ ((const uint8_t *)pp->lk)[i]) * 16777619u;
         h = (h ^ k->cur) * 16777619u;
     }
@@ -3823,7 +3825,6 @@ COLD static void ed_bank_apply(void)
         int b = ed_bk.which;
         if (ed_bk.at) flash_xip_forget(ed_bk.at, 2u * POOL_SECT);
         if (fb_read(b, ed_bk.at) && !b) fm6_src = 2;
-        fb_scan = 0;
         for (int t = 0; t < NTRK; t++) { fm6_tried[t] = -1; if (S.trk[t].patch.engine == ENG_FM6 && fm6_ptch(t) >= FM6_NFACTORY) fm6_user_id[t] = -1; }
         char m[40], *q = put_s(m, fb_bank_name(b)); q = put_s(q, " SAVED"); *q = 0;
         say_imp(m);
@@ -4104,7 +4105,7 @@ COLD static void pat_page_knob(int kn, int d)
     if (kn < 1 || d <= 0) return;
     if (kn == 1 && go_again(1, "ERASE")) {
         for (int t = 0; t < NTRK; t++) {
-            seq_pat *pp = sp_sel == Q.t[t].cur ? &keep[t] : &Q.t[t].pat[sp_sel];   /* (the one playing: its saved one; it plays on) */
+            seq_pat *pp = sp_sel == Q.t[t].cur ? &keep[t].h : &Q.t[t].pat[sp_sel];   /* (the one playing: its saved one; it plays on) */
             pp->n = 0; pp->nlock = 0;
         }
         save_nocommit = 1; save_project(1); say("PATTERN ERASED");
@@ -5668,8 +5669,6 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     keys_map();
     BOOT_STEP(5);
     if (c1 == 0 && cpu1_core_id() == 1u) two = 1;
-    for (int b = 0; b < FB_NBK; b++) for (int k = 0; k < FB_NV; k++) fb_nm[b][k][0] = 0;
-    lp_names();
     snd_init(&S, fxmem, pmem); S.mix_gain = 2.83f;  /* (3.4.2, issue #16: 6 dB up before the limiter; LoVE: 9 dB, measured:
                                                      * a 4-track groove at the tracks' 70 % peaks at -3.9 dBFS, unlimited; all
                                                      * at 100 %, 0.2 dB of limiting at most. The DAC stays 6 dB under the

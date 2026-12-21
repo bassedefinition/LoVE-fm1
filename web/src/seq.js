@@ -62,10 +62,10 @@ function drawSeq() {
   const top = el('div', 'row'); top.style.marginBottom = '8px';
   for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === R.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
-  const ps = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
+  const ps = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
   /* (LoVE, Loup: "je vois pas l'import / export MIDI") the .mid file's buttons up here, by the pattern, not under the roll */
-  const mp = select([[255, L('playing')], ...[...Array(8)].map((_, i) => [i, L('pat') + (i + 1)])], 255); mp.title = L('midiHelp');
+  const mp = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], 255); mp.title = L('midiHelp');
   const mi = button('⤓ ' + L('midiIn'), () => pick(midiImport, '.mid,.midi,audio/midi'), 'sm'), mo = button('⤒ ' + L('midiOut'), () => midiFile(+mp.value), 'sm');
   mi.title = mo.title = L('midiHelp');
   top.append(ps, fl, button('↻', rollLoad, 'sm'), mi, mo, mp);
@@ -489,7 +489,7 @@ function drawSongTable() {
   SONG.e.forEach((e, i) => {
     const tr = el('tr'); tr.appendChild(el('td', 'dim', String(i + 1)));
     const bi = el('input', 'cell'); bi.type = 'number'; bi.min = 0; bi.value = e.bar + 1; bi.onchange = () => e.bar = clamp((+bi.value | 0) - 1, 0, 65535); const td0 = el('td'); td0.appendChild(bi); tr.appendChild(td0);
-    for (const t of SHOWN) { const td = el('td'); const s = select([...Array(8)].map((_, p) => [p, String(p + 1)]), e.pat[t], v => e.pat[t] = +v); s.style.width = '52px';
+    for (const t of SHOWN) { const td = el('td'); const s = select([...Array(CLIP_N)].map((_, p) => [p, String(p + 1)]), e.pat[t], v => e.pat[t] = +v); s.style.width = '52px';
       const m = button('M', () => { e.mute ^= 1 << t; m.classList.toggle('on', !!(e.mute >> t & 1)); }, 'sm red' + (e.mute >> t & 1 ? ' on' : '')); td.append(s, m); tr.appendChild(td); }
     const td = el('td'); td.append(button('↑', () => { if (i) { [SONG.e[i - 1], SONG.e[i]] = [SONG.e[i], SONG.e[i - 1]]; drawSongTable(); } }, 'sm'), button('×', () => { SONG.e.splice(i, 1); drawSongTable(); }, 'sm')); tr.appendChild(td);
     tb.appendChild(tr);

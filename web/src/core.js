@@ -224,9 +224,10 @@ function soon(key, fn, ms = 40) { clearTimeout(pend[key]); pend[key] = setTimeou
 const NAMES = { presets: [], kits: [], user: [], kinds: [] };
 /* (LoVE) each clip's own sound (fw/main.c ED_NAMES kind 4): CS[t][p] = { k (-1 none), ed (edited), name } */
 const CS = [];
+let CLIP_N = 16;                                    /* (LoVE 2026-12-21) clips a track: 16 scenes (8 before beta 5.70) */
 async function clipSounds() {
-  let first = 0, total = 1; const N = 8;
-  while (first < total) { const b = await ask(ED.NAMES, [4, first & 255, first >> 8]); total = u16(b, 3); const n = b[5]; if (!n) break;
+  let first = 0, total = 1, N = CLIP_N;
+  while (first < total) { const b = await ask(ED.NAMES, [4, first & 255, first >> 8]); total = u16(b, 3); N = CLIP_N = Math.max(1, total / 4 | 0); const n = b[5]; if (!n) break;
     for (let i = 0; i < n; i++) { const o = 6 + 15 * i, k = first + i, t = Math.floor(k / N), p = k % N, v = b[o] | (b[o + 1] & 0x7F) << 8;
       (CS[t] = CS[t] || [])[p] = { k: v === 0x7FFF ? -1 : v, ed: !!(b[o + 1] & 0x80) && v !== 0x7FFF, name: str(b, o + 2, 13) }; }
     first += n; }

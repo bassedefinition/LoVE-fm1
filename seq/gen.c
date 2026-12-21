@@ -271,23 +271,24 @@ static int anchor(int role, int s) { return role == GEN_DRUMS ? (s & 3) == 0 : r
 
 int gen_mutate(const gen_cfg *g, int role, gen_bus *bus, uint32_t *seed, int amount, const seq_pat *cur, seq_pat *out)
 {
-    static seq_pat fresh;                 /* (static: 1 KB, off the stack) */
+    static seq_patbuf fb;                 /* (static: 1 KB, off the stack) */
+    seq_buf_init(&fb); seq_pat *const fp = &fb.h;
     gen_cfg h = *g;
     gen_rand(seed);
     h.part[role].seed = *seed;
     if (role == GEN_DRUMS && h.part[role].p[GD_CHAOS] < 80) h.part[role].p[GD_CHAOS] = 80;   /* (Grids alone would redo the same) */
     int steps = clampi(cur->steps, 1, SEQ_MAXSTEPS), ok = 1;
     gen_bus keep = *bus;                  /* a new line's own bus writes are not this one's */
-    gen_render(&h, role, &keep, steps, &fresh);
+    gen_render(&h, role, &keep, steps, fp);
     uint32_t r = *seed ^ 0x5bd1e995u, pick[4] = { 0 };
     for (int s = 0; s < steps; s++) if (!anchor(role, s) && pct(&r, amount)) bit_set(pick, s);
     out->n = 0;
     int a = 0, b = 0;
     for (int s = 0; s < steps; s++) {
         uint32_t end = (uint32_t)(s + 1) * SEQ_TPS;
-        const seq_pat *src = bit_get(pick, s) ? &fresh : cur;
+        const seq_pat *src = bit_get(pick, s) ? fp : cur;
         int *i = bit_get(pick, s) ? &b : &a, *j = bit_get(pick, s) ? &a : &b;
-        const seq_pat *other = src == &fresh ? cur : &fresh;
+        const seq_pat *other = src == fp ? cur : fp;
         while (*i < src->n && src->ev[*i].tick < end) {
             if (out->n < SEQ_PATEV) out->ev[out->n++] = src->ev[*i]; else ok = 0;
             (*i)++;

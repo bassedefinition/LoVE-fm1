@@ -368,7 +368,7 @@ static void legacy_test(void)
     /* a note played a little early belongs to the step it was played for */
     reset(120.0f);
     seq_ev e = { (uint16_t)(8 * SEQ_TPS - 6), 40, 62, 90, SEQ_ALWAYS, 1 };
-    S.t[3].pat[0].ev[0] = e; S.t[3].pat[0].n = 1;
+    seq_room(&S, &S.t[3].pat[0], 1, 0); S.t[3].pat[0].ev[0] = e; S.t[3].pat[0].n = 1;
     CHECK(seq_step_has(&S, 3, 8, 62) && !seq_step_has(&S, 3, 7, -1), "an early note is its step's");
     /* EDIT's knobs: shift, x2 / half, transpose */
     reset(120.0f);
@@ -462,7 +462,7 @@ static void swing_switch_test(void)
     }
     reset(120.0f); S.switched = sw_; sw_calls = 0; sw_first_on = -1;
     seq_step_toggle(&S, 0, 0, 36, 100); seq_play(&S, 1); run_to(SEQ_TPS * 4);
-    S.t[0].pat[1] = S.t[0].pat[0]; S.t[0].pat[1].ev[0].note = 40; seq_queue(&S, 0, 1);
+    seq_pat_assign(&S, &S.t[0].pat[1], &S.t[0].pat[0]); S.t[0].pat[1].ev[0].note = 40; seq_queue(&S, 0, 1);
     int at = nlog; run_to(SEQ_BAR + SEQ_TPS);
     int first40 = -1; for (int i = at; i < nlog; i++) if (log_[i].on && log_[i].note == 40) { first40 = i; break; }
     CHECK(sw_calls == 1 && first40 >= 0 && sw_first_on >= 0 && sw_first_on <= first40, "told %d time(s), before its first note (%d <= %d)", sw_calls, sw_first_on, first40);

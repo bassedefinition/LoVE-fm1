@@ -10,6 +10,7 @@ static int checks, fails;
 #define CHECK(c, ...) do { checks++; if (!(c)) { fails++; printf("  FAIL: " __VA_ARGS__); printf("\n"); } } while (0)
 
 static seq_pat A, B, C;
+static seq_patbuf Ab, Bb, Cb;   /* (their arrays) */
 static seq_t S;
 static seq_hist H;
 
@@ -29,6 +30,7 @@ static int same(const seq_pat *a, const seq_pat *b) { return a->n == b->n && !me
 
 int main(void)
 {
+    seq_buf_init(&Ab); seq_buf_init(&Bb); seq_buf_init(&Cb); A = Ab.h; B = Bb.h; C = Cb.h;
     gen_cfg g; gen_bus bus;
     printf("gen: the generators and their bus\n");
 
@@ -113,7 +115,7 @@ int main(void)
     CHECK(A.n == 4 * 2 * 4, "7ths in halves: %d notes", A.n);
 
     /* the bus from a pattern played by hand */
-    memset(&C, 0, sizeof C); C.steps = 16;
+    C.n = 0; C.nlock = 0; C.steps = 16;
     C.ev[C.n++] = (seq_ev){ 0, 48, 0, 100, 0, 1 }; C.ev[C.n++] = (seq_ev){ 8 * SEQ_TPS, 48, 0, 100, 0, 1 };
     gen_bus_clear(&bus); gen_bus_from(&bus, GEN_DRUMS, &C);
     CHECK(bus.has_drums && bus.kick[0] == ((1u << 0) | (1u << 8)), "hand-played kicks on the bus: %x", bus.kick[0]);

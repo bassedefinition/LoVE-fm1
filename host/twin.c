@@ -228,7 +228,7 @@ static void check_project_roundtrip(const char *when)
     EXPECT(n > 0, "%s: the project did not make its bytes", when);
     if (n <= 0) return;
     seq_init(&tw_q2, rate_hz, 120.0f, &tw_h2); snd_init(&tw_s2, tw_fx2, 0);
-    static seq_pat tw_keep2[NTRK];
+    static seq_patbuf tw_keep2[NTRK]; for (int t = 0; t < NTRK; t++) seq_buf_init(&tw_keep2[t]);
     project_extra x2; memset(&x2, 0, sizeof x2); x2.ps = &tw_ps2; x2.keep = tw_keep2; static uint8_t tw_uk2[UKIT_N][16][GB_DV_N]; x2.ukit = tw_uk2;   /* (28: PULSE's kits) */
     EXPECT(project_load(&tw_q2, &tw_s2, &x2, tw_pb, (uint32_t)n) == 0, "%s: the project's bytes do not load", when);
     for (int t = 0; t < NTRK; t++) {                      /* (as load_after goes on, 4.0: the current one's as saved, else the track's) */
@@ -237,7 +237,7 @@ static void check_project_roundtrip(const char *when)
         if (!x2.pscur_got[t]) ps_take(&tw_ps2, t, cur, &tw_s2.trk[t].patch, tw_s2.trk[t].patch.p, po);
         for (int i = 0; i < SEQ_NPAT; i++) if (i != cur && !((x2.ps_mask[t] >> i) & 1u)) ps_copy(&tw_ps2, t, cur, i);
         tw_ps2.cur[t] = (uint8_t)cur;
-        if (!x2.keep_got[t]) tw_keep2[t] = tw_q2.t[t].pat[cur];
+        if (!x2.keep_got[t]) seq_pat_assign(&tw_q2, &tw_keep2[t].h, &tw_q2.t[t].pat[cur]);
     }
     int n2 = project_save(&tw_q2, &tw_s2, &x2, tw_pb2, sizeof tw_pb2);
     if (n2 != n || memcmp(tw_pb, tw_pb2, (size_t)n)) {
@@ -267,8 +267,8 @@ static void digest(const char *name)
 /* (LoVE, Loup) LAUNCH: COPY (key 9), then the pattern's key: what plays copied into it (SAVE held meanwhile) */
 /* (LoVE, Loup) LAUNCH's keys: four white keys a track (1-4 DUST ... 13-16 PULSE), its scenes from ln_top; the first
  * four black keys those scenes; let go: launched; held, another tapped: copied there */
-static int clip_key(int t, int r) { ln_top = r < 4 ? 0 : 4; return white_key[4 * t + r - ln_top]; }
-static int scene_key(int r) { static const int8_t BW[4] = { 0, 1, 2, 4 }; ln_top = r < 4 ? 0 : 4; return white_key[BW[r - ln_top]] + 1; }
+static int clip_key(int t, int r) { ln_top = r / 4 * 4; return white_key[4 * t + r - ln_top]; }
+static int scene_key(int r) { static const int8_t BW[4] = { 0, 1, 2, 4 }; ln_top = r / 4 * 4; return white_key[BW[r - ln_top]] + 1; }
 static void copy_into(int w)                    /* what plays (DUST's scene) copied into scene w; into itself: the project saved */
 {
     int src = Q.t[POS[0]].cur;
@@ -586,15 +586,16 @@ static void fill_max(void)
     for (int t = 0; t < NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
         seq_pat *pt = &Q.t[t].pat[i];
         pt->steps = SEQ_MAXSTEPS; uint32_t tick = 0;
-        for (int e = 0; e < SEQ_PATEV; e++) {
+        int full = i < 8 && seq_room(&Q, pt, SEQ_PATEV, SEQ_LOCKS);   /* (LoVE: the pool holds 8 full patterns a track) */
+        for (int e = 0; full && e < SEQ_PATEV; e++) {
             seq_ev *v = &pt->ev[e];
             tick += tw_rnd() % 95u; if (tick > (uint32_t)SEQ_MAXSTEPS * SEQ_TPS - 1u) tick = (uint32_t)SEQ_MAXSTEPS * SEQ_TPS - 1u;
             v->tick = (uint16_t)tick; v->len = (uint16_t)(1u + tw_rnd() % 3000u); v->note = (uint8_t)(tw_rnd() % 128u); v->vel = (uint8_t)(1u + tw_rnd() % 127u);
             v->cond = (uint8_t)(tw_rnd() % 3u ? SEQ_ALWAYS : SEQ_CHANCE + 1u + tw_rnd() % 9u); v->ratchet = (uint8_t)((1u + tw_rnd() % 4u) | (tw_rnd() % 4u == 0 ? 0x10u : 0u));
         }
-        pt->n = SEQ_PATEV;
-        pt->nlock = SEQ_LOCKS;
-        for (int l = 0; l < SEQ_LOCKS; l++) { pt->lk[l].step = (uint8_t)(l * 4); pt->lk[l].param = (uint8_t)(tw_rnd() % 48u); pt->lk[l].value = (uint8_t)tw_rnd(); }
+        pt->n = full ? SEQ_PATEV : 0;
+        pt->nlock = full ? SEQ_LOCKS : 0;
+        for (int l = 0; l < pt->nlock; l++) { pt->lk[l].step = (uint8_t)(l * 4); pt->lk[l].param = (uint8_t)(tw_rnd() % 48u); pt->lk[l].value = (uint8_t)tw_rnd(); }
         float own[GB_NPARAM]; for (int k = 0; k < GB_NPARAM; k++) own[k] = (float)(tw_rnd() % 256u) / 255.0f;
         if (i != Q.t[t].cur) ps_take(&PS, t, i, &S.trk[t].patch, own, -1);
     }
@@ -2142,7 +2143,7 @@ static void sc_lowend(void)
     boot_wait(); wait_ms(1500);
     printf("[%8.3f]    lowcut %d flt_q %.2f mfilt %.3f dust %.2f duck %.2f filt %.3f %.3f %.3f %.3f %.3f master %.2f\n", tw_s(), S.lowcut, S.flt_q, S.mfilt.cur, S.dust, S.duck,
            S.trk[0].filt.cur, S.trk[1].filt.cur, S.trk[2].filt.cur, S.trk[3].filt.cur, S.trk[4].filt.cur, S.master.cur);
-    for (int t = 0; t < NTRK; t++) for (int p = 0; p < 8; p++) Q.t[t].pat[p].n = 0;
+    for (int t = 0; t < NTRK; t++) for (int p = 0; p < SEQ_NPAT; p++) Q.t[t].pat[p].n = 0;
     press(BTN_GLO); wait_ms(700); shot("mix-glo"); release(BTN_GLO); wait_ms(300);   /* (4.0.2: SLOOP 3's MIX, GLO held) */
     shot("home"); press(BTN_FX); wait_ms(700); shot("punch"); locked = 1u << BTN_FX; wait_ms(300); shot("punch-lock"); locked = 0; release(BTN_FX); wait_ms(300);
     set_sound(0, "DEEP SUB"); set_sound(3, "PULSE");
@@ -2950,11 +2951,11 @@ static void sc_sounds(void)
     EXPECT(sb_cat == SB_FAV && sb_pg == 0, "SELECT all round: not back on FAVS"); EXPECT(sticky == PG_SND, "SELECT through SOUNDS: left it (page %d)", sticky);   /* (LoVE 5.27: SOUNDS no more on EDIT) */
     /* (LoVE) the DX7 pads: a category a bank, 32 each; a key: that pad, read from the flash, heard */
     { EXPECT(sb_goto(SB_LP0), "no PADS HISTO category"); wait_ms(200); shot("sounds-pads");
-      EXPECT(sb_n == 32 && sb_o[0] == LP_BASE && W.tile[0].text && !strncmp(W.tile[0].text, lp_nm[0], 8), "PADS HISTO: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "-");
+      EXPECT(sb_n == 32 && sb_o[0] == LP_BASE && W.tile[0].text && !strncmp(W.tile[0].text, lp_name(0), 8), "PADS HISTO: %d sounds, the first %d '%s'", sb_n, sb_o[0], W.tile[0].text ? W.tile[0].text : "-");
       snd_load(sb_o[1]); wait_ms(150);
       EXPECT(preset_of[trk] == LP_BASE + 1 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 1 && fm6_user_id[trk] == FM6_NFACTORY + FM6_NBANK + 1, "pad 2 not on the track (%d %d %d)", preset_of[trk], fm6_ptch(trk), fm6_user_id[trk]);
       keydown(white_key[7]); double pp = peak_over(1500); keyup(white_key[7]); wait_ms(1500);
-      printf("[%8.3f]    pad %s: peak %.4f\n", tw_s(), lp_nm[1], pp);
+      printf("[%8.3f]    pad %s: peak %.4f\n", tw_s(), lp_name(1), pp);
       EXPECT(pp > 0.002, "pad 2 not heard (%.4f)", pp);
       turn(ENC_SELECT, 1); turn(ENC_SELECT, 1); wait_ms(100);
       EXPECT(sb_cat == SB_LP0 + 1 && sb_pg == 0, "SELECT after PADS HISTO's 2 pages: category %d page %d", sb_cat, sb_pg); }
@@ -2964,7 +2965,7 @@ static void sc_sounds(void)
       snd_load(sb_o[0]); wait_ms(150);
       EXPECT(preset_of[trk] == LP_BASE + 96 && fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK + 96, "the piano not on the track (%d %d)", preset_of[trk], fm6_ptch(trk));
       keydown(white_key[7]); double kp = peak_over(800); keyup(white_key[7]); wait_ms(800);
-      printf("[%8.3f]    keys %s: peak %.4f\n", tw_s(), lp_nm[96], kp);
+      printf("[%8.3f]    keys %s: peak %.4f\n", tw_s(), lp_name(96), kp);
       EXPECT(kp > 0.002, "the piano not heard (%.4f)", kp); }
     /* the drum track: the kits */
     tap(B_HOME); wait_ms(200);
@@ -3072,7 +3073,7 @@ static void sc_clipknobs(void)
     new_project(0); wait_ms(200);
     int a = POS[2]; trk = a; tap(B_HOME); wait_ms(200);
     seq_add(&Q, a, 0, SEQ_TPS, 48, 100);              /* (clip 1, playing: one note) */
-    Q.t[a].pat[2] = Q.t[a].pat[0]; Q.t[a].pat[2].ev[0].note = 50;   /* (clip 3: another, not playing) */
+    seq_pat_assign(&Q, &Q.t[a].pat[2], &Q.t[a].pat[0]); Q.t[a].pat[2].ev[0].note = 50;   /* (clip 3: another, not playing) */
     tap(B_SAVE); wait_ms(300);
     int ck = clip_key(a, 2), st = Q.t[a].pat[2].steps;
     keydown(ck); wait_ms(200); shot("clipknobs-held");
@@ -3097,17 +3098,17 @@ static void sc_sections(void)
     seq_add(&Q, t, 0, SEQ_TPS, 60, 100); seq_add(&Q, t, 4 * SEQ_TPS, SEQ_TPS, 62, 100);
     /* (LoVE, Loup) a long press launches, never saves: SAVE + 1 held 2 s, nothing written */
     press(B_SAVE); wait_ms(300); keydown(white_key[0]); wait_ms(2000); keyup(white_key[0]); release(B_SAVE); wait_ms(300);
-    EXPECT(keep[t].n == 0 && save_key < 0, "SAVE + 1 held 2 s: saved (%d notes kept)", keep[t].n);
+    EXPECT(keep[t].h.n == 0 && save_key < 0, "SAVE + 1 held 2 s: saved (%d notes kept)", keep[t].h.n);
     /* saved: COPY, then 1 (the one playing) */
     copy_into(0); wait_saved(5000); wait_ms(300);
-    EXPECT(keep[t].n == 2, "COPY + 1: the pattern as saved has %d notes (2)", keep[t].n);
+    EXPECT(keep[t].h.n == 2, "COPY + 1: the pattern as saved has %d notes (2)", keep[t].h.n);
     /* changed, not saved: a note more, another sound */
     seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 64, 100);
     int po = preset_of[t]; turn(ENC_PRESETS, 3); wait_ms(200);
     EXPECT(Q.t[t].pat[0].n == 3 && preset_of[t] != po, "the change: %d notes, sound %d (%d)", Q.t[t].pat[0].n, preset_of[t], po);
     /* the autosave keeps what plays (its saved version too): opened again, the same */
     save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
-    EXPECT(Q.t[t].pat[0].n == 3 && keep[t].n == 2 && preset_of[t] != po, "opened again: %d notes playing (3), %d saved (2), sound %d", Q.t[t].pat[0].n, keep[t].n, preset_of[t]);
+    EXPECT(Q.t[t].pat[0].n == 3 && keep[t].h.n == 2 && preset_of[t] != po, "opened again: %d notes playing (3), %d saved (2), sound %d", Q.t[t].pat[0].n, keep[t].h.n, preset_of[t]);
     /* (Loup) held + the F# on the right: back as saved, notes and sound (P1* shown before) */
     tap(B_HOME); wait_ms(200);
     EXPECT(!strcmp(V.status, "P1*"), "the changed pattern: status '%s' (P1*)", V.status);
@@ -3149,6 +3150,14 @@ static void sc_sections(void)
       EXPECT((Q.t[POS[2]].next == 2 || Q.t[POS[2]].cur == 2) && (Q.t[t].next == 3 || Q.t[t].cur == 3), "LAUNCH, ACID's clip 3: not queued alone (ACID %d, was %d)", Q.t[POS[2]].next, c3); }
     { int t0 = trk; turn(ENC_ALGORITHM, 2); wait_ms(200); EXPECT(ln_top == 2 && trk == t0 && sticky == PG_SONG && V.page == UI_LAUNCH, "LAUNCH, ALGORITHM: not scrolled (%d)", ln_top);
       shot("launch-scroll"); turn(ENC_ALGORITHM, -2); wait_ms(200); }
+    {   /* (LoVE, Loup 2026-12-21) 16 scenes: ALGORITHM to the last four, scene 16 launched, a clip copied there */
+      int d = POS[3]; turn(ENC_ALGORITHM, 20); wait_ms(200);
+      EXPECT(ln_top == SEQ_NPAT - 4, "LAUNCH: the last scenes not reached (%d)", ln_top); shot("launch-16");
+      int c = Q.t[d].cur;
+      seq_copy(&Q, d, c, 15); tapkey(scene_key(15)); wait_ms(300);
+      EXPECT(Q.t[d].pat[15].n == Q.t[d].pat[c].n && (Q.t[d].next == 15 || Q.t[d].cur == 15), "LAUNCH, scene 16: not queued (next %d, %d notes)", Q.t[d].next, Q.t[d].pat[15].n);
+      shot("launch-16-on"); turn(ENC_ALGORITHM, -20); wait_ms(200);
+      EXPECT(ln_top == 0, "LAUNCH: back to the first scenes (%d)", ln_top); tapkey(scene_key(3)); wait_ms(300); }
     { int d = POS[3], c = Q.t[d].cur, sk = scene_key(c); keydown(sk); wait_ms(300); EXPECT(ln_hold == sk, "LAUNCH, a scene held: not held"); shot("launch-copy");
       tapkey(scene_key(5)); wait_ms(200); keyup(sk); wait_ms(300);
       EXPECT(Q.t[d].pat[5].n == Q.t[d].pat[c].n && Q.t[d].pat[5].n && Q.t[d].next != 5 && Q.t[d].cur != 5, "LAUNCH, scene %d held, 6 tapped: PULSE not copied (%d notes) or launched", c + 1, Q.t[d].pat[5].n); }
@@ -3161,7 +3170,7 @@ static void sc_sections(void)
       for (int i = 0; i < 400 && Q.t[d].mute; i++) wait_ms(10);
       EXPECT(!Q.t[d].mute && Q.t[d].cur == c, "LAUNCH, PULSE's clip: not back on the bar");
       /* held + the F# on the right: back as saved (changed: CHANGES LOST, the F# again) */
-      int ck = clip_key(d, c), n0 = keep[d].n; seq_add(&Q, d, 2 * SEQ_TPS, SEQ_TPS, 1, 100);
+      int ck = clip_key(d, c), n0 = keep[d].h.n; seq_add(&Q, d, 2 * SEQ_TPS, SEQ_TPS, 1, 100);
       keydown(ck); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); tapkey(white_key[14] + 1); wait_ms(100); keyup(ck); wait_ms(200);
       EXPECT(Q.t[d].pat[c].n == n0 && !Q.t[d].mute && Q.t[d].cue == 0, "LAUNCH, PULSE's clip held + F#: not back as saved (%d notes, %d)", Q.t[d].pat[c].n, n0); }
     { int h = POS[1];                                                 /* (Loup) an empty cell tapped: a clip made there, kept by the project */
@@ -3953,7 +3962,7 @@ static void garble_all(void)
     garble(__start_twlow, (size_t)(__stop_twlow - __start_twlow));
     garble(&S, sizeof S); garble(&busA, sizeof busA); garble(&busB, sizeof busB); garble(abuf, sizeof abuf); garble(&Q, sizeof Q);
     garble(&HIST, sizeof HIST); garble(pmem, sizeof pmem); garble(sbuf, sizeof sbuf); garble(&PS, sizeof PS); garble(tilebuf, sizeof tilebuf);
-    garble(ft_ev, sizeof ft_ev); garble(fb_nm, sizeof fb_nm);
+    garble(ft_ev, sizeof ft_ev);
 }
 int main(int argc, char **argv)
 {

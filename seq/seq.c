@@ -15,12 +15,84 @@ SEQ_COLD void seq_init(seq_t *s, float rate, float bpm, seq_hist *hist)
     if (hist) hist->n_undo = hist->n_redo = 0;
     for (int t = 0; t < SEQ_NTRK; t++) {
         s->t[t].next = SEQ_NONE; s->t[t].lock_step = -1; s->t[t].div = SEQ_DIV_16; s->t[t].gate = 100;
-        for (int p = 0; p < SEQ_NPAT; p++) s->t[t].pat[p].steps = 16;
     }
+    seq_pool_reset(s);
 }
 void seq_set_bpm(seq_t *s, float bpm) { s->bpm = bpm < 30.0f ? 30.0f : bpm > 300.0f ? 300.0f : bpm; }
 
 static seq_pat *cur(seq_t *s, int t) { return &s->t[t].pat[s->t[t].cur]; }
+
+/* ---------------------------------------------------------------- the pools (LoVE 2026-12-21) */
+/* The patterns' rooms follow one another in the pools, in the order of t[].pat[] (pattern k = track k / SEQ_NPAT), with
+ * no gap: a room grown pushes the later ones up; when the pool is full, every room comes down to what its pattern holds
+ * (squeeze) first. Made from the main loop only (the audio's sequencer reads them there too, never meanwhile). */
+#define NPAT_ALL (SEQ_NTRK * SEQ_NPAT)
+#define PAT(s, k) (&(s)->t[(k) / SEQ_NPAT].pat[(k) % SEQ_NPAT])
+static int ev_used(const seq_t *s) { const seq_pat *l = PAT(s, NPAT_ALL - 1); return (int)(l->ev - s->evp) + l->ecap; }
+static int lk_used(const seq_t *s) { const seq_pat *l = PAT(s, NPAT_ALL - 1); return (int)(l->lk - s->lkp) + l->lcap; }
+SEQ_COLD int seq_pool_free(const seq_t *s)
+{
+    int n = 0;
+    for (int k = 0; k < NPAT_ALL; k++) n += PAT(s, k)->n;
+    return SEQ_POOLEV - n;
+}
+SEQ_COLD void seq_pool_reset(seq_t *s)
+{
+    for (int k = 0; k < NPAT_ALL; k++) {
+        seq_pat *p = PAT(s, k);
+        p->ev = s->evp; p->lk = s->lkp; p->ecap = p->lcap = 0; p->n = 0; p->nlock = 0; p->steps = 16; p->made = 0;
+    }
+}
+void seq_buf_init(seq_patbuf *b) { b->h.ev = b->ev; b->h.lk = b->lk; b->h.ecap = SEQ_PATEV; b->h.lcap = SEQ_LOCKS; }
+static void squeeze(seq_t *s)
+{
+    seq_ev *e = s->evp; seq_lock *l = s->lkp;
+    for (int k = 0; k < NPAT_ALL; k++) {
+        seq_pat *p = PAT(s, k);
+        if (p->ev != e) memmove(e, p->ev, sizeof *e * p->n);
+        if (p->lk != l) memmove(l, p->lk, sizeof *l * p->nlock);
+        p->ev = e; p->ecap = (uint8_t)p->n; e += p->n;
+        p->lk = l; p->lcap = p->nlock; l += p->nlock;
+    }
+}
+/* pattern k's room made (as far as the pools go) for ne events, nl locks: a few more than asked, the next ones then
+ * cost no move */
+static void grow(seq_t *s, int k, int ne, int nl)
+{
+    seq_pat *p = PAT(s, k);
+    if (ne <= p->ecap && nl <= p->lcap) return;
+    if ((ne > p->ecap && ev_used(s) + ne - p->ecap > SEQ_POOLEV) || (nl > p->lcap && lk_used(s) + nl - p->lcap > SEQ_POOLLK)) squeeze(s);
+    int fe = SEQ_POOLEV - ev_used(s), fl = SEQ_POOLLK - lk_used(s);
+    if (ne > p->ecap) {
+        int d = ne - p->ecap; d = d < 8 ? 8 : d; if (d > SEQ_PATEV - p->ecap) d = SEQ_PATEV - p->ecap; if (d > fe) d = fe;
+        seq_ev *tail = p->ev + p->ecap;
+        memmove(tail + d, tail, sizeof *tail * (size_t)(s->evp + ev_used(s) - tail));
+        for (int j = k + 1; j < NPAT_ALL; j++) PAT(s, j)->ev += d;
+        p->ecap = (uint8_t)(p->ecap + d);
+    }
+    if (nl > p->lcap) {
+        int d = nl - p->lcap; d = d < 4 ? 4 : d; if (d > SEQ_LOCKS - p->lcap) d = SEQ_LOCKS - p->lcap; if (d > fl) d = fl;
+        seq_lock *tail = p->lk + p->lcap;
+        memmove(tail + d, tail, sizeof *tail * (size_t)(s->lkp + lk_used(s) - tail));
+        for (int j = k + 1; j < NPAT_ALL; j++) PAT(s, j)->lk += d;
+        p->lcap = (uint8_t)(p->lcap + d);
+    }
+}
+int seq_room(seq_t *s, seq_pat *p, int ne, int nl)
+{
+    if (ne > SEQ_PATEV || nl > SEQ_LOCKS) return 0;
+    for (int t = 0; t < SEQ_NTRK; t++)
+        if (p >= s->t[t].pat && p < s->t[t].pat + SEQ_NPAT) { grow(s, t * SEQ_NPAT + (int)(p - s->t[t].pat), ne, nl); break; }
+    return ne <= p->ecap && nl <= p->lcap;
+}
+int seq_pat_assign(seq_t *s, seq_pat *to, const seq_pat *from)
+{
+    if (to == from) return 1;
+    if (!seq_room(s, to, from->n, from->nlock)) return 0;     /* (from's own room may have moved: read after) */
+    memcpy(to->ev, from->ev, sizeof(seq_ev) * from->n); memcpy(to->lk, from->lk, sizeof(seq_lock) * from->nlock);
+    to->n = from->n; to->nlock = from->nlock; to->steps = from->steps; to->made = from->made;
+    return 1;
+}
 /* the step an event belongs to: the nearest (a note played a little early is its step's, as heard; a nudged one
  * keeps its step); the last half step before the end belongs to step 1. -1: past the pattern's end */
 #ifdef HOST                              /* (3.4.4) the twin: the FM-1's time for each event looked at (TWIN_EV_NS) */
@@ -54,10 +126,21 @@ uint32_t seq_local(const seq_t *s, int trk, uint32_t tick) { return local_of(&s-
 /* ---------------------------------------------------------------- history */
 /* One array for both: h[0 .. n_undo) the states before each edit, h[n_undo .. n_undo + n_redo) the states an undo
  * left. Undo and redo swap a slot with the pattern, so the slot then holds what the other one needs. */
-static void swap_pat(seq_pat *a, seq_pat *b)
+static seq_pat *snap_of(seq_snap *x) { seq_buf_init(&x->p); return &x->p.h; }   /* (its arrays: where the slot is now) */
+static void swap_bytes(void *a, void *b, uint32_t n)
 {
     uint8_t *x = (uint8_t *)a, *y = (uint8_t *)b;
-    for (uint32_t i = 0; i < sizeof *a; i++) { uint8_t t = x[i]; x[i] = y[i]; y[i] = t; }
+    for (uint32_t i = 0; i < n; i++) { uint8_t t = x[i]; x[i] = y[i]; y[i] = t; }
+}
+static int swap_pat(seq_t *s, seq_snap *x)            /* 0: the pool has no room for what the slot holds */
+{
+    seq_pat *a = snap_of(x), *b = &s->t[x->trk].pat[x->pat];
+    int ne = a->n > b->n ? a->n : b->n, nl = a->nlock > b->nlock ? a->nlock : b->nlock;
+    if (!seq_room(s, b, ne, nl)) return 0;
+    swap_bytes(a->ev, b->ev, sizeof(seq_ev) * (uint32_t)ne); swap_bytes(a->lk, b->lk, sizeof(seq_lock) * (uint32_t)nl);
+    swap_bytes(&a->n, &b->n, sizeof a->n); swap_bytes(&a->steps, &b->steps, sizeof a->steps);
+    swap_bytes(&a->nlock, &b->nlock, 1); swap_bytes(&a->made, &b->made, 1);
+    return 1;
 }
 static void edit(seq_t *s, int trk, int pat)          /* before an edit: what it was, for undo; redo forgotten */
 {
@@ -66,38 +149,36 @@ static void edit(seq_t *s, int trk, int pat)          /* before an edit: what it
     if (s->batch) { if (s->batch_done) return; s->batch_done = 1; }   /* one gesture, one undo */
     if (h->n_undo == SEQ_UNDO) { memmove(h->h, h->h + 1, sizeof h->h[0] * (SEQ_UNDO - 1)); h->n_undo--; }   /* the oldest goes */
     seq_snap *x = &h->h[h->n_undo++];
-    x->trk = (uint8_t)trk; x->pat = (uint8_t)pat; x->p = s->t[trk].pat[pat];
+    x->trk = (uint8_t)trk; x->pat = (uint8_t)pat; seq_pat_assign(s, snap_of(x), &s->t[trk].pat[pat]);
     h->n_redo = 0;
 }
 int seq_undo(seq_t *s)
 {
     seq_hist *h = s->hist;
     if (!h || !h->n_undo) return 0;
-    seq_snap *x = &h->h[--h->n_undo];
-    swap_pat(&x->p, &s->t[x->trk].pat[x->pat]);
-    h->n_redo++;
+    if (!swap_pat(s, &h->h[h->n_undo - 1])) return 0;
+    h->n_undo--; h->n_redo++;
     return 1;
 }
 int seq_redo(seq_t *s)
 {
     seq_hist *h = s->hist;
     if (!h || !h->n_redo) return 0;
-    seq_snap *x = &h->h[h->n_undo++];
-    swap_pat(&x->p, &s->t[x->trk].pat[x->pat]);
-    h->n_redo--;
+    if (!swap_pat(s, &h->h[h->n_undo])) return 0;
+    h->n_undo++; h->n_redo--;
     return 1;
 }
 
 /* ---------------------------------------------------------------- pattern edits */
-static int insert_i(seq_pat *p, seq_ev e)              /* kept sorted by tick: where it went, -1 if full */
+static int insert_i(seq_t *s, seq_pat *p, seq_ev e)    /* kept sorted by tick: where it went, -1 if full */
 {
-    if (p->n >= SEQ_PATEV) return -1;
+    if (!seq_room(s, p, p->n + 1, p->nlock)) return -1;
     int i = p->n;
     while (i > 0 && p->ev[i - 1].tick > e.tick) { p->ev[i] = p->ev[i - 1]; i--; }
     p->ev[i] = e; p->n++;
     return i;
 }
-static int insert(seq_pat *p, seq_ev e) { return insert_i(p, e) >= 0; }   /* 0 if full */
+static int insert(seq_t *s, seq_pat *p, seq_ev e) { return insert_i(s, p, e) >= 0; }   /* 0 if full */
 /* the events back in order after their ticks were moved (stable: equal ticks keep their order) */
 static __attribute__((noinline)) void sort_ev(seq_pat *p)
 {
@@ -138,7 +219,7 @@ SEQ_COLD void seq_step_toggle(seq_t *s, int trk, int step, int note, int vel)
             return;
         }
     seq_ev e = { (uint16_t)(step * SEQ_TPS), (uint16_t)(SEQ_TPS * 3 / 4), (uint8_t)note, (uint8_t)vel, SEQ_ALWAYS, 1 };
-    insert(p, e);
+    insert(s, p, e);
 }
 SEQ_COLD int seq_add(seq_t *s, int trk, uint32_t tick, uint32_t len, int note, int vel)
 {
@@ -149,7 +230,7 @@ SEQ_COLD int seq_add(seq_t *s, int trk, uint32_t tick, uint32_t len, int note, i
     edit(s, trk, s->t[trk].cur);
     tick %= pl; if (len < SEQ_TPS / 8) len = SEQ_TPS / 8; if (len > pl - 1) len = pl - 1;
     seq_ev e = { (uint16_t)tick, (uint16_t)len, (uint8_t)(note & 127), (uint8_t)(vel < 1 ? 1 : vel > 127 ? 127 : vel), SEQ_ALWAYS, 1 };
-    return insert(p, e);
+    return insert(s, p, e);
 }
 void seq_clear(seq_t *s, int trk)
 {
@@ -167,8 +248,8 @@ void seq_events_put(seq_t *s, int trk, const seq_ev *ev, int n)
     if (n > SEQ_PATEV) n = SEQ_PATEV;
     edit(s, trk, s->t[trk].cur);
     uint32_t pl = (uint32_t)p->steps * SEQ_TPS;
-    p->n = 0;
-    for (int i = 0; i < n; i++) if (!pl || ev[i].tick < pl) p->ev[p->n++] = ev[i];
+    p->n = 0; seq_room(s, p, n, p->nlock);
+    for (int i = 0; i < n && p->n < p->ecap; i++) if (!pl || ev[i].tick < pl) p->ev[p->n++] = ev[i];
     sort_ev(p);
 }
 SEQ_COLD void seq_erase_note(seq_t *s, int trk, int note)
@@ -183,8 +264,9 @@ SEQ_COLD void seq_erase_note(seq_t *s, int trk, int note)
 void seq_copy(seq_t *s, int trk, int from, int to)
 {
     if (from == to || from < 0 || to < 0 || from >= SEQ_NPAT || to >= SEQ_NPAT) return;
+    if (!seq_room(s, &s->t[trk].pat[to], s->t[trk].pat[from].n, s->t[trk].pat[from].nlock)) return;   /* (the pool full) */
     edit(s, trk, to);
-    s->t[trk].pat[to] = s->t[trk].pat[from];
+    seq_pat_assign(s, &s->t[trk].pat[to], &s->t[trk].pat[from]);
 }
 int seq_count(const seq_t *s, int trk) { return s->t[trk].pat[s->t[trk].cur].n; }
 
@@ -193,8 +275,8 @@ SEQ_COLD void seq_locks_put(seq_t *s, int trk, int pat, const uint8_t *lk, int n
 {
     if (trk < 0 || trk >= SEQ_NTRK || pat < 0 || pat >= SEQ_NPAT) return;
     seq_pat *p = &s->t[trk].pat[pat];
-    p->nlock = 0;
-    for (int i = 0; i < n && p->nlock < SEQ_LOCKS; i++)
+    p->nlock = 0; seq_room(s, p, p->n, n < SEQ_LOCKS ? n : SEQ_LOCKS);
+    for (int i = 0; i < n && p->nlock < p->lcap; i++)
         if (lk[3 * i] < p->steps && lk[3 * i + 1] < SEQ_LK_END) { seq_lock *l = &p->lk[p->nlock++]; l->step = lk[3 * i]; l->param = lk[3 * i + 1]; l->value = lk[3 * i + 2]; }
 }
 void seq_lock_set(seq_t *s, int trk, int step, int param, int value)
@@ -209,7 +291,7 @@ void seq_lock_set(seq_t *s, int trk, int step, int param, int value)
         memmove(&p->lk[i], &p->lk[i + 1], sizeof(seq_lock) * (size_t)(p->nlock - i - 1)); p->nlock--;
         return;
     }
-    if (i == p->nlock && p->nlock >= SEQ_LOCKS) return;
+    if (i == p->nlock && !seq_room(s, p, p->n, p->nlock + 1)) return;
     /* a knob turned held on a step makes many small changes: one undo step for the first only */
     if (i == p->nlock) { edit(s, trk, s->t[trk].cur); p->nlock++; }
     p->lk[i].step = (uint8_t)step; p->lk[i].param = (uint8_t)param; p->lk[i].value = (uint8_t)(value > 255 ? 255 : value);
@@ -302,19 +384,19 @@ SEQ_COLD int seq_ev_move(seq_t *s, int trk, int i, int dsteps, int copy)
     int from = step_of(p, e.tick), span = (e.len + SEQ_TPS / 2) / SEQ_TPS;
     int d = copy ? (span < 1 ? 1 : span) : dsteps;
     int t = (int)e.tick + d * SEQ_TPS, end = (int)p->steps * SEQ_TPS;
-    if (!d || t < 0 || t >= end || (copy && p->n >= SEQ_PATEV) || from < 0) return -1;
+    if (!d || t < 0 || t >= end || (copy && !seq_room(s, p, p->n + 1, p->nlock)) || from < 0) return -1;
     int to = step_of(p, (uint32_t)t), alone = 1, theirs = 0;
     for (int j = 0; j < p->n; j++) if (j != i && step_of(p, p->ev[j].tick) == from) alone = 0;
     for (int j = 0; j < p->nlock; j++) if (p->lk[j].step == to) theirs = 1;
     edit(s, trk, s->t[trk].cur);
     if (!copy) remove_at(p, i);
     e.tick = (uint16_t)t;
-    int at = insert_i(p, e);
+    int at = insert_i(s, p, e);
     if (!theirs && (alone || copy)) {
         int n = p->nlock;
         for (int j = 0; j < n; j++) if (p->lk[j].step == from) {
             if (!copy) p->lk[j].step = (uint8_t)to;
-            else if (p->nlock < SEQ_LOCKS) { p->lk[p->nlock] = p->lk[j]; p->lk[p->nlock].step = (uint8_t)to; p->nlock++; }
+            else if (seq_room(s, p, p->n, p->nlock + 1)) { p->lk[p->nlock] = p->lk[j]; p->lk[p->nlock].step = (uint8_t)to; p->nlock++; }
         }
     }
     return at;
@@ -365,7 +447,7 @@ SEQ_COLD int seq_pat_put2(seq_t *s, int trk, int pat, int first, int steps, cons
         if (t >= (uint32_t)p->steps * SEQ_TPS || x[4] > 127) continue;
         l = l < SEQ_TPS / 8 ? SEQ_TPS / 8 : l > (uint32_t)p->steps * SEQ_TPS ? (uint32_t)p->steps * SEQ_TPS : l;
         seq_ev e = { (uint16_t)t, (uint16_t)l, x[4], (uint8_t)(x[5] < 1 ? 1 : x[5] > 127 ? 127 : x[5]), w >= 8 ? x[6] : SEQ_ALWAYS, w >= 8 ? (uint8_t)((x[7] & 7u) < 1 ? (x[7] & 0x70u) | 1u : (x[7] & 7u) > 4 ? (x[7] & 0x70u) | 4u : x[7] & 0x77u) : 1 };
-        if (!insert(p, e)) break;
+        if (!insert(s, p, e)) break;
     }
     return p->n;
 }
@@ -379,7 +461,7 @@ SEQ_COLD int seq_step_write(seq_t *s, int trk, int step, const uint8_t *notes, i
     int at = -1;
     for (int k = 0; k < n; k++) {
         seq_ev e = { (uint16_t)(step * SEQ_TPS), len, notes[k], (uint8_t)(vel < 1 ? 1 : vel > 127 ? 127 : vel), cond, rat };
-        insert(p, e);
+        insert(s, p, e);
     }
     for (int i = 0; i < p->n; i++) if (n && step_of(p, p->ev[i].tick) == step && p->ev[i].note == notes[0]) { at = i; break; }
     return at;
@@ -504,9 +586,10 @@ SEQ_COLD void seq_resize_at(seq_t *s, int trk, int pat, int dir)
         for (int i = 0; i < n; i++) if (p->ev[i].tick >= len && p->ev[i].tick < 2 * len) kept = 1;
         for (int i = 0; i < p->nlock; i++) if (p->lk[i].step >= p->steps && p->lk[i].step < 2 * p->steps) kept = 1;
         if (!kept) {
-            for (int i = 0; i < n && p->n < SEQ_PATEV; i++) if (p->ev[i].tick < len) { seq_ev e = p->ev[i]; e.tick = (uint16_t)(e.tick + len); p->ev[p->n++] = e; }
+            seq_room(s, p, 2 * n < SEQ_PATEV ? 2 * n : SEQ_PATEV, 2 * p->nlock < SEQ_LOCKS ? 2 * p->nlock : SEQ_LOCKS);
+            for (int i = 0; i < n && p->n < p->ecap; i++) if (p->ev[i].tick < len) { seq_ev e = p->ev[i]; e.tick = (uint16_t)(e.tick + len); p->ev[p->n++] = e; }
             int nl = p->nlock;
-            for (int i = 0; i < nl && p->nlock < SEQ_LOCKS; i++) if (p->lk[i].step < p->steps) { seq_lock l = p->lk[i]; l.step = (uint8_t)(l.step + p->steps); p->lk[p->nlock++] = l; }
+            for (int i = 0; i < nl && p->nlock < p->lcap; i++) if (p->lk[i].step < p->steps) { seq_lock l = p->lk[i]; l.step = (uint8_t)(l.step + p->steps); p->lk[p->nlock++] = l; }
             sort_ev(p);
         }
         p->steps = (uint16_t)(p->steps * 2);
@@ -935,7 +1018,7 @@ void seq_key(seq_t *s, int note, int vel, int down, uint32_t latency_frames)
             uint32_t dt = (p->ev[j].tick + len - local) % len; if (dt > len / 2u) dt = len - dt;
             if (dt < SEQ_TPS / 2u) remove_at(p, j);
         }
-        insert(p, e);
+        insert(s, p, e);
         return;
     }
 }

@@ -14,6 +14,7 @@
 #include "charte.h"
 #include "vis.h"
 #include "../engine/engine.h"   /* (SP_*: which value is which) */
+#include "../seq/seq.h"         /* (SEQ_NPAT: LAUNCH's scenes) */
 
 /* ---------------------------------------------------------------- the colours */
 /* SLOOP 2.8.5's: the screen in five steps of one colour (MONO by default) on black, white the accent, its greys for the
@@ -923,8 +924,10 @@ static void page_launch(const ui_view *v)
         tsc(x + 25, 40, v->kind[t] ? v->kind[t] : "", t == v->trk ? litc(v->col[t]) : v->col[t]);
     }
     char b[8];
-    for (int r = 0; r < 8; r++) {
-        int y = Y0 + r * RH, in = r >= v->ln_top && r < v->ln_top + 4;
+    /* (LoVE 2026-12-21) 16 scenes: 8 rows shown, the four on the keys among them (ALGORITHM scrolls) */
+    int w0 = v->ln_top < 2 ? 0 : v->ln_top - 2 > SEQ_NPAT - 8 ? SEQ_NPAT - 8 : v->ln_top - 2;
+    for (int r = w0; r < w0 + 8; r++) {
+        int y = Y0 + (r - w0) * RH, in = r >= v->ln_top && r < v->ln_top + 4;
         if (!gfx_visible(0, y, GFX_W, RH)) continue;
         const ui_tile *t = &v->tile[r];
         int ask = (t->flags & TF_BLINK) && t->style == T_FRAME, q = 0;
