@@ -236,9 +236,18 @@ static void draw_head(const ui_view *v, const char *msg, int bad)
         *put_u(p, (uint32_t)(v->octave > 0 ? v->octave : -v->octave)) = 0;
         ts(x + 12, 1, "OCT", C_GRAY); ts(x + 40, 1, b, C_HI);
     }
-    /* the track: its number on its colour */
-    b[0] = (char)('1' + v->trk); b[1] = 0;
-    rect(166, 1, 16, 18, tcol(v)); ts(174 - ws(b) / 2, 1, b, RGB(0, 0, 0));   /* (caps 13 px centred in 18, on the tempo's line) */
+    if (v->ntab) {                                       /* (5.69, the foot's tabs) the track: its name on its colour, its sound beside it */
+        const char *en = v->kind[v->trk] ? v->kind[v->trk] : "", *sn = v->sound[v->trk] ? v->sound[v->trk] : "";
+        int same = 1; for (int k = 0; same && (sn[k] || en[k]); k++) same = sn[k] == en[k];
+        if (same && v->pad_names[0]) sn = v->pad_names[v->drum_sel & 15];
+        int tw = ws(cut(b, en, 8, 60)) + 8, tx = 208 - tw;
+        rect(tx, 1, tw, 18, tcol(v)); ts(tx + 4, 1, b, RGB(0, 0, 0));
+        int sx = (v->octave ? x + 64 : x) + 10;
+        if (tx - 6 - sx > 20) tsr(tx - 6, 1, cut(b, sn, 14, tx - 6 - sx), C_AMB);
+    } else {                                             /* the track: its number on its colour */
+        b[0] = (char)('1' + v->trk); b[1] = 0;
+        rect(166, 1, 16, 18, tcol(v)); ts(174 - ws(b) / 2, 1, b, RGB(0, 0, 0));   /* (caps 13 px centred in 18, on the tempo's line) */
+    }
     battery(v, 236, 1);
 }
 /* one column: LABEL / value / gauge, KNOB c's colour (white while turned, dim when it does nothing) */
@@ -323,6 +332,33 @@ static void graph_arp(const ui_view *v, uint16_t c)
         rect(x, y, 8, 6, c);
     }
 }
+/* (LoVE 5.69, Loup: "on sait où on en est dans les pages") the button's pages as GLO > MIX's rows: the one shown lit and
+ * underlined in the track's colour, the others dim; spread over x0..236, or (too many) a window round the one shown, a
+ * dim mark at a side cut */
+static void draw_tabs(const ui_view *v, int x0, int y)
+{
+    int n = v->ntab, at = v->tab_at, room = 236 - x0, w[10], s = 0, e;
+    if (!n || !gfx_visible(x0, y, GFX_W - x0, 20)) return;
+    for (int k = 0; k < n; k++) w[k] = ws(v->tab[k]);
+    for (;;) {                                           /* the first shown: the one shown and the next fit after it */
+        int t = 0; e = at + 1 < n ? at + 1 : at;
+        for (int k = s; k <= e; k++) t += w[k] + 8;
+        if (t - 8 <= room - (s ? 6 : 0) - (e < n - 1 ? 6 : 0) || s == at) break;
+        s++;
+    }
+    int t = 0; e = s;
+    while (e < n && t + w[e] <= room - (s ? 6 : 0) - (e < n - 1 ? 6 : 0)) t += w[e++] + 8;
+    int gap = 8;
+    if (!s && e == n && n > 1) { gap = (room - t + 8 * n) / (n - 1); if (gap > 16) gap = 16; }   /* (all of them: spread as MIX's) */
+    int x = x0;
+    if (s) { rect(x, y + 6, 2, 6, G3); x += 6; }
+    for (int k = s; k < e; k++) {
+        ts(x, y, v->tab[k], k == at ? C_HI : G3);
+        if (k == at) rect(x, y + 17, w[k], 2, tcol(v));
+        x += w[k] + gap;
+    }
+    if (e < n) rect(234, y + 6, 2, 6, G3);
+}
 /* the foot: the 16 steps in view as thin bars (the playhead under), then the engine, the sound, the page */
 static void draw_foot(const ui_view *v)
 {
@@ -337,6 +373,7 @@ static void draw_foot(const ui_view *v)
         else rect(sx, Y_FOOT + 9, 2, 2, C_DIM);
         if (f & UC_PLAY) rect(sx - 1, Y_FOOT + 13, 3, 3, WHITE);
     }
+    if (v->ntab) { draw_tabs(v, 4, Y_FOOT + 18); return; }   /* (5.69: the engine and its sound in the head) */
     const char *en = v->kind[v->trk] ? v->kind[v->trk] : "";
     int x = ts(4, Y_FOOT + 20, cut(b, en, 8, 72), C_HI);
     char ti[24]; cut(ti, v->page_name, 16, 120);
@@ -1235,7 +1272,11 @@ void ui_draw(const ui_view *v)
     switch (v->page) {
     case UI_TRACKS: page_tracks(v); break;
     case UI_LAYER: if (v->cols == 5) { layer_title3(v); tiles3(v); footer3(v); } else if (v->cols == 1) { layer_title(v); list_rows(v); dials(v, 184, 0, 0); } else { layer_title(v); tiles(v); dials(v, 184, 0, 0); } break;
-    case UI_PUNCH: layer_title(v); punch_tiles(v); dials(v, 184, 0, 0); break;
+    case UI_PUNCH: {                                     /* (5.69) FX > PUNCH, GLO > MUTE: the tabs right of the knobs */
+        layer_title(v); punch_tiles(v); dials(v, 184, 0, 0);
+        int k = 4; while (k > 0 && !(v->knob[k - 1].label && v->knob[k - 1].label[0])) k--;
+        if (k < 3 && v->ntab > 1) draw_tabs(v, 4 + 60 * k, 218);
+        break; }
     case UI_DRUMS: page_drums3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 4, 2, 232, 40); break;
     case UI_NOTES: page_notes3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 4, 2, 232, 40); break;
     case UI_KIT: if (is_drum_v(v)) page_drums(v); else page_frame(v); break;
