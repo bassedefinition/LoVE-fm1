@@ -486,6 +486,12 @@ static int trk_takes(int t, int eng)
 #define SM_BASE 2250
 #define sm_id(f) ((f) >= SM_BASE && (f) < SM_BASE + SMP_NUSR)
 static int lp_ok(int k) { return k >= 0 && k < LOVE_PADS_N; }
+/* (LoVE, Loup 2026-12-21) HALO's factory bank: love_pads[LOVE_HALO..], 32 DX7 voices shown in HALO's FACTORY after the FM6
+ * sounds; as a sound HB_BASE + the voice (LP_BASE's next 32 numbers are SM_BASE's); on the track as a bank voice is,
+ * PTCH B1..B27 (B27 for 27..32), the sound (preset_of) saying it is HALO's (no PTCH range to change: projects as they were) */
+#define HB_BASE 2600
+static int lp_k(int f) { return f >= HB_BASE && f < HB_BASE + 32 ? LOVE_HALO + f - HB_BASE : f >= LP_BASE && f < LP_BASE + LOVE_HALO ? f - LP_BASE : -1; }
+static int lp_id(int k) { return k >= LOVE_HALO ? HB_BASE + k - LOVE_HALO : LP_BASE + k; }
 /* (LoVE 2026-12-21) a DX7 voice's name (its VMEM's last 10 bytes) as shown: read where it is when asked, no longer kept
  * for every voice (4 KB of RAM, to the clips' 16 scenes); the last ones asked kept in a few rotating places */
 static char nm_ring[4][11]; static uint8_t nm_at;
@@ -539,7 +545,7 @@ COLD static const char *fbv_name(int f)
 }
 COLD static int snd_ok(int f)
 {
-    return f < 0 ? 0 : f < gb_npresets ? 1 : f >= UK_BASE ? 0 : sm_id(f) ? smp_user_nz(f - SM_BASE) > 0 : fb_split(f, 0) >= 0 ? fbv_ok(f) : f >= LP_BASE ? lp_ok(f - LP_BASE) : f >= FB_BASE ? 0 : f >= US_BASE && f < US_BASE + US_N && us_used(f - US_BASE);
+    return f < 0 ? 0 : f < gb_npresets ? 1 : f >= UK_BASE ? 0 : sm_id(f) ? smp_user_nz(f - SM_BASE) > 0 : fb_split(f, 0) >= 0 ? fbv_ok(f) : lp_k(f) >= 0 ? 1 : f >= FB_BASE ? 0 : f >= US_BASE && f < US_BASE + US_N && us_used(f - US_BASE);
 }
 /* (LoVE, Loup 2026-12-20) DUST has no factory samples now: the sounds made of them (SAMPLE's sets 0..4, SLICE's KIT and
  * LOOP) are not offered; DUST's modes still start from them, on a slot of yours */
@@ -547,7 +553,7 @@ COLD static int snd_ok(int f)
 COLD static const char *usr_label(int k);
 COLD static const char *dust_src(void);
 /* (a hidden one, a project or a clip from before 5.64: what DUST plays now, a slot of yours or NONE, never its old name) */
-COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : sm_id(f) ? usr_label(f - SM_BASE) : f >= 0 && f < gb_npresets && fact_smp(f) ? dust_src() : fb_split(f, 0) >= 0 ? fbv_name(f) : f >= LP_BASE ? lp_name(f - LP_BASE) : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
+COLD static const char *snd_name(int f) { return f >= UK_BASE ? "" : sm_id(f) ? usr_label(f - SM_BASE) : f >= 0 && f < gb_npresets && fact_smp(f) ? dust_src() : fb_split(f, 0) >= 0 ? fbv_name(f) : lp_k(f) >= 0 ? lp_name(lp_k(f)) : f >= FB_BASE ? "" : f >= US_BASE ? us_name(f - US_BASE) : f >= 0 && f < gb_npresets ? gb_presets[f].name : ""; }
 /* your favourites (as SLOOP 2.7's): 16 places, the first category of SOUNDS, each on its white key; kept with your sounds */
 COLD static int fav_ok(int f) { return snd_ok(f) && f < UK_BASE && !sm_id(f) && (f >= gb_npresets || (gb_presets[f].engine != ENG_DRUM && !fact_smp(f))); }
 /* (LoVE) a favourite the track shown can take (your sounds: checked when chosen, their engine is in the flash) */
@@ -582,6 +588,7 @@ COLD static int sb_list(int c, int first, int16_t *o)              /* category c
     if (!is_drum(trk)) {                                           /* (LoVE, Loup) a synth track's factory sounds: one category, FACTORY, by kind */
         if (!trk) return 0;                                        /* (DUST: none, its sounds are your slots, SAMPLES) */
         for (int k = 0; k < K_N; k++) for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == k && k != K_KIT && trk_takes(trk, gb_presets[i].engine) && !fact_smp(i)) { if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
+        if (trk_takes(trk, ENG_FM6)) for (int i = 0; i < 32; i++, n++) if (n >= first && n < first + 16) o[n - first] = (int16_t)(HB_BASE + i);   /* (HALO's factory bank) */
         return n;
     }
     for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].kind == c - 1 && trk_takes(trk, gb_presets[i].engine) && !(gb_presets[i].engine == ENG_DRUM && gb_presets[i].e[0])) {   /* (project 24: one PULSE kit; the LXR's 1..4 hidden) */ if (n >= first && n < first + 16) o[n - first] = (int16_t)i; n++; }
@@ -603,7 +610,8 @@ COLD static int sb_where(int f, int *cat)
     if (f >= UK_BASE) return -1;
     { int k, b = fb_split(f, &k); if (b >= 0) { *cat = SB_BANK + b; return k; } }
     if (sm_id(f)) { int k = f - SM_BASE, m = sm_kind(k), n = 0; if (m < 0) return -1; for (int i = 0; i < k; i++) n += sm_kind(i) == m; *cat = SB_SMP + m; return n; }
-    if (f >= LP_BASE) { int k = f - LP_BASE; if (!lp_ok(k)) return -1; *cat = SB_LP0 + k / 32; return k % 32; }
+    if (lp_k(f) >= LOVE_HALO) { int16_t o[16]; *cat = 1; return sb_list(1, 0, o) - 32 + lp_k(f) - LOVE_HALO; }   /* (HALO's factory: FACTORY's last 32) */
+    if (lp_k(f) >= 0) { int k = lp_k(f); *cat = SB_LP0 + k / 32; return k % 32; }
     if (f >= FB_BASE) return -1;
     if (f >= US_BASE) { *cat = SB_USER; return f - US_BASE; }
     if (f >= gb_npresets) return -1;
@@ -2379,10 +2387,10 @@ COLD static int fb_read(int b, uint32_t at)
 }
 static int16_t fm6_tried[NTRK];
 static int8_t fm6_bk[NTRK];                          /* (LoVE) the bank the track's voice was read from */
-COLD static int trk_bank(int t) { int b = fb_split(preset_origin(preset_of[t]), 0); return b < 0 ? 0 : b; }
+COLD static int trk_bank(int t) { int f = preset_origin(preset_of[t]), b = fb_split(f, 0); return lp_k(f) >= LOVE_HALO ? FB_NBK : b < 0 ? 0 : b; }   /* (FB_NBK: HALO's factory) */
 static int8_t fm6_sl[NTRK];                          /* (LoVE) the bank slot read for it */
 /* the bank slot track t plays: PTCH B1..B27; B27 for a sound from slots 27..32 is that slot (PTCH has 27 places) */
-COLD static int trk_slot(int t, int k) { int o; if (k == FM6_NBANK - 1 && fb_split(preset_origin(preset_of[t]), &o) >= 0 && o >= k) return o; return k; }
+COLD static int trk_slot(int t, int k) { int o, f = preset_origin(preset_of[t]); if (k == FM6_NBANK - 1 && (fb_split(f, &o) >= 0 || (o = lp_k(f) - LOVE_HALO) >= 0) && o >= k) return o; return k; }
 COLD static void fm6_bank_poll(void)
 {
     if (saving) return;
@@ -2397,6 +2405,7 @@ COLD static void fm6_bank_poll(void)
         }
         uint8_t m[128];
         if (fm6_user_id[t] == p) fm6_user_id[t] = -1;     /* (another slot behind the same PTCH: not the old voice meanwhile) */
+        if (b == FB_NBK) { if (gb_flash_ok) fm6_user_set(t, p, love_pads[LOVE_HALO + sl]); else fm6_tried[t] = -1; continue; }   /* (HALO's factory) */
         if (fbb_ok(b, sl) && !flash_read(fb_at[b] + (uint32_t)sl * 128u, m, 128)) fm6_user_set(t, p, m);
         else fm6_user_id[t] = -1;                        /* (a slot the bank has not: the init voice, not another bank's) */
     }
@@ -2425,7 +2434,7 @@ COLD static void home_from(const uint8_t *h)
     home_apply();
 }
 COLD static int us_bank(void);
-COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : sm_id(k) ? (engine == ENG_SAMPLE || engine == ENG_SLICE) && smp_user_nz(k - SM_BASE) : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : k >= LP_BASE ? lp_ok(k - LP_BASE) && engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
+COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : sm_id(k) ? (engine == ENG_SAMPLE || engine == ENG_SLICE) && smp_user_nz(k - SM_BASE) : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : lp_k(k) >= 0 ? engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
 COLD static int proj_fetch(uint32_t off, void *dst, uint32_t n) { return flash_read(proj_at + off, dst, n); }
 COLD static void load_after(project_extra *xp);
 /* the saved project opened (3.3.5: the one), read from the flash a part at a time; none: a new project */
@@ -3087,7 +3096,7 @@ COLD static int mix_cc(int c, int v)
 static void apply_preset(int t, int np);
 COLD static void ed_apply(int a, int k)               /* a track's sound from the editor: a preset, a bank's, a pad, yours, a kit */
 {
-    if (k >= UK_BASE) return; else if (fb_split(k, 0) >= 0) apply_bank(a, k); else if (k >= LP_BASE) apply_pad(a, k - LP_BASE); else if (k >= FB_BASE) return;
+    if (k >= UK_BASE) return; else if (fb_split(k, 0) >= 0) apply_bank(a, k); else if (lp_k(k) >= 0) apply_pad(a, lp_k(k)); else if (k >= FB_BASE) return;
     else if (k >= US_BASE) { if (!is_drum(a)) apply_user(a, k - US_BASE); } else if (k < gb_npresets && trk_takes(a, gb_presets[k].engine) && !fact_smp(k)) apply_preset(a, k);
 }
 /* program n: the n-th sound in PRESETS' order (the factory's, then yours); Bank Select before it reaches further, as
@@ -3123,7 +3132,7 @@ COLD static void midi_program(int t, int pc, int bank)
         return;
     }
     if (bank == 8) { if (pc < US_N && us_used(pc)) apply_user(t, pc); return; }
-    if (bank >= 9 && bank < 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-12: the DX7 pads, then the keys */
+    if (bank >= 9 && bank <= 9 + LOVE_PADS_NBANK) { if (pc < 32) apply_pad(t, (bank - 9) * 32 + pc); return; }   /* (LoVE) banks 9-12: the DX7 pads, then the keys; 13: HALO's factory bank */
     if (!t && !bank) { for (int k = 0, j = pc; k < SMP_NUSR; k++) if (sm_kind(k) >= 0 && !j--) { dust_on(2 - sm_kind(k), k); return; } return; }   /* (LoVE) DUST: program n = your n-th filled slot, as PRESETS lists them (no factory sounds) */
     int n = bank * 128 + pc, nf, np = midi_nth_preset(t, n, &nf);   /* (LoVE: the track's own sounds, in PRESETS' order) */
     if (np >= 0) { apply_preset(t, np); return; }
@@ -4585,9 +4594,9 @@ COLD static int apply_pad(int t, int k)
 {
     if (!trk_takes(t, ENG_FM6) || !lp_ok(k)) return 0;
     gb_track *q = &S.trk[t]; gb_patch *p = &q->patch;
-    gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, FM6_NFACTORY + FM6_NBANK + k); gb_patch_set(p, SP_TRIM, love_pads_trim[k]);
+    gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, k >= LOVE_HALO ? FM6_NFACTORY + (k - LOVE_HALO < FM6_NBANK ? k - LOVE_HALO : FM6_NBANK - 1) : FM6_NFACTORY + FM6_NBANK + k); gb_patch_set(p, SP_TRIM, love_pads_trim[k]);   /* (HALO's factory: PTCH B1..B27, as a bank voice) */
     q->mono_n = 0; q->mono_cur = -1;
-    preset_of[t] = LP_BASE + k; base_of_track(t); extras_from(t, 0, 0);
+    preset_of[t] = lp_id(k); base_of_track(t); extras_from(t, 0, 0);
     fm6_bank_poll();
     return 1;
 }
@@ -4609,7 +4618,7 @@ COLD static int snd_load(int f)                          /* a sound onto the tra
         char b[32], *p = put_s(b, to == 2 ? "KIT · " : to ? "SLICE · " : "SAMPLE · "); put_s(p, usr_label(k))[0] = 0; say(b); return 1;
     }
     if (fb_split(f, 0) >= 0) return apply_bank(trk, f);
-    if (f >= LP_BASE) return apply_pad(trk, f - LP_BASE);
+    if (lp_k(f) >= 0) return apply_pad(trk, lp_k(f));
     if (f >= FB_BASE) return 0;
     if (f >= US_BASE) { if (apply_user(trk, f - US_BASE)) return 1; say_bad(saving ? "SAVING" : "USER SOUND UNREADABLE"); return 0; }
     if (f < 0 || f >= gb_npresets || !trk_takes(trk, gb_presets[f].engine)) return 0;
