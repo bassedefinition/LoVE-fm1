@@ -48,6 +48,11 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     await pg.evaluate(async () => { SCN.length = 0; await scnRead(); scnPaint(); }); await pg.waitForTimeout(100);
     const t = await pg.evaluate(() => document.querySelectorAll('#tab_live .scn')[1].textContent), c = await pg.evaluate(() => SCN[1] && SCN[1].col);
     check(t.includes('DROP!X') && c === 3, 'LIVE: a scene named and coloured on the FM-1 (' + t + ', ' + c + ')'); }
+  { await pg.evaluate(() => clipSel(2, 0)); await pg.click('#tab_live .pad[data-tp="2.0"]', { button: 'right' }); await pg.waitForTimeout(200);   /* (LoVE) a clip's name */
+    await pg.click('#clipmenu .mi >> nth=6'); await pg.waitForTimeout(200); await pg.fill('#clipmenu input', 'bass a'); await pg.click('#clipmenu .btn'); await pg.waitForTimeout(500);
+    await pg.evaluate(async () => { CLN.length = 0; await clnRead(); clnPaint(); }); await pg.waitForTimeout(100);
+    const t = await pg.evaluate(() => document.querySelector('#tab_live .pad[data-tp="2.0"] .cn').textContent);
+    check(t === 'BASS A', 'LIVE: a clip named on the FM-1 (' + t + ')'); }
   { const r = await pg.evaluate(async () => {        /* (LoVE) the clips: copy, paste, duplicate, delete */
       await patWrite(0, 6, 16, [{ at: 0, len: 96, note: 60, vel: 100, cond: 0, rat: 1 }, { at: 384, len: 96, note: 64, vel: 90, cond: 0, rat: 1 }]);
       clipSel(0, 6); await clipCopy(); clipSel(0, 5); await clipPaste();

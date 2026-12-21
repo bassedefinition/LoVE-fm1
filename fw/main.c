@@ -411,6 +411,15 @@ static int8_t kpit[16]; static uint8_t kdec[16], kply[16]; static uint16_t ktog;
 COLD static void ktog_stop(void);
 /* (LoVE, Loup 2026-12-21) each scene's name (6 characters, from the editor) and colour (0 none, 1..8: app/ui.c SCN_COL), kept with the project */
 static uint8_t scn[SEQ_NPAT][PRJ_SCN] __attribute__((section(".lowbss")));   /* (not cleared: new_project does) */
+/* a name from the editor: 6 characters at most, upper case, the font's (space to _), leading spaces dropped, 0 after */
+COLD static void ed_name(uint8_t *d, const uint8_t *r, uint32_t n)
+{
+    uint32_t i = 0; int j = 0;
+    while (i < n && r[i] == ' ') i++;
+    for (; j < 6 && i < n; j++, i++) { int ch = r[i]; if (ch >= 'a' && ch <= 'z') ch -= 32; if (ch < 32 || ch > 95) break; d[j] = (uint8_t)ch; }
+    for (; j < 6; j++) d[j] = 0;
+}
+static uint8_t cln[NTRK][SEQ_NPAT][PRJ_CLN] __attribute__((section(".lowbss")));   /* (LoVE, Loup) each clip's name (6 characters, from the editor; new_project clears) */
 static void kcell_reset(void) { memset(kvol, 100, sizeof kvol); memset(kpit, 0, sizeof kpit); memset(kdec, 127, sizeof kdec); memset(kply, 1, sizeof kply); }
 /* (5.42, Loup) a KIT of yours from the editor: its cells' sheet, the last 160 bytes of its data ("KCEL" at header +24):
  * each cell 10 bytes, its NAME (6, upper case), VOLUME 0..100, PITCH -24..24, DECAY 1..127 (127 none), PLAY 1..4 */
@@ -1000,7 +1009,7 @@ COLD static void new_project(int with_loop)
     for (int t = 0; t < GB_NTRACK; t++) { sm_set(&S.trk[t].filt, 0.0f); sm_set(&S.trk[t].lcut, 0.0f); }
     for (int t = 0; t < NTRK; t++) { harm[t].root = 0; harm[t].scale = 0; harm[t].keys = KEYS_OFF; harm[t].chord = CH_OFF; harm[t].transpose = 0; }
     if (!ukit_ok) { for (int k = 0; k < UKIT_N; k++) kit_clear(k); ukit_ok = 1; }   /* (your kits: NEW keeps them) */
-    pkit = 0; kcell_reset(); memset(scn, 0, sizeof scn);
+    pkit = 0; kcell_reset(); memset(scn, 0, sizeof scn); memset(cln, 0, sizeof cln);
     base_from_sound(); ps_all(); keep_all();
     if (with_loop) preload();
     quiet_end();
@@ -1860,7 +1869,7 @@ COLD static void fill_view(ui_view *v)
         } else if (layer == BTN_SAVE) {
             /* (LoVE, Loup) LAUNCH, as the editor's session grid (app/ui.c page_launch) */
             uint16_t ac = TRK_COL[trk];
-            v->page = UI_LAUNCH; v->ln_top = (uint8_t)ln_top; v->ln_scn = (const uint8_t (*)[7])scn; v->ln_copy = (uint8_t)(ln_hold >= 0 ? ln_srow * 5 + ln_sone + 1 : 255);
+            v->page = UI_LAUNCH; v->ln_top = (uint8_t)ln_top; v->ln_scn = (const uint8_t (*)[7])scn; v->ln_cln = &cln[0][0][0]; v->ln_copy = (uint8_t)(ln_hold >= 0 ? ln_srow * 5 + ln_sone + 1 : 255);
             put_s(v->title, "CLIPS")[0] = 0; v->title_col = ac;
             if (ln_hold >= 0) put_s(v->sub, "ERASE SIZE PITCH SHIFT")[0] = 0;
             else if (Q.song_rec) put_s(v->sub, "SONG REC · PLAY YOUR CLIPS")[0] = 0;
@@ -2358,7 +2367,7 @@ COLD static void proj_extra(project_extra *xp)
 {
     sound_from_base();
     project_extra x; memset(&x, 0, sizeof x);
-    x.ps = &PS; x.keep = keep; x.ukit = ukit; x.pkit = pkit; memcpy(x.kvol, kvol, sizeof kvol); x.kpit = kpit; x.kdec = kdec; x.kply = kply; x.scn = scn;   /* (28: PULSE's kits) (4.0: PS's current ones and keep: as last saved; the live sound: the header) */
+    x.ps = &PS; x.keep = keep; x.ukit = ukit; x.pkit = pkit; memcpy(x.kvol, kvol, sizeof kvol); x.kpit = kpit; x.kdec = kdec; x.kply = kply; x.scn = scn; x.cln = &cln[0][0][0];   /* (28: PULSE's kits) (4.0: PS's current ones and keep: as last saved; the live sound: the header) */
     x.dly_div = (uint8_t)dly_div; x.fade = S.pk_fade;
     for (int t = 0; t < SEQ_NTRK; t++) { x.strum[t] = t < NTRK ? strum[t] : 0; x.vlead[t] = t < NTRK ? vlead[t] : 0; }
     for (int t = 0; t < SEQ_NTRK; t++) { const arp_cfg *c = &arpc[t < NTRK ? t : 0]; uint8_t *a = x.arp[t];
@@ -2468,7 +2477,7 @@ COLD static void load_project(int w)
     uint32_t n = 0, crc = 0;
     int have = flash_ok && store_proj_find(&proj_at, &n, &crc) == 0;
     proj = 0; safe_hold = 0; proj_used = have ? 1u : 0u;
-    project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit; x.kpit = kpit; x.kdec = kdec; x.kply = kply; x.scn = scn;
+    project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit; x.kpit = kpit; x.kdec = kdec; x.kply = kply; x.scn = scn; x.cln = &cln[0][0][0];
     if (have && project_load_from(&Q, &S, &x, proj_fetch, n, 0) == 0) {
         load_after(&x);
         say("PROJECT OPENED");
@@ -3707,7 +3716,7 @@ COLD static void ed_request(void)
     }
     case ED_NAMES: {                                          /* lists: 0 the factory sounds, 1 the kits, 2 yours, 3 the kinds */
         if (n < 2) { ed_err(ED_ERR_BAD); return; }
-        int kind = r[0], first = r[1] | (n >= 3 ? r[2] << 8 : 0), total = kind == 0 ? gb_npresets : kind == 1 ? GB_NKITS : kind == 2 ? US_N : kind == 4 ? NTRK * SEQ_NPAT : kind == 5 ? SEQ_NPAT : K_N;
+        int kind = r[0], first = r[1] | (n >= 3 ? r[2] << 8 : 0), total = kind == 0 ? gb_npresets : kind == 1 ? GB_NKITS : kind == 2 ? US_N : kind == 4 ? NTRK * SEQ_NPAT : kind == 5 ? SEQ_NPAT : kind == 6 ? NTRK * SEQ_NPAT : K_N;
         int cnt = total - first; cnt = cnt < 0 ? 0 : cnt > 36 ? 36 : cnt;
         r[0] = (uint8_t)kind; ed_w16(r + 1, first); ed_w16(r + 3, total); r[5] = (uint8_t)cnt;
         for (int i = 0; i < cnt; i++) {
@@ -3718,6 +3727,7 @@ COLD static void ed_request(void)
             else if (kind == 2) { nm = us_name(k); o[0] = (uint8_t)us_used(k); }
             else if (kind == 4) { int t = k / SEQ_NPAT, pt = k % SEQ_NPAT, ps = pt == PS.cur[t] ? preset_of[t] : PS.s[t][pt].preset, f = ps < -1 ? -ps - 2 : ps;   /* (LoVE) each clip's sound */
                                   o[0] = (uint8_t)(f & 255); o[1] = (uint8_t)((f >> 8) & 255); if (ps < -1) o[1] |= 0x80u; nm = f >= 0 ? snd_name(f) : ""; }
+            else if (kind == 6) { for (int j = 0; j < 13; j++) o[2 + j] = j < PRJ_CLN ? cln[k / SEQ_NPAT][k % SEQ_NPAT][j] : 0; continue; }   /* (LoVE) the clips' names */
             else if (kind == 5) { o[0] = scn[k][6]; for (int j = 0; j < 13; j++) o[2 + j] = j < 6 ? scn[k][j] : 0; continue; }   /* (LoVE) the scenes: colour, name */
             else nm = gb_kind_name[k];
             int j = 0; for (; j < 13 && nm && nm[j]; j++) o[2 + j] = (uint8_t)nm[j];
@@ -3760,11 +3770,9 @@ COLD static void ed_request(void)
         case 11: { int dt = -1; for (int t = 0; t < NTRK; t++) if (is_drum(t)) dt = t;      /* a drum pad's TUNE, DECAY */
                  if (dt >= 0 && a < 16) { gb_patch *p = &S.trk[dt].patch; int tu = (int8_t)b, de = (int8_t)c; p->dtune[a] = (int8_t)(tu < -8 ? -8 : tu > 7 ? 7 : tu); p->ddec[a] = gb_dpack(de, gb_dlev(p->ddec[a])); } } break;   /* (3.4.2: its level kept) */
         case 20: if (a <= UKIT_N + DRUM_NFKIT) { if (b == 1 && a && a <= UKIT_N) { kit_clear(a - 1); if (pkit == a) kit_choose(a); } else if (!b) kit_choose(a); } break;   /* (LoVE, 28) PULSE's kit a: played; b 1: yours, back to INIT */
+        case 24: if ((a >> 4) < NTRK) ed_name(cln[a >> 4][a & 15], r + 2, n > 2 ? n - 2 : 0); break;            /* (LoVE) a clip's name (track << 4 | clip), r[2..7] */
         case 23: if (a < SEQ_NPAT) {                                                                        /* (LoVE) a scene's colour b (0..8), its name r[3..8] (A-Z 0-9 signs) */
-                 uint32_t i = 3; int j = 0; scn[a][6] = (uint8_t)(b <= 8 ? b : 0);
-                 while (i < n && r[i] == ' ') i++;
-                 for (; j < 6 && i < n; j++, i++) { int ch = r[i]; if (ch >= 'a' && ch <= 'z') ch -= 32; if (ch < 32 || ch > 95) break; scn[a][j] = (uint8_t)ch; }
-                 for (; j < 6; j++) scn[a][j] = 0;
+                 scn[a][6] = (uint8_t)(b <= 8 ? b : 0); ed_name(scn[a], r + 3, n > 3 ? n - 3 : 0);
              } break;
         case 21: song_key(a); break;                                                                       /* (LoVE) SONG / SONG REC */
         case 22: ed_tone(a, b, 0); break;                                                                 /* (LoVE) GLUE COLOUR DUCK */
@@ -4095,6 +4103,7 @@ COLD static void ln_knob(int kn, int d)
         if (one >= 0 && t != one) continue;
         if (kn == 0) {
             if (seq_pat_erase(&Q, t, row)) any = 1;
+            memset(cln[t][row], 0, PRJ_CLN);   /* (its name too) */
             if (Q.t[t].cur == row && Q.playing) seq_mute(&Q, t, 1);   /* (the clip playing: stopped, as in Live) */
         }
         if (kn == 1) seq_resize_at(&Q, t, row, d);
@@ -4124,6 +4133,7 @@ COLD static void ln_copy(int row, int one)
         if (one >= 0 && t != one) continue;
         int cur = Q.t[t].cur;
         seq_copy(&Q, t, src, row);
+        memcpy(cln[t][row], cln[t][src], PRJ_CLN);   /* (its name along) */
         if (src == cur) ps_take(&PS, t, row, &S.trk[t].patch, base[t], preset_of[t]); else ps_copy(&PS, t, src, row);
         if (row == cur) { ps_give(&PS, t, row, &S.trk[t].patch, base[t], &preset_of[t]); commit_trk(t); }   /* (into the one playing: it plays so now) */
     }
@@ -5634,7 +5644,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         proj_used = store_proj_find(0, 0, 0) == 0 ? 1u : 0u;
         if (!proj_used && !safe_start) {                  /* (3.3.5) one project: the newest of the 8 places of 3.0 to 3.3.4, once */
             int old = store_old_latest(), n = old >= 0 ? store_old_load(old, sbuf, sizeof sbuf) : -1;
-            project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit; x.kpit = kpit; x.kdec = kdec; x.kply = kply; x.scn = scn;
+            project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit; x.kpit = kpit; x.kdec = kdec; x.kply = kply; x.scn = scn; x.cln = &cln[0][0][0];
             if (n > 0 && project_load(&Q, &S, &x, sbuf, (uint32_t)n) == 0) {
                 load_after(&x);
                 if (save_now() == 2) { static char m[40]; char *p = put_s(m, "ONE PROJECT NOW: YOUR PROJECT "); p = put_u(p, (uint32_t)old + 1); *p = 0; boot_msg = m; }

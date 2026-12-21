@@ -3,7 +3,7 @@
  * the set recorded as a WAV. Everything goes through ED_LIVE (fw/main.c): the panel's buttons and keys, the mix. */
 words({
   transport: 'Transport', play: 'PLAY', stop: 'STOP', rec: 'REC', fill: 'FILL', fillNext: 'FILL NEXT BAR', tap: 'TAP', swing: 'SWING', bpm: 'BPM',
-  songMode: 'SONG', songRec: 'SONG REC', cLaunch: 'Launch', cCopy: 'Copy', cPaste: 'Paste', cDup: 'Duplicate', cDel: 'Delete', cEdit: 'Edit in the sequencer', cCopied: 'Clip copied: ', cPasted: 'Clip pasted: ', cDeleted: 'Clip deleted: ', cDuped: 'Clip duplicated: ', cNoRoom: 'No empty slot below on this track', cKind: 'PULSE clips only go to PULSE (and the others not to it)', cEmpty: 'Nothing copied', cSnd: 'Clip sound…', cSndT: 'This clip\'s sound (recalled when it starts)', cSndSet: 'Clip sound: ', octD: 'OCT−', octU: 'OCT+',
+  songMode: 'SONG', songRec: 'SONG REC', cLaunch: 'Launch', cCopy: 'Copy', cPaste: 'Paste', cDup: 'Duplicate', cDel: 'Delete', cEdit: 'Edit in the sequencer', cName: 'Name…', cNameT: 'Clip name (6 characters, on the FM-1)', cCopied: 'Clip copied: ', cPasted: 'Clip pasted: ', cDeleted: 'Clip deleted: ', cDuped: 'Clip duplicated: ', cNoRoom: 'No empty slot below on this track', cKind: 'PULSE clips only go to PULSE (and the others not to it)', cEmpty: 'Nothing copied', cSnd: 'Clip sound…', cSndT: 'This clip\'s sound (recalled when it starts)', cSndSet: 'Clip sound: ', octD: 'OCT−', octU: 'OCT+',
   transportHelp: 'PLAY / STOP (Space), REC (Shift+R) as on the FM-1. FILL plays the fills while held; FILL NEXT BAR, one bar of them.\nSONG switches the loop and the song (SAVE + key 13 on the FM-1); SONG REC records the patterns you play into the song.\nBPM: drag, the wheel, or TAP four times.',
   patterns: 'Clips', all: 'ALL', scene: 'SCENE', pickTrk: 'this track on the FM-1', sceneTip: 'every track to this row\'s pattern (at the bar); right-click: its name and colour, shown on the FM-1\'s CLIPS', scnName: 'Scene name (6 characters, on the FM-1)', scnCol: 'Colour', scnOk: 'OK', scnSet: 'Scene named: ', muteTip: 'mute the track', stopTip: 'stop', patHelp: 'As in a DAW\'s session view: a column per track, a clip per pattern. Click a clip: it starts at the next bar (it blinks until then); the one playing is full, with its loop\'s progress; a clip with notes shows ▶. ▶ at the end of a row: that scene, every track. ■ under a track: mute it; ■ STOP: stop. Shift-click a clip: its row on every track. Select a clip (click it), then Ctrl+C copy, Ctrl+V paste, Ctrl+D duplicate (to the next empty slot), Delete delete, Enter launch; or right-click a clip for the same. Each clip keeps its own sound (its name in the clip), recalled when it starts: right-click > Clip sound… picks a preset for it; copy and duplicate take it along. A track\'s name: that track chosen on the FM-1.\nThe chain: + adds the pattern playing, in turn; while it is on, each pattern change queues the next one.',
   chain: 'Chain', chainOn: 'chain on', chainAdd: '+ pattern playing', chainClear: 'clear',
@@ -23,7 +23,7 @@ words({
   shortcuts: 'Space PLAY/STOP · Shift+R REC · Shift+1-8 a pattern for every track · ←→ track · ↑↓ octave · Esc PANIC · F fill (held)'
 }, {
   transport: 'Transport', play: 'PLAY', stop: 'STOP', rec: 'REC', fill: 'FILL', fillNext: 'FILL MESURE SUIV.', tap: 'TAP', swing: 'SWING', bpm: 'BPM',
-  songMode: 'SONG', songRec: 'SONG REC', cLaunch: 'Lancer', cCopy: 'Copier', cPaste: 'Coller', cDup: 'Dupliquer', cDel: 'Supprimer', cEdit: 'Éditer dans le séquenceur', cCopied: 'Clip copié : ', cPasted: 'Clip collé : ', cDeleted: 'Clip supprimé : ', cDuped: 'Clip dupliqué : ', cNoRoom: 'Pas de case vide plus bas sur cette piste', cKind: 'Les clips de PULSE ne vont que sur PULSE (et les autres pas dessus)', cEmpty: 'Rien de copié', cSnd: 'Son du clip…', cSndT: 'Le son de ce clip (rappelé quand il démarre)', cSndSet: 'Son du clip : ', octD: 'OCT−', octU: 'OCT+',
+  songMode: 'SONG', songRec: 'SONG REC', cLaunch: 'Lancer', cCopy: 'Copier', cPaste: 'Coller', cDup: 'Dupliquer', cDel: 'Supprimer', cEdit: 'Éditer dans le séquenceur', cName: 'Nommer…', cNameT: 'Nom du clip (6 caractères, sur le FM-1)', cCopied: 'Clip copié : ', cPasted: 'Clip collé : ', cDeleted: 'Clip supprimé : ', cDuped: 'Clip dupliqué : ', cNoRoom: 'Pas de case vide plus bas sur cette piste', cKind: 'Les clips de PULSE ne vont que sur PULSE (et les autres pas dessus)', cEmpty: 'Rien de copié', cSnd: 'Son du clip…', cSndT: 'Le son de ce clip (rappelé quand il démarre)', cSndSet: 'Son du clip : ', octD: 'OCT−', octU: 'OCT+',
   transportHelp: 'PLAY / STOP (Espace), REC (Maj+R) comme sur le FM-1. FILL joue les fills tant qu\'il est tenu ; FILL MESURE SUIV., une mesure.\nSONG passe de la boucle à la song (SAVE + touche 13 sur le FM-1) ; SONG REC enregistre dans la song les patterns que tu joues.\nBPM : glisse, la molette, ou TAP quatre fois.',
   patterns: 'Clips', all: 'TOUS', scene: 'SCÈNE', pickTrk: 'cette piste sur le FM-1', sceneTip: 'toutes les pistes sur le pattern de cette ligne (à la mesure) ; clic droit : son nom et sa couleur, affichés dans CLIPS sur le FM-1', scnName: 'Nom de la scène (6 caractères, sur le FM-1)', scnCol: 'Couleur', scnOk: 'OK', scnSet: 'Scène nommée : ', muteTip: 'couper la piste', stopTip: 'stop', patHelp: 'Comme la vue session d\'un DAW : une colonne par piste, un clip par pattern. Clic sur un clip : il part à la mesure suivante (il clignote jusque-là) ; celui qui joue est plein, avec l\'avancée de sa boucle ; un clip avec des notes montre ▶. ▶ en bout de ligne : cette scène, toutes les pistes. ■ sous une piste : la couper ; ■ STOP : arrêter. Maj-clic sur un clip : sa ligne sur toutes les pistes. Sélectionne un clip (clic), puis Ctrl+C copier, Ctrl+V coller, Ctrl+D dupliquer (vers la case vide suivante), Suppr supprimer, Entrée lancer ; ou clic droit sur un clip. Chaque clip garde son propre son (son nom dans le clip), rappelé quand il démarre : clic droit > Son du clip… lui choisit un preset ; copier et dupliquer l\'emportent. Le nom d\'une piste : la piste choisie sur le FM-1.\nLa chaîne : + ajoute le pattern qui joue, à la suite ; quand elle est active, chaque changement de pattern met le suivant en file.',
   chain: 'Chaîne', chainOn: 'chaîne active', chainAdd: '+ pattern qui joue', chainClear: 'vider',
@@ -379,20 +379,20 @@ async function clipPut(t, p, C) {
 async function clipPaste() {
   const c = LIVE.csel, C = LIVE.cclip; if (!c) return; if (!C) { log(L('cEmpty')); return; }
   if (C.drum !== (c.t === DRUM_T)) { log(L('cKind'), 'bad'); return; }
-  try { await clipPut(c.t, c.p, C); if (C.from) { await act(17, C.from.t << 4 | C.from.p, c.t << 4 | c.p); clipSnds(); } log(L('cPasted') + clipName(c.t, c.p), 'ok'); } catch (e) { fail(e); }
+  try { await clipPut(c.t, c.p, C); if (C.from) { await act(17, C.from.t << 4 | C.from.p, c.t << 4 | c.p); await clnSet(c.t, c.p, (CLN[C.from.t] || [])[C.from.p]); clipSnds(); } log(L('cPasted') + clipName(c.t, c.p), 'ok'); } catch (e) { fail(e); }
 }
 async function clipDup() {
   const c = LIVE.csel; if (!c || !LV) return;
   const used = LV.t[c.t].used; let q = -1; for (let i = c.p + 1; i < CLIP_N; i++) if (!(used >> i & 1)) { q = i; break; }
   if (q < 0) { log(L('cNoRoom'), 'bad'); return; }
-  try { const P = await patRead(c.t, c.p); await clipPut(c.t, q, { steps: P.steps, notes: P.notes, locks: P.locks }); await act(17, c.t << 4 | c.p, c.t << 4 | q); clipSnds(); clipSel(c.t, q); log(L('cDuped') + clipName(c.t, c.p) + ' → ' + (q + 1), 'ok'); } catch (e) { fail(e); }
+  try { const P = await patRead(c.t, c.p); await clipPut(c.t, q, { steps: P.steps, notes: P.notes, locks: P.locks }); await act(17, c.t << 4 | c.p, c.t << 4 | q); await clnSet(c.t, q, (CLN[c.t] || [])[c.p]); clipSnds(); clipSel(c.t, q); log(L('cDuped') + clipName(c.t, c.p) + ' → ' + (q + 1), 'ok'); } catch (e) { fail(e); }
 }
 async function clipDel() {
   const c = LIVE.csel; if (!c) return;
-  try { const P = await patRead(c.t, c.p); await clipPut(c.t, c.p, { steps: P.steps, notes: [], locks: [] }); log(L('cDeleted') + clipName(c.t, c.p), 'ok'); } catch (e) { fail(e); }
+  try { const P = await patRead(c.t, c.p); await clipPut(c.t, c.p, { steps: P.steps, notes: [], locks: [] }); await clnSet(c.t, c.p, ''); log(L('cDeleted') + clipName(c.t, c.p), 'ok'); } catch (e) { fail(e); }
 }
 async function clipSnds() {
-  try { await scnRead(); scnPaint(); } catch (e) {}
+  try { await scnRead(); scnPaint(); await clnRead(); clnPaint(); } catch (e) {}
   try { await clipSounds(); } catch (e) { return; }
   if (LIVE.pads) for (const t of SHOWN) (LIVE.pads[t] || []).forEach((d, q) => { const c = CS[t] && CS[t][q], s = d.querySelector('.snd'); if (s) s.textContent = c && c.k >= 0 ? c.name + (c.ed ? '*' : '') : ''; d.title = c && c.k >= 0 ? L('cSndT') + ': ' + c.name : ''; });
 }
@@ -408,6 +408,33 @@ function scnPaint() {
   (LIVE.scnBtns || []).forEach((d, p) => { const s = SCN[p] || { col: 0, name: '' }; d.textContent = '';
     if (s.col) { const k = el('span', '', '●'); k.style.color = SCN_COL[s.col]; d.append(k, ' '); }
     d.append('▶ ' + (s.name || String(p + 1))); d.title = (s.name ? (p + 1) + ' · ' : '') + L('sceneTip'); });
+}
+/* (LoVE, Loup) each clip's name (6 characters), shown in its cell on the FM-1's CLIPS (ED_NAMES kind 6, ED_LIVE op 24) */
+const CLN = [];
+const nameOk = v => v.toUpperCase().replace(/[^ -_]/g, '').trim().slice(0, 6);
+async function clnRead() {
+  let first = 0, total = 1;
+  while (first < total) { const b = await ask(ED.NAMES, [6, first & 255, first >> 8]); total = u16(b, 3); if (total !== NTRK * CLIP_N) return; const n = b[5]; if (!n) break;
+    for (let i = 0; i < n; i++) { const k = first + i; (CLN[k / CLIP_N | 0] = CLN[k / CLIP_N | 0] || [])[k % CLIP_N] = str(b, 6 + 15 * i + 2, 6); } first += n; }
+}
+function clnPaint() {
+  if (LIVE.pads) for (const t of SHOWN) (LIVE.pads[t] || []).forEach((d, q) => { const s = d.querySelector('.cn'), nm = CLN[t] && CLN[t][q]; if (s) { s.textContent = nm || String(q + 1); s.style.fontWeight = nm ? '700' : ''; } });
+}
+async function clnSet(t, p, nm) {
+  if (!P2()) return; nm = nameOk(nm || '');
+  LV = parseLive(await ask(ED.LIVE, [24, t << 4 | p, ...[...nm].map(c => c.charCodeAt(0))])); (CLN[t] = CLN[t] || [])[p] = nm; clnPaint();
+}
+function clipNameEdit(x, y) {
+  const c = LIVE.csel; if (!c) return; let m = $('clipmenu'); if (m) m.remove();
+  m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + Math.min(x, innerWidth - 240) + 'px;top:' + Math.min(y, innerHeight - 110) + 'px;z-index:50;padding:10px';
+  m.appendChild(el('div', 'dim', L('cNameT')));
+  const inp = document.createElement('input'); inp.maxLength = 6; inp.value = (CLN[c.t] && CLN[c.t][c.p]) || ''; inp.style.cssText = 'width:100%;margin:6px 0;text-transform:uppercase;font-weight:700';
+  inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^ -_]/g, ''); };
+  const ok = async () => { m.remove(); try { await clnSet(c.t, c.p, inp.value); log(clipName(c.t, c.p) + ' · ' + (nameOk(inp.value) || '-'), 'ok'); } catch (e) { fail(e); } };
+  inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') ok(); else if (ev.key === 'Escape') m.remove(); };
+  m.append(inp, button(L('scnOk'), ok, 'sm'));
+  document.body.appendChild(m); inp.focus(); inp.select();
+  setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', off); } }), 0);
 }
 function scnEdit(p, x, y) {
   let m = $('clipmenu'); if (m) m.remove();
@@ -446,7 +473,7 @@ function clipMenu(x, y) {
   let m = $('clipmenu'); if (m) m.remove();
   m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;z-index:50';
   const c = LIVE.csel;
-  for (const [k, f, key] of [['cLaunch', () => act(6, c.t, c.p), '↵'], ['cCopy', clipCopy, 'Ctrl+C'], ['cPaste', clipPaste, 'Ctrl+V'], ['cDup', clipDup, 'Ctrl+D'], ['cDel', clipDel, 'Suppr'], ['cSnd', () => clipSndPick(x, y), ''], ['cEdit', clipEdit, '']]) {
+  for (const [k, f, key] of [['cLaunch', () => act(6, c.t, c.p), '↵'], ['cCopy', clipCopy, 'Ctrl+C'], ['cPaste', clipPaste, 'Ctrl+V'], ['cDup', clipDup, 'Ctrl+D'], ['cDel', clipDel, 'Suppr'], ['cSnd', () => clipSndPick(x, y), ''], ['cName', () => clipNameEdit(x, y), ''], ['cEdit', clipEdit, '']]) {
     const b = el('div', 'mi'); b.append(el('span', '', L(k)), el('span', 'dim', key)); b.onclick = () => { m.remove(); f(); }; m.appendChild(b);
   }
   document.body.appendChild(m);
