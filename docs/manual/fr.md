@@ -118,7 +118,7 @@ La compilation produit aussi `build/fw/LoVE.fwsc`, un paquet au format de M-VAVE
 
 <b class="st ok">DISPONIBLE</b> LoVE a son propre démarrage : un écran titre, le cœur brillant en volume (celui des pages) et le mot **LoVE** dessiné, dans les couleurs des quatre pistes. Un bouton, une touche ou un potard interrompt l'animation.
 
-Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS, les quatre pistes (LEVEL, PAN, LO CUT, HI CUT) : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste le cœur (sur les pages sans dessin) et l'animation de démarrage. La pile : trois barres, stables sur batterie ; en charge (ordinateur ou chargeur), les barres acquises et la suivante qui clignote.
+Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS, les quatre pistes (LEVEL, PAN, LO CUT, HI CUT) : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste le cœur (sur les pages sans dessin, il bat au tempo : 8 images par temps, il gonfle et sautille sur le temps, pivote d'un côté puis de l'autre) et l'animation de démarrage. La pile : trois barres, stables sur batterie ; en charge (ordinateur ou chargeur), les barres acquises et la suivante qui clignote.
 
 # Prise en main {: .ch-love }
 
@@ -573,7 +573,7 @@ Page **PULSE** : banques KIT (kit, accord, decay, niveau), SON FRAPPÉ (les rég
 
 # Le séquenceur {: .ch-love }
 
-Le séquenceur de SLOOP 3, entier : **8 patterns par piste**, jusqu'à **128 pas**, chaque pattern avec son propre son.
+Le séquenceur de SLOOP 3, entier : **16 patterns par piste**, jusqu'à **128 pas**, chaque pattern avec son propre son.
 
 ## Écrire
 
@@ -631,7 +631,7 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 
 ## Lancer des clips <b class="st ok">DISPONIBLE</b>
 
-Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 8. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps. **Chaque clip garde son propre son** : il revient quand le clip démarre.
+Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 16. Les notes de tous les clips partagent une réserve de **4096 notes** (jusqu'à **128 par clip**) : un clip ne prend que la place de ses notes. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps. **Chaque clip garde son propre son** : il revient quand le clip démarre.
 
 ### Sur la FM-1 : l'écran de lancement
 
@@ -693,7 +693,7 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 <rect x="503" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <rect x="579" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <text x="20" y="182" class="d-s" style="fill:#3A3A42">touches blanches 1–4 de chaque piste : ses 4 scènes (la 1re, celle du haut de l'écran)</text>
-<text x="20" y="204" class="d-s" style="fill:#3A3A42">noires roses 1–4 : la scène entière, les 4 pistes ; ALGORITHM fait défiler les 8 scènes</text>
+<text x="20" y="204" class="d-s" style="fill:#3A3A42">noires roses 1–4 : la scène entière, les 4 pistes ; ALGORITHM fait défiler les 16 scènes</text>
 </svg>
 <p class="cap">Les touches de la FM-1, écran de lancement ouvert. Une touche lance à son relâchement, à la mesure.</p>
 </div>
@@ -702,7 +702,7 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 |---|---|
 | **lancer un clip** | sa touche blanche, relâchée : il part à la mesure suivante |
 | **lancer une scène** (les 4 pistes) | une des 4 premières touches noires |
-| **voir les autres scènes** | <kbd>ALGORITHM</kbd> tourné : les 8 scènes défilent, 4 sont sur le clavier |
+| **voir les autres scènes** | <kbd>ALGORITHM</kbd> tourné : les 16 scènes défilent, 8 lignes à l'écran, 4 sur le clavier |
 | **un clip neuf** | la touche d'une case vide : un clip neuf, gardé avec le projet |
 | **arrêter un clip** | la touche du clip qui joue : il s'arrête à la mesure ; encore : il repart |
 | **effacer, allonger, transposer, décaler un clip** | tenir sa touche (ou celle d'une scène) et tourner : KNOB 1 **ERASE** l'efface (case vide), KNOB 2 **SIZE** sa taille ×2 / ÷2, KNOB 3 **PITCH** sa hauteur au demi-ton (pas sur PULSE), KNOB 4 **SHIFT** le décale d'un pas ; un maintien = une annulation (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
@@ -799,7 +799,7 @@ Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne
 **SONG** : <kbd>SAVE</kbd> tapé (le lancement), puis <kbd>SELECT</kbd> un cran. Touche 1 : SONG / LOOP ; touche 2 : **SONG REC**, le morceau s'enregistre en direct. Il s'écrit aussi ligne par ligne (SONG : LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
-**Ce qui joue est libre, les 8 patterns sont sûrs.** Ce que vous changez en jouant est gardé par la sauvegarde automatique ; un pattern ne change que quand vous le sauvegardez. Un pattern que vous quittez puis rejouez revient tel qu'il a été sauvegardé. Tant que le pattern qui joue a des changements non sauvegardés, l'écran affiche une étoile après son numéro (**P1\***). Le premier appui qui le quitterait (ou le remettrait comme sauvegardé) affiche seulement **P1 CHANGED: AGAIN TO LEAVE** ; un nouvel appui dans les 3 s part, et les changements sont perdus. Pour les garder, tenez la touche (sauvegarde). <b class="st ok">DISPONIBLE</b>
+**Ce qui joue est libre, les 16 patterns sont sûrs.** Ce que vous changez en jouant est gardé par la sauvegarde automatique ; un pattern ne change que quand vous le sauvegardez. Un pattern que vous quittez puis rejouez revient tel qu'il a été sauvegardé. Tant que le pattern qui joue a des changements non sauvegardés, l'écran affiche une étoile après son numéro (**P1\***). Le premier appui qui le quitterait (ou le remettrait comme sauvegardé) affiche seulement **P1 CHANGED: AGAIN TO LEAVE** ; un nouvel appui dans les 3 s part, et les changements sont perdus. Pour les garder, tenez la touche (sauvegarde). <b class="st ok">DISPONIBLE</b>
 </div>
 
 # Mixage et effets {: .ch-love }
@@ -875,7 +875,7 @@ Dans la couche : KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-ha
 
 # Projets et sauvegarde {: .ch-love }
 
-- **Un seul projet** vit sur la FM-1, garanti de tenir même plein (4 pistes × 8 patterns de 128 pas, chaque pattern avec son son, ses notes et ses locks, le morceau).
+- **Un seul projet** vit sur la FM-1, garanti de tenir même plein (4 pistes × 16 patterns, 4096 notes en tout et jusqu'à 128 par pattern, chaque pattern avec son son, ses notes et ses locks, le morceau).
 - **Sauvegarde automatique** : à l'arrêt, après 2,5 s sans toucher, au plus toutes les 20 s, en mémoire flash, à l'abri d'une coupure de courant. Elle ne coupe jamais le son.
 - **Le voyant de <kbd>SAVE</kbd> clignote** (une fois par seconde) tant que des changements ne sont pas encore dans la mémoire flash : n'éteignez pas à ce moment-là. Il s'arrête dès que tout est sauvé.
 <p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> deux crans : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
