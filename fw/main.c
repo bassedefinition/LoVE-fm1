@@ -3933,7 +3933,11 @@ COLD static void leds(void)
             for (int w = 0; w < 16; w++) {
                 int r = ln_top + w % 4; const seq_track *q = &Q.t[w / 4];
                 panel_level(14 + white_key[w], q->cue && q->cur == r ? ((bl >> 1) & 1u ? 4 : 0) : q->cur == r && Q.playing && !q->mute ? 4 : q->next == r ? ((bl >> 1) & 1u ? 4 : 0) : 1);   /* (Loup: the clips playing alone lit) */
-                if (w < 5 && w != 3) panel_glow(15 + white_key[w]);   /* (the scenes' black keys) */
+            }
+            for (int b = 0; b < 4; b++) {               /* (Loup) a scene's black key as its clips: launched full, waiting blinks, else faint */
+                int r = ln_top + b, at = 0, wait = 0;
+                for (int t = 0; t < NTRK; t++) { at += Q.t[t].cur == r && !Q.t[t].cue; wait += Q.t[t].next == r || (Q.t[t].cue && Q.t[t].cur == r); }
+                panel_level(15 + white_key[b < 3 ? b : 4], at == NTRK && Q.playing ? 4 : wait && at + wait >= NTRK ? ((bl >> 1) & 1u ? 4 : 0) : 1);
             }
         } else for (int w = 0; w < 16; w += 4) panel_glow(14 + white_key[w]);
     } else {
