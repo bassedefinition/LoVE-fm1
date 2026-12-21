@@ -412,6 +412,16 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     return [...new Set(bad)]; });
   check(!gk.length, 'GENERATORS: 10 takes of NÉON, AURORE, SOIE, MARTEAU keep the four on the floor and the backbeat (' + gk + ')');
   check(!gh.length, 'GENERATORS: every genre, 16/32/64/128 steps: at most 128 notes, the bass in 28..62 and one voice, the chords in 48..84 (' + gh + ')');
+  check(await pg.evaluate(() => {   /* (Loup: "un sélecteur intro, break, drop, main, outro"): the same take shaped as a part */
+    const o = sec => genRender(GENRES[3], { steps: 64, dens: 50, root: 9, scale: 0, sec, seed: 42, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3] }), T = 64 * 96;
+    const M = o('main'), I = o('intro'), U = o('build'), B = o('break'), Dr = o('drop'), O = o('outro');
+    return JSON.stringify(M) === JSON.stringify(genRender(GENRES[3], { steps: 64, dens: 50, root: 9, scale: 0, seed: 42, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3] }))
+      && I[2].every(n => n.at >= T / 2) && !I[3].some(n => n.note === 2 && n.at < T * 0.75)
+      && !U[3].some(n => n.note <= 1 && n.at >= T - 1536) && U[3].filter(n => n.note === 2 || n.note === 3 || n.note === 8).length > 30
+      && !B[3].some(n => n.note <= 1) && JSON.stringify(B[1]) !== '[]' && B[1].map(n => n.note).join() === M[1].map(n => n.note).join()
+      && Dr[3].some(n => n.note === 11 && n.at === 0 && !n.cond) && O[2].every(n => n.at < T / 2)
+      && document.querySelectorAll('#tab_gen [data-sec]').length === 6;
+  }), 'GENERATORS: sections: MAIN = the take, INTRO bass from halfway, BUILD roll and no kick at the end, BREAK no kick and the same chords, DROP crash on the 1, OUTRO bass leaves halfway');
   await shot('generators');
   await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
   const gu = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
