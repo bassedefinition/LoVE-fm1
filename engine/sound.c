@@ -791,24 +791,71 @@ static void glue_block(gb_sound *s, float *ml, float *mr, const float *xl, const
     if (x_any) for (int n = 0; n < GB_BLOCK; n++) { ml[n] += xl[n]; mr[n] += xr[n]; }
 }
 
+/* a track's own parts, in place, before its level, pan and sends (snd_mix): runs[t] whether it goes on to them */
+GB_HOT __attribute__((noinline)) static void strip_pre(gb_sound *s, gb_bus *b, const gb_bus *other, uint32_t live, int t, uint8_t *runs)
+{
+    gb_track *k = &s->trk[t];
+    float *tl = b->l[t], *tr = b->r[t];
+    if (other && ((other->live >> t) & 1u)) {                          /* the other core's voices into ours */
+        const float *ol = other->l[t], *or_ = other->r[t];
+        if ((b->live >> t) & 1u) {
+            for (int n = 0; n < GB_BLOCK; n++) { tl[n] += ol[n]; tr[n] += or_[n]; }
+        } else {
+            for (int n = 0; n < GB_BLOCK; n++) { tl[n] = ol[n]; tr[n] = or_[n]; }
+        }
+    }
+    float sf = sm_step(&k->filt), su = sm_step(&k->lcut);
+    int run = (live >> t) & 1u;
+    /* 3.1.8: voices that sound, but below anything heard (-180 dB: a sample ended and held, its filter settled): the
+     * track gets silence, not their trace. A trace so small, kept up for as long as the key, took the track's
+     * filter and its distortion into the denormals at every sample (tests/denorm_test.c, the twin's monkey). */
+    if (run && b->pk[t] + (other ? other->pk[t] : 0.0f) < GB_TINY) for (int n = 0; n < GB_BLOCK; n++) tl[n] = tr[n] = 0.0f;
+    if (run) k->fx_tail = gb_pv(k->patch.p, SP_ITYPE) ? 64 : 0;
+    else if (k->fx_tail || tfx_busy(s, t)) {                           /* no voice: the SLICER's repeat, the INSERT's tail */
+        if (k->fx_tail) k->fx_tail--;
+        for (int n = 0; n < GB_BLOCK; n++) tl[n] = tr[n] = 0.0f;
+        run = 1;
+    } else tfx_slicer(s, t, 0, 0);                                     /* (the clock only) */
+    if (run) {
+        float dv = k->ks[KS_DIST];
+        tfx_slicer(s, t, tl, tr);
+        if (dv > 0.0f && k->patch.engine != ENG_DRUM) dist_block(tl, tr, dv, k->dist_st);
+        tfx_insert(s, t, tl, tr);
+        if (gb_absf(k->filt.cur + sf * GB_BLOCK) > 1e-4f) gb_svf_dj(tl, tr, k->filt.cur + sf * GB_BLOCK, k->filt_st, s->flt_q);
+        if (k->lcut.cur + su * GB_BLOCK > 1e-4f) gb_svf_dj(tl, tr, k->lcut.cur + su * GB_BLOCK, k->lcut_st, s->flt_q);
+        if (s->lowcut && k->patch.engine == ENG_DRUM) drum_speaker(tl, tr, spk_st[t]);
+    }
+    runs[t] = (uint8_t)run;
+}
+typedef struct { gb_sound *s; gb_bus *b; const gb_bus *other; uint32_t live, mask; uint8_t *runs; } strip_job;
+static void strip_job_run(void *a)
+{
+    strip_job *j = a;
+    for (int t = 0; t < GB_NTRACK; t++) if ((j->mask >> t) & 1u) strip_pre(j->s, j->b, j->other, j->live, t, j->runs);
+}
 GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
 {
-    uint32_t live = b->live;
-    if (other) {                                                       /* the other core's tracks into ours */
+    uint32_t live = b->live | (other ? other->live : 0u);
+    /* (LoVE) the tracks' own parts (the other core's voices added, SLICER DIST INSERT FILTER LO CUT), each in place:
+     * some on the second core while this one does the others (snd_split's way, by their cost), never a track that
+     * takes a shared buffer (tfx_pooled: those stay here, in their order). The same samples to the bit */
+    uint8_t runs[GB_NTRACK];
+    static strip_job sj;                                               /* (read by the other core: not on a stack) */
+    sj.s = s; sj.b = b; sj.other = other; sj.live = live; sj.runs = runs; sj.mask = 0;
+    if (other && gb_par_run) {
+        uint32_t c0 = 0, c1 = 0;
         for (int t = 0; t < GB_NTRACK; t++) {
-            if (!(other->live & (1u << t))) continue;
-            float *l = b->l[t], *r = b->r[t];
-            const float *ol = other->l[t], *or_ = other->r[t];
-            if (live & (1u << t)) {
-                GB_UNROLL4
-                for (int n = 0; n < GB_BLOCK; n++) { l[n] += ol[n]; r[n] += or_[n]; }
-            } else {
-                GB_UNROLL4
-                for (int n = 0; n < GB_BLOCK; n++) { l[n] = ol[n]; r[n] = or_[n]; }
-            }
+            const gb_track *k = &s->trk[t];
+            if (!((live >> t) & 1u) && !k->fx_tail && !tfx_busy(s, t)) continue;
+            uint32_t c = 1u + (k->ks[KS_DIST] > 0.0f ? 3u : 0u) + (gb_pv(k->patch.p, SP_ITYPE) ? 4u : 0u) + (k->filt.cur != 0.0f || k->filt.tgt != 0.0f ? 2u : 0u)
+                       + (k->lcut.cur != 0.0f || k->lcut.tgt != 0.0f ? 2u : 0u) + (gb_pv(k->patch.p, SP_SLCR) ? 2u : 0u);
+            if (c1 + c <= c0 && !tfx_pooled(s, t)) { sj.mask |= 1u << t; c1 += c; } else c0 += c;
         }
-        live |= other->live;
     }
+    int spar = sj.mask && gb_par_run(strip_job_run, &sj);
+    if (!spar) sj.mask = 0;
+    for (int t = 0; t < GB_NTRACK; t++) if (!((sj.mask >> t) & 1u)) strip_pre(s, b, other, live, t, runs);
+    if (spar && gb_par_wait && gb_par_wait() != 0) for (int t = 0; t < GB_NTRACK; t++) if ((sj.mask >> t) & 1u) strip_pre(s, b, other, live, t, runs);
     float (*trk_l)[GB_BLOCK] = b->l, (*trk_r)[GB_BLOCK] = b->r;
     /* the strips: level, pan, mute, sends; all smoothed (G3). The pan's sine at the block's two ends only, the
      * gains between them linear; a track with no voice this block is skipped (its smoothing still moves) */
@@ -827,25 +874,8 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
         gb_track *k = &s->trk[t];
         if (k->mute) sm_set(&k->level, 0.0f);
         float sl = sm_step(&k->level), sp = sm_step(&k->pan), sd = sm_step(&k->send_dly), sr = sm_step(&k->send_rev), sf = sm_step(&k->filt), sc = sm_step(&k->send_cho), su = sm_step(&k->lcut);
-        int run = (live >> t) & 1u;
-        /* 3.1.8: voices that sound, but below anything heard (-180 dB: a sample ended and held, its filter settled): the
-         * track gets silence, not their trace. A trace so small, kept up for as long as the key, took the track's
-         * filter and its distortion into the denormals at every sample (tests/denorm_test.c, the twin's monkey). */
-        if (run && b->pk[t] + (other ? other->pk[t] : 0.0f) < GB_TINY) for (int n = 0; n < GB_BLOCK; n++) trk_l[t][n] = trk_r[t][n] = 0.0f;
-        if (run) k->fx_tail = gb_pv(k->patch.p, SP_ITYPE) ? 64 : 0;
-        else if (k->fx_tail || tfx_busy(s, t)) {                       /* no voice: the SLICER's repeat, the INSERT's tail */
-            if (k->fx_tail) k->fx_tail--;
-            for (int n = 0; n < GB_BLOCK; n++) trk_l[t][n] = trk_r[t][n] = 0.0f;
-            run = 1;
-        } else tfx_slicer(s, t, 0, 0);                                 /* (the clock only) */
+        int run = runs[t];                                             /* (strip_pre) */
         if (run) {
-            float dv = k->ks[KS_DIST];
-            tfx_slicer(s, t, trk_l[t], trk_r[t]);
-            if (dv > 0.0f && k->patch.engine != ENG_DRUM) dist_block(trk_l[t], trk_r[t], dv, k->dist_st);
-            tfx_insert(s, t, trk_l[t], trk_r[t]);
-            if (gb_absf(k->filt.cur + sf * GB_BLOCK) > 1e-4f) gb_svf_dj(trk_l[t], trk_r[t], k->filt.cur + sf * GB_BLOCK, k->filt_st, s->flt_q);
-            if (k->lcut.cur + su * GB_BLOCK > 1e-4f) gb_svf_dj(trk_l[t], trk_r[t], k->lcut.cur + su * GB_BLOCK, k->lcut_st, s->flt_q);
-            if (s->lowcut && k->patch.engine == ENG_DRUM) drum_speaker(trk_l[t], trk_r[t], spk_st[t]);
             float lv0 = k->level.cur, lv1 = lv0 + sl * GB_BLOCK, pn0 = k->pan.cur, pn1 = pn0 + sp * GB_BLOCK;
             if (k->patch.engine != ENG_DRUM && s->duck_trk[t]) {   /* (LoVE: each track its own depth) */
                 float dd = (float)(s->duck_trk[t] > 100 ? 100 : s->duck_trk[t]) * 0.01f;

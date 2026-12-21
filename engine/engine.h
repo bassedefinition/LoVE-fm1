@@ -365,6 +365,7 @@ typedef struct { float l[GB_NTRACK][GB_BLOCK], r[GB_NTRACK][GB_BLOCK]; uint32_t 
 /* a track's SLICER and INSERT (trackfx.c) */
 int tfx_slicer(gb_sound *s, int t, float *l, float *r), tfx_insert(gb_sound *s, int t, float *l, float *r);
 int tfx_busy(const gb_sound *s, int t);
+int tfx_pooled(const gb_sound *s, int t);
 uint32_t tfx_slicer_view(int t, int pat);
 void tfx_reset(void);
 void texture_mix(gb_sound *s, float *ml, float *mr, float duck0, float duck1);

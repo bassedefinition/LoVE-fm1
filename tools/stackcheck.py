@@ -68,7 +68,7 @@ for m in re.finditer(r"\]\s+(\S+)\s+PROGBITS\s+([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9
 # the engines' table, the sequencer's hooks, the store's flash steps); any other is listed, its targets unknown
 ENG = sorted(f for f in taken if re.search(r"_(render|start|release|block|spread|stop|tick|on|off)$", f))
 FAM = {"irq_tick": ["tick"], "cpu1_main": ["job_voices", "job_par"],
-       "job_par": ["rev_job_run"], "snd_mix": ["par_run", "par_wait"],   # (LoVE: the mix's reverb, on the second core)
+       "job_par": ["rev_job_run", "strip_job_run"], "snd_mix": ["par_run", "par_wait"],   # (LoVE: the mix's reverb, on the second core)
        "seq_play": ["sq_on", "sq_off", "sq_locks"], "play_range": ["sq_on", "sq_off", "sq_locks"],
        "seq_advance_by": ["sq_switched"]}                       # (3.4.2: a pattern changed, its sound before its notes)
 # (3.4.3) the project's writer and reader serve the sound from inside (app/project.c project_yield)

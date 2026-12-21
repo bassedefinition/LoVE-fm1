@@ -386,6 +386,14 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
 /* a track's SLICER (before DIST) and INSERT (after it), and whether they still sound with no voice */
 int tfx_slicer(gb_sound *s, int t, float *l, float *r) { return slicer_run(s, t, l, r); }
 int tfx_insert(gb_sound *s, int t, float *l, float *r) { return insert_run(s, t, l, r); }
+/* (LoVE) may this track take or read a shared buffer this block (a STUTTER's recording, a FLANGER's or CHORUS's
+ * line): then it is made on the first core, in the tracks' order (snd_mix) */
+int tfx_pooled(const gb_sound *s, int t)
+{
+    const float *q = s->trk[t].patch.p;
+    return gb_pv(q, SP_SLCR) == SL_STUT || SLC[t].rec_on || SLC[t].loop || SLC[t].rec ||
+           gb_pv(q, SP_ITYPE) >= IT_FLANGER || INS[t].type >= IT_FLANGER;
+}
 int tfx_busy(const gb_sound *s, int t)
 {
     const slicer *c = &SLC[t];
