@@ -955,22 +955,39 @@ static void page_launch(const ui_view *v)
 }
 static void page_menu(const ui_view *v)
 {
-    static const char *const MS[9] = { "SCREEN", "LIGHTS", "AUDIO", "SEQ", "REC", "MIDI", "MIDI 2", "SYNC", "SYSTEM" };   /* (fw/main.c HOME_SEC) */
-    int sec = v->dpage % 9;
+    static const char *const MS[8] = { "PANEL", "AUDIO", "REC", "MIDI", "MIDI 2", "SYNC", "LOAD", "SYSTEM" };   /* (fw/main.c HOME_SEC) */
+    int sec = v->dpage % 8;
     char b[24];
     if (gfx_visible(0, 0, GFX_W, 21)) {
         const char *m = v->toast ? v->toast : v->info;
         if (m && m[0]) ts(4, 1, cut(b, m, 29, 232), C_HI);
-        else { ts(4, 1, "MENU", C_HI); char *p = b; const char *q = MS[sec]; while (*q) *p++ = *q++; *p++ = ' '; p = put_u(p, (uint32_t)sec + 1u); *p++ = '/'; p = put_u(p, 9u); *p = 0; tsr(236, 1, b, C_GRAY); }
+        else { ts(4, 1, "MENU", C_HI); char *p = b; const char *q = MS[sec]; while (*q) *p++ = *q++; *p++ = ' '; p = put_u(p, (uint32_t)sec + 1u); *p++ = '/'; p = put_u(p, 8u); *p = 0; tsr(236, 1, b, C_GRAY); }
         rect(0, H_HEAD, 240, 1, C_LINE);
     }
     int x = 4;
-    for (int i = sec < 2 ? 0 : sec - 2; i < 9; i++) {   /* the sections as tabs: this one lit (5.28: 12, from two before it) */
+    for (int i = sec < 2 ? 0 : sec - 2; i < 8; i++) {   /* the sections as tabs: this one lit (5.28: 12, from two before it) */
         int w = ws(MS[i]);
         if (x + w > 236) break;
         if (i == sec) rect(x - 2, H_HEAD + 3, w + 4, 18, C_LINE);
         ts(x, H_HEAD + 4, MS[i], i == sec ? WHITE : C_DIM);
         x += w + 6;
+    }
+    if (sec == 6) {                                      /* (LoVE) LOAD: where a half's time goes, a bar each (85 %: the guard cuts voices) */
+        static const char *const LN[7] = { "DUST", "HALO", "ACID", "PULSE", "MIX FX", "CORE 1", "CORE 2" };
+        for (int r = 0; r < 7; r++) {
+            int y = H_HEAD + 28 + r * 24 + (r >= 5 ? 12 : 0), pc = v->ld[r];
+            if (!gfx_visible(0, y, GFX_W, 20)) continue;
+            uint16_t c = r < 4 && v->col[r] ? v->col[r] : C_HI;
+            ts(4, y, LN[r], r < 4 ? c : C_GRAY);
+            if (r == 6 && pc == 255) { tsr(236, y, "OFF", C_DIM); continue; }
+            rect(60, y + 4, 116, 9, scale565(c, 1, 5));
+            rect(60, y + 4, (pc > 100 ? 100 : pc) * 116 / 100, 9, c);
+            if (r >= 5) rect(60 + 99, y + 1, 1, 15, C_GRAY);
+            char *p = put_u(b, (uint32_t)pc);
+            if (r == 5) { *p++ = '/'; p = put_u(p, v->ld[7]); }
+            *p++ = '%'; *p = 0; tsr(236, y, b, C_HI);
+        }
+        return;
     }
     for (int r = 0; r < 4; r++) {                        /* KNOB r + 1: its row, the value large */
         const ui_knob *k = &v->knob[r];

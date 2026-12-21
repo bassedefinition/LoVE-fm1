@@ -8,7 +8,7 @@
  * white keys become 16 tiles on the screen (rows of four) and KNOB 1-4 the four dials. A layer held and HOME
  * tapped: the layer stays open (LOCK), both hands free; any other button lets it go.
  *   HOME   tap: TRACKS (each track's sound, steps, level; KNOB LEVEL PAN LO CUT HI CUT, SELECT the tempo) · hold: the projects (keys
- *          1-8, 16 SAVE NOW); held + SELECT: the menu (SCREEN · LIGHTS, AUDIO, SEQ · SYSTEM, the calibration)
+ *          1-8, 16 SAVE NOW); held + SELECT: the menu (PANEL, AUDIO, REC, MIDI, MIDI 2, SYNC, LOAD, SYSTEM)
  *   SEQ    tap: the steps (QUANT, GATE; drums: the DRUMS grid, 16 sounds x 16 steps), again: NOTES (a synth track:
  *          the piano roll; keys write the step, KNOB STEP NOTE LEN FORCE, PRESETS the zoom, OCT+ held the note's sheet) · hold: STEPS (KNOB 2 DIV,
  *          3 SWING, 4 the length) (a key a step; a step held: KNOB note, velocity, ratchet, nudge;
@@ -834,11 +834,13 @@ static void click_block(int32_t *out)                   /* the metronome: a shor
         for (int c = 0; c < 2; c++) { int64_t y = (int64_t)out[2 * n + c] + (int32_t)x; out[2 * n + c] = (int32_t)(y > 8388607 ? 8388607 : y < -8388608 ? -8388608 : y); }
     }
 }
-static void job_voices(uint32_t arg) { (void)arg; snd_render_voices(&S, &busB, 1, 2); }
+/* (LoVE) MENU > LOAD: where the time goes, added up over the half second (time_ticks): each track's voices (both cores,
+ * the engine's vcost), core 0 waiting for core 2, core 2 at work (written by core 2 only, read while it is idle) */
+static uint32_t ld_wait, ld_wall, half_ticks; static volatile uint32_t c1_busy;
+static void job_voices(uint32_t arg) { (void)arg; uint32_t t = time_ticks(); snd_render_voices(&S, &busB, 1, 2); c1_busy += time_ticks() - t; }
 /* ---------------------------------------------------------------- the device's settings (HOME held, SELECT) */
-/* as SLOOP's menu has them: SCREEN and LIGHTS (KNOB ACCEL; LIGHTS, KEYS, NOTES), AUDIO (SPEAKER LOWCUT, USB AUDIO, USB
- * RATE, FILTER RESO), SEQ and SYSTEM (DRUM PREVIEW, 2ND CORE, MIDI LEARN CLEAR, HARDWARE CALIBRATION). Kept with the
- * projects (project_extra.home), taken at power-on only */
+/* (LoVE 5.75, Loup: the menu sorted) PANEL (LIGHTS, KEYS, NOTES, KNOB ACCEL), AUDIO (SPEAKER LOWCUT, USB AUDIO, USB RATE,
+ * FILTER RESO), REC (DRUM PREVIEW), LOAD (2ND CORE). Kept with the projects (project_extra.home), taken at power-on only */
 enum { HS_ACCEL, HS_LIGHTS, HS_KEYS, HS_NOTES, HS_LOWCUT, HS_USB, HS_RATE, HS_RESO, HS_DPREV, HS_CORE2, HS_N };
 static uint8_t hs[HS_N] = { 1, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
 static const uint8_t HS_MAX[HS_N] = { 1, 3, 3, 1, 1, 1, 2, 10, 1, 1 };
@@ -892,9 +894,9 @@ static void clock_out_block(void)
 static void record_now(int t);
 /* (LoVE) the mix's reverb on the second core (engine/sound.c snd_mix), as the voices; a failure as theirs */
 static void (*par_fn)(void *); static void *par_arg;
-static void job_par(uint32_t arg) { (void)arg; par_fn(par_arg); }
+static void job_par(uint32_t arg) { (void)arg; uint32_t t = time_ticks(); par_fn(par_arg); c1_busy += time_ticks() - t; }
 static int par_run(void (*fn)(void *), void *arg) { if (!two || !hs[HS_CORE2]) return 0; par_fn = fn; par_arg = arg; return cpu1_run(job_par, 0); }
-static int par_wait(void) { if (cpu1_wait(4000u) == 0) return 0; cpu1_stop(); two = 0; c1_fail++; if (!c1_lost) c1_lost = 1; return -1; }
+static int par_wait(void) { uint32_t t = time_ticks(); int r = cpu1_wait(4000u); ld_wait += time_ticks() - t; if (r == 0) return 0; cpu1_stop(); two = 0; c1_fail++; if (!c1_lost) c1_lost = 1; return -1; }
 __attribute__((noinline)) static void render_block(int32_t *out)
 {
     crumb.fx = (uint32_t)(S.pk.fx + 1); crumb.blocks = gb_blocks; crumb_at(W_SEQ);
@@ -929,7 +931,8 @@ __attribute__((noinline)) static void render_block(int32_t *out)
     if (two && hs[HS_CORE2]) snd_split(&S);
     if (two && hs[HS_CORE2] && cpu1_run(job_voices, 0)) {
         snd_render_voices(&S, &busA, 0, 2);
-        if (cpu1_wait(4000u) != 0) { cpu1_stop(); two = 0; c1_fail++; if (!c1_lost) c1_lost = 1; snd_render_voices(&S, &busB, 1, 2); }
+        uint32_t tw = time_ticks(); int r = cpu1_wait(4000u); ld_wait += time_ticks() - tw;
+        if (r != 0) { cpu1_stop(); two = 0; c1_fail++; if (!c1_lost) c1_lost = 1; snd_render_voices(&S, &busB, 1, 2); }
         crumb_at(W_MIX); snd_mix(&S, &busA, &busB, out);
     } else {
         snd_render_voices(&S, &busA, 0, 1);
@@ -1299,6 +1302,18 @@ static void stack_mark(void)                         /* (from main's frame: ever
 static uint8_t key_nn[27];                  /* (each key's notes sounding: the panel's part, below) */
 /* ---------------------------------------------------------------- the screen: the view */
 static uint32_t load_avg, load_peak, load_max;         /* load_max: the worst since power-on */
+static uint8_t load_trk[4], load_mix, load_c2;          /* (LoVE) MENU > LOAD: % of a half, each track's voices, the rest, core 2 */
+COLD static uint8_t pc8(uint32_t x, uint32_t span) { x /= span; return (uint8_t)(x > 255u ? 255u : x); }
+/* (LoVE) MENU > LOAD, twice a second (core 2 idle): each track's voices (both cores, the engine's vcost), both cores'
+ * work less those (mix, effects, sequencer), core 2's alone */
+COLD __attribute__((noinline)) static void load_stat(uint32_t halves)
+{
+    uint32_t span = halves * half_ticks / 100u + 1u, all = (ld_wall > ld_wait ? ld_wall - ld_wait : 0u) + c1_busy, v = 0;
+    for (int t = 0; t < 4; t++) { uint32_t x = S.vcost[0][t] + S.vcost[1][t]; load_trk[t] = pc8(x, span); v += x; }
+    load_mix = pc8(all > v ? all - v : 0u, span); load_c2 = pc8(c1_busy, span);
+    for (int t = 0; t <= GB_NTRACK; t++) S.vcost[0][t] = S.vcost[1][t] = 0;
+    ld_wall = ld_wait = 0; c1_busy = 0;
+}
 COLD static void knob(ui_view *v, int i, const char *label, const char *val, int bar, int hot)
 {
     ui_knob *k = &v->knob[i];
@@ -1438,14 +1453,15 @@ COLD static void dg_sheet_do(void)                              /* OCT+ tapped i
 COLD static int force_of(int vel, int acc) { return acc ? 7 : vel7(vel); }
 static const char *const FORCE[8] = { "GHOST", "LIGHT", "SOFT", "MEDIUM", "NORM", "STRONG", "HARD", "ACC" };
 /* ---------------------------------------------------------------- HOME: the menu's sections, the calibration */
-/* (4.0) SLOOP 2.8.5's menu: SCREEN, LIGHTS, AUDIO, SEQ, SYSTEM (0: the project, HOME held: its keys OPEN NEW SAVE) */
-/* (5.28, Loup: GLO for playing) the setup pages GLO had, sections of the menu: their page's knobs, as on GLO (HOME_PG; app/ui.c MS) */
-#define HOME_NSEC 10
-static const char *const HOME_SEC[HOME_NSEC] = { "PROJECT", "SCREEN", "LIGHTS", "AUDIO", "SEQ", "REC", "MIDI", "MIDI 2", "SYNC", "SYSTEM" };   /* (5.48: DUCK TEXTURE on GLO) */
-static const uint8_t HOME_PG[HOME_NSEC] = { 0, 0, 0, 0, 0, PG_GREC, PG_MIDI, PG_MIDI2, PG_SYS, 0 };
-static const int8_t HOME_ROW[HOME_NSEC][4] = { { -1, -1, -1, -1 }, { HS_ACCEL, -1, -1, -1 }, { HS_LIGHTS, HS_KEYS, HS_NOTES, -1 },
-                                       { HS_LOWCUT, HS_USB, HS_RATE, HS_RESO }, { HS_DPREV, -1, -1, -1 }, { -1 }, { -1 }, { -1 }, { -1 },
-                                       { HS_CORE2, -3, -2, -5 } };   /* (-5: the version, 3.4.0) */
+/* (0: the project, HOME held: its keys OPEN NEW SAVE) (LoVE 5.75, Loup) sorted: what the panel does, the sound, the
+ * takes, the wires, the clock, the load, the machine; the setup pages GLO had: their page's knobs (HOME_PG; app/ui.c MS) */
+#define HOME_NSEC 9
+#define HOME_LOAD 7
+static const char *const HOME_SEC[HOME_NSEC] = { "PROJECT", "PANEL", "AUDIO", "REC", "MIDI", "MIDI 2", "SYNC", "LOAD", "SYSTEM" };
+static const uint8_t HOME_PG[HOME_NSEC] = { 0, 0, 0, PG_GREC, PG_MIDI, PG_MIDI2, PG_SYS, 0, 0 };
+static const int8_t HOME_ROW[HOME_NSEC][4] = { { -1, -1, -1, -1 }, { HS_LIGHTS, HS_KEYS, HS_NOTES, HS_ACCEL },
+                                       { HS_LOWCUT, HS_USB, HS_RATE, HS_RESO }, { -1 }, { -1 }, { -1 }, { -1 },
+                                       { HS_CORE2, -1, -1, -1 }, { -5, -3, -1, -1 } };   /* (-5: the version, -3: the calibration) */
 static const char *const HS_LABEL[HS_N] = { "KNOB ACCEL", "LIGHTS", "KEYS", "NOTES", "SPEAKER LOWCUT", "USB AUDIO", "USB RATE", "FILTER RESO", "DRUM PREVIEW", "2ND CORE" };
 COLD static const char *home_value(int i, char *b)
 {
@@ -1499,21 +1515,21 @@ COLD static void cal_tick(void)
     }
 }
 COLD static void home_do(int w);
+COLD static void ml_clear(void)                         /* MIDI 2 > LEARN CLEAR */
+{
+    int n = ml_count(); for (int j = 0; j < ML_N; j++) ml_tab[j] = 0;
+    char b[32], *p = put_s(b, "MIDI LEARN: "); if (n) { p = put_u(p, (uint32_t)n); p = put_s(p, " CCS FORGOTTEN"); } else p = put_s(p, "NO CC LEARNT"); *p = 0; say(b);
+}
 COLD static void home_knob(int sec, int kn, int d)
 {
     int i = HOME_ROW[sec][kn];
-    if (i == -2) {                                       /* LEARN CLEAR */
-        if (d <= 0) return;
-        int n = ml_count(); for (int j = 0; j < ML_N; j++) ml_tab[j] = 0;
-        char b[32], *p = put_s(b, "MIDI LEARN: "); if (n) { p = put_u(p, (uint32_t)n); p = put_s(p, " CCS FORGOTTEN"); } else p = put_s(p, "NO CC LEARNT"); *p = 0; say(b);
-        t_input = time_ticks(); return;
-    }
     if (i == -3) { if (d > 0) cal_start(); return; }
     if (i < 0) return;
     int v = hs[i] + d; hs[i] = (uint8_t)(v < 0 ? 0 : v > HS_MAX[i] ? HS_MAX[i] : v);
     home_apply();
     if (i == HS_LOWCUT) say(hs[i] ? "LOWCUT: OUT -12 DB AT 55 HZ, USB WHOLE" : "LOWCUT OFF: ALL THE LOWS");
     if (i == HS_RATE) say(hs[i] ? "USB AUDIO: THIS RATE ONLY" : "USB AUDIO: THE COMPUTER'S RATE");
+    if (i == HS_CORE2) say(hs[i] ? "2ND CORE ON" : "2ND CORE OFF: ALL ON CORE 1");
 }
 COLD static void sb_view(ui_view *v)                    /* SOUNDS: the category, its page, the 16 sounds as tiles */
 {
@@ -1863,10 +1879,14 @@ COLD static void fill_view(ui_view *v)
         } else if (layer == BTN_HOME && home_sec) {             /* the menu: a section's four settings */
             v->page = UI_MENU; v->dpage = (uint8_t)(home_sec - 1);   /* (4.0: drawn as SLOOP 2.8.5's menu) */
             put_s(v->title, "MENU")[0] = 0; put_s(v->sub, HOME_SEC[home_sec])[0] = 0;
+            if (home_sec == HOME_LOAD) {                     /* (LoVE) LOAD: each track's voices, the rest, the cores (app/ui.c) */
+                for (int t = 0; t < 4; t++) v->ld[t] = load_trk[t];
+                v->ld[4] = load_mix; v->ld[5] = (uint8_t)(load_avg > 255u ? 255u : load_avg); v->ld[6] = two && hs[HS_CORE2] ? load_c2 : 255u;
+                v->ld[7] = (uint8_t)(load_max > 255u ? 255u : load_max);
+            }
             for (int i = 0; i < 16; i++) tile(v, i, "", T_EMPTY, 0, 0);
             for (int i = 0; i < 4; i++) {
                 int r = HOME_ROW[home_sec][i];
-                if (r == -2) { char c[8]; *put_u(c, (uint32_t)ml_count()) = 0; knob(v, i, "MIDI LEARN CLEAR", ml_count() ? c : "NONE", -1, 0); continue; }
                 if (r == -3) { knob(v, i, "HARDWARE CALIBRATION", "", -1, 0); continue; }
                 if (r == -5) { knob(v, i, "VERSION", VERSION, -1, 0); continue; }
                 if (r == -1) { v->knob[i].label = 0; continue; }
@@ -2107,10 +2127,9 @@ COLD static void fill_view(ui_view *v)
             }
         } else if (pg == PG_MIDI || pg == PG_MIDI2 || pg == PG_SYS) {   /* (4.0, as SLOOP 2.8.5) SYSTEM, MIDI, MIDI 2 */
             v->page = UI_GENERIC;
-            if (pg == PG_SYS) {                               /* (LoVE 5.27) SYNC (OUT, IN: on MIDI; SYSTEM: the MENU's) */
-                knob(v, 0, "SYNC", midi_sync_name[MC.sync], MC.sync * 100, 0); v->knob[1].label = 0; v->knob[2].label = 0;
-                /* (LoVE) the load always (was only with USB on): the mean, then the worst since power-on */
-                *put_s(put_s(put_u(put_s(put_u(b, load_avg), "/"), load_max), "%"), two ? "" : " 1C") = 0;   /* (1C: core 2 off) */ knob(v, 3, "CPU", b, (int)load_avg, 0);
+            if (pg == PG_SYS) {                               /* (LoVE 5.75) SYNC: the clock in, the clock out (the load: LOAD) */
+                knob(v, 0, "SYNC", midi_sync_name[MC.sync], MC.sync * 100, 0);
+                knob(v, 1, "CLOCK OUT", MC.clk_out ? "USB" : "OFF", MC.clk_out * 100, 0); v->knob[2].label = 0; v->knob[3].label = 0;
             } else if (pg == PG_MIDI) {
                 knob(v, 0, "IN", midi_in_name[MC.in], MC.in * 50, 0);
                 *put_u(b, midi_n % 100000u) = 0; knob(v, 1, "GOT", b, -1, 0);   /* (what came in, USB and TRS: a keyboard that reaches us) */
@@ -2120,13 +2139,13 @@ COLD static void fill_view(ui_view *v)
                 if (m_fxch) knob_n(v, 0, "FX CH", m_fxch, m_fxch * 100 / 16); else knob(v, 0, "FX CH", "OFF", 0, 0);
                 knob(v, 1, "DR MAP", midi_dmap_name[MC.dmap], MC.dmap * 100, 0);
                 if (m_rmch) knob_n(v, 2, "REMOTE", m_rmch, m_rmch * 100 / 16); else knob(v, 2, "REMOTE", "OFF", 0, 0);
-                knob(v, 3, "CLOCK", MC.clk_out ? "OUT" : "OFF", MC.clk_out * 100, 0);
+                *put_u(b, (uint32_t)ml_count()) = 0; knob(v, 3, "LEARN CLEAR", ml_count() ? b : "NONE", -1, 0);
             }
         } else if (pg == PG_GREC) {                           /* (3.3.6) REC: a track changed while recording; how a take starts */
             v->page = UI_GENERIC;
             knob(v, 0, "TRACK", rec_keep ? "KEEP" : "STOP", rec_keep * 100, 0);   /* (a track changed while recording: REC STOP or KEEP) */
             knob(v, 1, "START", rec_count ? "CLICK" : "NOTE", rec_count * 100, 0);
-            v->knob[2].label = 0; v->knob[3].label = 0;
+            knob(v, 2, "DRUM PREVIEW", hs[HS_DPREV] ? "ON" : "OFF", hs[HS_DPREV] * 100, 0); v->knob[3].label = 0;   /* (5.75: was SEQ's) */
         } else if (pg == PG_MASTER) {                            /* (4.0, as SLOOP 2.8.5) GLO > MASTER: VINYL DUCK FILT ROLL */
             v->page = UI_GENERIC;
             knob_n(v, 0, "VINYL", (int)(S.dust * 100.0f + 0.5f), (int)(S.dust * 100.0f + 0.5f));
@@ -5324,11 +5343,12 @@ COLD static void encoders(void)
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
-        if (pg == PG_MIDI || pg == PG_MIDI2 || pg == PG_SYS) {   /* (4.0, as SLOOP 2.8.5) SYSTEM: OUT SYNC IN CPU; MIDI: IN, OUT, BEND;
-                                                                   MIDI 2: FX CH, DR MAP, REMOTE, CLOCK */
+        if (pg == PG_MIDI || pg == PG_MIDI2 || pg == PG_SYS) {   /* SYNC: SYNC, CLOCK OUT; MIDI: IN, GOT, OUT, BEND;
+                                                                   MIDI 2: FX CH, DR MAP, REMOTE, LEARN CLEAR */
             int was_ext = MC.sync;
-            int f = pg == PG_SYS ? (kn == 0 ? 2 : -1) : pg == PG_MIDI ? (kn == 0 ? 0 : kn == 2 ? 1 : kn == 3 ? 7 : -1)
-                                 : (kn == 0 ? 6 : kn == 1 ? 4 : kn == 2 ? 5 : kn == 3 ? 3 : -1);
+            int f = pg == PG_SYS ? (kn == 0 ? 2 : kn == 1 ? 3 : -1) : pg == PG_MIDI ? (kn == 0 ? 0 : kn == 2 ? 1 : kn == 3 ? 7 : -1)
+                                 : (kn == 0 ? 6 : kn == 1 ? 4 : kn == 2 ? 5 : kn == 3 ? 8 : -1);
+            if (f == 8 && d > 0) ml_clear();
             if (f == 0) { int x = MC.in + d; MC.in = (uint8_t)(x < 0 ? 0 : x >= MIDI_IN_N ? MIDI_IN_N - 1 : x);
                 say(MC.in == MIDI_IN_TRACKS ? "CHANNEL 1-5: TRACKS · 10: DRUMS" : MC.in == MIDI_IN_SEL ? "ALL CHANNELS: THE TRACK SELECTED" : "MIDI IN OFF"); }
             if (f == 1) { int x = MC.out + d; MC.out = (uint8_t)(x < 0 ? 0 : x >= MIDI_OUT_N ? MIDI_OUT_N - 1 : x);
@@ -5349,6 +5369,7 @@ COLD static void encoders(void)
         if (pg == PG_GREC) {
             if (kn == 0) { rec_keep = (uint8_t)(d > 0); say(rec_keep ? "TRACK CHANGED: THE TAKE GOES ON THERE" : "TRACK CHANGED: REC STOPS"); }
             if (kn == 1) { rec_count = (uint8_t)(d > 0); say(rec_count ? "PLAY: A BAR OF CLICKS, THEN REC" : "YOUR FIRST NOTE STARTS IT"); }
+            if (kn == 2) hs[HS_DPREV] = (uint8_t)(d > 0);
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
@@ -5505,6 +5526,7 @@ COLD __attribute__((noinline)) static void ui_round(void)
     if ((uint32_t)(now - t_stat) > 500000u * lsb && ld_halves) {   /* the load, twice a second */
         t_stat = now;
         load_avg = ld_sum / ld_halves; load_peak = ld_peak;
+        load_stat(ld_halves);
         static uint32_t windows; if (++windows > 6u && ld_peak > load_max) load_max = ld_peak;   /* (after the first 3 s: the start is not play) */
         ld_sum = 0; ld_halves = 0; ld_peak = 0;
         if (c1_fail) { c1_fail = 0; say_bad("CORE 2: FAILED"); }
@@ -5679,6 +5701,11 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
     BOOT_STEP(5);
     if (c1 == 0 && cpu1_core_id() == 1u) two = 1;
     gb_par_run = par_run; gb_par_wait = par_wait;
+#ifdef HOST
+    gb_clock = (const volatile uint32_t *)&tw_ns;            /* (the twin's: ns, low word) */
+#else
+    gb_clock = &T0_CNT;                                      /* (time_ticks': the LSB clock) */
+#endif
     snd_init(&S, fxmem, pmem); S.mix_gain = 2.83f;  /* (3.4.2, issue #16: 6 dB up before the limiter; LoVE: 9 dB, measured:
                                                      * a 4-track groove at the tracks' 70 % peaks at -3.9 dBFS, unlimited; all
                                                      * at 100 %, 0.2 dB of limiting at most. The DAC stays 6 dB under the
@@ -5729,7 +5756,7 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
  * the last half again: the crackle. audio_yield, called from inside the long jobs (app/project.c project_yield, the
  * interface's round between its parts), makes the half when it is due. A load (the sound replaced under it) is
  * served with silence instead (ay_quiet), after a half that fades out */
-static uint32_t half_ticks, ay_calm, ay_over, ay_t_over; static int overload_say, ay_busy;
+static uint32_t ay_calm, ay_over, ay_t_over; static int overload_say, ay_busy;
 static volatile uint8_t ay_quiet;                          /* 1: the next half fades out, then 2: the halves silent */
 static void audio_half(void)
 {
@@ -5774,7 +5801,7 @@ static void audio_half(void)
     audio_half_done();
     uint32_t pct = (time_ticks() - t0) * 100u / half_ticks;
     crumb.load = pct > 999u ? 999u : pct; crumb.voices = (uint32_t)snd_voices(&S);   /* (3.4.4: told after a restart) */
-    ld_sum += pct; ld_halves++; if (pct > ld_peak) ld_peak = pct;
+    ld_wall += time_ticks() - t0; ld_sum += pct; ld_halves++; if (pct > ld_peak) ld_peak = pct;
     if (pct > 85u) {                                 /* the load guard (G14) */
         int n = snd_voices(&S), floor = ay_over >= 8u ? 4 : 8;   /* (3.3: long over: down to 4 voices) */
         snd_shed(&S);

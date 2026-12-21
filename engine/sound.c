@@ -17,6 +17,7 @@ void fx_delay(gb_sound *s, const float *dl, const float *dr, float *ol, float *o
 int fx_reverb(gb_sound *s, const float *rl, const float *rr, float *ev, float *od);
 void fx_rev_add(const float *ev, const float *od, float *ol, float *or_);
 int (*gb_par_run)(void (*fn)(void *), void *arg);
+const volatile uint32_t *gb_clock;
 int (*gb_par_wait)(void);
 typedef struct { gb_sound *s; const float *rl, *rr; float *ev, *od; int on; } rev_job;
 static void rev_job_run(void *a) { rev_job *j = a; j->on = fx_reverb(j->s, j->rl, j->rr, j->ev, j->od); }
@@ -536,12 +537,14 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
 {
     float vb[GB_BLOCK], eb[GB_BLOCK];
     uint32_t live = 0;                                                 /* the tracks a voice wrote into this block */
+    const volatile uint32_t *clk = gb_clock; uint32_t *ct = s->vcost[part & 1], tp = clk ? *clk : 0u, last = GB_NTRACK;
     for (int t = 0; t < GB_NTRACK; t++) b->pk[t] = 0.0f;
     const float pfall = 0.9653f;                                       /* the pitch envelope a block: e^(-64 / (40.3 ms x 44.1)) */
     for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) {
         gb_voice *v = &s->v[i];
         if (v->state == V_FREE) continue;
         if (nparts > 1 && (int)((s->vpart >> i) & 1u) != part) continue;   /* (snd_split) */
+        if (clk) { uint32_t now = *clk; ct[last] += now - tp; tp = now; last = v->track; }   /* (the time since: the voice before's) */
         const gb_track *k = &s->trk[v->track];
         const gb_patch *p = &k->patch;
         const gb_engine *e = gb_engines[v->eng];
@@ -615,6 +618,7 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
         v->level = pk; b->pk[v->track] += pk;
         if (!alive) v->state = V_FREE;
     }
+    if (clk) ct[last] += *clk - tp;
     b->live = live;
 }
 
