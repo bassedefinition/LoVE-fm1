@@ -330,6 +330,8 @@ typedef struct gb_sound {
     uint32_t shed;                                     /* voices the guard faded out */
     uint32_t panics; uint16_t panic_quiet;             /* 3.3.3: snd_panic's count; blocks before its lines are cleared again */
     uint64_t vpart;                                    /* (LoVE) the voices the second core renders this block (snd_split) */
+    uint32_t vcost[2][GB_NTRACK + 1];                  /* (LoVE) each part's time on each track's voices (gb_clock ticks), added up
+                                                          until the firmware reads and clears them (the last: before the first voice) */
 } gb_sound;
 
 #define GB_DLY_FRAMES 32768          /* 0.74 s of stereo delay: 128 KB */
@@ -377,6 +379,8 @@ void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out);
  * by the firmware; run: 1 it took fn(arg); wait: 0 done, else not (then done here). Unset: all on this core */
 extern int (*gb_par_run)(void (*fn)(void *), void *arg);
 extern int (*gb_par_wait)(void);
+/* (LoVE, MENU > LOAD) the counter the voices' time is read from (one read a voice, no call), into vcost; unset: not measured */
+extern const volatile uint32_t *gb_clock;
 void master_init(gb_sound *s, int16_t *mem);
 void master_pre(gb_sound *s, const float *ml, const float *mr, float *dl, float *dr, float *rl, float *rr, float *dry_l, float *dry_r);
 void master_post(gb_sound *s, float *ml, float *mr, const float *dry_l, const float *dry_r);

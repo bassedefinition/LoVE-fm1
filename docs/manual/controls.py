@@ -33,9 +33,9 @@ BUTTONS = [
     dict(key="HOME", count=True, pages=[
         ("TRACKS", ["LEVEL", "PAN", "LO CUT", "HI CUT"], "les quatre pistes ; LO CUT coupe les basses, HI CUT les aigus (un seul à la fois : le filtre de la piste) ; SELECT : le tempo ; les touches jouent ; tapé encore : reste sur TRACKS",
          "the four tracks; LO CUT cuts the lows, HI CUT the highs (one at a time: the track's filter); SELECT: the tempo; the keys play; tapped again: stays on TRACKS", None)],
-         hold=("MENU", "0,7 s : le menu. SELECT : SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, SYSTEM ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
+         hold=("MENU", "0,7 s : le menu. SELECT : PANEL (LIGHTS KEYS NOTES KNOB ACCEL), AUDIO, REC (TRACK START DRUM PREVIEW), MIDI, MIDI 2 (… LEARN CLEAR), SYNC (SYNC, CLOCK OUT), LOAD (charge par piste et par cœur ; KNOB 1 : 2ND CORE), SYSTEM (VERSION, CALIBRATION) ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
-               "0.7 s: the menu. SELECT: SCREEN, LIGHTS, AUDIO, SEQ, REC, MIDI, MIDI 2, SYNC, SYSTEM; KNOB 1–4: their settings; HOME closes it. "
+               "0.7 s: the menu. SELECT: PANEL (LIGHTS KEYS NOTES KNOB ACCEL), AUDIO, REC (TRACK START DRUM PREVIEW), MIDI, MIDI 2 (… LEARN CLEAR), SYNC (SYNC, CLOCK OUT), LOAD (load per track and per core; KNOB 1: 2ND CORE), SYSTEM (VERSION, CALIBRATION); KNOB 1–4: their settings; HOME closes it. "
                "A layer held + HOME tapped: LOCK")),
     dict(key="EDIT", count=True, engine=True, pages=[
         ("FILTER", ["FILTER", "SAT", "TRACK", "MUFFLE"], "ACID seulement : le filtre (DIODE par défaut, PURE, ANALOG), sa saturation (100 % : le grain du filtre ; 0 : un son propre, quel que soit le filtre), son suivi du clavier, l'écrêtage doux du VCA (Devilfish)",

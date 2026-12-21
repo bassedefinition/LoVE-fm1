@@ -453,6 +453,21 @@ static void sc_cpubench(void)
     trk = 2; for (int k = 0; k < 4; k++) { keydown(k); wait_ms(250); keyup(k); }
     wait_ms(2000);
 }
+/* (LoVE 5.75, Loup) MENU > LOAD: each track's voices measured (the twin's clock: a step each read), the bars drawn */
+static void sc_load(void)
+{
+    boot_wait();
+    for (int i = 0; i < 400 && splash_on; i++) wait_ms(10);
+    tap(B_PLAY); trk = 1; for (int k = 0; k < 4; k++) keydown(k * 2); wait_ms(2500);
+    open_menu(HOME_LOAD); wait_ms(300);
+    EXPECT(menu_on && home_sec == HOME_LOAD && V.page == UI_MENU, "MENU: no LOAD section (%d)", home_sec);
+    for (int t = 0; t < 4; t++) load_trk[t] = (uint8_t)(t == 1 ? 34 : t == 2 ? 12 : t == 3 ? 6 : 8);   /* (the FM-1's own figures, for the picture) */
+    load_mix = 22; load_avg = 71; load_max = 93; load_c2 = 38; wait_ms(120); shot("menu-load");
+    turn(ENC_KNOB1, -1); wait_ms(150); EXPECT(!hs[HS_CORE2], "LOAD: KNOB 1 not 2ND CORE"); turn(ENC_KNOB1, 1); wait_ms(150);
+    for (int k = 0; k < 4; k++) keyup(k * 2);
+    for (int sec = 1; sec < HOME_NSEC; sec++) { char n[16]; snprintf(n, sizeof n, "menu-%d", sec); turn(ENC_SELECT, sec - home_sec); wait_ms(150); shot(n); }
+    tap(B_HOME); wait_ms(200);
+}
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
 {
     boot_wait();
@@ -562,8 +577,8 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
           turn(ENC_KNOB1, 2); wait_ms(150);
           EXPECT(Q.bpm != bpm0, "GLOBAL: KNOB 1 not the tempo"); turn(ENC_KNOB1, -2); wait_ms(150); }
         tap(B_HOME); wait_ms(200);
-        open_menu(5);
-        EXPECT(menu_on && home_sec == 5 && V.page == UI_MENU && V.knob[0].label, "MENU: no REC section (%d)", home_sec);
+        open_menu(3);
+        EXPECT(menu_on && home_sec == 3 && V.page == UI_MENU && V.knob[0].label, "MENU: no REC section (%d)", home_sec);
         shot("glo-rec");
         turn(ENC_KNOB1, 1); wait_ms(200);
         EXPECT(rec_keep == 1, "TRK CHG: not KEEP REC");
@@ -1248,7 +1263,7 @@ static void sc_settings(void)
     { int flash = 0; press(B_HOME); for (int i = 0; i < 25; i++) { wait_ms(10); flash += V.page != UI_TRACKS && sticky == PG_TRACKS; } release(B_HOME); wait_ms(300);
       EXPECT(!menu_on && !flash, "HOME tapped: the menu (%d) or a flash of it (%d frames)", menu_on, flash); }
     press(B_HOME); wait_ms(150); turn(ENC_SELECT, 1); wait_ms(100); release(B_HOME); wait_ms(300);
-    EXPECT(menu_on && home_sec == 2, "HOME + SELECT, let go: the menu not open on LIGHTS (open %d, section %d)", menu_on, home_sec);
+    EXPECT(menu_on && home_sec == 2, "HOME + SELECT, let go: the menu not open on AUDIO (open %d, section %d)", menu_on, home_sec);
     tap(B_HOME); wait_ms(300);
     EXPECT(!menu_on, "HOME: the menu not closed");
     hold(B_HOME, 900);
@@ -3957,7 +3972,7 @@ static void sc_minilab(void)
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
-    { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
+    { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
     { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "halopre", sc_halopre } };
 static void (*tw_sc)(void);
