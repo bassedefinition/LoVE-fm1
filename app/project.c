@@ -4,7 +4,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 35u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
+#define PVERSION 36u                              /* 2: conditions, ratchets, locks, the song; 3: the effects, the
                                                    * presets; 4: the swing; 5: 24 sound parameters (the LFO); 6: the
                                                    * master (DUST, DUCK, the DJ filter, the punch-ins' fade) and each
                                                    * track's filter; 7: each track's DIV and GATE, its chorus
@@ -38,7 +38,8 @@
                                                    * 31: each track's QUANT grid; 32: HOME's LO CUT;
                                                    * 33: each drum sound's own swing (seq nsw; older: as the track);
                                                    * 34: PULSE's BELL model (6; 27..33's 6 was SAMPLE: gone);
-                                                   * 35: ACID's SAT (SP_A_SAT on its unused REL; older: 127, the squeeze full) */
+                                                   * 35: ACID's SAT (SP_A_SAT on its unused REL; older: 127, the squeeze full);
+                                                   * 36: each scene's name (6 characters) and colour (older: none) */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK <= PRJ_NTRK && PRJ_NTRK <= GB_NTRACK, "a project's tracks");
@@ -270,6 +271,7 @@ static void save_tail(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int t = 0; t < SEQ_NTRK; t++) w8(&w, q->t[t].qgrid);   /* 31: each track's QUANT grid */
     for (int t = 0; t < SEQ_NTRK; t++) w8(&w, (uint32_t)(s->trk[t].lcut.tgt * 100.0f + 0.5f));   /* 32: HOME's LO CUT, its own high-pass */
     for (int i = 0; i < 16; i++) w8(&w, q->nsw[i]);   /* 33: each drum sound's swing (0: the track's) */
+    for (int i = 0; i < PRJ_NPAT * PRJ_SCN; i++) w8(&w, x && x->scn && i < SEQ_NPAT * PRJ_SCN ? x->scn[i / PRJ_SCN][i % PRJ_SCN] : 0u);   /* 36: each scene's name and colour */
     *wp = w;
 }
 static __attribute__((noinline)) uint32_t tail_len(const seq_t *q, const gb_sound *s, const project_extra *x)
@@ -492,6 +494,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     if (ver >= 31) chk.n += SEQ_NTRK;
     if (ver >= 32) chk.n += SEQ_NTRK;
     if (ver >= 33) chk.n += 16u;
+    if (ver >= 36) chk.n += PRJ_NPAT * PRJ_SCN;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -731,6 +734,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     }
     s->dly_pp = ver >= 26 ? (uint8_t)(r8(&r) & 1u) : 0u;   /* 26: PING-PONG (older: off) */
     if (x && x->ukit) { x->pkit = 0; for (int k = 0; k < PRJ_NUKIT; k++) for (int l = 0; l < 16; l++) drum_dv_default(x->ukit[k][l], l); }
+    if (x && x->scn) { memset(x->scn, 0, SEQ_NPAT * PRJ_SCN); }   /* (36: the scenes' names; older: none) */
     if (x) for (int i = 0; i < 16; i++) { x->kvol[i] = 100u; if (x->kpit) { x->kpit[i] = 0; x->kdec[i] = 127u; x->kply[i] = 1u; } }   /* (29/30: DUST's KIT cells; older: as made) */
     if (ver >= 28) {                                  /* 28: PULSE's kits */
         uint32_t pk = r8(&r), nk = r8(&r);
@@ -742,6 +746,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (int t = 0; t < SEQ_NTRK; t++) { uint32_t g = ver >= 31 ? r8(&r) : 0u; q->t[t].qgrid = (uint8_t)(g < SEQ_NQGRID ? g : 0u); }   /* 31: QUANT's grid */
         for (int t = 0; t < SEQ_NTRK; t++) { uint32_t c = ver >= 32 ? r8(&r) : 0u; sm_set(&s->trk[t].lcut, (float)(c > 100u ? 100u : c) * 0.01f); }   /* 32: LO CUT (older: off) */
         for (int i = 0; i < 16; i++) { uint32_t w = ver >= 33 ? r8(&r) : 0u; q->nsw[i] = (uint8_t)(w > 101u ? 0u : w); }   /* 33: the drum sounds' swing */
+        if (ver >= 36) for (int i = 0; i < PRJ_NPAT * PRJ_SCN; i++) { uint32_t c = r8(&r); if (x && x->scn && i < SEQ_NPAT * PRJ_SCN) x->scn[i / PRJ_SCN][i % PRJ_SCN] = (uint8_t)c; }   /* 36: the scenes' names, colours */
     } else if (x && x->ukit) {                        /* older: PULSE's sound, when not INIT's, as your KIT 1 */
         for (int t = 0; t < SEQ_NTRK; t++) if (s->trk[t].patch.engine == ENG_DRUM) {
             uint8_t d[GB_DV_N]; int same = 1;

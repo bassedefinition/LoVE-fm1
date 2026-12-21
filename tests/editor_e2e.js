@@ -43,6 +43,11 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await (await pg.$('#tab_live .pgrid .pad[data-tp="0.2"]')).click(); await pg.waitForTimeout(300);   /* track 1, pattern 3 queued */
   s = await LVs(); check(s.cur[0] === 2 || (await pg.evaluate(() => LV.t[0].next)) === 2, 'LIVE: a pattern queued');
   await pg.evaluate(() => act(6, 0, 0)); await pg.waitForTimeout(200);
+  { await pg.click('#tab_live .scn >> nth=1', { button: 'right' }); await pg.waitForTimeout(200);   /* (LoVE) a scene's name and colour */
+    await pg.fill('#clipmenu input', 'drop!x'); await pg.click('#clipmenu .row > div >> nth=3'); await pg.click('#clipmenu .btn'); await pg.waitForTimeout(500);
+    await pg.evaluate(async () => { SCN.length = 0; await scnRead(); scnPaint(); }); await pg.waitForTimeout(100);
+    const t = await pg.evaluate(() => document.querySelectorAll('#tab_live .scn')[1].textContent), c = await pg.evaluate(() => SCN[1] && SCN[1].col);
+    check(t.includes('DROP!X') && c === 3, 'LIVE: a scene named and coloured on the FM-1 (' + t + ', ' + c + ')'); }
   { const r = await pg.evaluate(async () => {        /* (LoVE) the clips: copy, paste, duplicate, delete */
       await patWrite(0, 6, 16, [{ at: 0, len: 96, note: 60, vel: 100, cond: 0, rat: 1 }, { at: 384, len: 96, note: 64, vel: 90, cond: 0, rat: 1 }]);
       clipSel(0, 6); await clipCopy(); clipSel(0, 5); await clipPaste();

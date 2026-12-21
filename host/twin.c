@@ -232,7 +232,7 @@ static void check_project_roundtrip(const char *when)
     if (n <= 0) return;
     seq_init(&tw_q2, rate_hz, 120.0f, &tw_h2); snd_init(&tw_s2, tw_fx2, 0);
     static seq_patbuf tw_keep2[NTRK]; for (int t = 0; t < NTRK; t++) seq_buf_init(&tw_keep2[t]);
-    project_extra x2; memset(&x2, 0, sizeof x2); x2.ps = &tw_ps2; x2.keep = tw_keep2; static uint8_t tw_uk2[UKIT_N][16][GB_DV_N]; x2.ukit = tw_uk2;   /* (28: PULSE's kits) */
+    project_extra x2; memset(&x2, 0, sizeof x2); x2.ps = &tw_ps2; x2.keep = tw_keep2; static uint8_t tw_uk2[UKIT_N][16][GB_DV_N]; x2.ukit = tw_uk2; static uint8_t tw_scn2[SEQ_NPAT][PRJ_SCN]; x2.scn = tw_scn2;   /* (28: PULSE's kits) */
     EXPECT(project_load(&tw_q2, &tw_s2, &x2, tw_pb, (uint32_t)n) == 0, "%s: the project's bytes do not load", when);
     for (int t = 0; t < NTRK; t++) {                      /* (as load_after goes on, 4.0: the current one's as saved, else the track's) */
         int k = x2.preset16[t] & 0x7FFF, cur = tw_q2.t[t].cur;
@@ -1817,6 +1817,24 @@ static void note(int t, int step, int n, int vel, int len16)
     seq_step_toggle(&Q, t, step, n, vel);
     seq_pat *pt = &Q.t[t].pat[Q.t[t].cur];
     for (int i = 0; i < pt->n; i++) if (pt->ev[i].tick == (uint32_t)(step * SEQ_TPS) && pt->ev[i].note == n) pt->ev[i].len = (uint16_t)(len16 * SEQ_TPS - 2);
+}
+/* (LoVE, Loup 2026-12-21) LAUNCH shows the four scenes on the keys, each its name and colour from the editor (LIVE op 23,
+ * NAMES kind 5), kept with the project */
+static void sc_scenes(void)
+{
+    boot_wait(); wait_ms(800);
+    static const char *const NM[4] = { "intro", "  DROP!", "BREAK1LONGER", "" };
+    uint8_t raw[16], rep[1024]; uint32_t rn;
+    for (int i = 0; i < 4; i++) { raw[0] = 23; raw[1] = (uint8_t)i; raw[2] = (uint8_t)(i == 3 ? 0 : 2 * i + 1); int n = 3; for (const char *c = NM[i]; *c && n < 16; c++) raw[n++] = (uint8_t)*c; tw_ed(ED_LIVE, raw, (uint32_t)n, rep, &rn, 2000); }
+    EXPECT(!memcmp(scn[0], "INTRO\0", 6) && scn[0][6] == 1 && !memcmp(scn[1], "DROP!\0", 6) && !memcmp(scn[2], "BREAK1", 6) && scn[2][6] == 5 && !scn[3][0] && !scn[3][6],
+           "scenes' names: %.6s %.6s %.6s", (const char *)scn[0], (const char *)scn[1], (const char *)scn[2]);
+    raw[0] = 5; raw[1] = 0; raw[2] = 0;
+    EXPECT(tw_ed(ED_NAMES, raw, 3, rep, &rn, 2000) == ED_NAMES && (rep[3] | rep[4] << 8) == SEQ_NPAT && rep[6 + 15] == 3 && !memcmp(rep + 6 + 15 + 2, "DROP!", 6), "NAMES 5: the scenes");
+    note(0, 0, 60, 100, 1); note(3, 0, 36, 100, 1); tap(B_PLAY); wait_ms(600);
+    tap(B_SAVE); wait_ms(400); EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky); shot("scenes");
+    check_project_roundtrip("scenes");
+    turn(ENC_ALGORITHM, 1); wait_ms(300); shot("scenes2");
+    tap(B_PLAY);
 }
 /* (4.0.4, Sam) SAVE > PROJECT, the 3rd SAVE page: SAVE (KNOB 4) writes the project; NEW (KNOB 2) asks, then does it */
 static void sc_saveproj(void)
@@ -3981,7 +3999,7 @@ static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
-    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "halopre", sc_halopre } };
+    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "scenes", sc_scenes }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "halopre", sc_halopre } };
 static void (*tw_sc)(void);
 static void *tw_script(void *arg)
 {
