@@ -8,11 +8,13 @@
 
 #define ROSE RGB(255, 79, 176)
 #define WH   RGB(255, 255, 255)
-/* ---------------------------------------------------------------- the heart: 13 x 12 blocks of p px, its tones
- * 1 outline, 2 shade (bottom right), 3 body, 4 light, 5 shine (top left), as a 16-bit console sprite */
+/* ---------------------------------------------------------------- the heart: 13 x 12 blocks of p px, shaded as a
+ * balloon lit from the top left (Loup 2026-12-21: "bien gonflé, pas plat"): 1 outline, 2..4 shade (bottom right),
+ * 5 body, 6..8 light to the shine on each lobe; the tones mixed by HL */
 static const char HT[12][14] = {
-    "..111...111..", ".14431.14331.", "1455331433331", "1453333333321", "1433333333321", "1333333333221",
-    ".13333333221.", "..133333221..", "...1333221...", "....13321....", ".....121.....", "......1......" };
+    "..111...111..", ".16761.16651.", "1678861667541", "1678765566431", "1667665555431", "1566655554331",
+    ".15665554331.", "..155554331..", "...1554331...", "....14331....", ".....131.....", "......1......" };
+static const uint8_t HL[9] = { 0, 11, 16, 22, 27, 32, 7, 15, 26 };   /* 1..5 from the background to the body, 6..8 to white */
 /* (LoVE, Loup 2026-12-21: "un effet 3D de rotation, des petites sparkles, un glow" for the pages' heart, minimal on
  * the FM-1) the same 13 x 12 blocks turned about its upright axis: yaw in 24ths of a turn (-5..5), each column as wide
  * as the turn shows it, the near side a little taller (perspective), its thickness showing on the far side; a glow
@@ -40,7 +42,7 @@ void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, i
 {
     int R = 10 * p;                                            /* the box: the heart, its glow, its ring */
     if (!gfx_visible(cx - R, cy - 7 * p, 2 * R, 14 * p)) return;
-    uint16_t body = gfx_mix(bg, c, lvl), T[6];
+    uint16_t body = gfx_mix(bg, c, lvl);
     if (glow) {                                                /* the glow: glow (1 - d^2/R^2), 4 x 4 ordered dither */
         static const uint8_t BY[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
         int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);
@@ -59,7 +61,6 @@ void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, i
     int co = sn24(yaw + 6), si = sn24(yaw);                   /* (cos, sin x 32) */
     int xe[14], ye[13];
     for (int k = 0; k <= 13; k++) xe[k] = cx - 64 + ((2 * k - 13) * p * co + 4096) / 64;   /* (rounded down: even columns) */
-    T[1] = gfx_mix(bg, body, 11u); T[2] = gfx_mix(bg, body, 22u); T[3] = body; T[4] = gfx_mix(body, WH, 10u); T[5] = gfx_mix(body, WH, 24u);
     int th = si * p / 40;                                       /* its thickness, seen on the far side */
     for (int pass = th ? 0 : 1; pass < 2; pass++)
         for (int k = 0; k < 13; k++) {
@@ -68,7 +69,7 @@ void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, i
             int xa = xe[k], xb = xe[k + 1]; if (xb <= xa) xb = xa + 1;
             for (int r = 0; r < 12; r++) {
                 int t = HT[r][k] - '0'; if (t <= 0) continue;
-                uint16_t col = pass ? T[t] : gfx_mix(bg, body, 7u);
+                uint16_t col = !pass ? gfx_mix(bg, body, 7u) : t < 6 ? gfx_mix(bg, body, HL[t]) : gfx_mix(body, WH, HL[t]);
                 if (in < 32u && ((unsigned)(r * 7 + k * 13 + (r * k) % 5) * 37u % 32u) >= in) continue;   /* (the start: the blocks come in, scattered) */
                 if (pass && t >= 2) { int d = k + r / 2 - sweep; if (d >= 0 && d < 3) col = gfx_mix(col, WH, d == 1 ? 22u : 12u); }   /* a light passing over it */
                 gfx_fill(pass ? xa : xa - th, ye[r], xb - xa, ye[r + 1] - ye[r], col);
