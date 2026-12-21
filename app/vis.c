@@ -8,16 +8,18 @@
 
 #define ROSE RGB(255, 79, 176)
 #define WH   RGB(255, 255, 255)
-/* ---------------------------------------------------------------- the heart: 13 x 12 blocks of p px, shaded as a
- * balloon lit from the top left (Loup 2026-12-21: "bien gonflé, pas plat"): 1 outline, 2..4 shade (bottom right),
- * 5 body, 6..8 light to the shine on each lobe; the tones mixed by HL */
-static const char HT[12][14] = {
-    "..111...111..", ".16761.16651.", "1678861667541", "1678765566431", "1667665555431", "1566655554331",
-    ".15665554331.", "..155554331..", "...1554331...", "....14331....", ".....131.....", "......1......" };
-static const uint8_t HL[9] = { 0, 11, 16, 22, 27, 32, 7, 15, 26 };   /* 1..5 from the background to the body, 6..8 to white */
+/* ---------------------------------------------------------------- the heart (Loup 2026-12-21: "bien gonflé, pas
+ * plat"): a real volume, 26 x 24 cells of p/2 px, each lit as the surface there faces: the heart's shape x^2 + (5y/4 -
+ * |x|^1/2)^2 < 1 (the top's dip softened) raised as a dome, its normal turned with the heart, lit from the top left,
+ * a shine where it faces the light, its rim dark. No table: a few multiplications a cell, no libm */
+static float rsq(float x)                                     /* 1 / sqrt(x), x > 0: a seed and one Newton step */
+{
+    union { float f; uint32_t u; } b; b.f = x; b.u = 0x5F375A86u - (b.u >> 1);
+    return b.f * (1.5f - 0.5f * x * b.f * b.f);
+}
 /* (LoVE, Loup 2026-12-21: "un effet 3D de rotation, des petites sparkles, un glow" for the pages' heart, minimal on
- * the FM-1) the same 13 x 12 blocks turned about its upright axis: yaw in 24ths of a turn (-5..5), each column as wide
- * as the turn shows it, the near side a little taller (perspective), its thickness showing on the far side; a glow
+ * the FM-1) the heart turned about its upright axis: yaw in 24ths of a turn (-5..5), its columns as narrow as the
+ * turn shows them and its light moving over it as it turns; a glow
  * behind it (one pass over its box, dithered), three sparks on a tilted ring round it, the ones behind hidden by it.
  * Still 2 pictures a beat: fw/main.c's pulse, the ring a step a picture (one turn a bar). */
 static const int8_t SIN24[24] = { 0, 8, 16, 23, 28, 31, 32, 31, 28, 23, 16, 8, 0, -8, -16, -23, -28, -31, -32, -31, -28, -23, -16, -8 };
@@ -59,22 +61,33 @@ void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, i
     }
     ring_sparks(cx, cy, 8 * p, ph, c, bg, sp, 0);
     int co = sn24(yaw + 6), si = sn24(yaw);                   /* (cos, sin x 32) */
-    int xe[14], ye[13];
-    for (int k = 0; k <= 13; k++) xe[k] = cx - 64 + ((2 * k - 13) * p * co + 4096) / 64;   /* (rounded down: even columns) */
-    int th = si * p / 40;                                       /* its thickness, seen on the far side */
-    for (int pass = th ? 0 : 1; pass < 2; pass++)
-        for (int k = 0; k < 13; k++) {
-            int f = 256 + (2 * k - 12) * si / 3;               /* (the near side taller) */
-            for (int r = 0; r <= 12; r++) ye[r] = cy + (2 * r - 12) * p * f / 512;
-            int xa = xe[k], xb = xe[k + 1]; if (xb <= xa) xb = xa + 1;
-            for (int r = 0; r < 12; r++) {
-                int t = HT[r][k] - '0'; if (t <= 0) continue;
-                uint16_t col = !pass ? gfx_mix(bg, body, 7u) : t < 6 ? gfx_mix(bg, body, HL[t]) : gfx_mix(body, WH, HL[t]);
-                if (in < 32u && ((unsigned)(r * 7 + k * 13 + (r * k) % 5) * 37u % 32u) >= in) continue;   /* (the start: the blocks come in, scattered) */
-                if (pass && t >= 2) { int d = k + r / 2 - sweep; if (d >= 0 && d < 3) col = gfx_mix(col, WH, d == 1 ? 22u : 12u); }   /* a light passing over it */
-                gfx_fill(pass ? xa : xa - th, ye[r], xb - xa, ye[r + 1] - ye[r], col);
+    float fc = (float)co * (1.0f / 32.0f), fs = (float)si * (1.0f / 32.0f);
+    int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);
+    for (int k = 0; k < 26; k++) {
+        int xa = cx + (k - 13) * p * co / 64, xb = cx + (k - 12) * p * co / 64; if (xb <= xa) xb = xa + 1;
+        if (xb <= tx || xa >= tx + tw) continue;
+        float x = ((float)k - 12.5f) * (32.0f / 12.4f) / (float)co, q = x * x + 0.015f;
+        float s = q * rsq(q); s = s * rsq(s); float s3 = 1.0f / (s * s * s);   /* (|x|^1/2, softened) */
+        for (int r = 0; r < 24; r++) {
+            int ya = cy + (r - 12) * p / 2, yb = cy + (r - 11) * p / 2;
+            if (yb <= ty || ya >= ty + th) continue;
+            float Y = 1.25f * (14.1f - (float)r) * (1.0f / 10.2f) - s, d2 = x * x + Y * Y;
+            if (d2 >= 1.0f) continue;
+            if (in < 32u && ((unsigned)(r / 2 * 7 + k / 2 * 13 + (r / 2 * k / 2) % 5) * 37u % 32u) >= in) continue;   /* (the start: the blocks come in, scattered) */
+            uint16_t col;
+            if (d2 > 0.9f) col = gfx_mix(bg, body, 7u);         /* the rim */
+            else {
+                float z = (1.0f - d2) * rsq(1.0f - d2), nx = x - 0.5f * Y * x * s3, ny = 1.25f * Y;
+                float n1 = nx * fc + z * fs, nz = z * fc - nx * fs, in2 = rsq(n1 * n1 + ny * ny + nz * nz);
+                float l = (-0.501f * n1 + 0.602f * ny + 0.622f * nz) * in2, h = (-0.278f * n1 + 0.334f * ny + 0.901f * nz) * in2;
+                l = l < 0.0f ? 0.0f : l; h = h < 0.0f ? 0.0f : h; h *= h; h *= h; h = h * h * h * h * h;   /* (h^20) */
+                col = gfx_mix(bg, body, (unsigned)(7.0f + 25.0f * l));
+                if (h > 0.03f) col = gfx_mix(col, WH, h > 1.0f ? 32u : (unsigned)(32.0f * h));
+                int sw = k + r / 2 - 2 * sweep; if (sw >= 0 && sw < 5) col = gfx_mix(col, WH, sw == 2 ? 20u : sw & 1 ? 13u : 6u);   /* a light passing over it */
             }
+            gfx_fill(xa, ya, xb - xa, yb - ya, col);
         }
+    }
     ring_sparks(cx, cy, 8 * p, ph, c, bg, sp, 1);
 }
 static float ease(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return 1.0f - (1.0f - x) * (1.0f - x) * (1.0f - x); }
