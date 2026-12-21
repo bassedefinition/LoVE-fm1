@@ -1575,9 +1575,9 @@ COLD static void fill_view(ui_view *v)
     v->locked = (uint8_t)(locked != 0); v->head_r[0] = 0; v->dpage = 0; v->chop_n = 0; v->smp_one = 0; v->kit_sheet = 0; v->kit_hit = -1; v->kit_vol = 0; v->wave = 0; v->wv_ls = v->wv_le = v->wv_hit = 255; v->wcut_n = 0;
     { uint32_t lt = Q.song_play ? 0 : seq_loop_ticks(&Q); v->bar = (uint16_t)((lt ? Q.tick % lt : Q.tick) / SEQ_BAR + 1u); }   /* (4.0.9, issues #1 #5: the bar loops with the loop) */
     v->beat = (uint8_t)(Q.tick / (4 * SEQ_TPS) % 4u + 1u);
-    /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM") the heart's 2 frames a beat: the beat's first quarter
-     * (0 on the bar's first beat, 2 on the others), then 1: the screen redrawn twice a beat, no more */
-    v->pulse = (uint8_t)(!Q.playing ? 7u : Q.tick % (4 * SEQ_TPS) < SEQ_TPS ? (Q.tick % SEQ_BAR < SEQ_TPS ? 0u : 2u) : 1u);
+    /* (LoVE, Loup: "moins de frames, marque parfaitement le BPM"; 2026-12-21 "quelques frames pour le fluidifier") the
+     * heart's UI_HEART_NF pictures a beat: the picture's place in the beat, 255 stopped */
+    v->pulse = (uint8_t)(!Q.playing ? 255u : Q.tick % (4 * SEQ_TPS) * UI_HEART_NF / (4 * SEQ_TPS));
     v->focus_k = (uint8_t)((uint32_t)(now - t_hot) < 2000000u * lsb ? hot_k : 255u);
     v->playing = (uint8_t)Q.playing; v->recording = (uint8_t)Q.recording; v->armed = (uint8_t)recording_armed;
     /* the status: REC, the song, the pattern and the one waiting for the bar */
