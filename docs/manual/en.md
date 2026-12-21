@@ -116,7 +116,7 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 
 ## At power-on
 
-<b class="st ok">AVAILABLE</b> LoVE has its own start: a title screen, the pixel-art heart (the pages' own) and the word **LoVE** drawn, in the four tracks' colours. A button, key or knob stops the animation.
+<b class="st ok">AVAILABLE</b> LoVE has its own start: a title screen, the glossy heart in volume (the pages' own) and the word **LoVE** drawn, in the four tracks' colours. A button, key or knob stops the animation.
 
 On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture) and the start-up animation remain. The battery: three steady bars on the cell; charging (a computer or a charger), the bars it holds and the next one blinking.
 
@@ -181,7 +181,9 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values sit along the top of the screen, and **a value never shows twice**: the knob you turn goes white, where it is. The middle of the screen shows what the sound does (a filter curve, an envelope, an LFO, as one 2 px line over a faint fill); a page with no drawing shows the heart. **One colour per screen**, the track's: gauges, dials and knob names take it; values and text take a pale tint of the track, and only the knob you turn goes white. The track's heart shows in its colour. It is an 8-bit pixel-art heart. While playing it beats like a real heart: it grows one block on the beat, then again just after (lub-dub), and four sparks go out on each beat, bigger on the bar's first beat. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, TRANCE GATE, DUST's waveform) keep it.
+On the settings pages, the four values sit along the top of the screen, and **a value never shows twice**: the knob you turn goes white, where it is. The middle of the screen shows what the sound does (a filter curve, an envelope, an LFO, as one 2 px line over a faint fill); a page with no drawing shows the heart. **One colour per screen**, the track's: gauges, dials and knob names take it; values and text take a pale tint of the track, and only the knob you turn goes white. The track's heart shows in its colour. It is a glossy heart in volume, lit like an object: deep shade, pastel light, rim light, a sharp shine. While playing it turns one side each beat, the light turns with it, and three sparks go round a ring once a bar. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, TRANCE GATE, DUST's waveform) keep it.
+
+**Tabs**: at the foot of each settings page, its button's pages line up as tabs (like <kbd>GLO</kbd> > **MIX**), the one you are on lit; when there are too many they scroll, a faint mark at the edge says more are there. At the top, the track's name and its sound replace the number. **FX** > **PUNCH** and **GLO** > **MUTE** have theirs right of the knobs; NOTES and CLIPS have none (no room).
 
 Everything sits on one grid: the track number is centred in its box (the battery just below), each knob name lines up with its value, and the PULSE grid is centred on the screen.
 
@@ -1081,10 +1083,12 @@ Until their page on the FM-1, the generators are driven from the web editor, **G
 | **ÉTHER** | Ambient | 80 BPM, D lydian |
 
 - **Key** and **scale**: minor, dorian, phrygian, major, harmonic minor, lydian.
-- **Steps** (16, 32 or 64), **density**, and **destination**: the playing pattern or one of patterns 1 to 8.
+- **Steps** (16, 32, 64 or 128; over 128 notes, the weak 16ths go, at the same places in every bar), **density**, and **destination**: the playing pattern or one of patterns 1 to 8.
 - **Its tempo and swing**: ticked, the project takes the genre's.
 - **Tracks to tick**: an unticked track keeps its notes, but still guides the others (a bass written by hand steers the chords, for example).
 - **▶ LISTEN** plays the take in the editor, **GENERATE** writes it on the FM-1. **🎲** draws another take (for everything or one track) without writing anything. **VARIATION**: how much the bars stray from the first; **GROOVE**: the genre's feel (late snare, strummed chords, accents), never random timing. Each take has a **number**: the same number gives the same result back.
+- **What stays, what moves**: the genre fixes the identity (the kick, the backbeat, the chord colour); each take changes the motif; each bar varies by its place in the phrase: the kick moves little, the backbeat snare never, hats and percussion a lot, and the variation falls at the phrase's end. **Fills** (11 kinds) change from take to take: a small one in bar 4, a big one in bar 8. **Chords** lead into each other: the top voice moves, common notes are held, some changes come early (the bass follows), a 4-3 suspension and a turnaround at the phrase's end.
+- **Section**: **MAIN** (the take as it is), **INTRO** (kick and hats first, the bass halfway, the snares at the end), **BUILD** (a snare roll speeding up, kick and bass cut on the last bar), **DROP** (denser, crash on the 1), **BREAK** (no kick, held bass, chords in front), **OUTRO** (the intro backwards). The same take, shaped for its place in the song.
 - **↶ as before**: puts back the patterns from before the generation.
 
 # The web editor {: .ch-love }

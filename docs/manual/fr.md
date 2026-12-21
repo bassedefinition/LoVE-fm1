@@ -116,7 +116,7 @@ La compilation produit aussi `build/fw/LoVE.fwsc`, un paquet au format de M-VAVE
 
 ## Au démarrage
 
-<b class="st ok">DISPONIBLE</b> LoVE a son propre démarrage : un écran titre, le cœur en pixel art (celui des pages) et le mot **LoVE** dessiné, dans les couleurs des quatre pistes. Un bouton, une touche ou un potard interrompt l'animation.
+<b class="st ok">DISPONIBLE</b> LoVE a son propre démarrage : un écran titre, le cœur brillant en volume (celui des pages) et le mot **LoVE** dessiné, dans les couleurs des quatre pistes. Un bouton, une touche ou un potard interrompt l'animation.
 
 Sur l'écran TRACKS, <kbd>HOME</kbd> tapé encore reste sur TRACKS, les quatre pistes (LEVEL, PAN, LO CUT, HI CUT) : LoVE n'a plus de visualiseur ni de thèmes de couleur. Il reste le cœur (sur les pages sans dessin) et l'animation de démarrage. La pile : trois barres, stables sur batterie ; en charge (ordinateur ou chargeur), les barres acquises et la suivante qui clignote.
 
@@ -181,7 +181,9 @@ Les neutres font le fond : **N0** noir LoVE (fond), **N1** graphite (tuiles), **
 
 ## Le potard que vous tournez <b class="st ok">DISPONIBLE</b>
 
-Sur les pages de réglages, les quatre valeurs sont en haut de l'écran, et **une valeur ne s'affiche jamais deux fois** : le potard que vous tournez passe en blanc, là où il est. Le milieu de l'écran montre ce que fait le son (une courbe de filtre, une enveloppe, un LFO, en un trait de 2 px sur un fond pâle) ; une page sans dessin montre le cœur. **Une seule couleur par écran**, celle de la piste : jauges, cadrans et noms des potards la prennent ; les valeurs et les textes prennent une teinte pâle de la piste, et seul le potard que vous tournez passe en blanc. Le cœur de la piste s'affiche dans sa couleur. C'est un cœur en pixel art 8 bits. Pendant la lecture, il bat comme un vrai cœur : il grossit d'un bloc sur le temps, puis encore juste après (boum-boum), et quatre étincelles partent à chaque temps, plus grandes sur le premier temps de la mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, TRANCE GATE, la forme d'onde de DUST) le gardent.
+Sur les pages de réglages, les quatre valeurs sont en haut de l'écran, et **une valeur ne s'affiche jamais deux fois** : le potard que vous tournez passe en blanc, là où il est. Le milieu de l'écran montre ce que fait le son (une courbe de filtre, une enveloppe, un LFO, en un trait de 2 px sur un fond pâle) ; une page sans dessin montre le cœur. **Une seule couleur par écran**, celle de la piste : jauges, cadrans et noms des potards la prennent ; les valeurs et les textes prennent une teinte pâle de la piste, et seul le potard que vous tournez passe en blanc. Le cœur de la piste s'affiche dans sa couleur. C'est un cœur brillant en volume, éclairé comme un objet : ombre profonde, lumière pastel, contre-jour, reflet net. Pendant la lecture, il tourne d'un côté à chaque temps, la lumière tourne avec lui, et trois étincelles font le tour d'un anneau en une mesure. À l'arrêt, il reste immobile. Les pages qui ont leur propre dessin (ENV, LFO, les envois de FX, ARP, TRANCE GATE, la forme d'onde de DUST) le gardent.
+
+**Les onglets** : au pied de chaque page de réglages, les pages de son bouton s'alignent en onglets (comme <kbd>GLO</kbd> > **MIX**), celle où vous êtes allumée ; trop nombreux, ils défilent, un repère pâle au bord dit qu'il y en a d'autres. En haut, le nom de la piste et son son remplacent le numéro. **FX** > **PUNCH** et **GLO** > **MUTE** ont les leurs à droite des potards ; NOTES et CLIPS n'en ont pas (pas la place).
 
 Tout est calé sur une même grille : le numéro de la piste est centré dans sa case (la batterie juste dessous), chaque nom de potard est aligné sur sa valeur, et la grille de PULSE est centrée à l'écran.
 
@@ -1081,10 +1083,12 @@ En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'édit
 | **ÉTHER** | Ambient | 80 BPM, ré lydien |
 
 - **Tonalité** et **gamme** : mineur, dorien, phrygien, majeur, mineur harmonique, lydien.
-- **Pas** (16, 32 ou 64), **densité**, et **destination** : le pattern qui joue ou un des patterns 1 à 8.
+- **Pas** (16, 32, 64 ou 128 ; au-delà de 128 notes, les doubles-croches faibles partent, aux mêmes places dans chaque mesure), **densité**, et **destination** : le pattern qui joue ou un des patterns 1 à 8.
 - **Son tempo et son swing** : cochée, le projet prend ceux du genre.
 - **Pistes à cocher** : une piste non cochée garde ses notes, mais elle guide quand même les autres (une basse écrite à la main oriente les accords, par exemple).
 - **▶ ÉCOUTER** joue la prise dans l'éditeur, **GÉNÉRER** l'écrit sur la FM-1. **🎲** tire une autre prise (pour tout ou une seule piste) sans rien écrire. **VARIATION** : combien les mesures s'écartent de la première ; **GROOVE** : le jeu du genre (caisse claire en retard, accords grattés, accents), jamais de placement au hasard. Chaque prise a un **numéro** : le même numéro redonne le même résultat.
+- **Ce qui reste, ce qui bouge** : le genre fixe l'identité (le kick, le contretemps, la couleur des accords) ; chaque prise change le motif ; chaque mesure varie selon sa place dans la phrase : le kick bouge peu, la caisse claire du contretemps jamais, les charleys et les percussions beaucoup, et la variation tombe en fin de phrase. Les **fills** (11 sortes) changent d'une prise à l'autre : un petit en mesure 4, un grand en mesure 8. Les **accords** s'enchaînent : la voix du haut bouge, les notes communes restent tenues, certains changements arrivent en avance (la basse suit), retard 4-3 et retour en fin de phrase.
+- **Section** : **MAIN** (la prise telle quelle), **INTRO** (kick et charleys d'abord, la basse à mi-chemin, les caisses claires à la fin), **MONTÉE** (roulement de caisse claire qui accélère, kick et basse coupés sur la dernière mesure), **DROP** (plus dense, crash sur le 1), **BREAK** (sans kick, basse tenue, accords devant), **OUTRO** (l'intro à l'envers). La même prise, mise en forme pour sa place dans le morceau.
 - **↶ comme avant** : remet les patterns d'avant la génération.
 
 # L'éditeur web {: .ch-love }
