@@ -300,15 +300,18 @@ static void graph_big(const ui_view *v)
         return;
     }
     if (v->wave) { graph_wave(v); return; }
-    /* (LoVE, Loup: "8 bits") a pixel-art heart, 13 x 12 blocks: beats on the tempo, a block bigger, facing, its glow
-     * full and its three sparks lit; between beats it rests turned (a side each beat, in 3D), the sparks a step on
-     * round their ring (once round a bar, so where they are says the beat). Rectangles only, 2 pictures a beat as
-     * before (fw/main.c's pulse; Loup 2026-12-21: "minimal au niveau des ressources") */
+    /* (LoVE, Loup 2026-12-21) the heart in volume: on the beat it swells, glows and lights its three sparks, then
+     * settles back; it turns a side, then the other, facing on each beat; its sparks go once round their ring a bar (so
+     * where they are says the beat). UI_HEART_NF pictures a beat (fw/main.c's pulse); stopped, still, a little turned */
     uint16_t c = tcol(v);
-    int beat = v->playing && (v->pulse == 0 || v->pulse == 2), ph = ((v->beat + 3) & 3) * 6;
-    if (!v->playing) vis_heart3d(120, cy + 2, 7, c, BG, 22u, 1, -99, 32u, 3u, 0, 0u);
-    else if (beat) vis_heart3d(120, cy + 2, 8, c, BG, 32u, 0, -99, 32u, v->pulse ? 12u : 16u, ph, 32u);   /* (the bar's first glows more) */
-    else { int y = v->beat & 1 ? 2 : -2; vis_heart3d(120, cy + 2, 7, c, BG, 26u, y, -99, 32u, 5u, ph + 3, 16u); }   /* (its light moves as it turns) */
+    if (!v->playing || v->pulse >= UI_HEART_NF) { vis_heart3d(120, cy + 2, 28, c, BG, 22u, 4, -99, 32u, 3u, 0, 0u); return; }
+    int nb = ((v->beat + 3) & 3) * UI_HEART_NF + v->pulse;   /* (the picture's place in the bar) */
+    float u = (float)v->pulse * (1.0f / UI_HEART_NF), e = (1.0f - u) * (1.0f - u) * (1.0f - u);   /* (the swell, falling) */
+    float w = u * (1.0f - u) * 4.0f; w = 0.225f * (w * w - w) + w;   /* (sin of u half a turn) */
+    int yaw = (int)(16.0f * w + 0.5f); if (nb / UI_HEART_NF & 1) yaw = -yaw;
+    vis_heart3d(120, cy + 2 - (int)(3.0f * e + 0.5f), 28 + (int)(5.0f * e + 0.5f),   /* (a little hop on the beat) */
+                c, BG, 26u + (unsigned)(6.0f * e), yaw, -99, 32u,
+                5u + (unsigned)((v->beat == 1 ? 15.0f : 11.0f) * e), nb * 96 / (4 * UI_HEART_NF), 14u + (unsigned)(18.0f * e));
 }
 /* four bars, as the knobs (FX's sends) */
 static void graph_bars(const ui_view *v, uint16_t c)
