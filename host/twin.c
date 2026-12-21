@@ -536,7 +536,7 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         tap(B_PLAY); wait_ms(300);
     }
     /* (5.24) SAVE held: the launcher on the keys, a track a column of 4 (white keys), the scenes on black keys 1-4:
-     * the clip playing full, the others faint (cued: blinking), the scenes' keys faint */
+     * the clip playing full, the others faint (cued: blinking); a scene's key the same (Loup: launched full) */
     {
         int was = Q.playing; if (!was) { tap(B_PLAY); wait_ms(300); }
         press(B_SAVE); wait_ms(300);
@@ -547,8 +547,15 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
             if (q->cue || (q->next == r && q->next != q->cur)) continue;
             if (tw_lvl[14 + white_key[w]] != want) grid = 0;
             if (want == 4) lit++;
-            if (w < 5 && w != 3 && !tw_glow[15 + white_key[w]]) scenes = 0;
         }
+        for (int b = 0; b < 4; b++) {
+            int r = ln_top + b, at = 0, moving = 0;
+            for (int t = 0; t < NTRK; t++) { at += Q.t[t].cur == r; moving |= Q.t[t].cue || Q.t[t].next != SEQ_NONE; }
+            if (moving) continue;
+            if (tw_lvl[15 + white_key[b < 3 ? b : 4]] != (at == NTRK ? 4 : 1)) scenes = 0;
+            if (at == NTRK) scenes |= 2;
+        }
+        scenes = scenes == 3;
         wait_ms(1000); release(B_SAVE); wait_ms(300);   /* (held, not a tap: a tap opens LAUNCH) */
         if (!was) { tap(B_PLAY); wait_ms(300); }
         EXPECT(grid && scenes && lit > 0, "SAVE held: the launcher's lights (grid %d, scenes %d, clips playing lit %d)", grid, scenes, lit);
