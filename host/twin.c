@@ -2930,6 +2930,13 @@ static void sc_sounds(void)
     wait_ms(200); shot("sounds-pad");
     EXPECT(!strcmp(sb_cat_name(sb_cat), "FACTORY"), "the category: %s", sb_cat_name(sb_cat));
     { int nk = 0; for (int i = 0; i < K_N; i++) { int16_t o[16]; nk += sb_cat_ok(i + 1) && sb_list(i + 1, 0, o) > 0; } EXPECT(nk == 1, "factory categories: %d", nk); }
+    { int16_t o[16]; int n = sb_list(1, 0, o), c = -1, w = sb_where(HB_BASE + 30, &c);   /* (LoVE, Loup 2026-12-21: HALO's factory bank, its 32 voices, after the FM6 sounds) */
+      EXPECT(n >= 40 && c == 1 && w == n - 2, "FACTORY: %d sounds, HALO's 31st at %d (category %d)", n, w, c);
+      snd_load(HB_BASE + 4); wait_ms(100);
+      EXPECT(preset_of[trk] == HB_BASE + 4 && fm6_ptch(trk) == FM6_NFACTORY + 4 && fm6_user_id[trk] == FM6_NFACTORY + 4 && !strncmp(snd_name(HB_BASE + 4), "*DISCOBAS", 9), "HALO's 5th not on the track (%d %d %d %s)", preset_of[trk], fm6_ptch(trk), fm6_user_id[trk], snd_name(HB_BASE + 4));
+      snd_load(HB_BASE + 30); wait_ms(100);
+      EXPECT(fm6_ptch(trk) == FM6_NFACTORY + FM6_NBANK - 1 && trk_slot(trk, FM6_NBANK - 1) == 30 && trk_bank(trk) == FB_NBK && fm6_user_id[trk] == FM6_NFACTORY + FM6_NBANK - 1, "HALO's 31st: PTCH %d slot %d", fm6_ptch(trk), trk_slot(trk, FM6_NBANK - 1));
+      turn(ENC_SELECT, 1); turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sb_cat == 1 && sb_pg == 2, "FACTORY's 3rd page: %d %d", sb_cat, sb_pg); shot("sounds-halo-factory"); turn(ENC_SELECT, -1); turn(ENC_SELECT, -1); wait_ms(200); }
     for (int w = 0; w < 16; w++) if (sb_o[w] >= 0 && gb_presets[sb_o[w]].kind == K_PAD) { snd_load(sb_o[w]); break; }
     wait_ms(100);
     int pad = preset_of[trk];

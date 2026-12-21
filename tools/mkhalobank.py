@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""HALO's factory bank (web/src/halobank.js, the editor's FM6 tab puts it in one of your banks; the firmware's flash
-has no 4 KB left for it): 32 DX7 voices from the SynprezFM compilation shipped with Dexed (GPL-3.0),
+"""HALO's factory bank (web/src/halobank.js, the editor's FM6 tab puts it in one of your banks; since 2026-12-21 also in the
+firmware: data/pads-dx7/LoVE-PADS-5-HALO.syx, the same 4096 bytes, app/love_pads.c by tools/mkpads.py, HALO's FACTORY): 32 DX7 voices from the SynprezFM compilation shipped with Dexed (GPL-3.0),
 none of them among app/love_pads.c's 128. Each as loud as FM6's SOFT PAD (its carriers' output levels moved, LEVEL_DB).
     python3 tools/mkhalobank.py <Dexed's builtin_pgm.zip, unzipped> web/src/halobank.js"""
 import sys
