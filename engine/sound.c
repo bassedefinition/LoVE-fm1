@@ -64,17 +64,6 @@ GB_SMALL void gb_patch_default(gb_patch *p, int engine)
     }
 }
 
-/* ---------------------------------------------------------------- envelopes (gb_env: the engines' own) */
-void env_set(gb_env *e, float att_ms, float dec_ms, float sus, float rel_ms)
-{
-    float att_n = gb_maxf(att_ms, 0.3f) * 0.001f * GB_SR;          /* 0.3 ms at least: no click at the start */
-    e->att_inc = 1.0f / att_n;
-    /* exponential segments: the level falls to 1/1000 (-60 dB) in the time given */
-    e->dec_k = gb_exp2f(-9.9658f / (gb_maxf(dec_ms, 1.0f) * 0.001f * GB_SR));
-    e->rel_k = gb_exp2f(-9.9658f / (gb_maxf(rel_ms, 1.0f) * 0.001f * GB_SR));
-    e->sus = gb_clampf(sus, 0.0f, 1.0f);
-}
-
 /* ---------------------------------------------------------------- the tracks' parts, once a block (SPEC-SON) */
 static const uint16_t ESYNC_U[25] = { 0, 4, 6, 8, 9, 12, 16, 18, 24, 32, 36, 48, 64, 72, 96, 128, 144, 192, 256, 288,
                                       384, 576, 768, 1152, 1536 };   /* ENV SYNC: note values in 1/96 of a beat */

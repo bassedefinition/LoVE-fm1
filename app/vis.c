@@ -47,7 +47,6 @@ void vis_heart3d(int cx, int cy, int p, uint16_t c, uint16_t bg, unsigned lvl, i
 {
     int R = 5 * p / 2, H = 7 * p / 4;                          /* the box: the heart, its glow, its ring (p in quarter px) */
     if (!gfx_visible(cx - R, cy - H, 2 * R, 2 * H)) return;
-    uint16_t body = gfx_mix(bg, c, lvl);
     if (glow) {                                                /* the glow: glow (1 - d^2/R^2), 4 x 4 ordered dither */
         static const uint8_t BY[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
         int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);

@@ -157,7 +157,6 @@ void tw_flash_cut(void)
     busy_kind = 0;
 }
 int flash_open(void) { return 0; }
-uint32_t flash_jedec(void) { return 0x00EF4014u; }
 int flash_read(uint32_t a, void *dst, uint32_t n)
 {
     if (a > TW_FLASH || n > TW_FLASH - a) return -1;
@@ -257,8 +256,6 @@ void lcd_fill(int x, int y, int w, int h, uint16_t c)
 {
     for (int j = y; j < y + h && j < 240; j++) for (int i = x; i < x + w && i < 240; i++) if (i >= 0 && j >= 0) tw_lcd[j * 240 + i] = c;
 }
-void lcd_text(int col, int row, const char *s, uint16_t fg, uint16_t bg) { (void)col; (void)row; (void)s; (void)fg; (void)bg; }
-void lcd_char(int x, int y, char c, uint16_t fg, uint16_t bg, int scale) { (void)x; (void)y; (void)c; (void)fg; (void)bg; (void)scale; }
 void lcd_tile_start(int x, int y, int w, int h, const void *px)
 {
     const uint8_t *b = px;
@@ -270,8 +267,6 @@ void lcd_tile_start(int x, int y, int w, int h, const void *px)
                                                                     hid that a whole screen takes 77 ms to send) */
 }
 int lcd_tile_busy(void) { adv(3000); return tw_ns < tile_until; }
-void keys_init(void) { }
-int key_down(uint32_t c) { (void)c; return 0; }
 
 /* ---- the panel */
 uint32_t tw_btn, tw_keys; int tw_enc[7]; uint8_t tw_led[41];
@@ -323,7 +318,6 @@ int32_t *audio_free_half(void)
     else if (tw_half_us) adv((uint32_t)tw_half_us * 1000u); else if (us) adv((uint32_t)us * 1000u);
     return abuf + (uint32_t)afill * ahalf;
 }
-int audio_playing_half(void) { return afill ^ 1; }
 uint32_t tw_underruns; uint64_t tw_underrun_at;
 void tw_charge(uint32_t ns) { if (ns) adv(ns); }
 /* (3.4.3) a scenario's erase (oversave) started by the firmware's thread at its main loop's top, where the firmware
@@ -340,8 +334,6 @@ void audio_half_done(void)
     next_half += HALF_NS(ahalf);
     if (next_half + HALF_NS(ahalf) * 4u < tw_ns) next_half = tw_ns;   /* (far behind: the twin's own pauses) */
 }
-void audio_stop(void) { abuf = 0; }
-uint32_t audio_rate_milli(void) { return 44117647u; }
 
 /* ---- the second core: its job done when it is waited for; or (TWIN_CPU1=thread) on a thread of its own, at the
  * same time as the first core's part, as on the FM-1 (for the thread sanitizer) */
@@ -367,7 +359,6 @@ int cpu1_start(void)
     if (e && !strcmp(e, "thread")) { pthread_t t; c1_thread = 1; pthread_create(&t, 0, c1_main, 0); }
     return 0;
 }
-int cpu1_running(void) { return 1; }
 int cpu1_run(cpu1_fn fn, uint32_t arg)
 {
     if (!c1_thread) { job = fn; job_arg = arg; return 1; }
@@ -386,7 +377,6 @@ int cpu1_wait(uint32_t t)
 void cpu1_stop(void) { job = 0; }
 void cpu0_traps_quiet(void) {}
 uint32_t cpu1_jobs(void) { return jobs; }
-uint32_t cpu1_misreads(void) { return 0; }
 uint32_t cpu1_core_id(void) { return 1; }
 void sys_download_mode(void) { fprintf(stderr, "TWIN: the download mode asked for\n"); twin_end(4); }
 void sys_supplies_stock(void) { for (int i = 0; i < 8; i++) time_wait_us(100); }   /* (as the FM-1's: 4 + 4 steps of 100 us) */
@@ -394,17 +384,15 @@ uint32_t sys_reset_bits(void) { const char *e = getenv("TWIN_RST"); return e ? (
 void sys_wdt_arm(void) { wdt_on = 1; wdt_ns = tw_ns; }
 void sys_wdt_feed(void) { wdt_ns = tw_ns; tw_wdt_feeds++; }
 void sys_wdt_stop(void) { wdt_on = 0; }
-uint32_t sys_p33_timeouts(void) { return 0; }
 
 /* ---- the interrupt (the USB tick): nothing on the twin */
 void irq_start(void (*fn)(void)) { (void)fn; }
-uint32_t irq_ticks(void) { return (uint32_t)(tw_ns / 500000u); }
 void irq_off(void) { }
 void irq_on(void) { }
 
 /* ---- USB MIDI: the twin's queues */
 #define QN 65536
-static uint8_t qin[QN][4], qout[QN][4]; static uint32_t qin_r, qin_w, qout_n, lost;
+static uint8_t qin[QN][4], qout[QN][4]; static uint32_t qin_r, qin_w, qout_n;
 int tw_usb_put_in(const uint8_t pk[4]) { if (qin_w - qin_r >= QN) return 0; memcpy(qin[qin_w++ % QN], pk, 4); return 1; }
 int tw_usb_in_empty(void) { return qin_r == qin_w; }
 uint32_t tw_usb_take_out(uint8_t (*out)[4], uint32_t cap) { uint32_t n = qout_n < cap ? qout_n : cap; memcpy(out, qout, n * 4u); memmove(qout, qout + n, (qout_n - n) * 4u); qout_n -= n; return n; }
@@ -413,17 +401,14 @@ void usb_midi_poll(void) { adv(1000); }
 int tw_usb_on = 1;
 int usb_midi_ready(void) { return 1; }
 int usb_host_live(void) { return tw_usb_on; }   /* (3.3.8: the cable pulled: tw_usb_on 0) */
-void usb_midi_close(void) { }
 int usb_midi_take(uint8_t pk[4]) { if (qin_r == qin_w) return 0; memcpy(pk, qin[qin_r++ % QN], 4); return 1; }
-int usb_midi_put(const uint8_t pk[4]) { if (qout_n >= QN) { lost++; return 0; } memcpy(qout[qout_n++], pk, 4); return 1; }
-uint32_t usb_midi_lost(void) { return lost; }
+int usb_midi_put(const uint8_t pk[4]) { if (qout_n >= QN) return 0; memcpy(qout[qout_n++], pk, 4); return 1; }
 void usb_tick(void) { }
 void usb_by_tick(void) { }
 void usb_audio_put(const int32_t *lr24, uint32_t frames) { (void)lr24; (void)frames; }
 void usb_audio_rate(int mode) { (void)mode; }
 void trs_midi_open(void) { }
 int trs_midi_byte(void) { return -1; }
-uint32_t trs_midi_count(void) { return 0; }
 int tw_pot = 512;
 void adc_init(void) { }
 int32_t tw_batt = 600;                     /* (3.3.6) the battery's ADC: 4.06 V, about 85 % */

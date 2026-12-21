@@ -92,13 +92,6 @@ void gfx_rframe(int x, int y, int w, int h, int r, int t, uint16_t c)
     gfx_fill(x, y + r, t, h - 2 * r, c); gfx_fill(x + w - t, y + r, t, h - 2 * r, c);
     corners(x, y, w, h, r, r - t, c);
 }
-void gfx_disc(int cx, int cy, int r, uint16_t c)
-{
-    if (!gfx_visible(cx - r, cy - r, 2 * r, 2 * r)) return;
-    int y0 = cy - r > TY ? cy - r : TY, y1 = cy + r < TY + TH ? cy + r : TY + TH, x0 = cx - r > TX ? cx - r : TX, x1 = cx + r < TX + TW ? cx + r : TX + TW;
-    for (int yy = y0; yy < y1; yy++) for (int xx = x0; xx < x1; xx++)
-        blend(xx, yy, c, disc_cov(xx * 8, yy * 8, cx * 4, cy * 4, r * 4));
-}
 void gfx_fill_a(int x, int y, uint16_t c, unsigned a32) { blend(x, y, c, a32); }
 /* a line, anti-aliased (Wu's way: each step two pixels shared by where the line passes); its ends in 1/16 px */
 void gfx_line(int x0, int y0, int x1, int y1, uint16_t c)
@@ -115,21 +108,6 @@ void gfx_line(int x0, int y0, int x1, int y1, uint16_t c)
     for (int x = xs; x <= xe; x++, y += g) {
         int yi = y >> 16; unsigned f = (unsigned)(y >> 11) & 31;
         if (steep) { blend(yi, x, c, 32 - f); blend(yi + 1, x, c, f); } else { blend(x, yi, c, 32 - f); blend(x, yi + 1, c, f); }
-    }
-}
-void gfx_play(int x, int y, int s, uint16_t c)
-{
-    if (!gfx_visible(x, y, s, s)) return;
-    /* the triangle (0,0) (s,s/2) (0,s): a point is inside when its distance from the middle line is under
-     * half the height left at its x; 4 x 4 samples a pixel */
-    for (int yy = 0; yy < s; yy++) for (int xx = 0; xx < s; xx++) {
-        unsigned n = 0;
-        for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
-            int fx = xx * 8 + i * 2 + 1, fy = yy * 8 + j * 2 + 1, S8 = s * 8;   /* 1/8 px */
-            int dy = 2 * fy - S8; if (dy < 0) dy = -dy;
-            if (dy <= S8 - fx) n++;
-        }
-        blend(x + xx, y + yy, c, n * 2);
     }
 }
 

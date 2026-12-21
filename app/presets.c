@@ -5,31 +5,6 @@
 static int is_kit(int i) { return gb_presets[i].engine == ENG_DRUM; }
 /* the order PRESETS goes through them: by kind, then as written */
 static int before(int a, int b) { return gb_presets[a].kind != gb_presets[b].kind ? gb_presets[a].kind < gb_presets[b].kind : a < b; }
-int preset_step(int cur, int drum, int d)
-{
-    int i = cur;
-    if (i < 0 || i >= gb_npresets || is_kit(i) != (drum != 0)) {          /* none yet: the first of that side */
-        i = -1;
-        for (int k = 0; k < gb_npresets; k++) if (is_kit(k) == (drum != 0) && (i < 0 || before(k, i))) i = k;
-        if (d > 0) d--; else if (d < 0) d++;
-        if (i < 0) return cur;
-    }
-    for (int steps = d > 0 ? d : -d; steps > 0; steps--) {
-        int best = -1, wrap = -1;
-        for (int k = 0; k < gb_npresets; k++) {
-            if (is_kit(k) != (drum != 0) || k == i) continue;
-            if (d > 0) {
-                if (before(i, k) && (best < 0 || before(k, best))) best = k;
-                if (wrap < 0 || before(k, wrap)) wrap = k;
-            } else {
-                if (before(k, i) && (best < 0 || before(best, k))) best = k;
-                if (wrap < 0 || before(wrap, k)) wrap = k;
-            }
-        }
-        i = best >= 0 ? best : wrap >= 0 ? wrap : i;
-    }
-    return i;
-}
 int preset_rank(int i, int *count)
 {
     int r = 0, n = 0;
@@ -70,8 +45,3 @@ int preset_trans(int i)
     return 0;
 }
 const uint8_t *preset_arp(int i) { return i >= 0 && i < gb_npresets && gb_presets[i].arp[0] ? gb_presets[i].arp : 0; }
-int preset_of_legacy(int e, int k)
-{
-    if (e < 0 || e >= 12 || k < 0 || k >= gb_legacy_n[e]) return -1;
-    return gb_legacy_map[e][k] == 0xFF ? -1 : gb_legacy_map[e][k];
-}

@@ -2850,7 +2850,7 @@ static void sc_sounds(void)
     m = msg_mark(); raw[0] = 4; raw[1] = 0; EXPECT(tw_ed(ED_BANK, raw, 2, rep, &rn, 5000) == ED_BANK, "BANK end");
     EXPECT(wait_msg(m, "DX7 SAVED", 4000), "no DX7 SAVED");
     wait_ms(800);
-    EXPECT(fm6_bank_used == 0xFFFFFu && fb_ok(19) && !fb_ok(20), "the bank's voices: %X", fm6_bank_used);
+    EXPECT(fm6_bank_used == 0xFFFFFu && fbb_ok(0, 19) && !fbb_ok(0, 20), "the bank's voices: %X", fm6_bank_used);
     EXPECT(!strcmp(fbv_name(FB_BASE), "TWIN VC 1") && !strcmp(fbv_name(FB_BASE + 19), "TWIN VC 20"), "the voices' names: '%s' '%s'", fbv_name(FB_BASE), fbv_name(FB_BASE + 19));
     /* PRESETS on TRACKS: SOUNDS shows where the knob is, the keys play as ever, and it goes back by itself */
     select_track(1); wait_ms(150);                       /* (LoVE: the PAD track, FM6's: the DX7 voices) */

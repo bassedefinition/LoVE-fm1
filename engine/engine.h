@@ -35,23 +35,6 @@ GB_INLINE float sm_step(const gb_smooth *s)
 }
 GB_INLINE void sm_end(gb_smooth *s, float step) { s->cur += step * (float)GB_BLOCK; if (gb_absf(s->tgt - s->cur) < 1e-7f) s->cur = s->tgt; }
 
-/* ---- an envelope: attack, decay, sustain, release; exact to the sample; KILL is the 2 ms fade of G2 */
-enum { ENV_IDLE, ENV_ATT, ENV_DEC, ENV_SUS, ENV_REL };
-typedef struct { uint8_t stage; float v, att_inc, dec_k, sus, rel_k; } gb_env;
-void env_set(gb_env *e, float att_ms, float dec_ms, float sus, float rel_ms);
-GB_INLINE void env_gate(gb_env *e, int on) { if (on) { e->stage = ENV_ATT; } else if (e->stage != ENV_IDLE) e->stage = ENV_REL; }
-GB_INLINE float env_tick(gb_env *e)
-{
-    switch (e->stage) {
-    case ENV_ATT: e->v += e->att_inc; if (e->v >= 1.0f) { e->v = 1.0f; e->stage = ENV_DEC; } break;
-    case ENV_DEC: e->v = e->sus + (e->v - e->sus) * e->dec_k; if (e->v - e->sus < 1e-4f) { e->v = e->sus; e->stage = ENV_SUS; } break;
-    case ENV_SUS: break;
-    case ENV_REL: e->v *= e->rel_k; if (e->v < 1e-5f) { e->v = 0.0f; e->stage = ENV_IDLE; } break;
-    default: break;
-    }
-    return e->v;
-}
-
 /* ---- the sound of a track: SLOOP's sound model (docs/origin/SPEC-SON.md). Its values are SLOOP's track parameters
  * that make the sound, each kept normalised 0..1 over its range (gb_sp[], or the engine's own ed[] for E0..E7):
  * a value of SLOOP comes back exactly (gb_pv). Its presets, projects and user sounds load as they are. */
@@ -220,9 +203,6 @@ GB_INLINE float gb_sin_u32(uint32_t ph)             /* a sine from a 32-bit phas
 }
 GB_INLINE uint32_t gb_inc_u32(float hz) { float x = hz * GB_ISR; x = x < 0.0f ? 0.0f : x > 0.49f ? 0.49f : x; return (uint32_t)(x * 4294967296.0f); }
 GB_INLINE int gb_choice(float p, int n) { int i = (int)(p * (float)n * 0.9999f); return i < 0 ? 0 : i >= n ? n - 1 : i; }
-/* the trapezoidal state-variable filter (Simper): coefficients from a cutoff in Hz and the damping k (2 = flat) */
-typedef struct { float a1, a2, a3, k; } gb_svf;
-void gb_svf_set(gb_svf *f, float hz, float k);
 /* tan(pi x) for 0 <= x < 0.5, from the quarter-wave sine */
 GB_INLINE float gb_tan_pi(float x) { float c = gb_sin_turn(0.5f * x + 0.25f); return gb_sin_turn(0.5f * x) / (c > 1e-4f ? c : 1e-4f); }
 /* polyBLEP: the residual that removes a step's aliasing; t the phase (0..1), dt the increment */

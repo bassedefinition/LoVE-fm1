@@ -7,7 +7,6 @@
 
 static int32_t *a_buf;
 static uint32_t a_half;
-static uint32_t saved_clk2, saved_iomap5;
 
 int audio_start(int32_t *buf, uint32_t half_words)
 {
@@ -20,7 +19,6 @@ int audio_start(int32_t *buf, uint32_t half_words)
     if (ALNK_CON0 & 0x800u) return AUDIO_ERR_BUSY;
     a_buf = buf; a_half = half_words;
     for (uint32_t i = 0; i < 2u * half_words; i++) buf[i] = 0;          /* both halves start silent */
-    saved_clk2 = CLK_CON2; saved_iomap5 = IOMAP_CON5;
     pin_out(AUDIO_DATA, 0);
     time_wait_us(5000);
     ALNK_CON0 = 0; ALNK_CON1 = 0; ALNK_CON2 = 0; ALNK_CON3 = 0;
@@ -56,17 +54,5 @@ int audio_half_free(void)
     return (p & 0x80u) != 0;
 }
 int32_t *audio_free_half(void) { return a_buf + (((ALNK_CON0 >> 15) & 1u) ^ 1u) * a_half; }
-int audio_playing_half(void) { return (int)((ALNK_CON0 >> 15) & 1u); }
 void audio_half_done(void) { CSYNC(); ALNK_CON2 |= 0x08u; }
 
-void audio_stop(void)
-{
-    if (!(ALNK_CON0 & 0x800u)) return;
-    ALNK_CON0 &= ~0x800u;
-    CSYNC();
-    ALNK_CON2 = 0x0Fu;
-    pin_out(AUDIO_DATA, 0);
-    CLK_CON2 = (CLK_CON2 & ~0xF00u) | (saved_clk2 & 0xF00u);
-    IOMAP_CON5 = (IOMAP_CON5 & ~0xC0u) | (saved_iomap5 & 0xC0u);
-}
-uint32_t audio_rate_milli(void) { return (uint32_t)((uint64_t)AUDIO_RATE_NUM * 1000u / AUDIO_RATE_DEN); }

@@ -26,7 +26,7 @@ done
 LX="-mcpu=ac791n -O2 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -include engine/lxr/shim/fm1_prefix.h -Iengine/lxr -Iengine/lxr/shim
     -Iengine/lxr/tack -Iengine/lxr/Inc -Iengine -DNUM_PATTERN=16 -DREAL_FS=44100.f -Xclang -cl-single-precision-constant -Wno-everything
     -Werror=implicit-function-declaration -Werror=implicit-int"
-for f in $(ls engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c 2>/dev/null) engine/lxr/tack/lxr_core.c engine/lxr/tack/lfo_speed.c \
+for f in $(ls engine/lxr/Src/*.c engine/lxr/Src/*/*.c engine/lxr/Src/*/*/*.c 2>/dev/null) engine/lxr/tack/lxr_core.c \
          engine/lxr/love_lxr.c engine/lxr/fxstub.c engine/lxr/fxbus.c engine/lxr/stubs.c; do
   "$TC/clang" $LX $(case $f in */MIDI/*|*/menu/*|*/Preset/*|*/Parameters.c|*/lxr_core.c) echo -Oz;; esac) -c $f -o $O/o/lxr_$(echo $f | tr / _ | sed 's/^engine_lxr_//; s/\.c$//').o
 done

@@ -9,10 +9,8 @@ void usb_midi_open(void);                  /* on the bus (25 ms: before the soun
 void usb_midi_poll(void);
 int usb_midi_ready(void);                  /* a host has configured us */
 int usb_host_live(void);                  /* (3.3.8) configured and its frames still coming: 0 within 0.1 s of the cable pulled */
-void usb_midi_close(void);                 /* off the bus: the host sees us go */
 int usb_midi_take(uint8_t pk[4]);          /* a packet received: 1, or 0 none */
 int usb_midi_put(const uint8_t pk[4]);     /* a packet queued to send: 1, or 0 the queue full (it is lost) */
-uint32_t usb_midi_lost(void);              /* packets lost (in or out) since the start */
 void usb_tick(void);                       /* (the 2 kHz interrupt) */
 void usb_by_tick(void);                    /* (then usb_midi_poll does nothing: call before the tick starts) */
 void usb_audio_put(const int32_t *lr24, uint32_t frames);   /* a block of the output (24 bits in 32, L R ...) */

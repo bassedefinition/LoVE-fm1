@@ -8,7 +8,7 @@ non-commercial use, under the licences in this folder.
   [NOTICE.md](NOTICE.md); the parts from Sonic Potions: [LICENSES/SonicPotions-LXR.txt](LICENSES/SonicPotions-LXR.txt)),
   as ported to the M-VAVE FM-1 by Tack (github.com/oikoaudio/tack, commit 277abd9472f7d01b47c84d1b34de525a3624abc4).
 - **Taken from Tack:** `Inc/`, `Src/` (the sound engine's sources only: no effects, MIDI, menus, sequencer or presets
-  code), `tack/` (lxr_core, kit_mutate, lfo_speed) and `shim/` (Tack's FM-1 build shim).
+  code), `tack/` (lxr_core) and `shim/` (Tack's FM-1 build shim).
 - **Added by LoVE (modified version, 2026):** `love_lxr.[ch]` (the bridge to LoVE's drum track: one voice rendered at
   a time, silent voices skipped), `stubs.c`, `fxstub.c`, `fxbus.c` (the parts of the device firmware the engine expects,
   as no-ops); the engine's sources are built with Tack's shim, its wavetables read from the FM-1's flash. LoVE plays

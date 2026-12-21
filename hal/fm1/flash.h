@@ -4,7 +4,6 @@
 #pragma once
 #include <stdint.h>
 int flash_open(void);                                    /* the flash found, writes allowed; 0 = OK */
-uint32_t flash_jedec(void);
 int flash_read(uint32_t addr, void *dst, uint32_t n);    /* 0 = OK (dst in RAM, word-aligned) */
 int flash_busy(void);                                    /* 1 while an erase or a write runs */
 int flash_erase_start(uint32_t addr);                    /* a 4 KB sector; 0 = started */

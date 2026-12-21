@@ -398,10 +398,6 @@ int project_part(const seq_t *q, const gb_sound *s, const project_extra *x, uint
 }
 
 static float clamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
-int project_check(const uint8_t *b, uint32_t len)
-{
-    return len >= 16 && (b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24) == PMAGIC && b[4] >= 1u && b[4] <= PVERSION ? 0 : -1;
-}
 static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_only)
 {
     uint32_t len = r.len;

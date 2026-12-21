@@ -157,13 +157,6 @@ static float morph_eval(const bass303_morph_mix_t *v, float phase, float d)
     }
     return y;
 }
-/* Low-level oscillator controls; engine.c enforces application Wave exclusion.
- * bass303_set handles the normal parameter/pot path, including Morph at index 12. */
-void bass303_set_waveform(bass303_t *b, int mode)
-{
-    if (mode >= BASS303_WAVE_SAW && mode <= BASS303_WAVE_REESE)
-        b->wave = mode;
-}
 
 void bass303_set_morph(bass303_t *b, int value)
 {
@@ -213,18 +206,6 @@ static const x0x_param_t params[BASS303_NPARAMS] = {
     { "Muffle", 127, 0, 0 },         /* (LoVE) the VCA's soft clip (Devilfish MUFFLER) */
     { "FM", 127, 0, 0 },             /* (LoVE) the oscillator into the cutoff (Devilfish filter FM) */
 };
-
-int bass303_nparams(void) { return BASS303_NPARAMS; }
-
-const x0x_param_t *bass303_param(int i)
-{
-    return (i >= 0 && i < BASS303_NPARAMS) ? &params[i] : 0;
-}
-
-int bass303_get(const bass303_t *b, int i)
-{
-    return (i >= 0 && i < BASS303_NPARAMS) ? b->pot[i] : 0;
-}
 
 /* exp(-1/(tau_ms * fs / 1000)): one-pole / RC coefficient */
 static float rc_coeff(float tau_ms, float fs)
@@ -522,12 +503,6 @@ void bass303_init(bass303_t *b)
     x = fm_expf(-FM_TWO_PI * 100.0f / FSO);          /* feedback highpass (stock 150 Hz; LoVE 100: RESO bites lower) */
     b->fbhp_b0 = 0.5f * (1.0f + x);
     b->fbhp_a1 = x;
-    x = fm_expf(-FM_TWO_PI * 44.486f / BASS303_SR);  /* the same two at the base rate (lite) */
-    b->hp1l_b0 = 0.5f * (1.0f + x);
-    b->hp1l_a1 = x;
-    x = fm_expf(-FM_TWO_PI * 100.0f / BASS303_SR);
-    b->fbhpl_b0 = 0.5f * (1.0f + x);
-    b->fbhpl_a1 = x;
     x = fm_expf(-FM_TWO_PI * 24.167f / BASS303_SR);
     b->hp2_b0 = 0.5f * (1.0f + x);
     b->hp2_a1 = x;
@@ -622,9 +597,7 @@ void bass303_note_on(bass303_t *b, int note, int accent, int slide)
 }
 
 void bass303_note_off(bass303_t *b) { b->gate = 0; }
-void bass303_set_lite(bass303_t *b, int on) { b->lite = on != 0; }
 void bass303_set_analog(bass303_t *b, float amount) { b->analog = amount < 0.0f ? -1.0f : fm_clampf(amount, 0.0f, 1.0f); }   /* (-1: DIODE) */
-void bass303_all_off(bass303_t *b) { b->gate = 0; }
 
 /* ---- render ---------------------------------------------------------------------------- */
 
@@ -786,13 +759,10 @@ static void run(bass303_t *b, float *out, int n)
     const float *amp_pw = s808 ? b->a8_pw : b->gate ? b->ampd_pw : b->amp_acc ? b->ampa_pw : b->ampn_pw;
     const float rdet = b->rdet;
     float phase2 = b->phase2;
-    /* the overload guard's lite mode: no oversampling; a change of rate jumps to the new rate's
-     * coefficients (snap) rather than gliding between the two rates' values */
-    const int lite = b->lite;
-    const int nos = lite ? 1 : BASS303_OS;
-    const float fso = lite ? BASS303_SR : FSO;
-    const float hp1_b0 = lite ? b->hp1l_b0 : b->hp1_b0, hp1_a1 = lite ? b->hp1l_a1 : b->hp1_a1;
-    const float fb_b0 = lite ? b->fbhpl_b0 : b->fbhp_b0, fb_a1 = lite ? b->fbhpl_a1 : b->fbhp_a1;
+    const int nos = BASS303_OS;
+    const float fso = FSO;
+    const float hp1_b0 = b->hp1_b0, hp1_a1 = b->hp1_a1;
+    const float fb_b0 = b->fbhp_b0, fb_a1 = b->fbhp_a1;
     const float sq_dc = b->sq_dc, sq_h2 = 0.5f * b->sq_h;
     const float out_gain = b->amp_scaler;
     const int square = b->wave;
@@ -801,7 +771,7 @@ static void run(bass303_t *b, float *out, int n)
     const int soft = b->atk_on && acc <= 0.0f;
     const float fx_lo = 200.0f * (0.707106781f / fso), fx_hi = 20000.0f * (0.707106781f / fso);   /* (FM: the cutoff's range) */
     float sub_s = b->sub_s;
-    const float lpc = lite ? 0.01415f : 0.00710f;          /* (LoVE) 100 Hz, one pole */
+    const float lpc = 0.00710f;                            /* (LoVE) 100 Hz, one pole */
     /* (LoVE) ANALOG: tanh(t d) / d, d = 0.25 .. 3 with the amount times RESO; below ~0.3 the curve is the line (Open303) */
     const int lim = r > 1.0f || b->reso_s > 1.0f;
     /* (LoVE, Loup 2026-12-20: "un signal vraiment clean") SAT scales the squeeze (DIODE's, ANALOG's): 0 = the ladder clean,
@@ -838,10 +808,6 @@ static void run(bass303_t *b, float *out, int n)
             b->amp_trig = 0;
         } else {
             b->amp_y *= amp_pw[m];
-        }
-        if (lite != b->lite_cur) {
-            b->lite_cur = lite;
-            b->snap = 1;
         }
         n_inc = b->slew_y * (1.0f / fso);
         /* (LoVE, Loup 2026-12-19: "une saturation étrange dans la release") the main envelope's push on the amp
@@ -991,9 +957,9 @@ static void run(bass303_t *b, float *out, int n)
 #if BASS303_OS == 1
             s = os[0];
 #elif BASS303_OS == 2
-            s = lite ? os[0] : decim_hb1(b->hb1, os[0], os[1]);
+            s = decim_hb1(b->hb1, os[0], os[1]);
 #else
-            s = lite ? os[0] : decim_hb1(b->hb1, decim_hb2(b->hb2, os[0], os[1]), decim_hb2(b->hb2, os[2], os[3]));
+            s = decim_hb1(b->hb1, decim_hb2(b->hb2, os[0], os[1]), decim_hb2(b->hb2, os[2], os[3]));
 #endif
 
             /* allpass 14 Hz, highpass 24 Hz, notch 7.5 Hz at the base rate */

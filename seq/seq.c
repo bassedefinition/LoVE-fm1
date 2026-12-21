@@ -700,7 +700,7 @@ static int filling(const seq_t *s, uint32_t t) { return s->fill || (s->fill_bar 
 
 /* where an event plays: its tick pulled towards the grid by quant % (the take itself is not changed), then the
  * swing: every second step late, by up to half a step (100: a pair played 75 / 25) */
-const uint8_t seq_qgrid_ticks[SEQ_NQGRID] = { SEQ_TPS, 2 * SEQ_TPS, 4 * SEQ_TPS, SEQ_TPS * 2 / 3, SEQ_TPS * 4 / 3 };
+const uint16_t seq_qgrid_ticks[SEQ_NQGRID] = { SEQ_TPS, 2 * SEQ_TPS, 4 * SEQ_TPS, SEQ_TPS * 2 / 3, SEQ_TPS * 4 / 3 };
 const char *const seq_qgrid_name[SEQ_NQGRID] = { "1/16", "1/8", "1/4", "16T", "8T" };
 static uint32_t eff_tick(const seq_ev *e, uint32_t q, uint32_t gr, uint32_t len, uint32_t swing)
 {
