@@ -78,6 +78,7 @@ typedef struct {
     ui_tile btile[11];                             /* UI_PUNCH: the black keys, low to high */
     /* the sound's pages */
     char page_name[32];                            /* "ENV 1/2", "MIDI 5/5 · USB OK · GOT 12" */
+    const char *tab[10]; uint8_t ntab, tab_at;     /* (LoVE 5.69, Loup) the button's pages as tabs at the foot, the one shown (0: none) */
     uint8_t engine;                                /* 0 VA, 1 DRUM */
     uint8_t prm[48];                               /* the sound's own values (engine.h SP_*), 0..100 over each range */
     uint8_t dly_beats8, dly_fb, rev_size, send_dly, send_rev;

@@ -1152,12 +1152,26 @@ COLD static int group_of(int pg)                 /* the button whose taps go thr
 }
 /* (4.0) the page's name and its place among its button's pages: "LFO 2 2/3" (as SLOOP 2.8.5's foot; EDIT 1 and 2: the
  * engine's names; the screens of their own, SONG and the drums', not counted) */
+COLD static const char *pg_word(int pg)
+{
+    if (pg == PG_OSC || pg == PG_FILTER) return pg == PG_OSC && dust_slice(&S.trk[trk].patch) ? "SLICE" : gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER];   /* (5.39: SLICE's first page, KIT's) */
+    return is_drum(trk) && pg == PG_ENV ? "KIT 2" : PG_NAME[pg];   /* (PULSE SEL: KIT, KIT 2) */
+}
+/* (LoVE 5.69, Loup: "on sait où on en est") the button's pages, as GLO > MIX's rows: the foot's tabs, the one shown lit */
+COLD static void pg_tabs(ui_view *v, int pg)
+{
+    const uint8_t *l; int n = grp_of(group_of(pg), &l), m = 0, at = -1;
+    for (int i = 0; i < n && m < 10; i++) {
+        if (!pg_shown(l[i]) || l[i] == PG_SONG2) continue;   /* (PULSE's too: SOUND SOURCE HIT MIX) */
+        if (l[i] == pg) at = m;
+        v->tab[m++] = l[i] == PG_SLC ? "TRANCE" : pg_word(l[i]);   /* (the tab: a word, not two) */
+    }
+    v->ntab = (uint8_t)(at >= 0 ? m : 0);   /* (one page alone: its name, lit) */ v->tab_at = (uint8_t)at;
+}
 COLD static void pg_title(char *b, int pg)
 {
     const uint8_t *l; int n = grp_of(group_of(pg), &l), k = 0, m = 0;
-    char *p = b;
-    if (pg == PG_OSC || pg == PG_FILTER) p = put_s(p, pg == PG_OSC && dust_slice(&S.trk[trk].patch) ? "SLICE" : gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER]);   /* (5.39: SLICE's first page, KIT's) */
-    else p = put_s(p, is_drum(trk) && pg == PG_ENV ? "KIT" : PG_NAME[pg]);
+    char *p = put_s(b, pg_word(pg));
     for (int i = 0; i < n; i++) {
         if (!pg_shown(l[i]) || l[i] == PG_SONG2 || (is_drum(trk) && dpg(l[i]) >= 0)) continue;
         m++; if (l[i] == pg) k = m;
@@ -1635,6 +1649,7 @@ COLD static void fill_view(ui_view *v)
     int rec_screen = (recording_armed || countin) && !Q.playing && !ft_on && layer < 0 && sticky == armed_page;
     if ((dpg(pg) > 0 || (pg >= PG_DMIXER && pg <= PG_DENVS) || pg == PG_ROLL || pg == PG_GROOVE) && !is_drum(trk)) pg = PG_OSC;   /* (a synth track: its own pages) */
     int mpx = layer == BTN_HOME && home_sec ? HOME_PG[home_sec] : 0;   /* (5.28) a menu section that is a page: drawn as the page, in the menu */
+    int tabs_ok = layer < 0;                                          /* (5.69) a page of its own, no button held: its tabs */
     if (mpx) { pg = mpx; layer = -1; }
     if (layer < 0 && pg == PG_STEPS) layer = BTN_SEQ;                 /* (these pages are tiles too) */
     if (layer < 0 && pg == PG_PUNCH) layer = BTN_FX;
@@ -2238,6 +2253,7 @@ COLD static void fill_view(ui_view *v)
             }
         }
     }
+    v->ntab = 0; if (tabs_ok && !rec_screen) pg_tabs(v, pg);
     if (mpx) { v->page = UI_MENU; v->dpage = (uint8_t)(home_sec - 1); }
     v->toast = msg[0] && msg_live ? msg : 0; v->toast_kind = (uint8_t)msg_bad;
     if (saved_kind && (uint32_t)(now - t_saved) > 2000000u * lsb) { saved_kind = 0; save_key = -1; }
