@@ -11,6 +11,7 @@
 #include "store.h"
 #define PRJ_HOME 80
 #define PRJ_SCN 7                                    /* format 36: a scene's name (6 characters, 0 ends it) and colour (0 none, 1..8) */
+#define PRJ_CLN 6                                    /* format 37: a clip's name (6 characters, 0 ends it) */
 #define PRJ_NUKIT 4                                  /* format 28: PULSE's kits of yours */
 /* what the firmware keeps beside the sound and the sequencer */
 typedef struct {
@@ -33,6 +34,7 @@ typedef struct {
     uint8_t (*ukit)[16][GB_DV_N];                    /* format 28: PULSE's kits of yours (PRJ_NUKIT; 0: none kept, none read) */
     uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours, PRJ_NUKIT + 1.. 606 707 808 909) */
     uint8_t kvol[16];
+    uint8_t *cln;                                    /* format 37: each clip's name, [SEQ_NTRK][SEQ_NPAT][PRJ_CLN] (0: not kept) */
     uint8_t (*scn)[PRJ_SCN];                         /* format 36: each scene's name and colour (SEQ_NPAT; 0: not kept) */
     int8_t *kpit; uint8_t *kdec, *kply;              /* format 30 (5.39): each KIT cell's PITCH, DECAY (127 off), PLAY 1..4, 16 each (0: not kept) */                                /* format 29 (5.37): DUST's KIT, each sound's volume 0..100 (older: 100) */
 } project_extra;

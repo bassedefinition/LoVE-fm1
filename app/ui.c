@@ -910,36 +910,45 @@ static void page_song(const ui_view *v)
 static void tri5(int x, int y, uint16_t c) { for (int i = 0; i < 4; i++) rect(x + i, y + i, 1, 9 - 2 * i, c); }
 /* (LoVE, Loup 2026-12-21) a scene's colour, chosen in the editor (web/src/live.js SCN_COL, same order) */
 static const uint16_t SCN_COL[9] = { 0, RGB(255, 79, 176), RGB(255, 64, 64), RGB(255, 150, 40), RGB(255, 220, 60), RGB(90, 220, 110), RGB(60, 210, 230), RGB(61, 140, 255), RGB(235, 235, 235) };
+#ifndef LN_ROWS
+#define LN_ROWS 4
+#endif
 static void page_launch(const ui_view *v)
 {
-    enum { X0 = 56, CW = 46, Y0 = 60, RH = 31, KY = 184 };
+    enum { X0 = 56, CW = 46, KY = 184, ROWS = LN_ROWS, RH = ROWS == 4 ? 31 : 20, Y0 = ROWS == 4 ? 60 : 62 };
     layer_title(v);
     char b[8];
     if (gfx_visible(0, 40, GFX_W, 18)) {
         for (int t = 0; t < 4; t++) tsc(X0 + t * CW + 22, 40, v->kind[t] ? v->kind[t] : "", t == v->trk ? litc(v->col[t]) : v->col[t]);
-        for (int i = 0; i < SEQ_NPAT; i++)               /* (where the four shown are among the 16: lit; a scene with clips: grey) */
+        for (int i = 0; i < SEQ_NPAT; i++)               /* (where the four on the keys are among the 16: lit; a scene with clips: grey) */
             rect(4 + i * 3, 45, 2, 9, i >= v->ln_top && i < v->ln_top + 4 ? C_HI : v->tile[i].trks & 15 ? G3 : G1);
     }
-    /* (LoVE 2026-12-21, Loup: "moins de scènes, nommées") the four scenes on the keys, each its number, colour and name (ALGORITHM scrolls) */
-    for (int r = v->ln_top; r < v->ln_top + 4 && r < SEQ_NPAT; r++) {
-        int y = Y0 + (r - v->ln_top) * RH;
+    /* (LoVE 2026-12-21, Loup: "moins de scènes, nommées") the scenes around the four on the keys, each its number, colour
+     * and name, each clip its name (ALGORITHM scrolls) */
+    int w0 = ROWS == 4 ? v->ln_top : v->ln_top < 1 ? 0 : v->ln_top - 1 > SEQ_NPAT - ROWS ? SEQ_NPAT - ROWS : v->ln_top - 1;
+    for (int r = w0; r < w0 + ROWS && r < SEQ_NPAT; r++) {
+        int y = Y0 + (r - w0) * RH, in = r >= v->ln_top && r < v->ln_top + 4;
         if (!gfx_visible(0, y, GFX_W, RH)) continue;
         const ui_tile *t = &v->tile[r];
         const uint8_t *sn = v->ln_scn ? v->ln_scn[r] : 0;
         int ask = (t->flags & TF_BLINK) && t->style == T_FRAME, q = 0, named = sn && sn[0];
         for (int j = 0; j < 4; j++) q |= v->ln_next[j] == r;
-        uint16_t nc = ask ? (v->blink ? WHITE : G3) : q && !v->blink ? G3 : C_HI;
+        uint16_t nc = ask ? (v->blink ? WHITE : G3) : !in ? G3 : q && !v->blink ? G3 : C_HI;
         if (t->flags & TF_BAR) rect(0, y + 1, 2, RH - 4, LV_ROSE);   /* (in the chain) */
-        int ty = named ? y - 1 : y + 6, x = 6;
-        if (sn && sn[6] && sn[6] <= 8) { disc(10, ty + 8, 4, SCN_COL[sn[6]]); x = 18; }
-        *put_u(b, (uint32_t)r + 1u) = 0; ts(x, ty, b, nc);
-        if (named) { char nm[8]; for (int i = 0; i < 6; i++) nm[i] = (char)sn[i]; nm[6] = 0; ts(6, y + 14, cut(b, nm, 6, 48), nc); }
+        char nm[8]; nm[0] = 0; if (named) { for (int i = 0; i < 6; i++) nm[i] = (char)sn[i]; nm[6] = 0; }
+        int x = 6, ty = ROWS == 4 ? (named ? y - 1 : y + 6) : y + 1;
+        if (sn && sn[6] && sn[6] <= 8) { disc(10, ty + 8, 4, in ? SCN_COL[sn[6]] : gfx_mix(BG, SCN_COL[sn[6]], 10)); x = 18; }
+        if (ROWS == 4 || !named) { *put_u(b, (uint32_t)r + 1u) = 0; ts(x, ty, b, nc); }
+        if (named) { if (ROWS == 4) ts(6, y + 14, cut(b, nm, 6, 48), nc); else ts(x, ty, cut(b, nm, 6, 54 - x), nc); }
         for (int j = 0; j < 4; j++) {
             int x = X0 + j * CW, has = (t->trks >> j) & 1, play = (t->trks >> (4 + j)) & 1;
             uint16_t c = v->mute[j] ? G4 : j == v->trk ? litc(v->col[j]) : v->col[j];
-            rect(x, y, CW - 2, RH - 2, play ? c : has ? gfx_mix(BG, c, 6) : G1);
-            if (has || play) tri5(x + 6, y + 10, play ? RGB(0, 0, 0) : c);
-            if (play) rect(x, y + RH - 6, (CW - 2) * v->ln_prog[j] / 100, 3, gfx_mix(c, RGB(0, 0, 0), 20));
+            if (!in) c = gfx_mix(BG, c, 14);
+            rect(x, y, CW - 2, RH - 2, play ? c : has ? gfx_mix(BG, c, in ? 6 : 10) : in ? G1 : gfx_mix(BG, G1, 16));
+            const uint8_t *cn = v->ln_cln ? v->ln_cln + ((size_t)j * SEQ_NPAT + (size_t)r) * 6u : 0;
+            if (cn && cn[0]) { char cb[8]; for (int i = 0; i < 6; i++) cb[i] = (char)cn[i]; cb[6] = 0; ts(x + 4, ROWS == 4 ? y + 6 : y - 1, cut(b, cb, 6, CW - 8), play ? RGB(0, 0, 0) : has ? c : G3); }
+            else if (has || play) tri5(x + 6, y + (RH - 2 - 9) / 2, play ? RGB(0, 0, 0) : c);
+            if (play) rect(x, y + RH - (ROWS == 4 ? 6 : 4), (CW - 2) * v->ln_prog[j] / 100, ROWS == 4 ? 3 : 2, gfx_mix(c, RGB(0, 0, 0), 20));
             if (v->ln_next[j] == r && v->blink) { frame1(x, y, CW - 2, RH - 2, c); frame1(x + 1, y + 1, CW - 4, RH - 4, c); }
             if (v->ln_copy / 5 == r && (v->ln_copy % 5 == 0 || v->ln_copy % 5 == j + 1)) { frame1(x, y, CW - 2, RH - 2, WHITE); frame1(x + 1, y + 1, CW - 4, RH - 4, WHITE); }
         }

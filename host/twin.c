@@ -232,7 +232,7 @@ static void check_project_roundtrip(const char *when)
     if (n <= 0) return;
     seq_init(&tw_q2, rate_hz, 120.0f, &tw_h2); snd_init(&tw_s2, tw_fx2, 0);
     static seq_patbuf tw_keep2[NTRK]; for (int t = 0; t < NTRK; t++) seq_buf_init(&tw_keep2[t]);
-    project_extra x2; memset(&x2, 0, sizeof x2); x2.ps = &tw_ps2; x2.keep = tw_keep2; static uint8_t tw_uk2[UKIT_N][16][GB_DV_N]; x2.ukit = tw_uk2; static uint8_t tw_scn2[SEQ_NPAT][PRJ_SCN]; x2.scn = tw_scn2;   /* (28: PULSE's kits) */
+    project_extra x2; memset(&x2, 0, sizeof x2); x2.ps = &tw_ps2; x2.keep = tw_keep2; static uint8_t tw_uk2[UKIT_N][16][GB_DV_N]; x2.ukit = tw_uk2; static uint8_t tw_scn2[SEQ_NPAT][PRJ_SCN]; x2.scn = tw_scn2; static uint8_t tw_cln2[NTRK * SEQ_NPAT * PRJ_CLN]; x2.cln = tw_cln2;   /* (28: PULSE's kits) */
     EXPECT(project_load(&tw_q2, &tw_s2, &x2, tw_pb, (uint32_t)n) == 0, "%s: the project's bytes do not load", when);
     for (int t = 0; t < NTRK; t++) {                      /* (as load_after goes on, 4.0: the current one's as saved, else the track's) */
         int k = x2.preset16[t] & 0x7FFF, cur = tw_q2.t[t].cur;
@@ -1830,6 +1830,11 @@ static void sc_scenes(void)
            "scenes' names: %.6s %.6s %.6s", (const char *)scn[0], (const char *)scn[1], (const char *)scn[2]);
     raw[0] = 5; raw[1] = 0; raw[2] = 0;
     EXPECT(tw_ed(ED_NAMES, raw, 3, rep, &rn, 2000) == ED_NAMES && (rep[3] | rep[4] << 8) == SEQ_NPAT && rep[6 + 15] == 3 && !memcmp(rep + 6 + 15 + 2, "DROP!", 6), "NAMES 5: the scenes");
+    static const char *const CN[3] = { "bass a", "KICKS", "x" };
+    for (int i = 0; i < 3; i++) { raw[0] = 24; raw[1] = (uint8_t)((i == 2 ? 1 : i == 0 ? 2 : 3) << 4 | (i == 2 ? 1 : 0)); int n = 2; for (const char *c = CN[i]; *c && n < 16; c++) raw[n++] = (uint8_t)*c; tw_ed(ED_LIVE, raw, (uint32_t)n, rep, &rn, 2000); }
+    EXPECT(!memcmp(cln[2][0], "BASS A", 6) && !memcmp(cln[3][0], "KICKS", 6) && !memcmp(cln[1][1], "X", 2), "clips' names: %.6s %.6s", (const char *)cln[2][0], (const char *)cln[3][0]);
+    raw[0] = 6; raw[1] = 2 * SEQ_NPAT; raw[2] = 0;
+    EXPECT(tw_ed(ED_NAMES, raw, 3, rep, &rn, 2000) == ED_NAMES && (rep[3] | rep[4] << 8) == NTRK * SEQ_NPAT && !memcmp(rep + 6 + 2, "BASS A", 6), "NAMES 6: the clips");
     note(0, 0, 60, 100, 1); note(3, 0, 36, 100, 1); tap(B_PLAY); wait_ms(600);
     tap(B_SAVE); wait_ms(400); EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky); shot("scenes");
     check_project_roundtrip("scenes");
