@@ -400,12 +400,12 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     const ve = genRender(GENRES[1], { steps: 32, dens: 50, root: 5, scale: 0, seed, tseed: [0, 0, 0, 0], which: [3] })[3];
     const ns = ab[2]; ok = ok && !ns.some(n => k.has(n.at)) && !ve.some(n => n.note === 0 && n.at === 16 * 96) && ns.every((n, i) => !ns[i + 1] || n.at + n.len <= ns[i + 1].at + 10); }
     return ok; }), 'GENERATORS: identity: ABYSSE bass never on the kick and one voice, VELOURS 2-step without the kick on the 1 of bar 2');
-  const gh = await pg.evaluate(() => { const bad = []; for (const g of GENRES) for (const steps of [16, 32, 64]) for (let seed = 1; seed <= 5; seed++) {   /* (hygiene on every genre) */
+  const gh = await pg.evaluate(() => { const bad = []; for (const g of GENRES) for (const steps of [16, 32, 64, 128]) for (let seed = 1; seed <= 5; seed++) {   /* (hygiene on every genre) */
     const o = genRender(g, { steps, dens: 50, root: seed, scale: 0, seed, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3], dmode: seed % 2 }), b = o[2];
     if ([0, 1, 2, 3].some(t => o[t].length > 128 || o[t].some(n => n.at >= steps * 96 || n.vel < 1 || n.vel > 127))) bad.push(g.name + ' notes');
     if (b.some((n, i) => n.note < 28 || n.note > 62 || (b[i + 1] && n.at + n.len > b[i + 1].at + 10))) bad.push(g.name + ' bass');
     if (o[1].some(n => n.note < 48 || n.note > 84)) bad.push(g.name + ' pad'); } return [...new Set(bad)]; });
-  check(!gh.length, 'GENERATORS: every genre, 16/32/64 steps: at most 128 notes, the bass in 28..62 and one voice, the chords in 48..84 (' + gh + ')');
+  check(!gh.length, 'GENERATORS: every genre, 16/32/64/128 steps: at most 128 notes, the bass in 28..62 and one voice, the chords in 48..84 (' + gh + ')');
   await shot('generators');
   await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
   const gu = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
