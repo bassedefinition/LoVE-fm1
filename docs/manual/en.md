@@ -118,7 +118,7 @@ The build also makes `build/fw/LoVE.fwsc`, a package in M-VAVE's format.
 
 <b class="st ok">AVAILABLE</b> LoVE has its own start: a title screen, the glossy heart in volume (the pages' own) and the word **LoVE** drawn, in the four tracks' colours. A button, key or knob stops the animation.
 
-On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The heart (on pages with no picture, it beats with the tempo: 8 pictures a beat, swells and hops on the beat, turns one way then the other) and the start-up animation remain. The battery: three steady bars on the cell; charging (a computer or a charger), the bars it holds and the next one blinking.
+On the TRACKS screen, <kbd>HOME</kbd> tapped again stays on TRACKS, the four tracks (LEVEL, PAN, LO CUT, HI CUT): LoVE no longer has a visualiser or colour themes. The start-up animation with its heart remains (since 0.9 B5.74 the heart is no longer on the pages: the sound comes before the animation). The battery: three steady bars on the cell; charging (a computer or a charger), the bars it holds and the next one blinking.
 
 # Getting started {: .ch-love }
 
@@ -181,7 +181,7 @@ The neutrals are the ground: **N0** LoVE black (ground), **N1** graphite (tiles)
 
 ## The knob you turn <b class="st ok">AVAILABLE</b>
 
-On the settings pages, the four values sit along the top of the screen, and **a value never shows twice**: the knob you turn goes white, where it is. The middle of the screen shows what the sound does (a filter curve, an envelope, an LFO, as one 2 px line over a faint fill); a page with no drawing shows the heart. **One colour per screen**, the track's: gauges, dials and knob names take it; values and text take a pale tint of the track, and only the knob you turn goes white. The track's heart shows in its colour. It is a glossy heart in volume, lit like an object: deep shade, pastel light, rim light, a sharp shine. While playing it turns one side each beat, the light turns with it, and three sparks go round a ring once a bar. When stopped, it stays still. Pages with a drawing of their own (ENV, LFO, the FX sends, ARP, TRANCE GATE, DUST's waveform) keep it.
+On the settings pages, the four values sit along the top of the screen, and **a value never shows twice**: the knob you turn goes white, where it is. The middle of the screen shows what the sound does (a filter curve, an envelope, an LFO, as one 2 px line over a faint fill); a page with no drawing shows its four knobs as faders, with their values (since 0.9 B5.74, in place of the heart). **One colour per screen**, the track's: gauges, dials and knob names take it; values and text take a pale tint of the track, and only the knob you turn goes white.
 
 **Tabs**: at the foot of each settings page, its button's pages line up as tabs (like <kbd>GLO</kbd> > **MIX**), the one you are on lit; when there are too many they scroll, a faint mark at the edge says more are there. At the top, the track's name and its sound replace the number. **FX** > **PUNCH** and **GLO** > **MUTE** have theirs right of the knobs; NOTES and CLIPS have none (no room).
 
@@ -1127,15 +1127,26 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b> <i>then SELECT turned: the sections</i></p>
 
-<kbd>HOME</kbd> held 0.7 s: **SCREEN** (KNOB 1: **KNOB ACCEL**, knob acceleration), **LIGHTS**, **AUDIO** (SPEAKER LOWCUT…), **SEQ**, **REC**, **MIDI**, **MIDI 2**, **SYNC**, **SYSTEM** (KNOB 4: the **VERSION**, e.g. **0.9 B5.55**; the web editor shows it too). <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+<kbd>HOME</kbd> held 0.7 s, eight sections (sorted since 0.9 B5.75): <kbd>SELECT</kbd> the sections, KNOB 1–4 their settings, <kbd>HOME</kbd> closes.
+
+| Section | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+|---|---|---|---|---|
+| **PANEL** | LIGHTS | KEYS | NOTES | KNOB ACCEL (knob acceleration) |
+| **AUDIO** | SPEAKER LOWCUT | USB AUDIO | USB RATE | FILTER RESO |
+| **REC** | TRACK | START | DRUM PREVIEW | |
+| **MIDI** | IN | GOT | OUT | BEND |
+| **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
+| **SYNC** | SYNC | CLOCK OUT | | |
+| **LOAD** | 2ND CORE | | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.75**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+
+**LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 
 ## MIDI (menu)
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b>, <kbd>SELECT</kbd> to <b>MIDI</b></p>
 
-Three menu sections: **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, CLOCK), **SYNC** (SYNC, CPU).
-
-SYNC's **CPU** knob always shows, USB plugged in or not: the **mean/worst** load since power-on (for example 41/63%). If an overload stops the processor's second core, LoVE restarts it by itself; while it is off, the value ends in **1C** (for example 45/80% 1C).
+Three menu sections: **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, LEARN CLEAR), **SYNC** (SYNC, CLOCK OUT). The processor's load is in **LOAD**.
 
 | Setting | Where | Choices |
 |---|---|---|
@@ -1158,7 +1169,7 @@ The FM-1 is also a **USB sound card** (44.1 or 48 kHz): record your live set str
 | <kbd>PLAY</kbd> | **m-bootloader**'s menu (BOOT APP, DOWNLOAD MODE, MIDI MODE to reinstall) |
 | <kbd>OCT-</kbd> + <kbd>OCT+</kbd> | the buttons' and knobs' calibration |
 
-If LoVE ever restarts by itself, **menu > SYNC** shows the full report until power-off: write it down.
+If LoVE ever restarts by itself, **menu > SYSTEM** shows the full report until power-off: write it down.
 
 ## Known issues
 
