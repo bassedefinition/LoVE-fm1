@@ -701,8 +701,8 @@ The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID
 | I want to… | Gesture |
 |---|---|
 | **launch a clip** | its white key, let go: it starts on the next bar |
-| **launch a scene** (all 4 tracks) | one of the first 4 black keys |
-| **see the other scenes** | <kbd>ALGORITHM</kbd> turned: the 16 scenes scroll, 8 rows on screen, 4 on the keys |
+| **launch a scene** (all 4 tracks) | one of the first 4 black keys: the playing scene's key **glows bright**, the one waiting for the bar **blinks** |
+| **see the other scenes** | <kbd>ALGORITHM</kbd> turned: the 16 scenes scroll, **6 rows on screen** (the 4 on the keys and their neighbours), a map of all 16 top left |
 | **a new clip** | the key of an empty cell: a new clip, kept with the project |
 | **stop a clip** | the key of the clip playing: it stops on the bar; again: it comes back |
 | **erase, lengthen, transpose, shift a clip** | hold its key (or a scene's) and turn: KNOB 1 **ERASE** erases it (an empty cell), KNOB 2 **SIZE** its size x2 / half, KNOB 3 **PITCH** its pitch by semitones (not on PULSE), KNOB 4 **SHIFT** moves it a step; one hold = one undo (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
@@ -711,7 +711,7 @@ The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID
 | **cut a track** | <kbd>GLO</kbd> held: black **1–4** |
 | **play the song** | <kbd>SELECT</kbd> right: the **SONG** screen, key 1 SONG / LOOP, 2 SONG REC |
 
-A clip left keeps its changes. **On screen**, all in the track's colour: the clip playing is full, with its progress; the one waiting for the bar **blinks**; a written clip is lit, an empty one dark.
+A clip left keeps its changes. **Names and colours**: each scene has a number, a colour dot and a name (6 letters), each clip its name in its slot; you give them in the web editor (below), they stay with the project. **On screen**, all in the track's colour: the clip playing is full, with its progress; the one waiting for the bar **blinks**; a written clip is lit, an empty one dark.
 
 ### In the web editor: the Clips grid
 
@@ -789,6 +789,7 @@ A clip left keeps its changes. **On screen**, all in the track's colour: the cli
 | **mute a track** · **stop everything** | **■** under the track · **■ STOP** |
 | **copy, paste, duplicate, delete** | click the clip (white outline), then <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (to the empty slot below) · <kbd class="ml">Delete</kbd>; <kbd class="ml">Enter</kbd> launches it |
 | **all that with the mouse** | **right-click** a clip: launch, copy, paste, duplicate, delete, edit in the sequencer |
+| **name, colour** | **right-click** a scene's **▶**: its name and colour; **right-click** a clip > **Nommer…** (Name…) |
 | **pick a clip's sound** | **right-click** > **Clip sound…**: a preset for that clip (its name shows in the slot) |
 | **pick the track on the FM-1** | click the track's name |
 

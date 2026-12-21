@@ -701,8 +701,8 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 | Je veux… | Geste |
 |---|---|
 | **lancer un clip** | sa touche blanche, relâchée : il part à la mesure suivante |
-| **lancer une scène** (les 4 pistes) | une des 4 premières touches noires |
-| **voir les autres scènes** | <kbd>ALGORITHM</kbd> tourné : les 16 scènes défilent, 8 lignes à l'écran, 4 sur le clavier |
+| **lancer une scène** (les 4 pistes) | une des 4 premières touches noires : celle de la scène qui joue **brille fort**, celle qui attend la mesure **clignote** |
+| **voir les autres scènes** | <kbd>ALGORITHM</kbd> tourné : les 16 scènes défilent, **6 lignes à l'écran** (les 4 du clavier et leurs voisines), un plan des 16 en haut à gauche |
 | **un clip neuf** | la touche d'une case vide : un clip neuf, gardé avec le projet |
 | **arrêter un clip** | la touche du clip qui joue : il s'arrête à la mesure ; encore : il repart |
 | **effacer, allonger, transposer, décaler un clip** | tenir sa touche (ou celle d'une scène) et tourner : KNOB 1 **ERASE** l'efface (case vide), KNOB 2 **SIZE** sa taille ×2 / ÷2, KNOB 3 **PITCH** sa hauteur au demi-ton (pas sur PULSE), KNOB 4 **SHIFT** le décale d'un pas ; un maintien = une annulation (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
@@ -711,7 +711,7 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 | **couper une piste** | <kbd>GLO</kbd> tenu : noire **1–4** |
 | **jouer le morceau** | <kbd>SELECT</kbd> à droite : l'écran **SONG**, touche 1 SONG / LOOP, 2 SONG REC |
 
-Un clip quitté garde ses changements. **À l'écran**, tout dans la couleur de la piste : le clip qui joue est plein, avec sa progression ; celui qui attend la mesure **clignote** ; un clip écrit est allumé, un vide sombre.
+Un clip quitté garde ses changements. **Noms et couleurs** : chaque scène porte un numéro, une pastille de couleur et un nom (6 lettres), chaque clip son nom dans sa case ; on les donne dans l'éditeur web (ci-dessous), ils restent avec le projet. **À l'écran**, tout dans la couleur de la piste : le clip qui joue est plein, avec sa progression ; celui qui attend la mesure **clignote** ; un clip écrit est allumé, un vide sombre.
 
 ### Dans l'éditeur web : la grille Clips
 
@@ -789,6 +789,7 @@ Un clip quitté garde ses changements. **À l'écran**, tout dans la couleur de 
 | **couper une piste** · **tout arrêter** | **■** sous la piste · **■ STOP** |
 | **copier, coller, dupliquer, effacer** | clic sur le clip (contour blanc), puis <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (vers la case vide en dessous) · <kbd class="ml">Suppr</kbd> ; <kbd class="ml">Entrée</kbd> le lance |
 | **tout ça à la souris** | **clic droit** sur un clip : lancer, copier, coller, dupliquer, effacer, éditer dans le séquenceur |
+| **nommer, colorer** | **clic droit** sur le **▶** d'une scène : son nom et sa couleur ; **clic droit** sur un clip > **Nommer…** |
 | **choisir le son d'un clip** | **clic droit** > **Son du clip…** : un preset pour ce clip (son nom s'affiche dans la case) |
 | **choisir la piste sur la FM-1** | clic sur le nom de la piste |
 
