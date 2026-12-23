@@ -276,9 +276,30 @@ static void columns(const ui_view *v)
 /* (LoVE, Loup: never a value twice; design-lead) a page with no picture: its knobs as faders (graph_bars) */
 static void graph_wave(const ui_view *v);
 static void graph_bars(const ui_view *v, uint16_t c, int num);
+static void fit3(const gfx_font *big, int x, int y, int w, int h, const char *s, uint16_t c, int align);
+/* (LoVE, Loup) HALO's split keyboard: the chord held, the FM-1's 27 keys, the low side in the track's colour, the
+ * melody's or the strings' side plain; what sounds lit */
+static void graph_omni(const ui_view *v)
+{
+    static const uint8_t W[16] = { 0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26 };
+    uint16_t c = tcol(v), lowc = gfx_mix(BG, c, 14u), hi = gfx_mix(BG, C_HI, 7u);
+    if (v->om_name[0]) fit3(&font_l, 8, Y_GRAPH + 14, 224, font_l.cap, v->om_name, v->om_on ? C_HI : gfx_mix(BG, c, 16u), 1);
+    int y = Y_GRAPH + 54, i;
+    if (!gfx_visible(0, y, GFX_W, 62)) return;
+    for (i = 0; i < 16; i++) {
+        int k = W[i], low = v->om == 2 && k < v->om_pt;
+        rect(8 + i * 14, y, 13, 62, (v->om_lit >> k) & 1u ? c : v->om == 1 ? hi : low ? lowc : hi);
+    }
+    for (i = 0; i < 15; i++) if (W[i + 1] - W[i] == 2) {
+        int k = W[i] + 1, low = v->om == 3 || (v->om == 2 && k < v->om_pt), x = 8 + i * 14 + 9;
+        rect(x, y, 9, 38, BG);
+        rect(x + 1, y, 7, 37, (v->om_lit >> k) & 1u ? litc(c) : low && v->om == 3 ? lowc : low ? gfx_mix(BG, c, 9u) : gfx_mix(BG, C_HI, 3u));
+    }
+}
 static void graph_big(const ui_view *v)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
+    if (v->om) { graph_omni(v); return; }
     if (v->chop_n && !v->wave) {                     /* (LoVE 5.37, Loup: "like Ableton's Drum Rack") KIT: 16 cells, a sound */
         uint16_t c = tcol(v);                        /* each, in the white keys' order (4 a row); the one last played lit */
         int n = v->chop_n < 16 ? v->chop_n : 16;

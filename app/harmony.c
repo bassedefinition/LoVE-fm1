@@ -108,38 +108,103 @@ void harm_chord_label(const harm_cfg *c, int white, char *out)
     *p = 0;
 }
 
-/* ---- (LoVE) OMNI */
-int omni_key(const omni_cfg *o, int key, int *v, int *plus)
+/* ---- (LoVE) OMNI: SPLIT after OFFWORLD (swtdr34mz), the strum plate and the chord buttons after FoMni (Charles Vestal,
+ * GPL-3.0-only; its voicing from Chordian, Jan125, CC0) */
+const char *const omni_type_name[OC_N] = { "MAJ", "MIN", "7", "MAJ7", "MIN7", "DIM", "AUG", "SUS4", "ADD9" };
+static const uint8_t TONES[OC_N][3] = { { 0, 4, 7 }, { 0, 3, 7 }, { 0, 4, 10 }, { 0, 4, 11 }, { 0, 3, 10 }, { 0, 3, 6 }, { 0, 4, 8 }, { 0, 5, 7 }, { 0, 4, 2 } };
+static const uint8_t OMNI0[OMNI_BYTES] = { OM_OFF, 0, 60, 60, OF_WHITE, 1, 0, 50, 0, 70, 0,
+    5, 0, 7, 2 | 1 << 4, 9 | 1 << 4, 4 | 1 << 4, 7 | 2 << 4, 4 | 2 << 4, 2 | 2 << 4, 10, 9 | 2 << 4 };   /* F C G Dm Am Em G7 E7 D7 Bb A7 */
+static const uint8_t OMNI_MAX[OMV_PADS] = { OM_OMNI, 1, 78, 108, OF_N - 1, 3, 1, 100, 1, 100, 1 };
+void omni_default(uint8_t *o) { for (int i = 0; i < OMNI_BYTES; i++) o[i] = OMNI0[i]; }
+void omni_check(uint8_t *o)
 {
-    if (key < 0 || key > 26) return OMNI_NONE;
-    int w = white_index(key);
-    *plus = 0;
-    if (o->layout == OMNI_FOMNI) {
-        if (w >= 0) { *v = w; return OMNI_STRING; }
-        int b = 0; for (int k = 0; k < key; k++) b += white_index(k) < 0;   /* the black key's place, 0..10 */
-        *v = b % 7; if (b >= 7) *plus = CP_7TH;
-        return OMNI_CHORD;
-    }
-    int split = o->split < 1 ? 1 : o->split > 26 ? 26 : o->split;
-    if (key >= split) { *v = key - split; return OMNI_STRING; }
-    if (w >= 0) { *v = w; return OMNI_CHORD; }
-    *v = harm_plus_of_key(key);
-    return OMNI_PLUS;
+    for (int i = 0; i < OMNI_BYTES; i++)
+        if (i < OMV_PADS ? o[i] > OMNI_MAX[i] || (i == OMV_POINT && o[i] < 54) || (i == OMV_XPOINT && o[i] < 24) : (o[i] & 15) > 11 || (o[i] >> 4) >= OC_N) o[i] = OMNI0[i];
 }
-int omni_chord(const harm_cfg *c, int degree, int plus, uint8_t *out)
+static int fold(int pc, int lo) { return lo + ((pc - lo) % 12 + 12) % 12; }
+static const int8_t WHITE_AT[12] = { 0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6 };
+static int whites(int n) { return 7 * (n / 12) + WHITE_AT[n % 12]; }   /* a white key's place on the keyboard */
+int omni_button(int n)
 {
-    harm_cfg h = *c;
-    if (h.chord == CH_OFF) h.chord = CH_TRIAD;
-    h.transpose = 0;
-    int v[5], n = chord(&h, degree, -1, plus, v), m = 0;       /* (chord(): degree 0 = I from C4; -1: from C3) */
-    for (int i = 0; i < n; i++) if (v[i] >= 0 && v[i] <= 127) out[m++] = (uint8_t)v[i];
-    sort(out, m);
-    return m;
+    static const int8_t B[12] = { -1, 3, -1, 4, -1, -1, 0, -1, 1, -1, 2, -1 };   /* F#3 the first */
+    if (n < 0 || n > 127 || WHITE_AT[n % 12] >= 0) return -1;
+    while (n < 53) n += 24;                               /* (a wider keyboard: two octaves of buttons, over again) */
+    while (n > 79) n -= 24;
+    return B[n % 12] + 5 * ((n - 54) / 12);
 }
-int omni_string(const omni_cfg *o, const uint8_t *chord, int n, int string)
+int omni_chord(int root, int type, uint8_t *out)
 {
-    if (n <= 0 || string < 0) return -1;
-    int x = chord[string % n] + 12 * (string / n + o->oct + 1);   /* (the harp from the chord an octave up: C4) */
-    while (x > 127) x -= 12;
+    out[0] = (uint8_t)fold(root, 36);
+    for (int i = 0; i < 3; i++) out[1 + i] = (uint8_t)fold(root + TONES[type][i], 54);
+    sort(out, 4);
+    return 4;
+}
+int omni_string(int root, int type, int n, int oct)
+{
+    if (n < 0 || n > 127 || WHITE_AT[n % 12] < 0) return -1;
+    int s = whites(n) - whites(53), k = s >= 0 ? s / 3 : -((2 - s) / 3);
+    int x = fold(root + TONES[type][s - 3 * k], 42 + 12 * (k + oct));
+    while (x > 108) x -= 12;
+    while (x < 24) x += 12;
     return x;
+}
+int omni_follow(int follow, int scale, int root, int point, int n)
+{
+    int sc = scale ? scale : 2;                           /* (chromatic: the minor one, as the chords) */
+    if (follow == OF_SNAP) {
+        int rel = ((n - root) % 12 + 12) % 12, best = 0;
+        for (int i = 0; i < SIZE[sc]; i++) if (STEPS[sc][i] <= rel) best = STEPS[sc][i];
+        return n - rel + best;
+    }
+    if (follow != OF_WHITE) return n;
+    if (WHITE_AT[n % 12] < 0) return -1;
+    int first = point; while (WHITE_AT[first % 12] < 0) first++;
+    int x = degree(sc, fold(root, first - 6), whites(n) - whites(first));   /* (the root nearest the first white key) */
+    return x > 127 ? -1 : x;
+}
+int omni_harp(const uint8_t *low, int nlow, int root, int point, int n)
+{
+    if (WHITE_AT[n % 12] < 0 || nlow <= 0) return -1;
+    uint8_t iv[12]; int m = 0;
+    for (int r = 0; r < 12; r++) for (int i = 0; i < nlow; i++) if (((low[i] - root) % 12 + 12) % 12 == r) { iv[m++] = (uint8_t)r; break; }
+    int first = point; while (WHITE_AT[first % 12] < 0) first++;
+    int s = whites(n) - whites(first), x = fold(root, first - 6) + 12 * (s / m) + iv[s % m];
+    while (x > 108) x -= 12;
+    return x;
+}
+int omni_fifth(int scale, int root, int n)
+{
+    int t = n + 7, best = t, bd = 99;
+    if (scale < 0) return t;
+    int sc = scale ? scale : 2;
+    for (int c = t - 2; c <= t + 2; c++) for (int i = 0; i < SIZE[sc]; i++) {
+        int d = c > t ? c - t : t - c;
+        if (STEPS[sc][i] == ((c - root) % 12 + 12) % 12 && (d < bd || (d == bd && c > best))) { bd = d; best = c; }
+    }
+    return best;
+}
+int omni_shift(int scale, int key, int root, int pc)
+{
+    int up = ((root - key) % 12 + 12) % 12, rel = ((pc - key) % 12 + 12) % 12, d = -1, i = 0;
+    for (int k = 0; k < SIZE[scale]; k++) { if (STEPS[scale][k] == up) d = k; if (STEPS[scale][k] <= rel) i = k; }
+    if (d < 0) return up > 6 ? up - 12 : up;              /* (a root out of the scale: every note as far) */
+    if (up > 6) d -= SIZE[scale];
+    return degree(scale, 0, i + d) - STEPS[scale][i];     /* (the scale's own steps: C E G over C, D F A over D minor's) */
+}
+void omni_name(const uint8_t *n, int cnt, int root, char *out)
+{
+    uint32_t s = 0; char *p = out;
+    for (int i = 0; i < cnt; i++) s |= 1u << (((n[i] - root) % 12 + 12) % 12);
+    if (!s) { *p = 0; return; }
+#define H_(i) ((s >> (i)) & 1u)
+#define P_(t) do { const char *q = t; while (*q) *p++ = *q++; } while (0)
+    P_(harm_note_name[(root % 12 + 12) % 12]);
+    int maj = H_(4), min = H_(3) && !maj;
+    if (min && H_(6) && !H_(7)) P_("dim"); else if (min) P_("m"); else if (maj && H_(8) && !H_(7)) P_("+");
+    if (H_(10)) P_("7"); else if (H_(11)) P_("M7");
+    if (!maj && !min) { if (H_(5)) P_("sus"); else if (H_(7) && !(s & ~129u)) P_("5"); }
+    else if (H_(2)) { if (H_(10) || H_(11)) p[-1] = '9'; else P_("add9"); };
+    *p = 0;
+#undef H_
+#undef P_
 }
