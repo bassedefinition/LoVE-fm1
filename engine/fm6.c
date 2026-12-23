@@ -121,7 +121,19 @@ static const float LFO_HZ[100] = {
     25.746653f, 27.173913f, 27.578599f, 29.052876f, 30.693677f, 31.191516f, 32.658393f, 34.317090f, 34.674064f, 36.416606f,
     38.197097f, 38.550501f, 40.387722f, 40.749796f, 42.625746f, 44.326241f, 44.883303f, 46.772685f, 48.590865f, 49.261084f };
 
-#define ATK_SLOW 22
+/* (LoVE, Loup) HALO's ATK DEC REL: the whole knob useful on every sound: from the sound's own rate (the middle) all the way
+ * to a slow one at one end, a fast one at the other. Added to the rate, REL past a third of its way never ended (the notes
+ * piled up, then were cut for the next ones) and did nothing more on many sounds */
+#define ATK_SLOW 22                     /* some 3 s */
+#define DEC_SLOW 20
+#define REL_SLOW 28                     /* 60 dB in some 10 s */
+#define REL_FAST 88                     /* 15 ms: no click */
+#define REL_OWN 70                      /* untouched: never under some 0.1 s (organs, basses stopped dead, a click) */
+static uint8_t rate_to(int own, int x, int up, int dn, int slow, int fast)   /* x: -dn (fast) .. up (slow) */
+{
+    int end = x > 0 ? (own < slow ? own : slow) : (own > fast ? own : fast), n = x > 0 ? up : dn, a = x < 0 ? -x : x;
+    return (uint8_t)(own + (end - own) * (a > n ? n : a) / n);
+}
 static void add99(uint8_t *r, int d) { d += *r; *r = (uint8_t)(d < 0 ? 0 : d > 99 ? 99 : d); }
 /* the track's patch made again if anything changed; now: a note starts, the new sound at once (no block of the old) */
 GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
@@ -155,11 +167,15 @@ GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
         for (int k = 0; k < 6; k++) {
             fm6_op *o = &E->p.op[k];
             E->dt[k] = 0.0f;
+            /* REL up: the modulators' too, else the sound went dull at once under a long tail */
+            if (e[11] > 0) o->r[3] = rate_to(o->r[3], e[11], 67, 59, REL_SLOW, REL_FAST);
             if ((car >> k) & 1u) {
                 E->dt[k] = (float)SPREAD[n++] * step;
-                /* ATK: never slower than ATK_SLOW (some 3 s), unless the sound itself is: at the top a pad stayed silent */
-                { int own = o->r[0]; add99(&o->r[0], -e[8]); if (e[8] > 0 && o->r[0] < ATK_SLOW) o->r[0] = (uint8_t)(own < ATK_SLOW ? own : ATK_SLOW); }
-                add99(&o->r[1], -e[9]); add99(&o->r[2], -e[9]); add99(&o->l[2], e[10] * 3 / 2); add99(&o->r[3], -e[11]);
+                o->r[0] = rate_to(o->r[0], e[8], 63, 63, ATK_SLOW, 99);
+                o->r[1] = rate_to(o->r[1], e[9], 63, 63, DEC_SLOW, 99); o->r[2] = rate_to(o->r[2], e[9], 63, 63, DEC_SLOW, 99);
+                add99(&o->l[2], e[10] * 3 / 2);
+                if (e[11] <= 0) { if (o->r[3] > REL_OWN) o->r[3] = REL_OWN; o->r[3] = rate_to(o->r[3], e[11], 67, 59, REL_SLOW, REL_FAST); }
+                o->l[3] = 0;                                             /* (a note let go always ends: two pads hummed on) */
                 continue;
             }
             if (!o->mode) { int c = o->fc + e[3]; o->fc = (uint8_t)(c < 0 ? 0 : c > 31 ? 31 : c); }

@@ -187,7 +187,7 @@ int snd_voices(const gb_sound *s)
     return n;
 }
 /* move the voice in slot i into a tail slot, fading over GB_KILL_FRAMES; slot i is then free (G2) */
-static void to_tail(gb_sound *s, int i)
+static void to_tail_in(gb_sound *s, int i, int frames)
 {
     gb_voice *v = &s->v[i];
     if (v->state == V_FREE) return;
@@ -198,8 +198,16 @@ static void to_tail(gb_sound *s, int i)
     }
     if (s->v[best].state != V_FREE) s->tails_cut++;                       /* all tails busy: the nearest ends now */
     s->v[best] = *v;
-    if (s->v[best].state != V_KILL) { s->v[best].state = V_KILL; s->v[best].kill = GB_KILL_FRAMES; }
+    if (s->v[best].state != V_KILL) { s->v[best].state = V_KILL; s->v[best].kill = s->v[best].kfade = (int16_t)frames; }
     v->state = V_FREE;
+}
+static void to_tail(gb_sound *s, int i) { to_tail_in(s, i, GB_KILL_FRAMES); }
+/* (LoVE, Loup: "la release cut au lieu de fade out") a voice whose place a new note takes: HALO's fades slowly, while tails are left */
+static void to_tail_soft(gb_sound *s, int i)
+{
+    int busy = 0;
+    for (int j = GB_NVOICE; j < GB_NVOICE + GB_NTAIL; j++) busy += s->v[j].state != V_FREE;
+    to_tail_in(s, i, s->v[i].eng == ENG_FM6 && busy < GB_SOFT_TAILS ? GB_KILL_SOFT : GB_KILL_FRAMES);
 }
 /* the slot to give a new voice of track t: a free one, else the least audible (G4) */
 GB_SMALL static int pick_slot(gb_sound *s, int t, int note)
@@ -218,7 +226,7 @@ GB_SMALL static int pick_slot(gb_sound *s, int t, int note)
         if (score < best_score) { best_score = score; best = i; }
     }
     s->steals++;
-    to_tail(s, best);
+    to_tail_soft(s, best);
     return best;
 }
 static uint32_t mix32(uint32_t h) { h ^= h >> 16; h *= 0x7FEB352Du; h ^= h >> 15; h *= 0x846CA68Bu; h ^= h >> 16; return h; }
@@ -282,9 +290,9 @@ static void poly_on(gb_sound *s, gb_owner o, int t, int note, float vel)
     for (int i = 0; i < GB_NVOICE; i++) {
         gb_voice *v = &s->v[i];
         if ((v->state == V_ON || v->state == V_REL) && v->track == t && v->note == note && v->owner == o && v->eng == p->engine) {
-            /* (the ARP on one held key, FM6: the same note again goes on from its level too, as the others below: from
-             * silence each time, a slow pad, SOFT PAD, was 25 dB down: HALO mute) */
-            if (again < 0 && (!e->ownenv || ((o >> 8) == OWN_ARP && p->engine == ENG_FM6 && v->state == V_REL))) again = i; else to_tail(s, i);
+            /* (FM6: the same note again, the old one in its release, goes on from its level, as on the DX7: from silence
+             * each time a pad's release was chopped, then swelled again; under the ARP SOFT PAD was 25 dB down: HALO mute) */
+            if (again < 0 && (!e->ownenv || (p->engine == ENG_FM6 && v->state == V_REL))) again = i; else to_tail(s, i);
         }
     }
     /* (LoVE) the ARP on FM6: the track's last ARP voice released plays the next note, its envelopes going on from
@@ -300,19 +308,20 @@ static void poly_on(gb_sound *s, gb_owner o, int t, int note, float vel)
             if (a < best) { best = a; again = i; }
         }
     }
-    if (again < 0) {                                                   /* the track's own limit: its oldest go first */
+    if (again < 0) {                                                   /* the track's own limit: released ones first, the quietest (LoVE), then the oldest */
         int limit = gb_clampi(p->poly, 1, GB_NVOICE);
         while (track_voices(s, t) + 1 > limit) {
-            int old = -1; uint32_t oldest = 0;
+            int old = -1, rel = 0; uint32_t oldest = 0; float quiet = 0.0f;
             for (int i = 0; i < GB_NVOICE; i++) {
                 const gb_voice *v = &s->v[i];
                 if (v->state == V_FREE || v->track != t) continue;
                 uint32_t a = s->next_age - v->age;
-                if (v->state == V_REL) a += 0x40000000u;                   /* released ones first */
-                if (old < 0 || a > oldest) { oldest = a; old = i; }
+                int r = v->state == V_REL;
+                if (old >= 0 && (r != rel ? !r : r && v->level != quiet ? v->level > quiet : a <= oldest)) continue;
+                old = i; rel = r; oldest = a; quiet = v->level;
             }
             if (old < 0) break;
-            to_tail(s, old);
+            to_tail_soft(s, old);
         }
     }
     int i = again >= 0 ? again : pick_slot(s, t, note);
@@ -558,7 +567,7 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
                                               * own engine's ranges (another's would index past its tables), and out
                                               * in a short fade */
             vp = *p; vp.engine = v->eng; p = &vp;
-            if (v->state != V_KILL) { v->state = V_KILL; v->kill = GB_KILL_FRAMES; }
+            if (v->state != V_KILL) { v->state = V_KILL; v->kill = v->kfade = GB_KILL_FRAMES; }
         }
         const float *q = p->p;
         if (v->pitch != v->pitch_tgt) {                                 /* the glide, a block at a time */
@@ -609,7 +618,7 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
             }
         }
         if (v->state == V_KILL) {                                       /* the tail's fade (G2) */
-            float g = (float)v->kill * (1.0f / GB_KILL_FRAMES), dg = 1.0f / GB_KILL_FRAMES;
+            float dg = 1.0f / (float)v->kfade, g = (float)v->kill * dg;
             GB_UNROLL4
             for (int n = 0; n < GB_BLOCK; n++) { vb[n] *= g; g -= dg; g = g > 0.0f ? g : 0.0f; }
             v->kill = (int16_t)(v->kill > GB_BLOCK ? v->kill - GB_BLOCK : 0);
