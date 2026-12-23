@@ -4289,6 +4289,23 @@ static void sc_omni(void)
 #undef PADF
 #undef SAID
 }
+/* (Loup, 5.81: "j'arrive pas à sortir de notes de HALO") one key, SOFT PAD: heard with the ARP, with ATK at the top, with
+ * SPLIT's HARP before any left hand note */
+static void sc_halomute(void)
+{
+    static const char *const W[4] = { "as it is", "ARP", "ATK at the top", "HARP, no left hand yet" };
+    boot_wait(); wait_ms(1500);
+    for (int c = 0; c < 4; c++) {
+        new_project(0); wait_ms(400); if (trk != 1) turn(ENC_ALGORITHM, 1); wait_ms(100);
+        if (c == 1) arpc[1].mode = AM_UP;
+        if (c == 2) for (int v = 64; v < 128; v += 3) { trs3(0xBB, 108, (uint8_t)v); wait_ms(4); }
+        if (c == 3) { om_set(OMV_MODE, OM_SPLIT); om_set(OMV_FOLLOW, OF_HARP); }
+        keydown(7); wait_ms(c == 2 ? 2500 : 700); double k = peak_over(600); keyup(7); wait_ms(1500);
+        trs3(0x9B, 60, 100); wait_ms(c == 2 ? 2500 : 700); double m = peak_over(600); trs3(0x8B, 60, 0); wait_ms(800);
+        printf("[%8.3f]    HALO, %s: key %.4f, MIDI %.4f\n", tw_s(), W[c], k, m);
+        EXPECT(k > 0.0025 && m > 0.0025, "HALO, %s: silent (key %.4f, MIDI %.4f)", W[c], k, m);
+    }
+}
 /* (Loup, 2026-12-23: "sur la page main j'ai pressé un pad et ça a supprimé tout le contenu des clips") the MAIN program's 16
  * pads and the clips' pads over a project with one scene: nothing erased, an empty place never launched; what MIDI holds ends
  * though the track changes; a pad's pressure and the bend leave no trace */
@@ -4374,7 +4391,7 @@ static void sc_omnihear(void)
     printf("LATE %u\n", tw_underruns - u);
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "omni", sc_omni }, { "omnihear", sc_omnihear },
+    { "omni", sc_omni }, { "halomute", sc_halomute }, { "omnihear", sc_omnihear },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
