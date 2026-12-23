@@ -136,6 +136,11 @@ def ccmap(lang):
                                                  [f"32 {to} 47", F("clips 1 à 16 d’ACID", "ACID’s clips 1 to 16")], [f"80 {to} 95", F("clips 1 à 16 de PULSE", "PULSE’s clips 1 to 16")],
                                                  [f"96 {to} 111", F("scènes 1 à 16", "scenes 1 to 16")],
                                                  [f"112 {to} 119", F("les 8 accords de la gamme de HALO, du 1er degré à l’octave (gamme et type d’accord : bouton SEL)", "the 8 chords of HALO’s scale, from the 1st degree to the octave (scale and chord type: SEL button)")],
+                                                 ["120 · 121", F("OMNI · SPLIT, les claviers partagés de HALO ; le même pad encore : éteint", "OMNI · SPLIT, HALO’s split keyboards; the same pad again: off")],
+                                                 ["122", F("HOLD : l’accord ou la main gauche continue", "HOLD: the chord or the left hand goes on")],
+                                                 ["123 · 124", F("OMNI : MINOR · 7TH, tant que le pad est tenu ; SPLIT : DROP · EPIC", "OMNI: MINOR · 7TH, while the pad is held; SPLIT: DROP · EPIC")],
+                                                 ["125", F("OMNI : STRING (RING, FOLLOW) ; SPLIT : FOLLOW (OFF, SNAP, WHITE, HARP)", "OMNI: STRING (RING, FOLLOW); SPLIT: FOLLOW (OFF, SNAP, WHITE, HARP)")],
+                                                 ["126 · 127", F("ARP de HALO · ACID suit l’accord", "HALO’s ARP · ACID follows the chord")],
                                                  [f"53 {to} 79", F("punch-ins, tant que le pad est tenu", "punch-ins, while the pad is held")]])
          + F("<h2>Les punch-ins, note par note</h2>", "<h2>The punch-ins, note by note</h2>") + '<div class="punch">' + "".join(f"<span>{n} · {p}</span>" for n, p in pk) + "</div>")
     out.append(("ch-love", F("Les pads, canal 15", "The pads, channel 15"), b))
@@ -153,7 +158,7 @@ def progs():
         "DUST": (F("Sampler : les faders suivent le MODE", "Sampler: the faders follow the MODE"), ["BITS", "RATE", "LPF", "INSERT MIX", "DST", "CHORUS", "DELAY", "REVERB"],
                  ["ATK<br>PITCH<br>VOL", "DEC<br>DECAY<br>PITCH", "SUS<br>TONE<br>DECAY", "REL<br>START<br>TONE"], row(cell, 1), row(cell, 9)),
         "HALO": (F("Nappes : un accord par pad", "Pads: a chord on each pad"), ["BRIGHT", "MOTION", "WIDTH", "LFO RATE", "HI CUT", "CHORUS", "DELAY", "REVERB"],
-                 ["ATK", "DEC", "SUS", "REL"], row(chord, 1), row(clip, 1)),
+                 ["ATK", "DEC", "SUS", "REL"], row(chord, 1), ["OMNI", "SPLIT", "HOLD", "MINOR<br>DROP", "7TH<br>EPIC", "STRING<br>FOLLOW", "ARP", "ACID"]),
         "ACID": (F("Basse 303", "303 bass"), ["CUT", "RES", "ENV", "ACCENT", "DRIVE", "CHORUS", "DELAY", "REVERB"],
                  ["DEC", "ACCDEC", "SLIDE", "SUB"], row(clip, 1), row(clip, 9)),
         "PULSE": (F("Batterie : une colonne par groupe", "Drums: a column for each group"), [f"{g} {w}" for w in ("DECAY", "TONE") for g in ("KICKS", "SNARES", "CYMB", "OTHER")],
@@ -170,13 +175,16 @@ def minilab(lang):
            '<li>In <b>MIDI Control Center</b> (Arturia, free), import the 5 <code>.minilab3</code> files given with this manual, then store them in User slots 1 to 5: MAIN, DUST, HALO, ACID, PULSE.</li>'
            '<li>Leave the MiniLab’s keyboard on <b>channel 1</b>. Nothing to set on the FM-1.</li></ol>')
          + '<div class="tip"><p>' + F('Changez de programme et touchez un contrôle : la FM-1 passe sur la piste, le clavier aussi. L’écran nomme ce que vous tournez. '
-                                     'Le réglage part de sa valeur en place, sans saut. S’il est déjà au bout, tournez dans l’autre sens. <b>Shift + pad 2</b> : les pads A ou B. <b>Shift + STOP, PLAY, REC</b> : ceux de la FM-1.',
+                                     'Le réglage part de sa valeur en place, sans saut. S’il est déjà au bout, tournez dans l’autre sens. <b>Shift + pad 2</b> : passer des pads A aux pads B, et retour. <b>Shift + STOP, PLAY, REC</b> : ceux de la FM-1.',
                                      'Change program and touch a control: the FM-1 goes to the track, and so does the keyboard. The screen names what you turn. '
-                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way. <b>Shift + pad 2</b>: pads A or B. <b>Shift + STOP, PLAY, REC</b>: the FM-1’s own.') + '</p></div>')
+                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way. <b>Shift + pad 2</b>: from pads A to pads B, and back. <b>Shift + STOP, PLAY, REC</b>: the FM-1’s own.') + '</p></div>')
     for t, (sub, kn, fd, a, bb) in progs().items():
         b += (f'<div class="mlp {CLS[t]}"><div class="mt">{t} <small>{sub}</small></div><div class="top"><div class="kn">' + "".join(f"<div><i></i>{x}</div>" for x in kn)
               + '</div><div class="fd">' + "".join(f"<div><i></i>{x}</div>" for x in fd) + '</div></div><div class="pd"><b>PADS A</b>'
               + "".join(f"<span>{x}</span>" for x in a) + '<b>PADS B</b>' + "".join(f"<span>{x}</span>" for x in bb) + "</div></div>")
+        if t == "HALO":
+            b += F('<p>Pads B : quand un pad a deux noms, le premier est en OMNI (MINOR et 7TH : tant que le pad est tenu), le second en SPLIT. OMNI ou SPLIT encore : éteint.</p>',
+                   '<p>Pads B: where a pad has two names, the first is in OMNI (MINOR and 7TH: while the pad is held), the second in SPLIT. OMNI or SPLIT again: off.</p>')
         if t == "DUST":
             b += F('<p>Les trois noms sous chaque fader de DUST : en mode SAMPLE, en SLICE, en KIT (la dernière case jouée).</p>',
                    '<p>The three names under each DUST fader: in SAMPLE mode, in SLICE, in KIT (the last cell played).</p>')

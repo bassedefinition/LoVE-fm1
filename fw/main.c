@@ -2961,6 +2961,8 @@ enum { OM_SRC_PADS = 32, OM_SRC_MIDI = 64 };                  /* what holds a lo
 #define OM_NRING 8                                            /* the strings let go that may ring at once (the CPU) */
 static struct { int16_t src; uint8_t down, nn, arp, n[5]; } lo[OM_NLOW];
 static uint8_t lo_n, om_cur, om_has, low_last[OM_NLOW * 5], low_lastn;   /* om_cur: the chord button last pressed; om_has: a root is known; low_last: the low part last heard */
+static uint8_t om_mod;                                        /* the pads MINOR (1) and 7TH (2) held (surf_note) */
+static const char *const OM_FN[OF_N] = { "OFF", "SNAP", "WHITE", "HARP" };
 static uint32_t om_down;                                      /* OMNI: the chord buttons down (the keys' 0..10, MIDI's, the pads') */
 static const uint8_t OM_BLACK[OMNI_BTN] = { 54, 56, 58, 61, 63, 66, 68, 70, 73, 75, 78 };
 COLD static int om_black_note(int j) { return OM_BLACK[j]; }
@@ -2970,6 +2972,7 @@ COLD static uint32_t om_end_at(void) { return (time_ticks() + (300000u + 27000u 
 COLD static void om_pad(int b, int *root, int *type)          /* a chord button's chord; ENV held the minor, LFO the 7th, both the m7 */
 {
     int m = trk == 1 ? (int)((held_btn >> BTN_ENV) & 1u) | (int)((held_btn >> BTN_LFO) & 1u) << 1 : 0;
+    m |= om_mod;
     *root = om[OMV_PADS + b] & 15; *type = m == 1 ? 1 : m == 2 ? 2 : m == 3 ? 4 : om[OMV_PADS + b] >> 4;
 }
 COLD static int om_notes(int n, int ot, int pt, uint8_t *out)   /* what the key n plays (pt: whose POINT; ot: octaves) */
@@ -3079,7 +3082,7 @@ COLD static void om_ring_room(void)                           /* one more string
 }
 COLD static void om_stop(void)                                /* everything it holds, ended */
 {
-    lo_end_free(1); om_down = 0; om_has = 0;
+    lo_end_free(1); om_down = 0; om_has = 0; om_mod = 0;
     for (int k = 0; k < 27; k++) if (om_end[k]) key_off(k, 0);
     for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].end) mh_end(i, 0);
     om_changed();
@@ -3095,6 +3098,37 @@ COLD static void om_set(int i, int v)
     om[i] = (uint8_t)v;
     if (i == OMV_HOLD && !v) lo_end_free(0);
     om_changed();
+}
+COLD static void om_toggle(int m)                             /* the mode m, or off when it is on; said */
+{
+    om_set(OMV_MODE, om[OMV_MODE] == m ? OM_OFF : m);
+    say(om[OMV_MODE] == OM_OMNI ? "OMNI: BLACK CHORDS, WHITE HARP" : om[OMV_MODE] ? "SPLIT: BASS LEFT, MELODY RIGHT" : "SPLIT KEYS OFF");
+}
+COLD static void om_arp(void)                                 /* the arpeggiator on (its last MODE) or off, the low part held goes with it */
+{
+    static uint8_t last = AM_UP; uint32_t lat = latency_frames(); int on = !arp_on(1);
+    for (int i = 0; i < lo_n; i++) lo_note(i, 0, 0, lat);
+    if (!on) last = arpc[1].mode;
+    arpc[1].mode = on ? last : AM_OFF;
+    for (int i = 0; i < lo_n; i++) { lo[i].arp = (uint8_t)on; lo_note(i, 1, om[OMV_LEVEL], lat); }
+}
+/* (LoVE, Loup: "que les pads puissent switcher les modes omnichord et les eteindre") a controller's pads, notes 120-127 of the
+ * pads' channel: OMNI, SPLIT (again: off), HOLD, then in OMNI the MINOR and the 7TH while held, in SPLIT DROP and EPIC;
+ * STRING or FOLLOW, the ARP, ACID FOLLOW. The screen says what changed */
+COLD static void om_pad_fn(int f, int on)
+{
+    int m = om[OMV_MODE]; char b[24], *p;
+    if (m == OM_OMNI && (f == 3 || f == 4)) { if (on) { om_mod |= (uint8_t)(f - 2); say(om_mod == 3 ? "MINOR 7TH" : f == 3 ? "MINOR" : "7TH"); } else om_mod &= (uint8_t)~(f - 2); return; }
+    if (!on) return;
+    if (f < 2) { om_toggle(f ? OM_SPLIT : OM_OMNI); return; }
+    if (f == 6) { om_arp(); p = put_s(b, "ARP "); p = put_s(p, ARP_MODE[arpc[1].mode]); *p = 0; say(b); return; }
+    if (!m) { say("OMNI OR SPLIT FIRST"); return; }
+    if (f == 2) { om_set(OMV_HOLD, !om[OMV_HOLD]); say(om[OMV_HOLD] ? "HOLD ON" : "HOLD OFF"); }
+    if (f == 3) { om_set(OMV_DROP, (om[OMV_DROP] + 1) & 3); p = put_s(b, "DROP "); p = put_i(p, -om[OMV_DROP]); *p = 0; say(b); }
+    if (f == 4) { om_set(OMV_EPIC, !om[OMV_EPIC]); say(om[OMV_EPIC] ? "EPIC ON" : "EPIC OFF"); }
+    if (f == 5 && m == OM_OMNI) { om_set(OMV_RING, !om[OMV_RING]); say(om[OMV_RING] ? "STRING FOLLOW" : "STRING RING"); }
+    if (f == 5 && m == OM_SPLIT) { om_set(OMV_FOLLOW, (om[OMV_FOLLOW] + 1) % OF_N); p = put_s(b, "FOLLOW "); p = put_s(p, OM_FN[om[OMV_FOLLOW]]); *p = 0; say(b); }
+    if (f == 7) { om_set(OMV_BASS, !om[OMV_BASS]); say(om[OMV_BASS] ? "ACID FOLLOW" : "ACID FREE"); }
 }
 COLD static int om_point_set(int n, int pt)                   /* SEL held + a key, on SPLIT: the right hand starts there */
 {
@@ -3131,7 +3165,7 @@ COLD static void om_turn(int two, int kn, int d, int da)
 }
 COLD static void om_view(ui_view *v, int two)
 {
-    static const char *const MN[3] = { "OFF", "SPLIT", "OMNI" }, *const FN[OF_N] = { "OFF", "SNAP", "WHITE", "HARP" };
+    static const char *const MN[3] = { "OFF", "SPLIT", "OMNI" };
     int m = om[OMV_MODE]; char b[12];
     v->page = UI_GENERIC; for (int i = 0; i < 4; i++) v->knob[i].label = 0;
     if (!two) knob(v, 0, "MODE", MN[m], m * 50, 0);
@@ -3139,7 +3173,7 @@ COLD static void om_view(ui_view *v, int two)
     if (!m) return;
     if (!two) {
         knob(v, 1, "HOLD", om[OMV_HOLD] ? "ON" : "OFF", om[OMV_HOLD] * 100, 0);
-        if (m == OM_SPLIT) { note_name(b, 1, om[OMV_POINT]); knob(v, 2, "POINT", b, (om[OMV_POINT] - 54) * 100 / 24, 0); knob(v, 3, "FOLLOW", FN[om[OMV_FOLLOW]], om[OMV_FOLLOW] * 100 / (OF_N - 1), 0); }
+        if (m == OM_SPLIT) { note_name(b, 1, om[OMV_POINT]); knob(v, 2, "POINT", b, (om[OMV_POINT] - 54) * 100 / 24, 0); knob(v, 3, "FOLLOW", OM_FN[om[OMV_FOLLOW]], om[OMV_FOLLOW] * 100 / (OF_N - 1), 0); }
         else { knob_n(v, 2, "SUS", om[OMV_SUS], om[OMV_SUS]); knob(v, 3, "STRING", om[OMV_RING] ? "FOLLOW" : "RING", om[OMV_RING] * 100, 0); }
     } else {
         int q = om[OMV_PADS + om_cur];
@@ -3471,17 +3505,18 @@ COLD static int mix_cc(int c, int v, int src)
     return 1;
 }
 /* (LoVE, Loup) the pads' channel: notes 53-79 the punch-ins (as FX CH), 0-47 the clips 1-16 of DUST HALO ACID, 80-95 PULSE's,
- * 96-111 the scenes, 112-119 the 8 chords of HALO's key and scale (SEL; no chord chosen there: triads) */
+ * 96-111 the scenes, 112-119 the 8 chords of HALO's key and scale (SEL; no chord chosen there: triads), 120-127 its split keyboard (om_pad_fn) */
 COLD static void surf_note(int src, int n, int vel)
 {
     static uint8_t chn[8][5];
     if (n >= 53 && n < 80) { midi_fx(n, vel); return; }
+    if (n >= 120) { if (vel) surf(src, 1); om_pad_fn(n - 120, vel); return; }
     if (n >= 112) {
         static const uint8_t K[8] = { 7, 9, 11, 12, 14, 16, 18, 19 };   /* (the white keys from C4) */
         int j = n & 7;
         for (int i = 0; i < 5; i++) if (chn[j][i]) { midi_note(16 + j, 1, chn[j][i], 0); chn[j][i] = 0; }
         om_low_off(OM_SRC_PADS + j);
-        if (n >= 120 || !vel) return;
+        if (!vel) return;
         surf(src, 1);
         if (om[OMV_MODE] == OM_OMNI) { uint8_t o[4]; int b = om_black_note(j); om_low_on(OM_SRC_PADS + j, b, o, om_notes(b, 0, OMV_POINT, o), vel, latency_frames()); return; }   /* (OMNI: the first 8 chord buttons) */
         harm_cfg h = harm[1]; if (h.chord == CH_OFF) h.chord = CH_TRIAD;
@@ -4803,7 +4838,7 @@ COLD static void buttons(void)
         case BTN_OCT_UP:
             if (punch_on()) layer_used = 1;                  /* (FX: the echo throw) */
             else if (lay_on(BTN_GLO)) { layer_used = 1; ml_on = (uint8_t)!ml_on; ml_pick = 0; say(ml_on ? "MIDI LEARN: TURN A KNOB" : "MIDI LEARN DONE"); }   /* (5.44: was GLO + F#3) */
-            else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_set(OMV_MODE, om[OMV_MODE] ? OM_OFF : om_last); say(om[OMV_MODE] == OM_OMNI ? "OMNI: BLACK CHORDS, WHITE HARP" : om[OMV_MODE] ? "SPLIT: BASS LEFT, MELODY RIGHT" : "SPLIT KEYS OFF"); }   /* (LoVE) HALO's split keyboard on, off */
+            else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(om[OMV_MODE] ? om[OMV_MODE] : om_last); }   /* (LoVE) HALO's split keyboard on, off */
             else if (lay_on(BTN_EDIT)) { layer_used = 1; if (seq_redo(&Q)) say("REDONE"); else say_bad("NOTHING TO REDO"); }
             else if (hold_step >= 0) {                       /* the step's condition, the next one */
                 hold_erase = 0;
