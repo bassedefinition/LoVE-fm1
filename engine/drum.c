@@ -308,10 +308,32 @@ FK_TAB static const uint8_t FKIT_909[] = {
     14, R_P, 41, 14, R_PU, 30, 14, R_SW, 30, 14, R_D, 30,
     15, MDL, LLXR_M_BELL, 15, R_P, 70, 15, R_TN, 60, 15, R_SN, 60, 15, R_D, 36,   /* BELL: a cowbell (no 909 has one) */
     255 };
-FK_TAB static const uint8_t *const FKITS[DRUM_NFKIT] = { FKIT_606, FKIT_707, FKIT_808, FKIT_909 };
-const char *const drum_fkit_names[DRUM_NFKIT] = { "606", "707", "808", "909" };
+/* (LoVE, Loup 2026-12-23) BREAK: a real kit in a room, for played breaks. Every sound's values whole (its MODEL, then the
+ * rows), found by measure: the engine's hits against recordings of acoustic drums (their bands over time), then levelled as
+ * the other kits. SNARE 2 is the SNARE struck softly: the ghost notes */
+FK_TAB static const uint8_t FKIT_BREAK[16][GB_DV_N] = {
+    { 0, 39, 1, 2, 31, 91, 5, 96, 9, 20, 70, 8, 2, 1, 64, 0, 32, 18 },   /* KICK: a felt beater on a 22" (~75 Hz), short, its stick from the acoustic click */
+    { 0, 33, 1, 0, 25, 36, 2, 125, 18, 53, 39, 8, 2, 1, 123, 1, 3, 13 },   /* KICK 2: rounder, looser */
+    { 1, 53, 1, 85, 30, 113, 5, 66, 52, 5, 3, 6, 2, 7, 64, 0, 21, 27 },   /* SNARE: a rimshot, the wires ringing ~0.3 s */
+    { 2, 26, 5, 113, 46, 18, 5, 127, 82, 24, 127, 10, 5, 119, 20, 1, 111, 10 },   /* CLAP: a few hands in a room */
+    { 3, 50, 1, 60, 26, 63, 1, 30, 48, 52, 19, 1, 2, 13, 34, 0, 35, 15 },   /* HAT: closed, washy (~10 kHz) */
+    { 4, 71, 3, 45, 39, 51, 1, 30, 75, 53, 38, 1, 3, 3, 63, 1, 78, 65 },   /* OPEN HAT: ~0.8 s, the HAT and the PEDAL end it */
+    { 3, 59, 1, 78, 33, 96, 5, 12, 97, 70, 12, 1, 3, 7, 52, 4, 47, 16 },   /* PEDAL: the foot's chick */
+    { 0, 121, 4, 46, 44, 9, 3, 72, 89, 47, 23, 8, 2, 5, 78, 0, 56, 11 },   /* RIM: a cross stick */
+    { 1, 50, 1, 85, 26, 113, 5, 6, 52, 5, 3, 6, 2, 7, 78, 0, 21, 17 },   /* SNARE 2: the same snare struck softly, the ghost notes */
+    { 0, 46, 0, 22, 100, 79, 5, 99, 25, 41, 43, 4, 0, 3, 87, 0, 7, 45 },   /* LOW TOM */
+    { 0, 40, 0, 37, 22, 59, 1, 120, 27, 65, 52, 2, 0, 1, 62, 1, 4, 26 },   /* HI TOM */
+    { 5, 82, 3, 71, 114, 92, 3, 33, 36, 37, 110, 0, 30, 19, 104, 0, 87, 63 },   /* CRASH: 16", it swells then falls ~1.5 s */
+    { 5, 68, 2, 60, 119, 72, 3, 18, 63, 60, 106, 0, 0, 22, 71, 0, 73, 68 },   /* RIDE: the stick's ping, then the wash */
+    { 3, 45, 3, 83, 106, 61, 1, 0, 45, 15, 23, 10, 19, 24, 107, 0, 38, 7 },   /* SHAKER: a maraca */
+    { 0, 47, 0, 23, 31, 108, 1, 36, 19, 126, 16, 4, 2, 2, 88, 0, 69, 18 },   /* CONGA: a hand drum */
+    { 6, 55, 3, 96, 12, 126, 4, 60, 117, 35, 127, 2, 24, 107, 66, 2, 109, 19 },   /* COWBELL: short, muffled */
+};
+FK_TAB static const uint8_t *const FKITS[DRUM_NFKIT - 1] = { FKIT_606, FKIT_707, FKIT_808, FKIT_909 };   /* (then BREAK) */
+const char *const drum_fkit_names[DRUM_NFKIT] = { "606", "707", "808", "909", "BREAK" };
 FK_CODE void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit)
 {
+    if (kit == DRUM_NFKIT - 1) { memcpy(dv, FKIT_BREAK, sizeof FKIT_BREAK); return; }
     for (int l = 0; l < 16; l++) drum_dv_default(dv[l], l);
     if (kit < 0 || kit >= DRUM_NFKIT) return;
     for (const uint8_t *q = FKITS[kit]; *q != 255; q += 3) {

@@ -92,8 +92,8 @@ BUTTONS = [
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
         ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
-         drums=("KIT → KIT 2", "sur PULSE : le kit (INIT, 606, 707, 808, 909, KIT 1–4), puis TUNE et DEC de tout le kit",
-                "on PULSE: the kit (INIT, 606, 707, 808, 909, KIT 1–4), then the whole kit's TUNE and DEC"),
+         drums=("KIT → KIT 2", "sur PULSE : le kit (INIT, 606, 707, 808, 909, BREAK, KIT 1–4), puis TUNE et DEC de tout le kit",
+                "on PULSE: the kit (INIT, 606, 707, 808, 909, BREAK, KIT 1–4), then the whole kit's TUNE and DEC"),
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),

@@ -100,7 +100,7 @@ def ccmap(lang):
              ["73 · 75 · 72", "ATK · DEC · REL", F("comme CC 47, 48, 50 ; pour HALO, voir CC 108 à 110", "as CC 47, 48, 50; for HALO, see CC 108 to 110")],
              ["106 · 107 · 108 · 109", "STOP · PLAY · REC · TAP", F("sur le canal 1, par l’entrée TRS seulement : les boutons de la FM-1, à l’appui", "on channel 1, from the TRS in only: the FM-1’s buttons, on the press")],
              ["76 · 5", "LFO RATE · GLIDE", F("comme CC 55, 81", "as CC 55, 81")],
-             ["0 + Program Change", F("LE SON", "THE SOUND"), F("DUST : vos cases remplies, dans l’ordre ; PULSE : ses 9 kits ; HALO : banques 9 à 11, les nappes DX7", "DUST: your filled slots, in order; PULSE: its 9 kits; HALO: banks 9 to 11, the DX7 pads")],
+             ["0 + Program Change", F("LE SON", "THE SOUND"), F("DUST : vos cases remplies, dans l’ordre ; PULSE : ses 10 kits ; HALO : banques 9 à 11, les nappes DX7", "DUST: your filled slots, in order; PULSE: its 10 kits; HALO: banks 9 to 11, the DX7 pads")],
              ["120 · 123 · 121", F("TOUT COUPER · REMISE À ZÉRO", "ALL OFF · RESET"), ""]])
          + F("<h2>La table de mixage, sur n’importe quel canal</h2>", "<h2>The mixer, on any channel</h2>")
          + table(["CC", "DUST · HALO · ACID · PULSE"], [["20 · 21 · 22 · 23", "LEVEL"], ["24 · 25 · 26 · 27", F("LO CUT (ACID : RES)", "LO CUT (ACID: RES)")],
