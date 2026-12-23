@@ -33,6 +33,7 @@ run punchsnd punchsnd -                  # 4.0.9, issue #6: FX + 1/4 on the soun
 run midiimp midiimp -                    # 3.4.0, Sam: notes from the editor (a MIDI file) heard, each track alone
 run arpall arpall -                      # 3.4.2, issue #22: ARP on every synth track, stopped and playing
 run omni omni -                          # (LoVE, Loup) HALO's split keyboard: SPLIT and OMNI, by keys, MIDI and pads, recorded, saved
+run haloadsr haloadsr -                  # (Loup) HALO: ENV again, the ADSR over the sound's own envelope
 run halomute halomute -                  # (Loup, 5.81) HALO heard on one key: ARP, ATK at the top, HARP with no left hand
 run filtshut filtshut -                  # (Loup, 5.81) a controller never shuts HALO filter unseen
 run chordrec chordrec -                  # 3.4.2, issues #28, #30: a SEL chord recorded whole, STRUM both ways
