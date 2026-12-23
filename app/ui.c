@@ -119,7 +119,6 @@ static void disc(int cx, int cy, int r, uint16_t c)
 }
 
 /* ---------------------------------------------------------------- shared parts */
-static int is_drum_v(const ui_view *v) { return v->kind[v->trk] && v->kind[v->trk][0] == 'D' && v->kind[v->trk][1] == 'R'; }
 static uint16_t tcol(const ui_view *v) { return v->col[v->trk] ? v->col[v->trk] : ui_knob_col[0]; }
 static int hot(const ui_view *v, int k) { return v->knob[k].hot || v->hot_k == k; }
 /* the battery: three bars; charging, the bars it holds and the next one blinking (full: none); x the right edge */
@@ -254,6 +253,7 @@ static void column(const ui_view *v, int c)
     int x0 = c * 60 + 4;
     char b[24];
     if (!k->label || !k->label[0] || !gfx_visible(x0, Y_LABEL, 56, Y_SEP_END - Y_LABEL)) return;
+    uint16_t tc = k->col ? k->col : tcol(v); ui_tint(tc);
     uint16_t vc = hot(v, c) ? HOT : C_HI;
     if (k->value[0] == '-' && k->value[1] == '-') vc = C_DIM;
     ts(x0, Y_LABEL, cut(b, k->label, 6, 54), C_GRAY);
@@ -262,7 +262,7 @@ static void column(const ui_view *v, int c)
     if (k->bar >= 0) {
         int gy = Y_GAUGE, fx = k->bar * 52 / 100;
         rect(x0, gy + 1, 52, 1, C_LINE);
-        rect(x0, gy, fx, 3, vc == C_DIM ? C_DIM : dimc(tcol(v)));
+        rect(x0, gy, fx, 3, vc == C_DIM ? C_DIM : dimc(tc));
         rect(x0 + fx, gy - 1, 1, 5, vc == C_DIM ? C_HI : vc);
     }
 }
@@ -271,6 +271,7 @@ static void columns(const ui_view *v)
     for (int i = 1; i < 4; i++)                                   /* (design-lead: none beside a knob with nothing) */
         if (v->knob[i - 1].label && v->knob[i - 1].label[0] && v->knob[i].label && v->knob[i].label[0]) rect(i * 60 - 1, H_HEAD + 4, 1, Y_SEP_END - H_HEAD - 4, C_LINE);
     for (int c = 0; c < 4; c++) column(v, c);
+    ui_tint(tcol(v));
 }
 /* (LoVE, Loup: never a value twice; design-lead) a page with no picture: its knobs as faders (graph_bars) */
 static void graph_wave(const ui_view *v);
@@ -310,7 +311,7 @@ static void graph_bars(const ui_view *v, uint16_t c, int num)   /* num: amounts 
         if (num && !((val[0] >= '0' && val[0] <= '9') || ((val[0] == '-' || val[0] == '+') && val[1] >= '0' && val[1] <= '9'))) continue;
         int h = v->knob[i].bar * 80 / 100, x = i * 60 + 28;
         rect(x, oy + 10, 1, 80, C_LINE);
-        uint16_t k = hot(v, i) ? HOT : c;
+        uint16_t k = hot(v, i) ? HOT : v->knob[i].col ? v->knob[i].col : c;
         rect(x, oy + 90 - h, 1, h, k);
         rect(x - 3, oy + 90 - h, 7, 1, k);
     }
@@ -520,26 +521,6 @@ static void page_frame(const ui_view *v)
                 if (v->slc_mode && i == v->slc_at) rect(x, y0 + h + 4, 11, 3, WHITE);
             }
         break;
-    case UI_KIT:                                         /* (LoVE, Loup) PULSE's MIXER: a fader a sound, its PAN below, the one chosen lit */
-        if (v->shape_kind) { graph_drums(v, c); break; }
-        if (v->dpage != 8) { graph_big(v); break; }
-        if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH))
-            for (int i = 0; i < 16; i++) {
-                int x = 6 + i * 14 + i / 4 * 2, y0 = Y_GRAPH + 10, h = 88, o = h * v->pad_lvl[i] / 100, sel = i == v->drum_sel, m = (v->pad_mute >> i) & 1u;
-                uint16_t col = m ? C_DIM : sel ? c : dimc(c);
-                rect(x, y0, 11, h - o, C_LINE); if (o) rect(x, y0 + h - o, 11, o, col);
-                if (m) rect(x + 3, y0 + 2, 5, 5, TE_RED);
-                rect(x, y0 + h + 4, 11, 1, C_LINE); rect(x + 5 + v->pad_pan[i] * 5 / 64, y0 + h + 2, 1, 5, sel ? WHITE : C_DIM);
-                if (sel) rect(x, y0 + h + 10, 11, 3, WHITE);
-            }
-        break;
-    case UI_SOON:
-        if (gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) {
-            char b[40];
-            tsc(120, Y_GRAPH + 50, v->sub[0] ? cut(b, v->sub, 29, 236) : "PULSE TRACK", C_HI);
-            tsc(120, Y_GRAPH + 76, "SEQ  TRACKS  GLO", C_DIM);
-        }
-        break;
     default: if (v->shape_kind) graph_drums(v, c); else graph_big(v); break;
     }
     if (!v->toast && !v->saving && v->info && v->page == UI_GENERIC && ws(v->info) > 232) long_info(v->info);
@@ -627,35 +608,6 @@ static void page_tracks(const ui_view *v)              /* (LoVE 5.46, Loup) HOME
         if (k == v->mx_row - 1) rect(x, 235, wk, 2, tcol(v));
         x += wk + gap;
     }
-}
-
-/* ---------------------------------------------------------------- DRUMS (grid, kit, sound) */
-static void page_drums(const ui_view *v)
-{
-    uint16_t dc = tcol(v);
-    char b[24];
-    te_header(v, "PULSE", dc);
-    int page = v->page == UI_DRUMS ? 0 : v->dpage ? v->dpage : 1;
-    if (gfx_visible(0, 40, GFX_W, 44)) {
-        rect(2, 44, 34, 34, dc);
-        tsc(19, 53, "KIT", RGB(0, 0, 0));
-        { const char *kn = v->sound[v->trk] ? v->sound[v->trk] : "PULSE"; cut(b, kn, 12, 140); if (wl(b) <= 140) tl(44, 46, b, WHITE); else if (wm(b) <= 140) tm(44, 52, b, WHITE); else ts(44, 54, b, WHITE); }
-        ts(194, 41, "GRID", page == 0 ? WHITE : G3);
-        ts(194, 55, "KIT", page == 1 ? WHITE : G3);
-        if (page >= 3) { static const char *const SP[5] = { "SOURCE", "FILTER", "HIT", "AMP", "MIX" }; pend = 86; ts(193, 69, SP[(page - 3) % 5], WHITE); }   /* (LoVE) SOUND, then its SOURCE FILTER HIT AMP MIX */
-        else ts(194, 69, "SOUND", page == 2 ? WHITE : G3);
-        rect(188, 45 + (page > 2 ? 2 : page) * 14, 3, 9, dc);
-    }
-    if (gfx_visible(0, 84, GFX_W, 100)) {               /* KIT, SOUND: the 16 pads, lit on each hit (the GRID: page_drums3) */
-        for (int i = 0; i < 16; i++) {
-            int x = 2 + (i % 4) * 60, y = 84 + (i / 4) * 25, lit = v->pad_hit == i;
-            rect(x, y, 56, 23, lit ? dc : G1);
-            if (page >= 2 && i == v->drum_sel) frame1(x, y, 56, 23, WHITE);
-            if ((v->pad_mute >> i) & 1) rect(x + 3, y + 3, 4, 4, TE_RED);
-            tsc(x + 28, y + 4, v->pad_names[i] ? cut(b, v->pad_names[i], 6, 54) : "", lit ? RGB(0, 0, 0) : i == v->drum_sel ? WHITE : G3);
-        }
-    }
-    dials(v, 184, v->toast ? v->toast : v->info, v->toast && v->toast_kind);
 }
 
 /* ---------------------------------------------------------------- REC: armed, its count-in, a free take */
@@ -1307,7 +1259,6 @@ void ui_draw(const ui_view *v)
         break; }
     case UI_DRUMS: page_drums3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 4, 2, 232, 40); break;
     case UI_NOTES: page_notes3(v); footer3(v); if ((v->toast || v->info) && gfx_visible(0, 0, GFX_W, 40)) info_line3(v->toast ? v->toast : v->info, 4, 2, 232, 40); break;
-    case UI_KIT: if (is_drum_v(v)) page_drums(v); else page_frame(v); break;
     case UI_REC: page_rec(v); break;
     case UI_SONG: page_song(v); break;
     case UI_LAUNCH: page_launch(v); break;

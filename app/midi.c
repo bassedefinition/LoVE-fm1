@@ -144,6 +144,11 @@ midi_cc_dest midi_cc(int cc)
     return d;
 }
 
+int midi_cc_place(int cc)
+{
+    return cc >= 39 && cc < 64 ? cc - 39 : cc >= 77 && cc < 91 ? cc - 52 : cc >= 102 && cc < 111 ? cc - 63 : -1;
+}
+
 /* ---------------------------------------------------------------- the clock in */
 void mclk_init(midi_clock *c, uint32_t tpu)
 {
