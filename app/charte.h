@@ -2,16 +2,16 @@
  * (LoVE) the charte: the colours of LoVE, one source for the FM-1's screen (here) and the web editor
  * (web/src/editor.css :root, checked against this file by tools/chartecheck.py). A colour serves one track only; on
  * the screen the text is white or black, never colour on colour. The style guide: "LoVE — charte visuelle".
- *   tracks   SAMPLE #3D8CFF (blue)   PAD #7E5CFF (violet)   BASS #F046F0 (magenta)   DRUMS #FF9A8C (peach; Loup 2026-12-07: the title's palette)
+ *   tracks   SAMPLE #33A0FF (blue)   PAD #9152FF (violet)   BASS #F05CFF (magenta)   DRUMS #FFA24A (amber)   (Loup 2026-12-23: tuned to his MiniLab's lit pads)
  *   signals  REC #FF2A3D (records, erases)   ROSE #FF4FB0 (LoVE's mark, MAIN, what is queued or chosen)   WHITE #FFFFFF
  *   neutrals N0 #0A0A0C (ground)  N1 #1B1B20 (tiles)  N2 #34343C (lines, empty)  N3 #7A7A86 (labels)  N4 #CFCFD8 (text)
  *            N5 #FFFFFF (values) */
 #pragma once
 #include "gfx.h"
-#define LV_SAMPLE RGB(0x3D, 0x8C, 0xFF)   /* #3D8CFF */
-#define LV_PAD    RGB(0x7E, 0x5C, 0xFF)   /* #7E5CFF */
-#define LV_BASS   RGB(0xF0, 0x46, 0xF0)   /* #F046F0 */
-#define LV_DRUMS  RGB(0xFF, 0x9A, 0x8C)   /* #FF9A8C */
+#define LV_SAMPLE RGB(0x33, 0xA0, 0xFF)   /* #33A0FF */
+#define LV_PAD    RGB(0x91, 0x52, 0xFF)   /* #9152FF */
+#define LV_BASS   RGB(0xF0, 0x5C, 0xFF)   /* #F05CFF */
+#define LV_DRUMS  RGB(0xFF, 0xA2, 0x4A)   /* #FFA24A */
 #define LV_REC    RGB(0xFF, 0x2A, 0x3D)   /* #FF2A3D */
 #define LV_ROSE   RGB(0xFF, 0x4F, 0xB0)   /* #FF4FB0 */
 #define LV_WHITE  RGB(0xFF, 0xFF, 0xFF)   /* #FFFFFF */
