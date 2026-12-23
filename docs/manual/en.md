@@ -439,7 +439,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | DEC | that envelope's length |
 | ACCENT | accent strength (accented steps open further and hit harder; accents close together climb on one another, the 303's "wow"). A note played at velocity 127 (keyboard, take, piano roll) is accented |
 | WAVE | **SAW**, **REESE** (two detuned saws), **808** (a sine with a long tail, set by DEC) or **SQR** (square) |
-| DRIVE | how much distortion, after the filter; the lows stay clean and the level hardly moves |
+| DRIVE | how much distortion, after the filter; at the top it takes nearly the whole sound, with a foot of clean lows, and the level hardly moves |
 | DIST (VOICE 2) | the pedal: **OD** (soft, middle forward), **DS** (hard, middle hollowed), **TURBO** (hard, a peak near 1 kHz), **METAL** (the strongest, scooped deep) |
 | SLIDE | the glide time between two tied notes, even in semitones, up as well as down |
 | **FILTER** | page 3/5, KNOB 1: the filter's character. **DIODE** (default): the ladder's diodes squash the loud peaks, the resonance keeps ringing; **PURE**: the clean 303 filter; **ANALOG**: a hard squash. Kept with the sound; in the web editor, the ACID sound's FILTER knob. **SAT**, next to it: the filter's saturation, from 100 % (its grit) to 0 (a clean sound, whatever the filter) |
