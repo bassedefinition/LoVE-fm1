@@ -4091,6 +4091,23 @@ static void sc_surf(void)
     fill_max(); trk = 2; wait_ms(100); tap(B_PLAY); wait_ms(1000);
     uint32_t u = tw_underruns; for (int i = 0; i < 6; i++) { trs_sweep(12, 39, 0, 127); trs_sweep(12, 93, 127, 0); trs_sweep(11, 45, 0, 127); }
     printf("[%8.3f]    18 sweeps while playing: %u halves late\n", tw_s(), tw_underruns - u);
+    /* its transport, on the keys' channel: STOP PLAY REC TAP as the buttons, on the press alone, no sound touched */
+    if (Q.playing) { tap(B_PLAY); wait_ms(100); }
+    if (Q.recording || recording_armed) { tap(B_REC); wait_ms(100); }
+    { static float was[4][GB_NPARAM]; memcpy(was, base, sizeof was); int t0 = trk; uint8_t rc = rec_count; rec_count = 0;
+#define CC1(c) do { trs3(0xB0, c, 127); wait_ms(60); trs3(0xB0, c, 0); wait_ms(60); } while (0)
+      CC1(106); EXPECT(!Q.playing, "STOP started it");
+      CC1(107); EXPECT(Q.playing && !Q.recording, "PLAY"); CC1(107); EXPECT(Q.playing, "PLAY again stopped it");
+      CC1(108); EXPECT(Q.recording, "REC while playing"); CC1(108); EXPECT(Q.playing && !Q.recording, "REC again");
+      CC1(106); EXPECT(!Q.playing, "STOP");
+      CC1(108); EXPECT(recording_armed && !Q.playing, "REC arms"); CC1(107); EXPECT(Q.playing && Q.recording, "PLAY armed"); CC1(106); EXPECT(!Q.playing && !Q.recording, "STOP the take");
+      rec_count = 1; seq_step_toggle(&Q, 3, 0, 60, 100); wait_ms(100);
+      CC1(108); CC1(107); EXPECT(countin, "count-in"); CC1(107); EXPECT(countin, "PLAY let the count-in go"); CC1(106); EXPECT(!countin && !Q.playing, "STOP the count-in"); CC1(108);
+      EXPECT(!recording_armed, "REC OFF"); rec_count = rc; CC1(105);
+      for (int i = 0; i < 4; i++) { trs3(0xB0, 109, 127); wait_ms(20); trs3(0xB0, 109, 0); wait_ms(440); }
+      EXPECT(fabsf(Q.bpm - 120.0f) < 2.0f, "TAP: %f", Q.bpm);
+      EXPECT(!memcmp(was, base, sizeof was), "a sound moved"); (void)t0;
+      trs3(0xBC, 108, 64); trs3(0xBC, 108, 90); trs3(0xBB, 108, 64); trs3(0xBB, 108, 90); wait_ms(80); EXPECT(!recording_armed && !Q.recording && !Q.playing, "a fader is REC"); }
 }
 /* a project a newer firmware wrote (an older beta flashed to compare): not read, never lost: nothing is saved over
  * it by itself, a save asked for says how, SAVE held asks twice */

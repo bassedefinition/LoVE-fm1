@@ -21,11 +21,11 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash is tight (0.27 KB free on 2026-12-23, linker ICF + string tail merge in; 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
+- Flash is tight (0.1 KB free on 2026-12-23, linker ICF + string tail merge in; 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - RAM (2026-12-23, the delay in 12 bits: engine.h `dl_write`): slot 32 KB free, low 0.9 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
 - MIDI in: channels 11-14 = a controller's LoVE programs (track follows, taken softly from the first step: `soft_take`, values on screen: `surf_say`), 15 = pads
-  (`surf_note`); one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twin `surf`.
+  (`surf_note`), channel 1 by TRS CC 106-109 = STOP PLAY REC TAP; one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twin `surf`.
 - Changing saved state = bump PVERSION in `app/project.c`, keep older loads working.
 - Any UI page/knob rename: update `docs/manual/controls.py` and the twin walks.
 - Colours: DUST #3D8CFF, HALO #7E5CFF, ACID #F046F0, PULSE #FF9A8C, LoVE rose #FF4FB0. Font Barlow Condensed Bold.
