@@ -2081,7 +2081,7 @@ COLD static void fill_view(ui_view *v)
             { int dl = gb_dlev(dp->ddec[n]); char *e = put_i(b, dl); *e++ = 'D'; *e++ = 'B'; *e = 0;   /* (3.4.2, #25) the sound's own level */
               knob(v, 3, "LEVEL", b, (dl - GB_DLEV_MIN) * 100 / (GB_DLEV_MAX - GB_DLEV_MIN), 0); }
         } else if (dpg(pg) >= 3 && is_drum(trk)) {           /* (LoVE) the drums: each sound's SHAPE (TONE RESO DRIVE PUNCH), MOTION
-                                                                 * (SWP T SNAP ATTACK CURVE), MIX (PAN CHOKE VELO, its FM NOISE or METAL),
+                                                                 * (SWP T SNAP ATTACK CURVE), MIX (PAN CHOKE VELO, its FM NOISE or SPREAD),
                                                                  * as an Elektron track; a knob the sound has not: -- */
             v->page = UI_KIT;
             int n = last_note & 15, j = dpg(pg) - 3; const gb_patch *dp = &S.trk[trk].patch;

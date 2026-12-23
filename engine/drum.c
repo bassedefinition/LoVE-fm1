@@ -11,6 +11,7 @@
 #include "engine.h"
 #include "sample.h"                                     /* (gb_flash_ok) */
 #include "lxr/love_lxr.h"
+#include "cymbal.h"
 #include "fastmath.h"
 
 static const gb_pd ED[8] = { { 0, GB_NKITS - 1, GB_KIT_LXR }, { -12, 12, 0 }, { -4, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 },
@@ -22,6 +23,7 @@ const char *const gb_dkit_names[GB_NKITS] = { "PULSE", "PULSE", "PULSE", "PULSE"
  * that takes a trigger another voice holds ends that voice (an LXR engine plays one hit at a time, as the hats choke) */
 static const int8_t LXR_TRIG[16] = { 0, 1, 3, 2, 5, 6, 5, 2, 3, 2, 2, 4, 4, 5, 2, 4 };
 static const int8_t LXR_OFS[16] = { 0, 0, 0, 0, 0, 0, -3, 7, 3, -5, 5, 0, 5, 12, 10, 12 };
+#define CYM_GAIN 1.0f                                       /* (cymbal.c's, level with the LXR's) */
 #define LXR_GAIN 1.26f                                      /* (to level with the other kits: tests/level_tool.c; LoVE 2026-12-20, Loup
                                                              * "PULSE plus fort que les autres": 2.0 -> 1.26, -4 dB, measured in a mix: host/twin.c levels) */
 static uint32_t lxr_gen[LLXR_ENGINES], lxr_last = 0xFFFFFFFFu;
@@ -172,7 +174,12 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
         dv[1 + LLXR_TONE] = grp_off(dv[1 + LLXR_TONE], gr ? by : by + (by - 64) * 3 / 4, 127);
         if (!gr && by > 64) dv[1 + LLXR_DRIVE] = grp_off(dv[1 + LLXR_DRIVE], 64 + (by - 64) / 3, 127);
     }
-    if (dv[0] == LLXR_M_CLAP || dv[0] == LLXR_M_BELL) clap_start(v, dv + 1, dv[0] == LLXR_M_BELL, tune, gb_ev(p, 2), dy[GB_DY_PAN], g);
+    if (dv[1 + LLXR_WAVE] >= CYM_W_METAL && dv[1 + LLXR_WAVE] <= cym_wave_max(dv[0])) {   /* METAL, BRONZE, CRASH, RIDE: LoVE's (cymbal.c) */
+        if (!gb_flash_ok) { v->s.dlxr.smp = 2; return; }
+        v->s.dlxr.smp = 5; v->s.dlxr.gain = g * CYM_GAIN;
+        v->s.dlxr.eng = (uint8_t)cym_start(dv[0], dv + 1, lane, (float)tune, llxr_decay(dv[1 + LLXR_DEC], gb_ev(p, 2), 0), gb_clampf(v->vel, 0.0f, 1.25f), &v->s.dlxr.gen);
+        pan_to(v, (float)(64 + dy[GB_DY_PAN]) * (1.0f / 127.0f));
+    } else if (dv[0] == LLXR_M_CLAP || dv[0] == LLXR_M_BELL) clap_start(v, dv + 1, dv[0] == LLXR_M_BELL, tune, gb_ev(p, 2), dy[GB_DY_PAN], g);
     else lxr_start(v, lane, tune, gb_ev(p, 2), dv, dy[GB_DY_PAN], g);
 }
 /* the choke: (LoVE, PULSE) a HAT sound ends an OPEN HAT one (the same engine: as before) */
@@ -204,6 +211,15 @@ static int model_trig(int model, int lane)            /* the init kit's sound a 
     return model == LLXR_M_DRUM ? (t < 3 ? t : 0) : T[model];
 }
 _Static_assert(DRUM_NMODEL == LLXR_NMODEL, "PULSE's models: LXR's");
+/* (LoVE, Loup 2026-12-23) INIT's hats and cymbals: cymbal.c's BRONZE, as they were measured (the SHAKER keeps the init kit's) */
+#define CYMK_N 5
+static const uint8_t CYMK[CYMK_N] = { 4, 5, 6, 11, 12 };             /* HAT, OPEN HAT, PEDAL, CRASH, RIDE */
+static const uint8_t INIT_CYM[CYMK_N][GB_DV_N] =
+    { { 3, 64, 7, 64, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 64 },
+      { 4, 64, 7, 64, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 60 },
+      { 3, 60, 7, 76, 127, 0, 0, 0, 0, 0, 30, 8, 0, 0, 44, 0, 0, 60 },
+      { 5, 64, 7, 64, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 64 },
+      { 5, 64, 8, 64, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 64 } };
 void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model)
 {
     model = model < 0 ? 0 : model >= DRUM_NMODEL ? DRUM_NMODEL - 1 : model;
@@ -220,9 +236,16 @@ void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model)
                                               [LLXR_SNAP] = 30, [LLXR_GRIT] = 40, [LLXR_DEC] = 50 };
         for (int k = 0; k < LLXR_NROW; k++) dv[1 + k] = C[k];
     }
+    if (model == LLXR_M_HAT || model == LLXR_M_OHAT || model == LLXR_M_CYM) memcpy(dv, INIT_CYM[model == LLXR_M_HAT ? 0 : model == LLXR_M_OHAT ? 1 : 3], GB_DV_N);
 }
 /* (LoVE, Loup 2026-12-09) the CLAP key plays the CLAP model: on drum 3 (a tom's FM sine) its tail rang as a pitch */
-void drum_dv_default(uint8_t dv[GB_DV_N], int lane) { drum_dv_model(dv, lane, (lane & 15) == 3 ? LLXR_M_CLAP : llxr_model_of(LXR_TRIG[lane & 15])); }
+void drum_dv_default(uint8_t dv[GB_DV_N], int lane)
+{
+    lane &= 15;
+    for (int i = 0; i < CYMK_N; i++) if (CYMK[i] == lane) { memcpy(dv, INIT_CYM[i], GB_DV_N); return; }
+    drum_dv_model(dv, lane, lane == 3 ? LLXR_M_CLAP : llxr_model_of(LXR_TRIG[lane]));
+    if (lane == 13 || lane == 15) memcpy(dv + 1, INIT_ROWS[LXR_TRIG[lane]], LLXR_NROW);   /* (SHAKER, COWBELL: the init kit's) */
+}
 /* (LoVE, Loup 2026-12-09) PULSE's factory kits after the classic drum machines, from INIT's sounds: each line a key,
  * a row and its value (MDL: the key's MODEL first, from that model's values). Sounds made with PULSE's engines, the
  * machines' character (pitch, length, sweep, noise), not copies of them. Rows: engine/lxr/love_lxr.h */
@@ -241,15 +264,10 @@ FK_TAB static const uint8_t FKIT_606[] = {
     1, R_P, 41, 1, R_PU, 15, 1, R_SW, 12, 1, R_D, 10,
     2, R_P, 62, 2, R_G, 105, 2, R_D, 10, 2, R_TN, 110, 2, R_TY, 1,   /* SNARE: mostly noise (~290 Hz) */
     3, MDL, LLXR_M_CLAP, 3, R_TN, 62, 3, R_PU, 25, 3, R_SW, 20, 3, R_G, 35, 3, R_D, 30,   /* CLAP: two hands, dry */
-    4, R_D, 3, 4, R_TY, 2, 4, R_TN, 118, 4, R_RS, 70, 4, R_DR, 72,   /* HAT: thin, bright: the metal through a band-pass (~9.6 kHz centre of mass) */
-    5, R_D, 36, 5, R_TY, 2, 5, R_TN, 118, 5, R_RS, 70, 5, R_DR, 72,
-    6, R_D, 2, 6, R_TY, 2, 6, R_TN, 118, 6, R_RS, 70,
     7, R_P, 72, 7, R_D, 1, 7, R_SN, 50, 7, R_PU, 0,   /* RIM: a tick */
     8, R_P, 66, 8, R_G, 120, 8, R_D, 8, 8, R_TN, 118, 8, R_TY, 1,
     9, R_P, 52, 9, R_PU, 10, 9, R_SW, 15, 9, R_D, 22,   /* TOM-L: ~125 Hz, short */
     10, R_P, 50, 10, R_PU, 10, 10, R_SW, 15, 10, R_D, 18,   /* TOM-H: ~195 Hz, short */
-    11, R_D, 72, 11, R_CU, 4, 11, R_TN, 112,   /* CYMBAL: ~1 s of metal (CURVE: INIT's 0 dropped it 40 dB in 0.2 s) */
-    12, R_D, 84, 12, R_CU, 4, 12, R_DR, 20, 12, R_RA, 40, 12, R_G, 80,
     13, R_D, 2, 13, R_TN, 124,
     14, R_P, 57, 14, R_PU, 10, 14, R_SW, 10, 14, R_D, 12,
     15, MDL, LLXR_M_BELL, 15, R_P, 66, 15, R_TN, 62, 15, R_D, 34,   /* BELL: a small cowbell */
@@ -259,15 +277,10 @@ FK_TAB static const uint8_t FKIT_707[] = {
     1, R_P, 32, 1, R_PU, 75, 1, R_SW, 18, 1, R_SN, 90, 1, R_DR, 90, 1, R_D, 20, 1, R_LO, 8,
     2, R_P, 55, 2, R_G, 80, 2, R_SN, 60, 2, R_TN, 120, 2, R_D, 15, 2, R_LO, 8, 2, R_PU, 25, 2, R_SW, 12,   /* SNARE: crisp (~195 Hz) */
     3, MDL, LLXR_M_CLAP, 3, R_TN, 60, 3, R_PU, 76, 3, R_SW, 40, 3, R_SN, 85, 3, R_G, 85, 3, R_D, 48, 3, R_LO, 10,   /* CLAP: big, roomy */
-    4, R_D, 5, 4, R_TY, 2, 4, R_TN, 114, 4, R_RS, 50, 4, R_DR, 92, 4, R_LO, 8,   /* HAT: a band-pass (~9 kHz) */
-    5, R_D, 42, 5, R_TY, 2, 5, R_TN, 114, 5, R_RS, 50, 5, R_DR, 88, 5, R_LO, 8,
-    6, R_D, 2, 6, R_TY, 2, 6, R_TN, 114, 6, R_RS, 50, 6, R_DR, 88, 6, R_LO, 8,
     7, R_P, 78, 7, R_D, 3, 7, R_SN, 0, 7, R_PU, 0, 7, R_LO, 8,   /* RIM: a woody ~1.1 kHz knock (the transient's 12 kHz click off) */
     8, R_P, 60, 8, R_G, 95, 8, R_SN, 80, 8, R_TN, 124, 8, R_D, 12, 8, R_LO, 8, 8, R_PU, 25, 8, R_SW, 12,
     9, R_P, 48, 9, R_PU, 35, 9, R_SW, 30, 9, R_D, 34, 9, R_LO, 8,   /* TOM-L: ~100 Hz, a drop */
     10, R_P, 49, 10, R_PU, 35, 10, R_SW, 30, 10, R_D, 30, 10, R_LO, 8,
-    11, R_D, 82, 11, R_CU, 3, 11, R_DR, 45, 11, R_LO, 10,   /* CRASH: -20 dB at ~0.7 s, gone by ~2 s */
-    12, R_RA, 40, 12, R_G, 80, 12, R_D, 90, 12, R_CU, 5, 12, R_DR, 20, 12, R_LO, 10, 12, R_TN, 100,   /* RIDE: longer, steadier */
     13, R_D, 16, 13, R_TN, 120, 13, R_RS, 40, 13, R_LO, 8,   /* SHAKE: a tambourine */
     14, R_P, 50, 14, R_PU, 20, 14, R_SW, 15, 14, R_D, 16, 14, R_LO, 8,
     15, MDL, LLXR_M_BELL, 15, R_P, 65, 15, R_TN, 62, 15, R_SN, 50, 15, R_D, 38, 15, R_LO, 10,   /* BELL: the cowbell */
@@ -276,16 +289,11 @@ FK_TAB static const uint8_t FKIT_808[] = {
     0, R_P, 31, 0, R_PU, 20, 0, R_SW, 30, 0, R_D, 50,   /* KICK: the long boom: 60 -> 50 Hz, ~0.9 s */
     1, R_P, 33, 1, R_PU, 30, 1, R_SW, 25, 1, R_D, 30,
     2, R_P, 54, 2, R_G, 60, 2, R_D, 14, 2, R_TN, 90, 2, R_TY, 1,   /* SNARE: tone (~185 Hz) and snap */
-    4, R_D, 5, 4, R_TY, 2, 4, R_TN, 112, 4, R_RS, 80, 4, R_DR, 75,   /* HAT: the 808's metal, a band-pass (~8 kHz), darker than the 606's */
-    5, R_D, 40, 5, R_TY, 2, 5, R_TN, 112, 5, R_RS, 80, 5, R_DR, 74,
-    6, R_D, 3, 6, R_TY, 2, 6, R_TN, 112, 6, R_RS, 80, 6, R_DR, 86,
     3, MDL, LLXR_M_CLAP, 3, R_TN, 42, 3, R_PU, 50, 3, R_SW, 33, 3, R_D, 30,   /* CLAP: ~1 kHz, 4 hands ~10 ms apart, a ~0.25 s room */
     7, R_P, 85, 7, R_D, 4, 7, R_SN, 0, 7, R_PU, 0,   /* RIM: the rimshot's ~1.7 kHz ring, ~20 ms, no click on top */
     8, R_P, 56, 8, R_G, 80, 8, R_D, 16, 8, R_TN, 100, 8, R_TY, 1,
     9, R_P, 45, 9, R_PU, 15, 9, R_SW, 40, 9, R_D, 40,   /* TOM-L: sung: 104 -> 82 Hz, ~0.5 s */
     10, R_P, 47, 10, R_PU, 15, 10, R_SW, 40, 10, R_D, 36,   /* TOM-H: sung: 190 -> 165 Hz */
-    11, R_D, 84, 11, R_CU, 3, 11, R_DR, 45,   /* CYMBAL: the 808's long wash */
-    12, R_D, 92, 12, R_CU, 5, 12, R_DR, 20, 12, R_RA, 40, 12, R_G, 80, 12, R_TN, 90,
     13, R_D, 2, 13, R_TN, 124,   /* SHAKE: maracas */
     14, R_P, 54, 14, R_PU, 10, 14, R_SW, 20, 14, R_D, 16,   /* CONGA: the conga (~330 Hz) */
     15, MDL, LLXR_M_BELL, 15, R_SN, 50, 15, R_D, 40,   /* BELL: the cowbell: 540 + 800 Hz */
@@ -295,19 +303,39 @@ FK_TAB static const uint8_t FKIT_909[] = {
     1, R_P, 31, 1, R_PU, 100, 1, R_SW, 15, 1, R_SN, 90, 1, R_DR, 105, 1, R_D, 20,   /* KICK2: harder, shorter */
     2, R_P, 55, 2, R_PU, 20, 2, R_SW, 10, 2, R_G, 85, 2, R_SN, 40, 2, R_TN, 120, 2, R_D, 16,   /* SNARE: noisy, bright (~195 Hz) */
     3, MDL, LLXR_M_CLAP, 3, R_TN, 62, 3, R_PU, 76, 3, R_SW, 20, 3, R_SN, 100, 3, R_G, 64, 3, R_D, 42,   /* CLAP: tight, ~1.5 kHz (above the 808's 1 kHz) */
-    4, R_D, 6, 4, R_TY, 2, 4, R_TN, 116, 4, R_RS, 60, 4, R_DR, 78,   /* HAT: a band-pass (~9.3 kHz) */
-    5, R_D, 45, 5, R_TY, 2, 5, R_TN, 116, 5, R_RS, 60, 5, R_DR, 80,
-    6, R_D, 3, 6, R_TY, 2, 6, R_TN, 116, 6, R_RS, 60, 6, R_DR, 79,
     7, R_P, 82, 7, R_W, 1, 7, R_D, 3, 7, R_SN, 0, 7, R_PU, 0,   /* RIM: a bright ~1.4 kHz knock, its harmonics (the 12 kHz click off) */
     8, R_P, 58, 8, R_G, 105, 8, R_SN, 70, 8, R_D, 12, 8, R_TN, 124, 8, R_PU, 25, 8, R_SW, 12,
     9, R_P, 50, 9, R_PU, 30, 9, R_SW, 30, 9, R_D, 38,   /* TOM-L: 150 -> 110 Hz */
     10, R_P, 52, 10, R_PU, 30, 10, R_SW, 30, 10, R_D, 32,   /* TOM-H: 300 -> 220 Hz */
-    11, R_D, 82, 11, R_CU, 4, 11, R_TN, 110,   /* CRASH: bright, -20 dB at ~0.8 s */
-    12, R_RA, 40, 12, R_G, 80, 12, R_TN, 100, 12, R_D, 92, 12, R_CU, 6, 12, R_DR, 20,   /* RIDE: darker, pingier, rings on */
     13, R_D, 3, 13, R_TN, 124,
     14, R_P, 41, 14, R_PU, 30, 14, R_SW, 30, 14, R_D, 30,
     15, MDL, LLXR_M_BELL, 15, R_P, 70, 15, R_TN, 60, 15, R_SN, 60, 15, R_D, 36,   /* BELL: a cowbell (no 909 has one) */
     255 };
+/* (LoVE, Loup 2026-12-23) the machines' hats and cymbals, whole (cymbal.c). 606 and 808: METAL, six squares, the 606's thinner
+ * and shorter; 707 and 909: BRONZE, as those two play recordings of real cymbals, with their converters' grain (LOFI), the
+ * 909's hats thin and pressed (HP, DRIVE), its crash long */
+FK_TAB static const uint8_t FKIT_CYM[DRUM_NFKIT - 1][CYMK_N][GB_DV_N] = {
+    { { 3, 76, 6, 56, 104, 24, 1, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62 },
+      { 4, 76, 6, 56, 104, 24, 1, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60 },
+      { 3, 74, 6, 56, 104, 24, 1, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54 },
+      { 5, 76, 6, 56, 84, 10, 1, 40, 0, 0, 0, 0, 0, 0, 24, 0, 0, 66 },
+      { 5, 82, 6, 48, 90, 20, 1, 36, 0, 0, 0, 0, 0, 0, 10, 0, 0, 76 } },   /* 606 */
+    { { 3, 72, 7, 52, 88, 10, 1, 20, 0, 0, 0, 0, 0, 0, 40, 22, 0, 57 },
+      { 4, 72, 7, 52, 88, 10, 1, 20, 0, 0, 0, 0, 0, 0, 40, 22, 0, 62 },
+      { 3, 68, 7, 60, 84, 10, 1, 20, 0, 0, 20, 8, 0, 0, 46, 22, 0, 53 },
+      { 5, 70, 7, 50, 127, 0, 0, 24, 0, 0, 0, 0, 0, 0, 48, 24, 0, 54 },
+      { 5, 72, 8, 50, 127, 0, 0, 24, 0, 0, 12, 0, 0, 0, 30, 24, 0, 54 } },   /* 707 */
+    { { 3, 64, 6, 64, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64 },
+      { 4, 64, 6, 64, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64 },
+      { 3, 64, 6, 64, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58 },
+      { 5, 64, 6, 64, 127, 0, 0, 30, 0, 0, 0, 0, 0, 0, 24, 0, 0, 82 },
+      { 5, 56, 6, 64, 127, 0, 0, 24, 0, 0, 0, 0, 0, 0, 6, 0, 0, 92 } },   /* 808 */
+    { { 3, 78, 7, 40, 97, 18, 1, 24, 0, 0, 0, 0, 0, 0, 50, 14, 0, 56 },
+      { 4, 78, 7, 40, 97, 18, 1, 34, 0, 0, 0, 0, 0, 0, 50, 14, 0, 63 },
+      { 3, 76, 7, 44, 95, 18, 1, 20, 0, 0, 0, 0, 0, 0, 50, 14, 0, 52 },
+      { 5, 74, 7, 40, 64, 0, 1, 36, 0, 0, 0, 0, 0, 0, 52, 14, 0, 66 },
+      { 5, 76, 8, 40, 74, 10, 1, 36, 0, 0, 20, 0, 0, 0, 36, 14, 0, 66 } },   /* 909 */
+};
 /* (LoVE, Loup 2026-12-23) BREAK: a real kit in a room, for played breaks. Every sound's values whole (its MODEL, then the
  * rows), found by measure: the engine's hits against recordings of acoustic drums (their bands over time), then levelled as
  * the other kits. SNARE 2 is the SNARE struck softly: the ghost notes */
@@ -316,15 +344,15 @@ FK_TAB static const uint8_t FKIT_BREAK[16][GB_DV_N] = {
     { 0, 33, 1, 0, 25, 36, 2, 125, 18, 53, 39, 8, 2, 1, 123, 1, 3, 13 },   /* KICK 2: rounder, looser */
     { 1, 53, 1, 85, 30, 113, 5, 66, 52, 5, 3, 6, 2, 7, 64, 0, 21, 27 },   /* SNARE: a rimshot, the wires ringing ~0.3 s */
     { 2, 26, 5, 113, 46, 18, 5, 127, 82, 24, 127, 10, 5, 119, 20, 1, 111, 10 },   /* CLAP: a few hands in a room */
-    { 3, 50, 1, 60, 26, 63, 1, 30, 48, 52, 19, 1, 2, 13, 34, 0, 35, 15 },   /* HAT: closed, washy (~10 kHz) */
-    { 4, 71, 3, 45, 39, 51, 1, 30, 75, 53, 38, 1, 3, 3, 63, 1, 78, 65 },   /* OPEN HAT: ~0.8 s, the HAT and the PEDAL end it */
-    { 3, 59, 1, 78, 33, 96, 5, 12, 97, 70, 12, 1, 3, 7, 52, 4, 47, 16 },   /* PEDAL: the foot's chick */
+    { 3, 58, 7, 78, 122, 0, 0, 30, 0, 0, 0, 0, 0, 0, 40, 0, 0, 64 },   /* HAT: closed, dry */
+    { 4, 58, 7, 78, 122, 0, 0, 30, 0, 0, 0, 0, 0, 0, 40, 0, 0, 56 },   /* OPEN HAT: ~0.6 s, the HAT and the PEDAL end it */
+    { 3, 54, 7, 86, 120, 0, 0, 26, 0, 0, 40, 8, 0, 0, 50, 0, 0, 58 },   /* PEDAL: the foot's chick */
     { 0, 121, 4, 46, 44, 9, 3, 72, 89, 47, 23, 8, 2, 5, 78, 0, 56, 11 },   /* RIM: a cross stick */
     { 1, 50, 1, 85, 26, 113, 5, 6, 52, 5, 3, 6, 2, 7, 78, 0, 21, 17 },   /* SNARE 2: the same snare struck softly, the ghost notes */
     { 0, 46, 0, 22, 100, 79, 5, 99, 25, 41, 43, 4, 0, 3, 87, 0, 7, 45 },   /* LOW TOM */
     { 0, 40, 0, 37, 22, 59, 1, 120, 27, 65, 52, 2, 0, 1, 62, 1, 4, 26 },   /* HI TOM */
-    { 5, 82, 3, 71, 114, 92, 3, 33, 36, 37, 110, 0, 30, 19, 104, 0, 87, 63 },   /* CRASH: 16", it swells then falls ~1.5 s */
-    { 5, 68, 2, 60, 119, 72, 3, 18, 63, 60, 106, 0, 0, 22, 71, 0, 73, 68 },   /* RIDE: the stick's ping, then the wash */
+    { 5, 60, 7, 74, 121, 0, 0, 36, 0, 0, 0, 0, 0, 0, 44, 0, 0, 58 },   /* CRASH: thin, dark, 1.5 s */
+    { 5, 58, 8, 72, 121, 0, 0, 30, 0, 0, 16, 0, 0, 0, 30, 0, 0, 58 },   /* RIDE: the stick, then the wash */
     { 3, 45, 3, 83, 106, 61, 1, 0, 45, 15, 23, 10, 19, 24, 107, 0, 38, 7 },   /* SHAKER: a maraca */
     { 0, 47, 0, 23, 31, 108, 1, 36, 19, 126, 16, 4, 2, 2, 88, 0, 69, 18 },   /* CONGA: a hand drum */
     { 6, 55, 3, 96, 12, 126, 4, 60, 117, 35, 127, 2, 24, 107, 66, 2, 109, 19 },   /* COWBELL: short, muffled */
@@ -340,6 +368,7 @@ FK_CODE void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit)
         if (q[1] == MDL) drum_dv_model(dv[q[0] & 15], q[0], q[2]);
         else dv[q[0] & 15][1 + q[1]] = (uint8_t)(q[2] > llxr_row_max(q[1]) ? llxr_row_max(q[1]) : q[2]);
     }
+    for (int i = 0; i < CYMK_N; i++) memcpy(dv[CYMK[i]], FKIT_CYM[kit][i], GB_DV_N);
 }
 
 /* (LoVE, project 24) a sound's own knobs (engine.h GB_DK_*): MODEL, the rows (dv), PAN CHOKE VELO (dy) */
@@ -351,6 +380,7 @@ int drum_knob_max(const gb_patch *p, int lane, int f)
     if (f == GB_DK_MODEL) return DRUM_NMODEL - 1;
     if (f == GB_DK_CHOKE) return GB_DY_NCHOKE - 1;
     if (dk_dy(f) >= 0) return GB_DY_MAX;
+    if (f == GB_DK_WAVE) return cym_wave_max(p->dv[lane & 15][0]);   /* (METAL, BRONZE, CRASH, RIDE: the hats and cymbals only) */
     return dk_row(f) >= 0 ? llxr_row_max(dk_row(f)) : 0;
 }
 int drum_knob_get(const gb_patch *p, int lane, int f)
@@ -396,14 +426,16 @@ const char *drum_knob_name(const gb_patch *p, int lane, int f)
         }
     }
     if (!llxr_row_has(m, dk_row(f))) return 0;
-    if (f == GB_DK_RATIO) return m == LLXR_M_DRUM ? "FM RAT" : m == LLXR_M_SNARE ? "COLOUR" : "METAL";
+    int w = p->dv[lane & 15][1 + LLXR_WAVE];           /* (cymbal.c's: BODY, the low bands against the high; WASH, noise under the modes) */
+    if (f == GB_DK_RATIO) return m == LLXR_M_DRUM ? "FM RAT" : m == LLXR_M_SNARE ? "COLOUR" : w >= CYM_W_BRONZE ? "BODY" : "SPREAD";
+    if (f == GB_DK_GRIT && w >= CYM_W_BRONZE) return "WASH";
     if (f == GB_DK_GRIT) return m == LLXR_M_DRUM ? "FM" : m == LLXR_M_SNARE ? "NOISE" : "RING";
     return N[f];
 }
 const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8])
 {
     static const char *const MOD[DRUM_NMODEL] = { "DRUM", "SNARE", "CLAP", "HAT", "OPEN HAT", "CYMBAL", "BELL" };
-    static const char *const WAV[6] = { "SINE", "TRI", "SAW", "SQUARE", "NOISE", "PWM" };
+    static const char *const WAV[9] = { "SINE", "TRI", "SAW", "SQUARE", "NOISE", "PWM", "METAL", "BRONZE", "RIDE" };
     static const char *const TYP[7] = { "LP", "HP", "BP", "BP2", "NOTCH", "PEAK", "LP2" };
     static const char *const CHK[GB_DY_NCHOKE] = { "KIT", "A", "B", "C" };
     int v = drum_knob_get(p, lane, f);
@@ -412,7 +444,7 @@ const char *drum_knob_text(const gb_patch *p, int lane, int f, char buf[8])
     case GB_DK_PUNCH:                                         /* (the CLAP's CLAPS: how many hands) */
         if (p->dv[lane & 15][0] != LLXR_M_CLAP) return 0;
         buf[0] = (char)('1' + (v * 5 + 63) / 127); buf[1] = 0; return buf;
-    case GB_DK_WAVE: return WAV[v < 6 ? v : 0];
+    case GB_DK_WAVE: return v == CYM_W_BRONZE && p->dv[lane & 15][0] == LLXR_M_CYM ? "CRASH" : WAV[v < 9 ? v : 0];
     case GB_DK_TYPE: return TYP[v < 7 ? v : 0];
     case GB_DK_CHOKE: return CHK[v < GB_DY_NCHOKE ? v : 0];
     case GB_DK_CLICK:
@@ -436,6 +468,12 @@ GB_HOT static int drum_render(gb_voice *v, const gb_patch *p, const gb_mod *m, f
     (void)p;
     if (v->s.dlxr.smp == 3) return lxr_render(v, out);
     if (v->s.dlxr.smp == 4) return clap_render(v, out);
+    if (v->s.dlxr.smp == 5) {                                    /* a hat or cymbal of LoVE's (cymbal.c) */
+        if (!gb_flash_ok) { for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f; return 1; }
+        int on = cym_render(v->s.dlxr.eng, v->s.dlxr.gen, out);
+        for (int i = 0; i < GB_BLOCK; i++) out[i] *= v->s.dlxr.gain;
+        return on;
+    }
     for (int i = 0; i < GB_BLOCK; i++) out[i] = 0.0f;           /* (smp 2: a hit during a save, silent) */
     return 0;
 }

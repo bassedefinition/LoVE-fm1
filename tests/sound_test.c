@@ -979,10 +979,11 @@ static void pulse_test(void)
     printf("(LoVE) PULSE: each drum sound's own model and values\n");
     static float ref[200 * GB_BLOCK];
     /* the defaults are the init kit's sounds (no engine needed for them) */
-    static const int8_t TL[LLXR_TRIGS] = { 0, 1, 7, 2, 11, 4, 5 };   /* a key on each trigger (not CLAP: its own model) */
+    static const int8_t TL[LLXR_TRIGS] = { 0, 1, 7, 2, 15, 13, 5 };   /* a key on each trigger (not CLAP: its own model; the hats and cymbals: WAVE BRONZE, below) */
     int bad = 0;
     for (int t = 0; t < LLXR_TRIGS; t++) { uint8_t d[GB_DV_N]; drum_dv_default(d, TL[t]);
         if (d[0] != llxr_model_of(t)) bad++;
+        if (t == 6) { if (d[1 + LLXR_WAVE] != 7) bad++; continue; }
         for (int r = 0; r < LLXR_NROW; r++) if (d[1 + r] != llxr_row_init(t, r)) { bad++; printf("  trigger %d row %d: %d, the kit %d\n", t, r, d[1 + r], llxr_row_init(t, r)); } }
     CHECK(!bad, "PULSE's defaults are not the init kit's (%d)", bad);
     /* each knob a sound has changes what it plays (some only with another up: CLICK with SNAP, the ratio with GRIT,
@@ -1001,7 +1002,7 @@ static void pulse_test(void)
             dm_set st[2]; int n = 0;
             if (f == GB_DK_CLICK) st[n++] = (dm_set){ GB_DK_SNAP, 120 };
             if (f == GB_DK_RATIO) st[n++] = (dm_set){ GB_DK_GRIT, 110 };
-            if (f == GB_DK_RESO || f == GB_DK_TYPE) st[n++] = (dm_set){ GB_DK_TONE, 50 };
+            if (f == GB_DK_RESO || f == GB_DK_TYPE) st[n++] = (dm_set){ GB_DK_TONE, 80 };
             if (f == GB_DK_BEND) st[n++] = (dm_set){ GB_DK_PUNCH, 110 };
             dm_run2(l, st, n, 1.0f); dm_run2(l, st, n, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
             int g = drum_knob_get(&q, l, f), lo = drum_knob_min(f), hi = drum_knob_max(&q, l, f);
@@ -1013,7 +1014,7 @@ static void pulse_test(void)
     }
     CHECK(named > 50 && weak == 0, "PULSE: %d knobs, %d change too little", named, weak);
     CHECK(!drum_knob_name(&q, 4, GB_DK_PUNCH) && drum_knob_name(&q, 0, GB_DK_PUNCH) && !strcmp(drum_knob_name(&q, 2, GB_DK_GRIT), "NOISE")
-          && !strcmp(drum_knob_name(&q, 0, GB_DK_GRIT), "FM") && !strcmp(drum_knob_name(&q, 4, GB_DK_GRIT), "RING"), "PULSE's knob names");
+          && !strcmp(drum_knob_name(&q, 0, GB_DK_GRIT), "FM") && !strcmp(drum_knob_name(&q, 4, GB_DK_GRIT), "WASH"), "PULSE's knob names");
     /* MODEL: the kick turned into a SNARE plays the snare's sound */
     dm_run(2, -1, 0, 1.0f); dm_run(2, -1, 0, 1.0f); memcpy(ref, dm_buf[0], sizeof ref);
     { gb_patch *p = &q; drum_knob_turn(p, 0, GB_DK_MODEL, 1); CHECK(p->dv[0][0] == LLXR_M_SNARE && p->dv[0][1 + LLXR_PITCH] == 45, "MODEL: a detent, the snare's values"); }

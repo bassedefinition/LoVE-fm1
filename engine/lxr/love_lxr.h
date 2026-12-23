@@ -38,5 +38,8 @@ void llxr_block(void);                    /* once a block, before llxr_render: t
  * its tail rung out): a silent engine is not computed at all */
 int llxr_render(int eng, float *out);
 int llxr_sounding(int eng);
+/* (LoVE) a SNAP on out, for a sound that has no LXR engine (cymbal.c): CLICK's recording (2..13; below: a tick of the noise x), at level
+ * vol; *ph where it is, *env the tick's, falling by k a sample. Returns vol, 0 once it is over */
+float llxr_click(int click, uint32_t *ph, float vol, float *env, float k, const float *x, float *out);
 int llxr_vel_vol(int eng);                /* 1: the kit turns its velocity into its volume (else the caller does) */
 int llxr_pan(int eng);                    /* 0 (left) .. 127 */
