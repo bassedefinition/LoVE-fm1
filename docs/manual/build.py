@@ -12,18 +12,19 @@ import html, os, re, subprocess, sys, tempfile
 import markdown
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import controls
+import midi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "build", "manual")
 
 LANG = {
-    "fr": dict(file="LoVE-manuel-FR-beta5.78.pdf", title="Manuel", sub="Groovebox live à 4 pistes pour la M-VAVE FM-1,<br>jouée au MiniLab 3",
-               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.78 · ÉDITION 25 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
+    "fr": dict(file="LoVE-manuel-FR-beta5.79.pdf", title="Manuel", sub="Groovebox live à 4 pistes<br>pour la M-VAVE FM-1",
+               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.79 · ÉDITION 26 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
                fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0",
                nobank="*La liste arrive avec la banque (PR en attente).*"),
-    "en": dict(file="LoVE-manual-EN-beta5.78.pdf", title="Manual", sub="A 4-track live groovebox for the M-VAVE FM-1,<br>played from the MiniLab 3",
-               toc="Contents", ed="LoVE 0.9 · BETA 5.78 · EDITION 25 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
+    "en": dict(file="LoVE-manual-EN-beta5.79.pdf", title="Manual", sub="A 4-track live groovebox<br>for the M-VAVE FM-1",
+               toc="Contents", ed="LoVE 0.9 · BETA 5.79 · EDITION 26 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
                fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
                nobank="*The list comes with the bank (pull request pending).*"),
 }
@@ -52,6 +53,8 @@ def body(lang):
     src = re.sub(r"@@PATH ([A-Z]+)\|?([^@]*)@@", lambda m: controls.path(lang, m.group(1), m.group(2).strip()), src)
     md = markdown.Markdown(extensions=["tables", "attr_list", "md_in_html", "sane_lists"])
     h = md.convert(src)
+    # the CC map and the MiniLab 3's sheet (docs/manual/midi.py, given apart too)
+    h = h.replace("<p>@@CCMAP@@</p>", midi.annex(midi.ccmap(lang))).replace("<p>@@MINILAB@@</p>", midi.annex(midi.minilab(lang)))
     # chapters: each <h1> opens a <section> of its colour, numbered (annexes lettered)
     parts = re.split(r"(<h1[^>]*>.*?</h1>)", h, flags=re.S)
     out, toc, n = [], [], 0

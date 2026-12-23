@@ -43,7 +43,7 @@ code { font: 500 8.4pt/1 ui-monospace, "DejaVu Sans Mono", monospace; background
 .toc { break-after: page; }
 .toch { font: 800 34pt/1 "Barlow Condensed", sans-serif; margin: 6mm 0 8mm; letter-spacing: -.3pt; }
 .toc ol { list-style: none; padding: 0; margin: 0; }
-.toc li a { display: grid; grid-template-columns: 16mm 1fr 12mm; align-items: baseline; padding: 2.1mm 0;
+.toc li a { display: grid; grid-template-columns: 16mm 1fr 12mm; align-items: baseline; padding: 1.5mm 0;
             border-bottom: .6pt solid var(--rule); color: inherit; text-decoration: none; }
 .toc .tn { font: 800 13pt "Barlow Condensed", sans-serif; color: var(--c); }
 .toc li.ch-bass .tn { color: #C21FC2; }
@@ -185,3 +185,13 @@ h2 .st { font-size: 7pt; }
 .kindex kbd { font-size: 6.8pt; padding: .6mm 1.1mm .5mm; }
 h2.newpage { break-before: page; margin-top: 0; }
 .cv-tracks b { font-weight: 700; } .cv-tracks .t1 { color: var(--sample); } .cv-tracks .t2 { color: var(--pad); } .cv-tracks .t3 { color: var(--bass); } .cv-tracks .t4 { color: var(--drums); }
+
+/* the controller sheets (midi.py) */
+.mlp{border-radius:2.4mm;background:var(--n1);color:#fff;padding:3.2mm 4mm;margin:0 0 4.6mm;break-inside:avoid;border-top:1.4mm solid var(--c);hyphens:manual}
+.ccmap td{padding:.8mm 2.4mm}.ccmap h2,.ccmap h3{margin-top:3.6mm}
+.mlp .mt{margin:0 0 2.4mm;font:800 17pt/1.15 "Barlow Condensed",sans-serif}.mlp .mt small{font:500 8.6pt Inter,sans-serif;color:var(--n4)}
+.mlp .top{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.kn,.fd,.pd{display:grid;gap:1.6mm;text-align:center;font:700 8.4pt/1.12 "Barlow Condensed",sans-serif;letter-spacing:.03em}
+.kn,.fd{grid-template-columns:repeat(4,1fr)}.kn i{display:block;width:6.4mm;height:6.4mm;border-radius:50%;background:var(--c);margin:0 auto 1mm;position:relative}
+.kn i::after{content:"";position:absolute;left:2.9mm;top:.6mm;width:.6mm;height:2.4mm;background:var(--n0)}
+.fd i{display:block;width:.8mm;height:15mm;background:var(--n3);margin:0 auto 1mm;position:relative}.fd i::after{content:"";position:absolute;left:-2.2mm;top:5mm;width:5.2mm;height:2.6mm;border-radius:.6mm;background:var(--c)}
+.pd{grid-template-columns:9mm repeat(8,1fr);margin-top:2.6mm;align-items:center}.pd span{background:var(--c);color:var(--n0);border-radius:.8mm;padding:2mm 0}.pd b{color:var(--n4);font-weight:700;text-align:left}

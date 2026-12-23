@@ -12,6 +12,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - `web/` editor + installer (`web/src/*.js`, built by `tools/mkeditor.py`); `web/fwpkg.js` package format.
 - `tools/mkfwsc.js` .fwsc for M-Flasher; `tools/mkimage.py` restore image; `tools/mkfont.py` fonts.
 - `docs/manual/controls.py` = button→page→knob map (source of truth for the manual).
+- `docs/manual/midi.py` = CC map + MiniLab 3 sheet: the manual's annexes C, D and PDFs of their own (keep in step with `app/midi.c`).
 
 ## Commands
 - Firmware: `EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh <toolchain bin>` → `build/fw/fw.area`, `build/fw/LoVE.fwsc`.
