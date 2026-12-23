@@ -11,6 +11,8 @@
 #define GB_NTRACK 8
 #define GB_VIS_RING 512
 #define GB_KILL_FRAMES 96           /* a stolen or retriggered voice fades out over ~2.2 ms */
+#define GB_KILL_SOFT 2048           /* (LoVE) HALO's, when a new note takes its place: ~46 ms, a pad's tail is not chopped */
+#define GB_SOFT_TAILS 4             /* (LoVE) as many tails at most when one more is faded slowly: the others stay for the drums */
 
 /* ---- who owns a sounding note (G5): only the owner ends it */
 enum { OWN_NONE, OWN_KEY, OWN_SEQ, OWN_MIDI, OWN_ARP, OWN_HOLD, OWN_PREVIEW };
@@ -140,7 +142,7 @@ typedef struct gb_voice {
     float penv;                         /* the pitch envelope (ENV > PIT): 1 at the note's start, falling (~40 ms) */
     float pitch, pitch_tgt, gstep;      /* semitones; the glide: gstep a block (0: there at once) */
     float fine;                         /* UNISON: this voice's detune, semitones */
-    int16_t kill;                       /* frames left in the KILL fade */
+    int16_t kill, kfade;                /* frames left in the KILL fade; its whole length */
     uint32_t seed;
     union {                             /* the engine's own state (LoVE: SLOOP 3's cut engines gone; FM6 and ACID use raw) */
         struct { uint8_t smp, eng; uint32_t gen; float gain; } dlxr;   /* (LoVE) DRUM, an LXR kit's sound (smp 3, drum.c) */

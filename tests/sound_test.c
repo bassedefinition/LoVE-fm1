@@ -1146,6 +1146,49 @@ static void fm6_switch_test(void)
     float pk2 = 0.0f; for (int b = 0; b < 100; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) pk2 = gb_maxf(pk2, fabsf(snd_last_l[n])); }
     CHECK(pk2 > 0.01f, "HALO: the next note on the new sound is silent (%.4f)", pk2);
 }
+/* (LoVE, Loup: "la release cut au lieu de fade out") HALO's release: longer all along REL's way, on every factory sound,
+ * and always ending; a chord over the last one's tail, the same note again: nothing chopped */
+static float rel_time(int snd, int rel)                       /* seconds to -20 dB after the key is let go (20: not yet) */
+{
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f); sm_jump(&S.trk[1].send_cho, 0.0f);
+    gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, snd); gb_patch_set(p, SP_REL, rel);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f); for (int b = 0; b < 700; b++) snd_render(&S, out);
+    float a = S.v[0].level; snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 60);
+    for (int w = 0; w < 1000; w++) {
+        float l = 0.0f; for (int b = 0; b < 14; b++) { snd_render(&S, out); if (S.v[0].state != V_FREE) l = gb_maxf(l, S.v[0].level); }
+        if (l < 0.1f * a) return (float)(w + 1) * 14.0f * GB_BLOCK / GB_SR;
+    }
+    return 20.0f;
+}
+static void fm6_release_test(void)
+{
+    printf("(LoVE) HALO: its release\n");
+    static const uint8_t R[5] = { 1, 30, 60, 95, 127 }, F[5] = { 0, 1, 3, 4, 6 };   /* (sounds that hold or ring) */
+    for (int i = 0; i < 5; i++) {
+        float t[5]; for (int k = 0; k < 5; k++) t[k] = rel_time(F[i], R[k]);
+        CHECK(t[0] <= t[1] && t[1] <= t[2] && t[2] < t[3] && t[3] < t[4], "HALO sound %d: REL not longer all along (%.2f %.2f %.2f %.2f %.2f s)", F[i], t[0], t[1], t[2], t[3], t[4]);
+        CHECK(t[0] < 0.1f && t[4] > 1.0f && t[4] < 8.0f, "HALO sound %d: REL's ends %.2f and %.2f s", F[i], t[0], t[4]);
+    }
+    /* SOFT PAD, 6 voices: 4 notes let go, 4 others: 2 tails give their place, in ~46 ms, not 2 */
+    reset(); gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4); p->poly = 6;
+    for (int k = 0; k < 4; k++) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 48 + 3 * k, 1.0f);
+    for (int b = 0; b < 700; b++) snd_render(&S, out);
+    for (int k = 0; k < 4; k++) snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 48 + 3 * k);
+    for (int k = 0; k < 4; k++) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 61 + 3 * k, 1.0f);
+    int kn = 0, on = 0; for (int b = 0; b < 16; b++) snd_render(&S, out);
+    for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) { kn += S.v[i].state == V_KILL; on += S.v[i].state == V_ON; }
+    CHECK(kn == 2 && on == 4 && snd_voices(&S) == 6, "HALO: a chord over a tail: %d fading, %d held, %d voices", kn, on, snd_voices(&S));
+    for (int b = 0; b < 24; b++) snd_render(&S, out);
+    kn = 0; for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) kn += S.v[i].state == V_KILL;
+    CHECK(!kn, "HALO: a stolen tail still there after 58 ms");
+    /* the same note again in its release: from its level, no hole */
+    reset(); p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f); for (int b = 0; b < 700; b++) snd_render(&S, out);
+    snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 60); for (int b = 0; b < 40; b++) snd_render(&S, out);
+    float l0 = S.v[0].level, lo = 1e9f; snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f);
+    for (int w = 0; w < 10; w++) { float l = 0.0f; for (int b = 0; b < 14; b++) { snd_render(&S, out); l = gb_maxf(l, S.v[0].level); } lo = gb_minf(lo, l); }
+    CHECK(lo > 0.6f * l0, "HALO: the same note again: a hole (%.4f, before %.4f)", lo, l0);
+}
 /* 3.3.6: a note's pitch, from the output's autocorrelation (the strongest lag past the first dip) */
 static double pitch_of(int eng, int e0, int note)
 {
@@ -1443,7 +1486,7 @@ static void acid_extras_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test(); fm6_release_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
