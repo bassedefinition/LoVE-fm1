@@ -448,6 +448,53 @@ static void master_test(void)
     double thrown = blk_rms(300);
     CHECK(thrown > dry * 5 + 1e-4, "the echo throw made no echo (%.3g vs %.3g)", thrown, dry);
 }
+/* (Loup 2026-12-23) the delay's memory, 12 bits a side: what is soft as in 16 bits, what is loud to half a step, and
+ * the punch-ins that borrow it find what they wrote wherever in a block they begin */
+void fx_delay(gb_sound *s, const float *dl, const float *dr, float *ol, float *or_);
+static void dly_mem_test(void)
+{
+    printf("the delay's memory: soft as in 16 bits, loud to half a step, a tail to silence; the loops anywhere in a block\n");
+    static float l[GB_BLOCK], r[GB_BLOCK]; reset();
+    int soft = 0, loud = 0; float a, b;
+    for (int k = 0; k < 400; k++) {
+        float g = k < 100 ? 0.0624f : 0.063f * powf(1.0095f, (float)(k - 100)), pk = 0;                       /* (0.063 .. 1.07) */
+        for (int n = 0; n < GB_BLOCK; n++) { l[n] = g * sinf((float)(n * (k + 3)) * 0.0371f); r[n] = -0.7f * l[GB_BLOCK - 1 - n] * (n & 1 ? 1.0f : 0.3f); }
+        for (int n = 0; n < GB_BLOCK; n++) pk = fmaxf(pk, fmaxf(fabsf(l[n]), fabsf(r[n])));
+        dl_write(fxmem, (uint32_t)(k * GB_BLOCK), l, r, GB_BLOCK);
+        for (int n = 0; n < GB_BLOCK; n++) {
+            dl_read(fxmem, (uint32_t)(k * GB_BLOCK + n), &a, &b);
+            float x = gb_clampf(l[n], -1.0f, 1.0f), y = gb_clampf(r[n], -1.0f, 1.0f), e = fminf(pk, 1.0f) * (0.502f / 2047.0f) + (pk > 0.999f ? 0.0006f : 0.0f);
+            if (pk <= 2047.0f / 32767.0f) soft += a != (float)(int)(x * 32767.0f) * (1.0f / 32767.0f) || b != (float)(int)(y * 32767.0f) * (1.0f / 32767.0f);
+            else loud += fabsf(a - x) > e || fabsf(b - y) > e;
+        }
+    }
+    CHECK(!soft && !loud, "the delay's memory: %d soft samples not as in 16 bits, %d loud ones too far", soft, loud);
+    /* the longest echo, let die */
+    reset(); S.dly_fb = 0.95f; S.dly_damp = 0.0f; sm_jump(&S.dly_time, 11025.0f);
+    static float z[GB_BLOCK], ol[GB_BLOCK], or_[GB_BLOCK]; int q = 0;
+    for (int n = 0; n < GB_BLOCK; n++) l[n] = r[n] = 0.9f * sinf((float)n * 0.1f);
+    for (int k = 0; k < 40000 && S.dly_quiet < GB_DLY_FRAMES / GB_BLOCK; k++) { fx_delay(&S, k < 40 ? l : z, k < 40 ? r : z, ol, or_); q = k; }
+    CHECK(S.dly_quiet >= GB_DLY_FRAMES / GB_BLOCK, "the delay's tail never falls silent");
+    printf("  a tail at 95 %%: silent after %.0f s\n", q * GB_BLOCK / 44100.0);
+    /* LOOP 1/16 and REVERSE begun at any frame: what is heard is what came in just before, then backwards */
+    static float o[400 * GB_BLOCK]; double worst = 0;
+    for (int fx = 0; fx < 2; fx++) for (int g = 0; g < 5; g++) {
+        reset(); sm_jump(&S.master, 1.0f); S.beat = 22050.0f; S.pk_fade = 0; S.grid = (float)(g * 1111);
+        va_patch(1, 0.7f, 0.0f, 0.02f); sm_jump(&S.trk[1].level, 0.6f); sm_jump(&S.trk[1].send_rev, 0.0f);
+        int c0 = -1; gb_owner k = GB_OWNER(OWN_KEY, 0); int note = 40;
+        snd_punch(&S, fx ? PK_REVERSE : PK_LOOP16);
+        for (int b1 = 0; b1 < 400; b1++) {
+            if (b1 % 7 == 0) { snd_note_off(&S, k, 1, note); note = 40 + (b1 * 5) % 24; snd_note_on(&S, k, 1, note, 0.8f); }
+            snd_render(&S, out); S.grid += GB_BLOCK;
+            if (c0 < 0 && S.pk.stage == 1) c0 = (b1 + 1) * GB_BLOCK - (int)S.pk.w;
+            for (int n = 0; n < GB_BLOCK; n++) o[b1 * GB_BLOCK + n] = snd_last_l[n];
+        }
+        int L = (int)S.pk.len; double d = 0, en = 0;
+        for (int i = 400; i < L - 40; i++) { d += fabs(o[c0 + L + i] - (fx ? o[c0 + L - 1 - i] : o[c0 + i])); en += fabs(o[c0 + L + i]); }
+        if (d / en > worst) worst = d / en;
+    }
+    CHECK(worst < 0.01, "LOOP or REVERSE begun inside a block: not what came in (%.3g)", worst);
+}
 static void punch_test(void)
 {
     printf("punch-ins: a loop repeats, all 27 come and go cleanly\n");
@@ -1403,7 +1450,7 @@ static void acid_extras_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
