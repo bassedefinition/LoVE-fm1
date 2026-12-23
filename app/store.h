@@ -4,20 +4,23 @@
  * back and its CRC found right. A bank counts only with its header and its CRC right, so a cut at any byte leaves
  * the version before. The flash work is started and polled (store_step), between two audio halves: the sound never
  * waits.
- * The flash: the firmware from 0x4000 to 0x70000 (the empty sample bank its last 256 bytes; the installer writes both),
- * nothing in [0x70000, 0x78000), your FM6 bank at 0x78000 (app/xbank.h), the pool's directory (app/pool.h), the project
- * [0x7A000, 0x94000), its other copy of the directory, the pool. SLOOP 2.8's data (0x97000 .. 0xFFFFF) was read only.
- * 0x70000 and not 0x78000 (LoVE 2026-12-23): it ends on a 64 KB block. An installer that erases by 64 KB blocks would take
- * your bank, the directory and the project with an area that ends past it; one that ends there leaves them alone. */
+ * The flash (LoVE 2026-12-23, laid out again; up to 5.80: the project from 0x7A000, the pool in two rooms around it):
+ *   0x04000  the firmware, up to 0x70000 (the empty sample bank its last 256 bytes; the installer writes both). It ends on
+ *            a 64 KB block: an installer that erases by such blocks takes nothing of what follows
+ *   0x70000  the project, bank 1 (52 KB)
+ *   0x7D000  the pool: your samples (396 KB in one piece, app/pool.h)
+ *   0xE0000  nothing, 20 KB: where SLOOP 2.8 put an update for the boot code to run. Never written
+ *   0xE5000  the project, bank 2 (52 KB)
+ *   0xF2000  your sounds, two copies (8 KB)
+ *   0xF4000  the pool's directory, two copies (8 KB)
+ *   0xF6000  the pool's second room: your DX7 banks first (24 KB)
+ *   0xFC000  not LoVE's (16 KB): never written */
 #pragma once
 #include <stdint.h>
 
-#define STORE_BASE 0x7A000u
 #define STORE_APP_MAX (0x70000u - 0x4000u)       /* the firmware's room, the empty sample bank in it (LoVE 5.37 to 5.80: to 0x65000) */
-#define STORE_SLOTS 8
-#define STORE_AREAS 9
-#define STORE_COPY 0x3000u                       /* 12 KB: three sectors */
-#define STORE_MAX (STORE_COPY - 256u)            /* the data after the header's page */
+#define STORE_P1 0x70000u                        /* the project's two banks */
+#define STORE_P2 0xE5000u
 
 typedef struct {
     int (*read)(uint32_t a, void *dst, uint32_t n);
@@ -28,7 +31,7 @@ typedef struct {
 
 void store_init(const store_flash *f);
 /* 3.3.5: ONE project ("8 loops of 8 bars on every track, each its own sound: it must fit"): two banks of 13 sectors
- * (0x7A000, 0x87000), each a header page then up to STORE_PMAX bytes. A save goes to the bank that does not hold the
+ * (STORE_P1, STORE_P2), each a header page then up to STORE_PMAX bytes. A save goes to the bank that does not hold the
  * newest whole copy: its sectors erased, the file given part by part (store_step returns 3: store_proj_need says from
  * where; store_proj_give hands those bytes, kept until written), read back, and only if its CRC is the one the save
  * began with (the project unchanged meanwhile, the flash right) the header page, last: a cut at any point leaves the
@@ -48,9 +51,6 @@ int store_proj_written(void);                    /* (an upload) every byte given
 uint32_t store_proj_target(void);                /* (an upload) the flash address its data goes to (checked there before the end) */
 int store_proj_wants(void);                      /* 1: the bytes given before are written (or none): more may be given */
 void store_proj_abort(void);                     /* (an upload stopped) the bank left without a header: not a copy */
-/* the 8 places of 3.0 to 3.3.4 ("GBP2", 9 areas of 12 KB from 0x7A000): read once, the newest kept (fw/main.c) */
-int store_old_latest(void);                      /* the place saved last, or -1 */
-int store_old_load(int slot, void *buf, uint32_t cap);   /* its length, or -1 */
 int store_step(void);                            /* 1 working, 2 done, 3 data needed, -1 the flash failed, -2 not the data begun with */
 /* (the web editor's sample slots) a 4 KB sector at `sector`: erased if asked, then n bytes at off programmed and read back */
 int store_raw_begin(uint32_t sector, uint32_t off, const void *data, uint32_t n, int erase);                            /* 0 idle, 1 working, 2 just done, -1 failed */
@@ -59,8 +59,8 @@ uint32_t crc32_ieee(uint32_t crc, const void *d, uint32_t n);
 const uint32_t *crc32_table(void);
 extern void (*store_yield)(void);
 extern int store_no_erase;                         /* (3.4.3) set: store_proj_begin gives -3 rather than erase */                  /* (3.4.3) called every KB while a copy is checked whole (the sound served) */                 /* (3.4.3) the table, made if not yet: a byte at a time without a call */
-/* the user sounds (usersnd.c): two copies of a sector at 0x95000 and 0x96000, saved as a project is (store_step) */
-#define STORE_SOUNDS_AT 0x95000u
+/* the user sounds (usersnd.c): two copies of a sector, STORE_SOUNDS_AT and the next, saved as a project is (store_step) */
+#define STORE_SOUNDS_AT 0xF2000u
 #define STORE_SOUNDS_SLOT 0x53u
 #define STORE_SOUNDS_MAX (4096u - 256u)
 int store_sounds_load(void *buf, uint32_t cap);     /* its length, or -1 */

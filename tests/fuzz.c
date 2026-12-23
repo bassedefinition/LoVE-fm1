@@ -194,7 +194,7 @@ static void pooldir(int rounds)
         mutate(b, POOL_DIR_BYTES, 1 + (int)(rnd() % 6));
         if (rnd() & 1) { uint32_t c = crc32_ieee(0, b, POOL_DIR_BYTES - 4u); for (int i = 0; i < 4; i++) b[POOL_DIR_BYTES - 4u + (uint32_t)i] = (uint8_t)(c >> (8 * i)); }   /* (its CRC made good again) */
         if (!pool_parse(&e, b, POOL_DIR_BYTES)) { took++; CHECK(pool_valid(&e), "a directory taken with slots out of the rooms or over each other"); }
-        pool_pick(&e, rnd() & 1 ? a : 0, b, 0);
+        pool_pick(&e, rnd() & 1 ? a : 0, b);
         CHECK(pool_valid(&e) && pool_free(&e) <= POOL_TOTAL, "the picked pool is not good");
     }
     printf("  %d damaged directories taken (their CRC made good), all of them good pools\n", took);

@@ -104,12 +104,6 @@ run banksave banksave -                    # 3.1.8: a save under every factory s
 run vis vis -
 TWIN_SECS=60 run punch punch -             # 3.3: the punch-ins chained, FX held or locked (Sam: GATE, ECHO, 1/16 froze it)
 TWIN_SECS=60 TWIN_LOCK=1 TWIN_DRAW_US=1500 run punch-lock punch -
-# a SLOOP 2.8 FM-1 updated: a backup of its flash (SLOOP28_DUMP), SLOOP 3's area written over it as the installer does
-if [ -n "${SLOOP28_DUMP:-}" ] && [ -f "$SLOOP28_DUMP" ]; then
-  python3 -c "import sys; d=bytearray(open(sys.argv[1],'rb').read()); a=open('build/fw/fw.area','rb').read(); d[0x4000:0x4000+len(a)]=a; open(sys.argv[2],'wb').write(d)" "$SLOOP28_DUMP" $O/upgrade.bin
-  run import import $O/upgrade.bin
-  run import-reboot reboot $O/import/flash.bin
-fi
 run bigproj bigproj -                      # 3.3.5: the fullest project the sequencer holds: saved, opened, the same
 run bigproj-reboot reboot $O/bigproj/flash.bin
 same bigproj bigproj-reboot

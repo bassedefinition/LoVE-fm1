@@ -4,14 +4,14 @@
  *     (kick, bd, snare, hh, open, crash...; a second kick to KICK 2), or a ZIP; each pad: PITCH (+-12 semitones, the
  *     sound played faster or slower, as a sampler), GAIN (0 .. -24 dB), LENGTH (cut, a 4 ms fade); MATCH LEVELS (as the
  *     ear hears: K-weighted, the loud ones down to the quietest); the time used; FIT THE SLOT
- *   2 where it goes: (LoVE) one of the pool's 24 slots (pool.js), as long as the kit needs (up to 288 KB, ~26 s), what
+ *   2 where it goes: (LoVE) one of the pool's 24 slots (pool.js), as long as the kit needs (up to 396 KB, ~36 s), what
  *     it holds now and what a send replaces
  *   3 send, then DUST on it as its KIT; the kit as a ZIP of WAVs, and back
  * (5.51, Loup: PULSE is all synthesis) the slot as DUST's KIT reads it (files.js, mode KIT): pad k = cell k (an empty
  * pad a short silence), each a zone at its pad's GM note, 22.05 kHz IMA ADPCM, then the cells' sheet (KCEL). */
 words({
   tab_mkkit: 'Make a kit', mkTitle: 'A drum kit from your samples, for DUST',
-  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 288 KB, about 26 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, then INTO DUST: the kit goes into the slot and DUST plays it as its KIT (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME PITCH PLAY DECAY). SEND only writes the slot. SAVE AS ZIP keeps the 16 WAVs.',
+  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK 2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 396 KB, about 36 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, then INTO DUST: the kit goes into the slot and DUST plays it as its KIT (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME PITCH PLAY DECAY). SEND only writes the slot. SAVE AS ZIP keeps the 16 WAVs.',
   mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
   mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
   mkSend: 'Send to {x}', mkUse: 'Into DUST (from {x})', mkUsed: '{s} s of {t} s', mkOver: 'too long',

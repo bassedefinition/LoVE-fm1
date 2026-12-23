@@ -33,15 +33,13 @@ uint32_t crc32_ieee(uint32_t crc, const void *d, uint32_t n)
     while (n--) crc = CRC_T[(crc ^ *p++) & 255u] ^ (crc >> 8);
     return ~crc;
 }
-/* the areas: 0..8 the projects', 9 and 10 the user sounds' two copies (4 KB, 0x95000 and 0x96000) */
-#define SND_AREA STORE_AREAS
-static uint32_t base_of(int area) { return area < SND_AREA ? STORE_BASE + (uint32_t)area * STORE_COPY : STORE_SOUNDS_AT + (uint32_t)(area - SND_AREA) * 4096u; }
-static uint32_t size_of(int area) { return area < SND_AREA ? STORE_COPY : 4096u; }
+/* the user sounds' two copies: areas 0 and 1 (4 KB each) */
+static uint32_t base_of(int area) { return STORE_SOUNDS_AT + (uint32_t)area * 4096u; }
 static int hdr_read(int area, hdr *h)
 {
     if (F->read(base_of(area), h, sizeof *h)) return 0;
     if (h->magic != MAGIC || h->hcrc != crc32_ieee(0, h, 20)) return 0;
-    return area < SND_AREA ? h->slot < STORE_SLOTS && h->len <= STORE_MAX : h->slot == STORE_SOUNDS_SLOT && h->len <= STORE_SOUNDS_MAX;
+    return h->slot == STORE_SOUNDS_SLOT && h->len <= STORE_SOUNDS_MAX;
 }
 /* an area is good when its data's CRC matches too (read through buf) */
 XT static int area_good(int area, hdr *h, void *buf, uint32_t cap)
@@ -52,32 +50,6 @@ XT static int area_good(int area, hdr *h, void *buf, uint32_t cap)
 }
 XT void store_init(const store_flash *f) { F = f; W.state = 0; }
 
-XT int store_old_load(int slot, void *buf, uint32_t cap)
-{
-    uint32_t *seq = 0;
-    hdr hs[STORE_AREAS]; int ok[STORE_AREAS];
-    for (int a = 0; a < STORE_AREAS; a++) ok[a] = hdr_read(a, &hs[a]) && hs[a].slot == slot;
-    /* the newest first; if its data is not whole, the one before */
-    for (;;) {
-        int best = -1;
-        for (int a = 0; a < STORE_AREAS; a++) if (ok[a] && (best < 0 || hs[a].seq > hs[best].seq)) best = a;
-        if (best < 0) return -1;
-        hdr h;
-        if (area_good(best, &h, buf, cap)) { if (seq) *seq = h.seq; return (int)h.len; }
-        ok[best] = 0;
-    }
-}
-XT static uint32_t newest_seq(int *slot_out)
-{
-    uint32_t best = 0; int bs = -1;
-    for (int a = 0; a < STORE_AREAS; a++) {
-        hdr h;
-        if (hdr_read(a, &h) && (bs < 0 || h.seq > best)) { best = h.seq; bs = h.slot; }
-    }
-    if (slot_out) *slot_out = bs;
-    return best;
-}
-XT int store_old_latest(void) { int s; newest_seq(&s); return s; }
 
 /* one flash operation at a time: the sectors erased, the data's pages written, the header's page last, checked */
 /* a raw job (the web editor's sample slots, SLOOP's "FSMP" at 0xA0000..): a sector erased (or not), then bytes
@@ -113,7 +85,7 @@ static int raw_step(void)
 /* ---------------------------------------------------------------- 3.3.5: the one project's two banks */
 #define MAGIC3 0x33504247u                        /* "GBP3" */
 #define PSECT (STORE_PBANK / 4096u)
-static uint32_t pbank(uint32_t b) { return STORE_BASE + b * STORE_PBANK; }
+static uint32_t pbank(uint32_t b) { return b ? STORE_P2 : STORE_P1; }
 /* (3.4.0, Sam: "saving a pattern while it plays cuts the sound") a copy may start at any sector of its bank (the
  * header's pad[0] says which): a save while it plays goes after the newest copy, where the flash is still erased, and
  * needs no erase (the window off for milliseconds: the samples silent). Only when no erased room is left is a sector
@@ -191,7 +163,7 @@ int store_proj_prep(void)
     return 1;
 }
 XT int store_proj_ready(void) { return pre_known && pre_n >= PSECT; }
-int store_erasing(void) { return P.state == 1 || (W.state == 1 && W.at < size_of(W.copy) / 4096u); }
+int store_erasing(void) { return P.state == 1 || (W.state == 1 && W.at < 1u); }
 XT int store_proj_begin(uint32_t len, uint32_t crc, int known)
 {
     if (W.state == 1 || R.state == 1 || (P.state > 0 && P.state < 7) || len < 16u || len > STORE_PMAX) return -1;
@@ -282,7 +254,7 @@ int store_step(void)
     if (R.state == 1) return raw_step();
     if (W.state != 1) { int s = W.state; if (s == 2) W.state = 0; return s; }
     if (F->busy()) return 1;
-    uint32_t base = base_of(W.copy), sectors = size_of(W.copy) / 4096u;
+    uint32_t base = base_of(W.copy), sectors = 1u;
     if (W.at < sectors) {                                        /* erase */
         if (F->erase_start(base + W.at * 4096u)) { W.state = -1; return -1; }
     } else if (W.at < sectors + W.pages) {                      /* the data, page by page */
@@ -310,19 +282,19 @@ int store_step(void)
 /* the user sounds: two 4 KB copies, the newer whole one counts */
 XT int store_sounds_load(void *buf, uint32_t cap)
 {
-    hdr a, b; int oa = hdr_read(SND_AREA, &a), ob = hdr_read(SND_AREA + 1, &b);
+    hdr a, b; int oa = hdr_read(0, &a), ob = hdr_read(1, &b);
     for (int k = 0; k < 2; k++) {
         int c = ob && (!oa || b.seq > a.seq) ? (k ? 0 : 1) : (k ? 1 : 0);
         hdr h;
-        if ((c ? ob : oa) && area_good(SND_AREA + c, &h, buf, cap)) return (int)h.len;
+        if ((c ? ob : oa) && area_good(c, &h, buf, cap)) return (int)h.len;
     }
     return -1;
 }
 XT int store_sounds_begin(const void *data, uint32_t len)
 {
     if (W.state == 1 || (P.state > 0 && P.state < 7) || len > STORE_SOUNDS_MAX) return -1;
-    hdr a, b; int oa = hdr_read(SND_AREA, &a), ob = hdr_read(SND_AREA + 1, &b);
-    int target = !oa ? SND_AREA : !ob ? SND_AREA + 1 : a.seq < b.seq ? SND_AREA : SND_AREA + 1;   /* (never the newer) */
+    hdr a, b; int oa = hdr_read(0, &a), ob = hdr_read(1, &b);
+    int target = !oa ? 0 : !ob ? 1 : a.seq < b.seq ? 0 : 1;   /* (never the newer) */
     W.copy = target; W.slot = STORE_SOUNDS_SLOT; W.data = (const uint8_t *)data; W.len = len;
     W.seq = (oa && a.seq > (ob ? b.seq : 0u) ? a.seq : ob ? b.seq : 0u) + 1u;
     W.pages = (len + 255u) / 256u;

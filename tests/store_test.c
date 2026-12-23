@@ -7,7 +7,6 @@
 #include "../app/harmony.h"
 #include "../app/usersnd.h"
 #include "../engine/lxr/love_lxr.h"
-#include "v23_drums.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -124,20 +123,6 @@ static void store_tests(void)
     { uint32_t at, n, c; store_proj_find(&at, &n, &c); fl[at + 10] ^= 0x55; }
     int n = load_proj(got, sizeof got);
     CHECK(n == 2000 && !memcmp(got, a_, 2000), "a torn copy did not fall back to the one before");
-    /* the 8 places of 3.0 to 3.3.4: their newest found and read (the firmware keeps it as the one project) */
-    {
-        memset(fl, 0xFF, sizeof fl); store_init(&F);
-        struct { uint32_t magic, seq, len, dcrc; uint8_t slot, pad[3]; uint32_t hcrc; } h;
-        for (int k = 0; k < 3; k++) {
-            uint32_t at = STORE_BASE + (uint32_t)(k * 2) * STORE_COPY;
-            h.magic = 0x32504247u; h.seq = k == 1 ? 30u : 10u + (uint32_t)k; h.len = 1000u + (uint32_t)k; h.slot = (uint8_t)(k + 3); h.pad[0] = h.pad[1] = h.pad[2] = 0;
-            memcpy(fl + at + 256, k == 1 ? b_ : a_, h.len); h.dcrc = crc_of(fl + at + 256, h.len); h.hcrc = crc32_ieee(0, &h, 20);
-            memcpy(fl + at, &h, sizeof h);
-        }
-        int last = store_old_latest(); int m = last >= 0 ? store_old_load(last, got, sizeof got) : -1;
-        CHECK(last == 4 && m == 1001 && !memcmp(got, b_, 1001), "the newest of the 8 places (%d, %d)", last, m);
-        CHECK(load_proj(got, sizeof got) < 0, "an old place taken for the one project");
-    }
 }
 
 static seq_t Q1, Q2;
@@ -223,12 +208,6 @@ static void project_tests(void)
     CHECK(n > 0, "save failed");
     CHECK(project_load(&Q2, &S2, &X2, buf, (uint32_t)n) == 0, "load failed");
     CHECK(fabsf(S2.trk[0].level.tgt - S1.trk[0].level.tgt) < 1e-6f, "the drums' level not kept (%f)", S2.trk[0].level.tgt);
-    /* (3.4.0) a project from before (17): the kits 3 x louder since, its drums' level a third (as it sounded) */
-    { static uint8_t old[sizeof buf]; memcpy(old, buf, (size_t)n); old[4] = 16;
-      sm_set(&S1.trk[0].level, 0.9f); int m = project_save(&Q1, &S1, &X1, old, sizeof old); old[4] = 16;
-      CHECK(m > 0 && project_load(&Q2, &S2, &X2, old, (uint32_t)m) == 0 && fabsf(S2.trk[0].level.tgt - 0.3f) < 1e-5f && fabsf(S2.trk[1].level.tgt - 0.05f) < 1e-5f,
-            "a project of 16: the drums %f (0.3), a synth %f (0.05)", S2.trk[0].level.tgt, S2.trk[1].level.tgt);
-      sm_set(&S1.trk[0].level, 0.0f); }
     CHECK(project_load(&Q2, &S2, &X2, buf, (uint32_t)n) == 0, "load failed");
     CHECK(Q2.bpm == 133.0f && Q2.t[2].mute == 1 && Q2.t[3].quant == 70 && Q2.t[3].cur == 6 && Q2.t[3].pat[0].steps == 96, "settings lost");
     int same = 1;
@@ -267,29 +246,9 @@ static void project_tests(void)
         CHECK(ps_same(&PS1, 1, 7, 7) && !ps_same(&PS1, 1, 7, 6), "same / not the same");
     }
     CHECK(X2.harm[2][0] == 2 && X2.harm[2][1] == 7 && X2.harm[2][3] == 3 && X2.harm[2][4] == 69 && X2.harm[0][4] == 64, "the key and chords differ");
-    /* a project saved by 0.9 (format 1: 6-byte events, no locks, no song) still loads */
-    {
-        uint8_t v1[1024]; uint32_t n1 = 0;
-        #define P8(v) (v1[n1++] = (uint8_t)(v))
-        #define P16(v) do { P8(v); P8((v) >> 8); } while (0)
-        #define P32(v) do { P16(v); P16((v) >> 16); } while (0)
-        union { float f; uint32_t u; } x;
-        P32(0x4A504247u); P8(1); x.f = 101.0f; P32(x.u);
-        for (int t = 0; t < 8; t++) {                         /* (a file has room for 8 tracks) */
-            P8(t == 0 ? ENG_DRUM : ENG_SAMPLE); P8(8); P8(1); P8(0);
-            for (int i = 0; i < 16; i++) { x.f = 0.5f; P32(x.u); }   /* (a version 1 file: 16 values) */
-            for (int i = 0; i < 4; i++) { x.f = 0.6f; P32(x.u); }
-            P8(0); P8(25); P8(0);
-        }
-        P16(2); P8(0); P8(0); P16(16); P16(2);
-        P16(0); P16(72); P8(36); P8(100);
-        P16(384); P16(72); P8(38); P8(90);
-        P8(6); P8(0); P16(16); P16(1); P16(0); P16(72); P8(60); P8(100);   /* track 7: passed over (this firmware has 5) */
-        CHECK(project_load(&Q2, &S2, &X2, v1, n1) == 0, "a format-1 project did not load");
-        CHECK(Q2.bpm == 101.0f && Q2.t[0].pat[0].n == 2 && Q2.t[0].pat[0].ev[1].note == 38 && Q2.t[0].pat[0].ev[1].ratchet == 1
-              && Q2.t[0].pat[0].ev[1].cond == SEQ_ALWAYS && Q2.t[0].quant == 25 && Q2.song_n == 0, "a format-1 project came back wrong");
-        CHECK(X2.dly_div == 0xFF && X2.preset[0] == 0xFF, "a format-1 project gave presets");
-    }
+    /* a file of another version is refused */
+    buf[4]--; CHECK(project_load(&Q2, &S2, 0, buf, (uint32_t)n) < 0, "an older version was loaded");
+    buf[4] += 2; CHECK(project_load(&Q2, &S2, 0, buf, (uint32_t)n) < 0, "a newer version was loaded"); buf[4]--;
     /* a damaged or foreign buffer is refused before anything changes */
     buf[3] ^= 1;
     CHECK(project_load(&Q2, &S2, 0, buf, (uint32_t)n) < 0, "a bad magic was loaded");
@@ -305,11 +264,11 @@ static void project_tests(void)
     CHECK(ok, "random bytes made a pattern out of range");
 }
 
-/* the region: between the sample bank and SLOOP 2.8's data; saved again and again, nothing lost; your sounds beside */
+/* the region: the project's banks and your sounds; saved again and again, nothing lost; your sounds beside */
 static void region_tests(void)
 {
     printf("store: its region, two banks of 13 sectors\n");
-    CHECK(STORE_BASE >= 0x4E000u + 0x2C000u && STORE_BASE + 2u * STORE_PBANK <= STORE_SOUNDS_AT && STORE_SOUNDS_AT + 8192u <= 0x97000u, "the projects' region");
+    CHECK(STORE_P1 == 0x4000u + STORE_APP_MAX && STORE_P1 + STORE_PBANK == 0x7D000u && STORE_P2 == 0xE5000u && STORE_P2 + STORE_PBANK == STORE_SOUNDS_AT && STORE_SOUNDS_AT + 8192u == 0xF4000u, "the flash's map: the project and your sounds");
     memset(fl, 0xFF, sizeof fl); store_init(&F);
     int ok = 1;
     for (int round = 0; round < 40; round++) {
@@ -336,8 +295,8 @@ static void region_tests(void)
         int n1 = load_proj(got, sizeof got);
         CHECK(n1 == n0 && crc_of(got, (uint32_t)n1) == c0, "the user sounds touched the project");
     }
-    int sloop = 1; for (uint32_t a = 0x97000u; a < 0x100000u; a++) if (fl[a] != 0xFF) sloop = 0;
-    CHECK(sloop, "something written in SLOOP 2.8's data");
+    int out = 0; for (uint32_t a = 0; a < 0x100000u; a++) if (fl[a] != 0xFF && !(a >= STORE_P1 && a < STORE_P1 + STORE_PBANK) && !(a >= STORE_P2 && a < STORE_SOUNDS_AT + 8192u)) out++;
+    CHECK(!out, "%d bytes written out of the project's banks and your sounds", out);
 }
 
 static void raw_tests(void)
@@ -366,7 +325,6 @@ static void xbank_tests(void)
     uint32_t u = 0;
     CHECK(!xb_check(img, XB_FM6_LEN, 1, &u) && u == 0x0400005u, "the FM6 image and its slots used");
     CHECK(xb_check(img, XB_FM6_LEN - 1, 1, 0), "an FM6 image of another length refused");
-    CHECK(XB_FM6_AT >= 0x4000u + 0x74000u && XB_SYN_AT == XB_FM6_AT + 0x1000u && XB_SYN_AT + 0x1000u <= STORE_BASE, "their sectors: after the area, before the projects");
 }
 
 /* 3.3.5: the largest project the sequencer can hold fits the one project's place; made a part at a time it is the
@@ -461,43 +419,10 @@ static void max_tests(void)
     CHECK(project_load_from(0, 0, 0, fetch_fn, (uint32_t)n - 1, 1) < 0, "a cut file passed the check");
 }
 
-/* (24) a format-23 project: its drum sounds' offsets and decays onto PULSE's values (drum_dv_from_old's), as they were */
-static void v23_tests(void)
-{
-    printf("project: a format-23 project's drums on PULSE\n");
-    static seq_hist h; static psounds P; static project_extra X; seq_init(&Q2, 44100, 90.0f, &h); snd_init(&S2, fx2, 0); X.ps = &P;
-    CHECK(project_load(&Q2, &S2, &X, v23_drums, sizeof v23_drums) == 0, "the format-23 project did not load");
-    const gb_patch *p = &S2.trk[PS_DRUM].patch; uint8_t d[GB_DV_N];
-    int ok = 1;
-    for (int l = 0; l < 16; l++) {
-        drum_dv_default(d, l);
-        if (l == 2) { d[1 + LLXR_TONE] -= 10; d[1 + LLXR_PUNCH] = (uint8_t)(d[1 + LLXR_PUNCH] + 6 > 127 ? 127 : d[1 + LLXR_PUNCH] + 6); }
-        if (l == 1) d[1 + LLXR_DEC] = (uint8_t)llxr_decay(d[1 + LLXR_DEC], 0, 5);
-        if (l == 0) d[1 + LLXR_DEC] = (uint8_t)llxr_decay(d[1 + LLXR_DEC], -2, 0);
-        if (l == 3) { d[1 + LLXR_SNAP] = (uint8_t)(d[1 + LLXR_SNAP] + 8); d[1 + LLXR_GRIT] = (uint8_t)(d[1 + LLXR_GRIT] + 5 > 127 ? 127 : d[1 + LLXR_GRIT] + 5); }
-        if (memcmp(d, p->dv[l], GB_DV_N)) { ok = 0; printf("  sound %d:", l); for (int k = 0; k < GB_DV_N; k++) printf(" %d/%d", p->dv[l][k], d[k]); printf("\n"); }
-    }
-    CHECK(ok, "the drums' values not as before");
-    CHECK(p->dy[3][GB_DY_PAN] == -6 && p->dy[3][GB_DY_CHOKE] == 1 && p->dy[3][GB_DY_VELO] == -20 && p->dy[2][GB_DY_PAN] == 0, "MIX: PAN %d CHOKE %d VELO %d", p->dy[3][GB_DY_PAN], p->dy[3][GB_DY_CHOKE], p->dy[3][GB_DY_VELO]);
-    CHECK(GB_DDEC(p->ddec[0]) == -2, "the decay steps kept for the user kits");
-    drum_dv_default(d, 0); d[1 + LLXR_RESO] = (uint8_t)(d[1 + LLXR_RESO] + 7);
-    CHECK(!memcmp(d, P.d[1].dv[0], GB_DV_N), "pattern 2's drums: RESO not as before");
-    drum_dv_default(d, 4); d[1 + LLXR_DEC] = (uint8_t)llxr_decay(d[1 + LLXR_DEC], 0, -3);
-    CHECK(!memcmp(d, P.d[1].dv[4], GB_DV_N), "pattern 2's drums: the fine decay not as before");
-    drum_dv_default(d, 5); d[1 + LLXR_ATK] = (uint8_t)(d[1 + LLXR_ATK] + 9);
-    CHECK(!memcmp(d, P.d[1].dv[5], GB_DV_N), "pattern 2's drums: ATTACK not as before");
-    /* and saved again (24): the same */
-    static seq_hist h3; static psounds P3; static project_extra X3; static seq_t Q3; static gb_sound S3; static int16_t fx3[GB_FX_MEM]; static uint8_t b2[1 << 18];
-    seq_init(&Q3, 44100, 90.0f, &h3); snd_init(&S3, fx3, 0); X3.ps = &P3;
-    int n = project_save(&Q2, &S2, &X, b2, sizeof b2);
-    CHECK(n > 0 && project_load(&Q3, &S3, &X3, b2, (uint32_t)n) == 0 && !memcmp(S3.trk[PS_DRUM].patch.dv, p->dv, sizeof p->dv)
-          && !memcmp(S3.trk[PS_DRUM].patch.dy, p->dy, sizeof p->dy) && !memcmp(P3.d[1].dv, P.d[1].dv, sizeof P.d[1].dv), "saved again as 24: not the same");
-}
-/* (25) ACID's Devilfish extras: an older project's ACID sounds play as the 303 did (their unused ATK DEC SUS ... set to
- * the 303's), the other engines' kept; a project of 25 keeps them */
+/* (25) ACID's Devilfish extras kept */
 static void acid25_tests(void)
 {
-    printf("project: ACID's extras (25), older files as the 303 played them\n");
+    printf("project: ACID's extras (25)\n");
     static seq_hist h1, h2; static psounds P1, P2; static project_extra Xa, Xb; static uint8_t b[1 << 18];
     seq_init(&Q1, 44100, 120.0f, &h1); snd_init(&S1, fx1, 0); Xa.ps = &P1; Xb.ps = &P2;
     gb_patch_default(&S1.trk[1].patch, ENG_ACID); gb_patch_default(&S1.trk[2].patch, ENG_FM6);
@@ -510,37 +435,23 @@ static void acid25_tests(void)
     seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
     CHECK(n > 0 && project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0, "a project of 25 did not load");
     CHECK(gb_pv(S2.trk[1].patch.p, SP_A_SOFT) == 10 && gb_pv(S2.trk[1].patch.p, SP_A_PW) == 127 && gb_pv(S2.trk[1].patch.p, SP_A_TRACK) == 50, "25: ACID's extras not kept");
-    b[4] = 24;                                        /* (the same bytes as 24 wrote them: 25 has none of its own) */
-    snd_init(&S2, fx2, 0);
-    CHECK(project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0, "a project of 24 did not load");
-    const float *q = S2.trk[1].patch.p; int ok = 1;
-    for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0 && gb_pv(q, k) != gb_acid_def(k)) { ok = 0; printf("  ACID %d: %d (%d)\n", k, gb_pv(q, k), gb_acid_def(k)); }
-    CHECK(ok, "24: an ACID sound's extras not as the 303's");
-    CHECK(gb_pv(S2.trk[2].patch.p, SP_ATK) == 33, "24: FM6's ATK changed (%d)", gb_pv(S2.trk[2].patch.p, SP_ATK));
-    { int pok = Xb.ps_mask[1] == 8 && Xb.ps_mask[2] == 8; for (int i = 0; i < SEQ_NPAT; i++) if ((Xb.ps_mask[1] >> i) & 1) for (int k = 0; k < SP_N; k++) { int d = gb_acid_def(k); if (d >= 0 && P2.s[1][i].p[k] != (uint8_t)(gb_nv(d, gb_sp[k].min, gb_sp[k].max) * 255.0f + 0.5f)) pok = 0; }
-      CHECK(pok && P2.s[2][3].p[SP_ATK] == P1.s[2][3].p[SP_ATK], "24: the patterns' ACID sounds not as the 303's, or FM6's changed"); }
-    /* a user sound: kept with its mark (25), as the 303's without (before) */
+    /* a user sound: its extras kept */
     { static uint8_t bank[US_LEN]; us_sound u, v; memset(bank, 0, sizeof bank);
       us_take(&S1, 1, S1.trk[1].patch.p, "ACIDX", &u); us_put(bank, 0, &u);
-      CHECK(us_get(bank, 0, &v) && v.p[SP_A_SOFT] == u.p[SP_A_SOFT] && v.p[SP_X1] == u.p[SP_X1], "a user ACID sound's extras not kept");
-      bank[8 + US_REC - 4] = 0;
-      CHECK(us_get(bank, 0, &v) && v.p[SP_A_SOFT] == 0 && v.p[SP_A_ACCDEC] == (uint8_t)(gb_nv(7, 0, 127) * 255.0f + 0.5f) && v.p[SP_X1] == 0,
-            "a user ACID sound from before: not as the 303's"); }
+      CHECK(us_get(bank, 0, &v) && v.p[SP_A_SOFT] == u.p[SP_A_SOFT] && v.p[SP_X1] == u.p[SP_X1], "a user ACID sound's extras not kept"); }
 }
 static void pp26_tests(void)
 {
-    printf("project: the delay's PING-PONG (26), older files without\n");
+    printf("project: the delay's PING-PONG (26)\n");
     static seq_hist h1, h2; static project_extra Xa, Xb; static uint8_t b[1 << 18];
     seq_init(&Q1, 44100, 120.0f, &h1); snd_init(&S1, fx1, 0); S1.dly_pp = 1;
     int n = project_save(&Q1, &S1, &Xa, b, sizeof b);
     seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
     CHECK(n > 0 && project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0 && S2.dly_pp == 1, "26: PING-PONG not kept");
-    b[4] = 25; S2.dly_pp = 1;
-    CHECK(project_load(&Q2, &S2, &Xb, b, (uint32_t)n - 1) == 0 && S2.dly_pp == 0, "25: PING-PONG not off");
 }
 static void kits28_tests(void)
 {
-    printf("project: PULSE's kits (28), INIT and yours; older files: PULSE's own sound as KIT 1\n");
+    printf("project: PULSE's kits (28), INIT and yours\n");
     static seq_hist h1, h2; static project_extra Xa, Xb; static uint8_t b[1 << 18], ka[PRJ_NUKIT][16][GB_DV_N], kb[PRJ_NUKIT][16][GB_DV_N];
     seq_init(&Q1, 44100, 120.0f, &h1); snd_init(&S1, fx1, 0);
     int dt = 3; gb_patch_default(&S1.trk[dt].patch, ENG_DRUM);
@@ -550,23 +461,12 @@ static void kits28_tests(void)
     int n = project_save(&Q1, &S1, &Xa, b, sizeof b);
     seq_init(&Q2, 44100, 90.0f, &h2); snd_init(&S2, fx2, 0);
     CHECK(n > 0 && project_load(&Q2, &S2, &Xb, b, (uint32_t)n) == 0 && Xb.pkit == 3 && !memcmp(ka, kb, sizeof ka), "28: the kits not kept");
-    /* an older file (27): no kits; PULSE's sound edited becomes KIT 1, the others INIT */
-    int ok = dt < SEQ_NTRK;
-    if (ok) { S1.trk[dt].patch.dv[4][1 + LLXR_TONE] ^= 0x11; }
-    Xa.ukit = 0; n = project_save(&Q1, &S1, &Xa, b, sizeof b); b[4] = 27;
-    memset(kb, 0, sizeof kb);
-    CHECK(ok && project_load(&Q2, &S2, &Xb, b, (uint32_t)n - 2) == 0 && Xb.pkit == 1 && !memcmp(kb[0], S1.trk[dt].patch.dv, sizeof kb[0]), "27: PULSE's sound not KIT 1");
-    { uint8_t d[GB_DV_N]; int init = 1; for (int k = 1; k < PRJ_NUKIT; k++) for (int l = 0; l < 16; l++) { drum_dv_default(d, l); init &= !memcmp(d, kb[k][l], GB_DV_N); }
-      CHECK(init, "27: the other kits not INIT"); }
-    if (ok) { S1.trk[dt].patch.dv[4][1 + LLXR_TONE] ^= 0x11; }
-    n = project_save(&Q1, &S1, &Xa, b, sizeof b); b[4] = 27;
-    CHECK(project_load(&Q2, &S2, &Xb, b, (uint32_t)n - 2) == 0 && Xb.pkit == 0, "27: INIT's sound not INIT");
 }
 int main(void)
 {
     xbank_tests();
     store_tests(); region_tests(); project_tests(); pack_tests(); max_tests(); kits28_tests();
-    raw_tests(); v23_tests(); acid25_tests(); pp26_tests();
+    raw_tests(); acid25_tests(); pp26_tests();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

@@ -29,7 +29,7 @@ uint32_t smp_seek(int zone, uint32_t k);    /* the decoder's state at sample 512
  * the window (fw/main.c opens it in clear above 0x93000). A zone's id: the bank's index, or SMP_USR | slot << 5 | zone */
 #define SMP_USR 0x8000u
 #define SMP_NUSR 24
-#define SMP_USR_MAX 0x48000u                     /* a slot's place at most (app/pool.h's POOL_SLOT_MAX) */
+#define SMP_USR_MAX 0x63000u                     /* a slot's place at most (app/pool.h's POOL_SLOT_MAX) */
 #define SMP_USR_K(zi) (((zi) >> 5) & 31u)
 void smp_user_scan(int k, const uint8_t *slot, uint32_t size);   /* slot k there, `size` bytes (0: none) */
 void smp_user_drop(int k);                       /* slot k out (the editor writes it): its zones are empty */

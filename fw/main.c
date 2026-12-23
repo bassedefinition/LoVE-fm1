@@ -79,7 +79,7 @@ static int sg_cur;                          /* SONG 2/2: the entry the knobs edi
  * and opens again from HOME); REC the chip's USB download mode (M-Flasher). The installer is m-bootloader's MIDI
  * MODE: PLAY held at power-on */
 static int rescue, safe_start, safe_hold;           /* safe_hold: a safe start with every place used: no save until one is opened */
-static uint8_t sbuf[STORE_MAX] __attribute__((aligned(4), section(".bootbss")));   /* the project as bytes */
+static uint8_t sbuf[0x3000u - 256u] __attribute__((aligned(4), section(".bootbss")));   /* the project as bytes */
 COLD static int sbuf_held(void);     /* (3.1.1) the editor's transfer is in sbuf: nothing else may write it */
 COLD static void sbuf_used(void);    /* (3.1.1) sbuf rewritten: the editor's read of a file starts again */
 COLD static void song_key(int w);
@@ -2405,8 +2405,8 @@ COLD static uint32_t proj_part(uint32_t lo, uint32_t n)   /* its bytes [lo, lo +
     return (uint32_t)project_part(&Q, &S, &x, sbuf, lo, n, 0);
 }
 static int midi_kept;                                /* (the MIDI settings set: a project loaded later keeps them) */
-/* FM6's bank voices (B1..B27): read from SLOOP's bank for the tracks that play one (the main loop, no save under way) */
-static uint8_t fm6_src;                            /* (editor: 0 none / the defaults, 1 SLOOP 2.8's, 2 yours) */
+/* FM6's bank voices (B1..B27): read from the flash for the tracks that play one (the main loop, no save under way) */
+static uint8_t fm6_src;                            /* (editor: 0 none, 2 yours) */
 /* (LoVE) bank b's image at `at` (sbuf free): if whole, it plays from there, with its name; 1 if so */
 COLD static int fb_read(int b, uint32_t at)
 {
@@ -2917,7 +2917,6 @@ static struct { uint8_t on, k, cur, phase, buf, flushing; uint32_t got, crc, hal
 static int ed_job(uint32_t sector, uint32_t off, const uint8_t *d, uint32_t n, int erase);
 static pool_dir ed_pool;                 /* the directory being written (pool: once it is) */
 #define WIN_AT(a) ((const uint8_t *)(uintptr_t)(FLASH_WIN + (a) - 0x4000u))
-COLD static int pool_old_ok(int k) { return smp_user_head_ok(WIN_AT(pool_old_at[k]), POOL_OLD_SIZE) > 0; }
 COLD static int pool_dir_job(void)       /* ed_pool into the copy not read (sbuf + 8192 + 512: clear of the data's halves and the header) */
 {
     ed_pool.gen = pool.gen + 1u; ed_pool.from = pool.from;
@@ -3869,12 +3868,11 @@ COLD static void ed_request(void)
             ed_bk.on = 0;
             if (ed_bk.got != ed_bk.total || xb_check(sbuf, ed_bk.total, 1, 0)) { ed_err(ED_ERR_CRC); return; }
             if (saving) { ed_err(ED_ERR_BUSY); return; }
-            uint32_t at = XB_FM6_AT, need = (ed_bk.total + POOL_SECT - 1u) / POOL_SECT * POOL_SECT; ed_bk.dir = 0;
-            if (which || ed_bk.total > POOL_SECT) {           /* (LoVE) banks 2..8, and 32 voices: in the pool, the directory after them if they moved */
-                int k = which ? POOL_BK + which - 1 : POOL_B1;
-                if (!(at = pool_place(&pool, k, need))) { ed_err(ED_ERR_FULL); return; }
-                if (pool.at[k] != at || pool.size[k] != need) { ed_pool = pool; ed_pool.at[k] = at; ed_pool.size[k] = need; ed_bk.dir = 1; }
-            }
+            int k = which ? POOL_BK + which - 1 : POOL_B1;    /* in the pool, the directory after it if it moved */
+            uint32_t need = (ed_bk.total + POOL_SECT - 1u) / POOL_SECT * POOL_SECT, at = pool_place(&pool, k, need);
+            ed_bk.dir = 0;
+            if (!at) { ed_err(ED_ERR_FULL); return; }
+            if (pool.at[k] != at || pool.size[k] != need) { ed_pool = pool; ed_pool.at[k] = at; ed_pool.size[k] = need; ed_bk.dir = 1; }
             ed_bk.at = at;
             ed_rep[0] = 4; ed_rep[1] = (uint8_t)which; ed_rep_n = 2; ed_rep_cmd = cmd;
             if (ed_job(at, 0, sbuf, ed_bk.total < POOL_SECT ? ed_bk.total : POOL_SECT, 1)) { ed_err(ED_ERR_FLASH); return; }
@@ -5939,33 +5937,20 @@ static void boot_window(int n)
 #define BOOT_STEP(n) ((void)0)
 #endif
 /* the start's flash work (3.1: out of app_main, which stays in RAM for its loop: this runs once, from the flash
- * window, before any save): the sample bank, the projects (SLOOP 2.8's the first time), the user slots, the
- * settings, the sounds of SLOOP 2.8 kept */
+ * window, before any save): the sample bank, your sounds, the project, the pool */
 /* the store's flash: kept as a pointer (app/store.c) and read during saves, the window off: in RAM */
 static const store_flash SF RAMCONST = { flash_read, flash_erase_start, flash_program_start, flash_busy };
 /* (in RAM: an erase or a write keeps the flash window off until it is done; these return with it back on) */
 __attribute__((noinline)) static void ram_erase(uint32_t a) { flash_wait_idle(); if (!flash_erase_start(a)) flash_wait_idle(); }
 __attribute__((noinline)) static int ram_store_run(void) { int r; while ((r = store_step()) == 1) { } flash_wait_idle(); return r; }
-/* (3.3.5) the project saved now, at the start: its parts made between the flash's operations (the window back on) */
-COLD static int save_now(void)
-{
-    uint32_t crc, n = proj_measure(&crc);
-    if (n > STORE_PMAX || store_proj_begin(n, crc, 1)) return -1;
-    saving_len = n;
-    for (;;) {
-        int r = ram_store_run();
-        if (r != 3) { if (r == 2) { saved_crc = crc; saved_len = n; proj_used = 1; sig_saved = state_sig(); } return r; }
-        proj_feed();
-    }
-}
 /* the sample bank's place in the area (tools/mkfw.py reads the first line): empty since 5.64 (256 B), at the end of the
  * firmware's room, app/store.h STORE_APP_MAX (flash 0x70000, why there: said there). The twin keeps its 84 KB test bank,
- * assets/samples.bin, lower, below flash 0x78000 */
+ * assets/samples.bin, lower, below flash 0x70000 */
 #ifndef HOST
 #define SMP_BANK_AT 0x6BF00u
 _Static_assert(SMP_BANK_AT + 256u == STORE_APP_MAX, "the empty sample bank ends the firmware's room");
 #else
-#define SMP_BANK_AT 0x5F600u
+#define SMP_BANK_AT 0x57600u
 #endif
 COLD __attribute__((noinline)) static void boot_flash(void)
 {
@@ -5995,36 +5980,21 @@ COLD __attribute__((noinline)) static void boot_flash(void)
         }
         BOOT_STEP(10);
         proj_used = store_proj_find(0, 0, 0) == 0 ? 1u : 0u;
-        if (!proj_used && !safe_start) {                  /* (3.3.5) one project: the newest of the 8 places of 3.0 to 3.3.4, once */
-            int old = store_old_latest(), n = old >= 0 ? store_old_load(old, sbuf, sizeof sbuf) : -1;
-            project_extra x; memset(&x, 0, sizeof x); x.ps = &PS; x.keep = keep; x.ukit = ukit; x.kpit = kpit; x.kdec = kdec; x.kply = kply; x.scn = scn; x.omni = om; x.cln = &cln[0][0][0];
-            if (n > 0 && project_load(&Q, &S, &x, sbuf, (uint32_t)n) == 0) {
-                load_after(&x);
-                if (save_now() == 2) { static char m[40]; char *p = put_s(m, "ONE PROJECT NOW: YOUR PROJECT "); p = put_u(p, (uint32_t)old + 1); *p = 0; boot_msg = m; }
-            }
-        }
         BOOT_STEP(11);
         if (!safe_start && proj_used) load_project(0);
         if (safe_start && proj_used) safe_hold = 1;       /* (the empty project never over yours: saved only when asked twice, HOME) */
         BOOT_STEP(12);
-        flash_plain_from(0x93000u);                       /* SLOOP's data, in clear through the window: its user slots */
-        {                                                 /* (LoVE) the sample pool: its directory's newest good copy, else SLOOP's 4 slots */
+        flash_plain_from(0x74000u);                       /* the pool, in clear through the window (nothing between the firmware's end, 0x70000, and
+                                                           * the pool, 0x7D000, is read through it: this is the window's 0x70000, a 64 KB block's start) */
+        {                                                 /* (LoVE) the sample pool: its directory's newest good copy */
             uint8_t *a = sbuf, *b = sbuf + 512;
             int ra = !flash_read(POOL_DIR_A, a, POOL_DIR_BYTES), rb = !flash_read(POOL_DIR_B, b, POOL_DIR_BYTES);
-            pool_pick(&pool, ra ? a : 0, rb ? b : 0, pool_old_ok);
+            pool_pick(&pool, ra ? a : 0, rb ? b : 0);
             for (int k = 0; k < SMP_NUSR; k++) smp_user_scan(k, pool.size[k] ? WIN_AT(pool.at[k]) : 0, pool.size[k]);
         }
         slice_scan_all();                                 /* (SLICE's tables: BREAK, the user slots; before the sound) */
         BOOT_STEP(13);
-        {                                                 /* SLOOP's FM6 bank (B1..B27): where it is, which slots hold one */
-            int n = legacy_obj(flash_read, 8, sbuf, 3840u);
-            const uint8_t *b = sbuf;
-            if (n == 3472 && b[0] == 'F' && b[1] == 'M' && b[2] == '6' && b[3] == 'B' && (b[4] | b[5] << 8) == 1 && (b[6] | b[7] << 8) == 27) {
-                fm6_bank_at = legacy_obj_at + 16u; fm6_bank_used = (uint32_t)b[8] | (uint32_t)b[9] << 8 | (uint32_t)b[10] << 16 | (uint32_t)b[11] << 24;
-                fm6_src = 1;
-            }
-        }
-        if ((pool.size[POOL_B1] && fb_read(0, pool.at[POOL_B1])) || fb_read(0, XB_FM6_AT)) fm6_src = 2;   /* (LoVE: 32 voices: in the pool) */          /* yours, once saved from the editor (app/xbank.h): over SLOOP 2.8's */
+        if (pool.size[POOL_B1] && fb_read(0, pool.at[POOL_B1])) fm6_src = 2;   /* your DX7 banks */
         for (int b = 1; b < FB_NBK; b++) if (pool.size[POOL_BK + b - 1]) fb_read(b, pool.at[POOL_BK + b - 1]);   /* (LoVE) your banks 2..8 */
         BOOT_STEP(14);
         BOOT_STEP(15);

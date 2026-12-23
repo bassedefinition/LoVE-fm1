@@ -23,12 +23,14 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash (44 KB free since 2026-12-23: 0x6BF00 - 0x120 - size of build/fw/app.bin; the area ends on a 64 KB block, flash 0x70000, app/store.h): check size after firmware changes.
+- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 45 KB free for the firmware (2026-12-23:
+  0x6BF00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - RAM (2026-12-23, the delay in 12 bits: engine.h `dl_write`): slot 32 KB free, low 0.9 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
 - MIDI in: channels 11-14 = a controller's LoVE programs (track follows, taken softly from the first step: `soft_take`, values on screen: `surf_say`), 15 = pads
   (`surf_note`), channel 1 by TRS CC 106-109 = STOP PLAY REC TAP; one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twin `surf`.
-- Changing saved state = bump PVERSION in `app/project.c`, keep older loads working.
+- Changing saved state = bump PVERSION in `app/project.c`. Beta: a clean firmware first, no code kept for old projects or samples
+  (Loup, 2026-12-23); say so before a beta that loses them.
 - Any UI page/knob rename: update `docs/manual/controls.py` and the twin walks.
 - Colours: DUST #33A0FF, HALO #9152FF, ACID #F05CFF, PULSE #FFA24A, LoVE rose #FF4FB0. Font Barlow Condensed Bold.
 - No SLOOP branding left in UI, names or files (facts about SLOOP history may stay).
