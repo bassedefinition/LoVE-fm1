@@ -123,20 +123,6 @@ static void store_tests(void)
     { uint32_t at, n, c; store_proj_find(&at, &n, &c); fl[at + 10] ^= 0x55; }
     int n = load_proj(got, sizeof got);
     CHECK(n == 2000 && !memcmp(got, a_, 2000), "a torn copy did not fall back to the one before");
-    /* the 8 places of 3.0 to 3.3.4: their newest found and read (the firmware keeps it as the one project) */
-    {
-        memset(fl, 0xFF, sizeof fl); store_init(&F);
-        struct { uint32_t magic, seq, len, dcrc; uint8_t slot, pad[3]; uint32_t hcrc; } h;
-        for (int k = 0; k < 3; k++) {
-            uint32_t at = STORE_BASE + (uint32_t)(k * 2) * STORE_COPY;
-            h.magic = 0x32504247u; h.seq = k == 1 ? 30u : 10u + (uint32_t)k; h.len = 1000u + (uint32_t)k; h.slot = (uint8_t)(k + 3); h.pad[0] = h.pad[1] = h.pad[2] = 0;
-            memcpy(fl + at + 256, k == 1 ? b_ : a_, h.len); h.dcrc = crc_of(fl + at + 256, h.len); h.hcrc = crc32_ieee(0, &h, 20);
-            memcpy(fl + at, &h, sizeof h);
-        }
-        int last = store_old_latest(); int m = last >= 0 ? store_old_load(last, got, sizeof got) : -1;
-        CHECK(last == 4 && m == 1001 && !memcmp(got, b_, 1001), "the newest of the 8 places (%d, %d)", last, m);
-        CHECK(load_proj(got, sizeof got) < 0, "an old place taken for the one project");
-    }
 }
 
 static seq_t Q1, Q2;
@@ -304,11 +290,11 @@ static void project_tests(void)
     CHECK(ok, "random bytes made a pattern out of range");
 }
 
-/* the region: between the sample bank and SLOOP 2.8's data; saved again and again, nothing lost; your sounds beside */
+/* the region: the project's banks and your sounds; saved again and again, nothing lost; your sounds beside */
 static void region_tests(void)
 {
     printf("store: its region, two banks of 13 sectors\n");
-    CHECK(STORE_BASE >= 0x4E000u + 0x2C000u && STORE_BASE + 2u * STORE_PBANK <= STORE_SOUNDS_AT && STORE_SOUNDS_AT + 8192u <= 0x97000u, "the projects' region");
+    CHECK(STORE_P1 == 0x4000u + STORE_APP_MAX && STORE_P1 + STORE_PBANK == 0x7D000u && STORE_P2 == 0xE5000u && STORE_P2 + STORE_PBANK == STORE_SOUNDS_AT && STORE_SOUNDS_AT + 8192u == 0xF4000u, "the flash's map: the project and your sounds");
     memset(fl, 0xFF, sizeof fl); store_init(&F);
     int ok = 1;
     for (int round = 0; round < 40; round++) {
@@ -335,8 +321,8 @@ static void region_tests(void)
         int n1 = load_proj(got, sizeof got);
         CHECK(n1 == n0 && crc_of(got, (uint32_t)n1) == c0, "the user sounds touched the project");
     }
-    int sloop = 1; for (uint32_t a = 0x97000u; a < 0x100000u; a++) if (fl[a] != 0xFF) sloop = 0;
-    CHECK(sloop, "something written in SLOOP 2.8's data");
+    int out = 0; for (uint32_t a = 0; a < 0x100000u; a++) if (fl[a] != 0xFF && !(a >= STORE_P1 && a < STORE_P1 + STORE_PBANK) && !(a >= STORE_P2 && a < STORE_SOUNDS_AT + 8192u)) out++;
+    CHECK(!out, "%d bytes written out of the project's banks and your sounds", out);
 }
 
 static void raw_tests(void)
@@ -365,7 +351,6 @@ static void xbank_tests(void)
     uint32_t u = 0;
     CHECK(!xb_check(img, XB_FM6_LEN, 1, &u) && u == 0x0400005u, "the FM6 image and its slots used");
     CHECK(xb_check(img, XB_FM6_LEN - 1, 1, 0), "an FM6 image of another length refused");
-    CHECK(XB_FM6_AT >= 0x4000u + 0x74000u && XB_SYN_AT == XB_FM6_AT + 0x1000u && XB_SYN_AT + 0x1000u <= STORE_BASE, "their sectors: after the area, before the projects");
 }
 
 /* 3.3.5: the largest project the sequencer can hold fits the one project's place; made a part at a time it is the

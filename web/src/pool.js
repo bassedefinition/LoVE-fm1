@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * (LoVE) the sample pool (app/pool.h): 24 slots in the FM-1's flash, each as long as its sample, in two rooms (288 KB
- * and 84 KB). SAMPLE 0 tells the pool and each slot: its zones, name, data, place, the most it may take, where it is.
+ * (LoVE) the sample pool (app/pool.h): 24 slots in the FM-1's flash, each as long as its sample, in two rooms (396 KB
+ * and 24 KB). SAMPLE 0 tells the pool and each slot: its zones, name, data, place, the most it may take, where it is.
  * A slot is sent as BEGIN (its whole size: the FM-1 finds it a place), DATA, END (the header). Shared by the samples,
  * the kit maker and the library. */
 words({
@@ -16,7 +16,7 @@ words({
 });
 /* KB of the pool as seconds of sound: IMA ADPCM, 4 bits a sample, at 22.05 kHz */
 const poolSec = kb => Math.floor(kb * 2048 / 22050);
-const POOL_N = 24, POOL_ROOMS = [[0, 288], [288, 372]], POOL_COL = 'var(--t1)';   /* (KB from the pool's start: app/pool.c) */
+const POOL_N = 24, POOL_ROOMS = [[0, 396], [484, 508]], POOL_COL = 'var(--t1)';   /* (KB from the pool's start: app/pool.c) */
 const POOL = { ok: false, old: false, total: 0, free: 0, largest: 0, slots: [] };
 const slotLabel = k => { const s = POOL.slots[k]; return s && s.nz && s.name ? s.name : 'U' + (k + 1); };
 async function readPool() {

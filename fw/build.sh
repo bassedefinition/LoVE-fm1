@@ -60,8 +60,7 @@ import struct; b=open('$O/ram.bin','rb').read(); b+=bytes(-len(b)%4); print(hex(
 "$TC/clang" -mcpu=ac791n ${BOOT_DIAG:+-DBOOT_DIAG} -DPACKED -DPAYLOAD="\"$O/ram.pk\"" -DXCODE="\"$O/xcode.bin\"" -c fw/xip.S -o $O/xip.o
 "$TC/ld.lld" -T fw/xip.ld -o $O/app.elf $O/xip.o $O/unpack.o
 "$TC/llvm-objcopy" -O binary $O/app.elf $O/app.bin
-# the area: the firmware, then the sample bank (empty) at its end, fw/main.c SMP_BANK_AT (area 0x60F00, flash 0x64F00);
-# the projects begin at 0x7A000 (app/store.h): the area, from 0x4000, must end before
+# the area: the firmware, then the sample bank (empty) at its end, fw/main.c SMP_BANK_AT; your data begin right after (app/store.h: the flash's map)
 python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples-none.bin   # (LoVE, Loup 2026-12-20: no factory samples, DUST plays yours; assets/samples.bin stays for the tests)
 test $(wc -c < $O/fw.area) -le $((0x70000 - 0x4000)) || { echo "the area runs past the firmware's room (0x70000, app/store.h STORE_APP_MAX)"; exit 1; }
 "$TC/llvm-size" $O/ram.elf | tail -1
