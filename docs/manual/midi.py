@@ -66,7 +66,7 @@ REST = [("ATK", "", "SOFT"), ("DEC", "", "ACCDEC"), ("SUS", "", "PW"), ("REL", "
         ("", "", ""), ("TRIM",) * 3, ("LFO RATE",) * 3, ("LFO WAVE",) * 3, ("LFO PHASE",) * 3, ("LFO FADE",) * 3,
         ("LFO > PITCH", "LFO > PITCH", ""), ("LFO > FILTER",) * 3, ("", "LFO > FB", ""), ("LFO > AMP", "LFO > AMP", "FM"),
         ("LFO SYNC",) * 3, ("LFO TRIG",) * 3, ("LFO POL",) * 3, ("ENV SYNC", "", "RANGE"), ("VOICES",) * 3, ("GLIDE", "GLIDE", ""),
-        ("GLIDE TYPE", "GLIDE TYPE", ""), ("NOTE",) * 3, ("ALLOC",) * 3, ("DETUNE", "DETUNE", ""), ("", "", "FILTER (DIODE PURE ANALOG)"),
+        ("GLIDE TYPE", "GLIDE TYPE", "DIST"), ("NOTE",) * 3, ("ALLOC",) * 3, ("DETUNE", "DETUNE", ""), ("", "", "FILTER (DIODE PURE ANALOG)"),
         ("DST",) * 3, ("INSERT TYPE",) * 3, ("INSERT KNOB 2",) * 3, ("INSERT KNOB 3",) * 3, ("INSERT KNOB 4",) * 3,
         ("INSERT MIX",) * 3, ("TRANCE MODE",) * 3, ("TRANCE PAT",) * 3, ("TRANCE RATE",) * 3, ("TRANCE DEPTH",) * 3,
         ("", "ATK", "SUB"), ("", "DEC", "TRACK"), ("", "SUS", "MUFFLE")]
@@ -83,8 +83,8 @@ def ccmap(lang):
          + table([F("Canal", "Channel"), F("Piste", "Track"), F("Ce qui se passe", "What happens")], [
              ["1 · 2 · 3 · 4", "DUST · HALO · ACID · PULSE", F("la valeur s’applique tout de suite, l’écran ne change pas : pour un ordinateur ou un séquenceur (PULSE écoute aussi le canal 10)",
                                                                 "the value applies at once, the screen stays as it is: for a computer or a sequencer (PULSE listens to channel 10 too)")],
-             ["11 · 12 · 13 · 14", "DUST · HALO · ACID · PULSE", F("pour un contrôleur que l’on a en main : la FM-1 passe sur la piste, le potard agit quand il rejoint la valeur en place, l’écran montre jusqu’à 4 réglages à la fois",
-                                                                    "for a controller in your hands: the FM-1 goes to the track, a knob acts once it meets the value in place, the screen shows up to 4 settings at a time")],
+             ["11 · 12 · 13 · 14", "DUST · HALO · ACID · PULSE", F("pour un contrôleur que l’on a en main : la FM-1 passe sur la piste, le réglage part de sa valeur en place et suit le potard dès le premier cran, l’écran montre jusqu’à 4 réglages à la fois",
+                                                                    "for a controller in your hands: the FM-1 goes to the track, a value starts from where it stands and follows the knob from the first step, the screen shows up to 4 settings at a time")],
              ["15", F("les pads", "the pads"), F("punch-ins, clips, scènes, accords", "punch-ins, clips, scenes, chords")]])
          + '<div class="tip"><p>' + F('<b>Clavier</b> : laissez-le sur le canal 1. Dès qu’un contrôle des canaux 11 à 15 (ou CC 20 à 31) a été touché, il joue la piste choisie. '
                                      'Cela vaut pour un contrôleur branché sur l’entrée MIDI TRS.',
@@ -151,7 +151,7 @@ def progs():
                  ["DUST", "HALO", "ACID", "PULSE"], "STUT REV STOP LP HP GATE ECHO FREEZ".split(), row(scene, 1)),
         "DUST": (F("Sampler : les faders suivent le MODE", "Sampler: the faders follow the MODE"), ["BITS", "RATE", "LPF", "INSERT MIX", "DST", "CHORUS", "DELAY", "REVERB"],
                  ["ATK<br>PITCH<br>VOL", "DEC<br>DECAY<br>PITCH", "SUS<br>TONE<br>DECAY", "REL<br>START<br>TONE"], row(cell, 1), row(cell, 9)),
-        "HALO": (F("Nappes : un accord par pad", "Pads: a chord on each pad"), ["BRIGHT", "GRIT", "WIDTH", "LFO RATE", "HI CUT", "CHORUS", "DELAY", "REVERB"],
+        "HALO": (F("Nappes : un accord par pad", "Pads: a chord on each pad"), ["BRIGHT", "MOTION", "WIDTH", "LFO RATE", "HI CUT", "CHORUS", "DELAY", "REVERB"],
                  ["ATK", "DEC", "SUS", "REL"], row(chord, 1), row(clip, 1)),
         "ACID": (F("Basse 303", "303 bass"), ["CUT", "RES", "ENV", "ACCENT", "DRIVE", "CHORUS", "DELAY", "REVERB"],
                  ["DEC", "ACCDEC", "SLIDE", "SUB"], row(clip, 1), row(clip, 9)),
@@ -169,9 +169,9 @@ def minilab(lang):
            '<li>In <b>MIDI Control Center</b> (Arturia, free), import the 5 <code>.minilab3</code> files given with this manual, then store them in User slots 1 to 5: MAIN, DUST, HALO, ACID, PULSE.</li>'
            '<li>Leave the MiniLab’s keyboard on <b>channel 1</b>. Nothing to set on the FM-1.</li></ol>')
          + '<div class="tip"><p>' + F('Changez de programme et touchez un contrôle : la FM-1 passe sur la piste, le clavier aussi. L’écran nomme ce que vous tournez. '
-                                     'Un potard qui semble inactif attend d’avoir rejoint la valeur en place : balayez-le.',
+                                     'Le réglage part de sa valeur en place, sans saut. S’il est déjà au bout, tournez dans l’autre sens.',
                                      'Change program and touch a control: the FM-1 goes to the track, and so does the keyboard. The screen names what you turn. '
-                                     'A knob that seems dead is waiting to meet the value in place: sweep it.') + '</p></div>')
+                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way.') + '</p></div>')
     for t, (sub, kn, fd, a, bb) in progs().items():
         b += (f'<div class="mlp {CLS[t]}"><div class="mt">{t} <small>{sub}</small></div><div class="top"><div class="kn">' + "".join(f"<div><i></i>{x}</div>" for x in kn)
               + '</div><div class="fd">' + "".join(f"<div><i></i>{x}</div>" for x in fd) + '</div></div><div class="pd"><b>PADS A</b>'

@@ -67,7 +67,7 @@
 enum {
     BASS303_CUTOFF, BASS303_RESO, BASS303_ENVMOD, BASS303_DECAY,     /* page 1 */
     BASS303_ACCENT, BASS303_WAVE, BASS303_TUNE, BASS303_VOLUME,      /* page 2 */
-    BASS303_DRIVE, BASS303_DRVTYPE, BASS303_SLIDE, BASS303_ACCDEC,   /* page 3 */
+    BASS303_DRIVE, BASS303_SLIDE, BASS303_ACCDEC,   /* page 3 */
     BASS303_MORPH,                                              /* MORE, index 12 */
     /* (LoVE) Devilfish-style extras; each at its default plays Open303 exactly */
     BASS303_DECWIDE, BASS303_SOFTATK, BASS303_SUB, BASS303_TRACK,   /* DECAY 30 ms .. 3 s; the attack of the notes not accented; a square an octave down; the cutoff follows the note */
@@ -77,10 +77,9 @@ enum {
 enum { BASS303_WAVE_SAW, BASS303_WAVE_SQUARE, BASS303_WAVE_MORPH,
        BASS303_WAVE_SINE,      /* (LoVE) 808: a sine, no 44 Hz highpass before the filter; the amp decays on DECAY, held or not */
        BASS303_WAVE_REESE };   /* (LoVE) two saws detuned around the note (PW: 0 .. +-20 cents) */
-enum { BASS303_DRV_OFF, BASS303_DRV_SOFT, BASS303_DRV_RAT };
 
-typedef struct { float b0, b1, b2, a1, a2, z1, z2; } bass303_bq_t;     /* TDF-II biquad */
 typedef struct { float x1, x2, y1, y2; } bass303_df1_t;                /* DF-I state */
+typedef struct { float b0, b2, a1, a2, z1, z2; } bass303_bq_t;           /* a peak (b1 = a1), TDF-II */
 typedef struct { float x1, y1; } bass303_ap_t;                         /* halfband allpass */
 
 typedef struct bass303 {
@@ -97,7 +96,6 @@ typedef struct bass303 {
     float decay_c, accdec_c; /* main-envelope multipliers for normal / accented notes */
     float slew_c;            /* pitch slew-limiter coefficient */
     int wave;                /* 0 saw, 1 square, 2 morph family */
-    int drv_type;
     float drv_amt;
 
     /* fixed coefficients (sample-rate dependent; set in bass303_init) */
@@ -146,11 +144,10 @@ typedef struct bass303 {
     float ap_x1, ap_y1, hp2_x1, hp2_y1;
     bass303_df1_t nt;
 
-    /* drive (schwung-303 drive.h) */
-    bass303_bq_t s_pre, s_post, up_lp, down_lp;
-    float s_gain, s_inv;
-    float r_b[4], r_a[4], r_z[3];        /* RAT op-amp, 3rd-order TDF-II */
-    float r_corr_b1, r_corr_z, r_tone_b1, r_tone_z;
+    /* (LoVE) drive: up and down between the two rates, the lows round it, its gain, level, tone, bias */
+    bass303_ap_t d_up[6], d_dn[6];
+    bass303_bq_t d_pre, d_post;
+    float d_lo, d_y, d_gain, d_out, d_lp, d_bias; int d_type;
     float dcb_x1, dcb_y1;
     /* Runtime Morph state; persistent sound allocation stays at 16 bytes. */
     float morph;             /* slewed 0..127; 0 shark, 64 trap, 127 notch-trap */
@@ -179,6 +176,7 @@ void bass303_init(bass303_t *b);
 void bass303_note_on(bass303_t *b, int note, int accent, int slide);
 void bass303_note_off(bass303_t *b);
 void bass303_render(bass303_t *b, float *out, int n);
+void bass303_set_dist(bass303_t *b, int t);
 void bass303_set_analog(bass303_t *b, float amount);   /* (LoVE) 0 (Open303 exactly) .. 1; -1 DIODE */
 void bass303_set(bass303_t *b, int i, int value);
 /* (LoVE) a pot between its steps (0..127, a float): CUTOFF ENVMOD RESO ACCENT DRIVE, the knobs that glide (no stair

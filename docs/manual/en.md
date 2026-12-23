@@ -429,7 +429,7 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapped, pages **303** (1/5: CUT, RES, ENV, ACCENT), **MORE** (2/5: WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/5: FILTER, SAT, TRACK, MUFFLE), **VOICE** (4/5: SUB, PW, FM, VOICES), **VOICE 2** (5/5: NOTE). Its envelope under <kbd>ENV</kbd>: DEC, ACCDEC, SOFT, RANGE. On 303 and FILTER the screen draws the filter curve (CUT, RES); on ENV, the envelope (SOFT, DEC).
+<kbd>EDIT</kbd> tapped, pages **303** (1/5: CUT, RES, ENV, ACCENT), **MORE** (2/5: WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/5: FILTER, SAT, TRACK, MUFFLE), **VOICE** (4/5: SUB, PW, FM, VOICES), **VOICE 2** (5/5: NOTE, DIST). Its envelope under <kbd>ENV</kbd>: DEC, ACCDEC, SOFT, RANGE. On 303 and FILTER the screen draws the filter curve (CUT, RES); on ENV, the envelope (SOFT, DEC).
 
 | Setting | What it does |
 |---|---|
@@ -439,7 +439,8 @@ The ACID track is **a 303** written for LoVE: monophonic, a held note slides int
 | DEC | that envelope's length |
 | ACCENT | accent strength (accented steps open further and hit harder; accents close together climb on one another, the 303's "wow"). A note played at velocity 127 (keyboard, take, piano roll) is accented |
 | WAVE | **SAW**, **REESE** (two detuned saws), **808** (a sine with a long tail, set by DEC) or **SQR** (square) |
-| DRIVE | drive after the filter |
+| DRIVE | how much distortion, after the filter; the lows stay clean and the level hardly moves |
+| DIST (VOICE 2) | the pedal: **OD** (soft, middle forward), **DS** (hard, middle hollowed), **TURBO** (hard, a peak near 1 kHz), **METAL** (the strongest, scooped deep) |
 | SLIDE | the glide time between two tied notes, even in semitones, up as well as down |
 | **FILTER** | page 3/5, KNOB 1: the filter's character. **DIODE** (default): the ladder's diodes squash the loud peaks, the resonance keeps ringing; **PURE**: the clean 303 filter; **ANALOG**: a hard squash. Kept with the sound; in the web editor, the ACID sound's FILTER knob. **SAT**, next to it: the filter's saturation, from 100 % (its grit) to 0 (a clean sound, whatever the filter) |
 | TRACK | the filter follows the keyboard: the higher the note, the more it opens |
@@ -864,7 +865,7 @@ The FM-1 plays on its own. A MIDI keyboard, pads or knobs add controls at hand, 
 If your controller keeps several programs, give each one a track's channel: **11** DUST, **12** HALO, **13** ACID, **14** PULSE, and channel **15** to the launch pads. There is nothing else to set:
 
 - touching a control **picks the track** on the FM-1 (except while recording), and a keyboard plugged into TRS on channel 1 plays it;
-- **soft takeover**: a knob acts only once it has passed through the value in place. Nothing jumps live;
+- **soft takeover**: a value starts from where it stands and follows the hand from the first step. Nothing jumps live;
 - **the screen names what you turn**: up to 4 settings side by side, name and value, each in its track's colour. The page comes back 1.5 s after the last move;
 - the **pads** on channel 15 launch the punch-ins, the clips, the scenes and HALO's chords.
 
@@ -1006,7 +1007,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 
 <p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> <b>held 0.7 s</b>, <kbd>SELECT</kbd> to <b>MIDI</b></p>
 
-Three menu sections: **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, LEARN CLEAR), **SYNC** (SYNC, CLOCK OUT). The processor's load is in **LOAD**.
+Three menu sections: **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, LEARN CLEAR), **SYNC** (SYNC, CLOCK OUT). The processor's load is in **LOAD**. **GOT** shows the last note or CC received, channel then number: `13:45` = channel 13, CC 45.
 
 | Setting | Where | Choices |
 |---|---|---|

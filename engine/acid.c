@@ -73,7 +73,6 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
     v->pan_l *= 1.4125f; v->pan_r *= 1.4125f;   /* (LoVE 2026-12-20, Loup "ACID le plus faible": +3 dB, measured in a mix: host/twin.c levels) */
     if (acid_trk[i] != v->track) {        /* a 303 of its own: from power-on */
         bass303_init(b);
-        bass303_set(b, BASS303_DRVTYPE, BASS303_DRV_SOFT);
         bass303_set_analog(b, ACID_DIODE);    /* (LoVE) the filter's squelch: the diodes' (DIODE, the default) */
         acid_trk[i] = v->track;
         for (int k = 0; k < 8; k++) { acid_pf[i][k] = -1.0f; acid_x[i][k] = -1.0f; }
@@ -96,6 +95,7 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
     static const float AN[3] = { ACID_DIODE, 0.0f, 1.0f };   /* (LoVE, Loup 2026-12-19: DIODE first, the default) */
     bass303_set_analog(b, AN[gb_pv(p->p, SP_FTYPE) % 3]);
     b->sat = p->p[SP_A_SAT];   /* (LoVE, Loup 2026-12-20) SAT: the squeeze, 0 = clean (0..127 kept as 0..1) */
+    bass303_set_dist(b, (int)(p->p[SP_A_DIST] * 3.0f + 0.5f));
     pots(b, acid_pf[i], m->ke, m->cut);
     extras(b, acid_x[i], p->p);
     if (v->state == V_ON && v->note != acid_note[i]) {       /* LEGATO: the voice layer moved the note, the 303 slides */

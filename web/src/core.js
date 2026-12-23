@@ -313,7 +313,7 @@ const SP_LISTS = { 17: ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'], 24: ['OFF', '4BAR', 
   34: ['LP', 'BP', 'HP'], 36: ['OFF', 'SOFT', 'HARD', 'FOLD', 'FUZZ', 'CRUSH', 'PHASR', 'FLANG', 'CHOR'], 41: ['OFF', 'GATE', 'STUT'], 43: ['1/8', '1/16', '1/32', '8T', '16T', '32T'] };
 const ACID_WAVES = ['SAW', 'REESE', '808', 'SQR'];
 function spList(eng, k) {
-  if (eng === 'ACID') { if (k === 5) return ACID_WAVES; if (k === 34) return ['DIODE', 'PURE', 'ANALOG']; if (k === 27) return ['303', 'WIDE']; }
+  if (eng === 'ACID') { if (k === 5) return ACID_WAVES; if (k === 34) return ['DIODE', 'PURE', 'ANALOG']; if (k === 27) return ['303', 'WIDE']; if (k === 30) return ['OD', 'DS', 'TURBO', 'METAL']; }
   return SP_LISTS[k] || null;
 }
 /* (LoVE) the 16 patterns of the TRANCE GATE (engine/trackfx.c SL_PAT: bit i = step i), PAT 1..16 */
