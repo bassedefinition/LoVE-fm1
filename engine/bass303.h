@@ -147,7 +147,7 @@ typedef struct bass303 {
     /* (LoVE) drive: up and down between the two rates, the lows round it, its gain, level, tone, bias */
     bass303_ap_t d_up[6], d_dn[6];
     bass303_bq_t d_pre, d_post;
-    float d_lo, d_y, d_gain, d_out, d_lp, d_bias; int d_type;
+    float d_lo, d_y, d_gain, d_out, d_lp, d_bias, d_keep; int d_type;
     float dcb_x1, dcb_y1;
     /* Runtime Morph state; persistent sound allocation stays at 16 bytes. */
     float morph;             /* slewed 0..127; 0 shark, 64 trap, 127 notch-trap */

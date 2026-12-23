@@ -182,10 +182,10 @@ static void morph_advance(bass303_t *b, int samples)
  * after), METAL the MT-2 (its 1 kHz pushed into two clippers, then scooped deep). */
 typedef struct { float db, ref, trim, bias, lp, pre_f, pre_db, post_f, post_db, post_a; uint8_t hard; } drv_pedal;
 static const drv_pedal DRV[4] = {   /* the gain at the top (dB); the level kept as loud, its trim (dB); the bias; the pole that takes the fizz; the EQ before, after (its width) */
-    { 32, 0.11f, -1, 0.35f, 0.45f,  720, 3,   750,   4, 0.8f, 0 },
-    { 42, 0.11f, -3, 0.15f, 0.70f, 1500, 3,   500,  -9, 0.9f, 1 },
-    { 44, 0.11f, -5, 0.05f, 0.45f,  900, 8,  1000,   7, 0.6f, 1 },
-    { 46, 0.11f, -2, 0.0f,  0.50f, 1000, 12,  650, -15, 0.9f, 2 },
+    { 38, 0.11f, -0.5f, 0.35f, 0.45f,  720, 3,   750,   4, 0.8f, 0 },
+    { 48, 0.11f, -1.5f, 0.15f, 0.70f, 1500, 3,   500,  -9, 0.9f, 1 },
+    { 50, 0.11f, -4, 0.05f, 0.45f,  900, 8,  1000,   7, 0.6f, 1 },
+    { 52, 0.11f, -0.5f, 0.0f,  0.50f, 1000, 12,  650, -15, 0.9f, 2 },
 };
 #define DRV_LOW 0.028f                                          /* (the split: one pole, ~200 Hz) */
 static inline float shape(int hard, float x)
@@ -305,7 +305,7 @@ B303_SMALL static void drv_set(bass303_t *b)
 {
     const drv_pedal *d = &DRV[b->d_type];
     float n = b->drv_amt, e = fm_minf(1.0f, 3.0f * n);         /* (its EQ all there from a third of the knob) */
-    b->d_gain = fm_db2lin(d->db * n);
+    b->d_gain = fm_db2lin(d->db * n * (1.5f - 0.5f * n)); b->d_keep = 1.0f - 0.7f * n;
     b->d_out = fm_tanhf(d->ref) / fm_tanhf(d->ref * b->d_gain) * fm_db2lin(d->trim * n * n);   /* as loud all along; 1 at 0 */
     b->d_lp = 1.0f - (1.0f - d->lp) * n; b->d_bias = d->bias * n;
     bq_peak(&b->d_pre, d->pre_f, d->pre_db * e, 0.7f); bq_peak(&b->d_post, d->post_f, d->post_db * e, d->post_a);
@@ -630,24 +630,24 @@ static void idle_advance(bass303_t *b, int n)
     b->rc2_y = fm_flush(b->rc2_y);
 }
 
-/* (LoVE, Loup 2026-12-23) DRIVE, a pedal made for a bass: the lows (under ~200 Hz) go round it, clean and as loud as they were;
- * the rest, its peaks and the filter's cry, into one of four pedals (DRV) at twice the rate (the decimator's own
- * halfbands, there and back: nothing folds), then a pole that takes the fizz. Its level holds (d_out): DRIVE dirties, it
- * is no volume. The old one (a tanh and its gain undone) gave the peaks away: 8 dB less, hardly dirtier */
+/* (LoVE, Loup 2026-12-23) DRIVE, a pedal made for a bass: the lows (under ~200 Hz) go round it, clean, less and less of them as
+ * it goes up (d_keep: 30 % at the top, so the bass keeps its foot; Loup: "le dry wet ne monte pas assez haut"). The rest,
+ * into one of four pedals (DRV) at twice the rate (the decimator's own halfbands, there and back), then a pole that takes
+ * the fizz. Its level holds (d_out): DRIVE dirties, it is no volume */
 static void drive_block(bass303_t *b, float *out, int n)
 {
-    const float g = b->d_gain, o = b->d_out, k = b->d_lp, bias = b->d_bias; const int t = DRV[b->d_type].hard;
+    const float g = b->d_gain, w = b->d_keep, o = b->d_out, k = b->d_lp, bias = b->d_bias; const int t = DRV[b->d_type].hard;
     float lo = b->d_lo, y1 = b->d_y, x1 = b->dcb_x1, h = b->dcb_y1;
     for (int i = 0; i < n; i++) {
         lo += (out[i] - lo) * DRV_LOW;
-        float v = bq_run(&b->d_pre, out[i] - lo) * g + bias, a = v, c = v;
+        float q = lo * w, v = bq_run(&b->d_pre, out[i] - q) * g + bias, a = v, c = v;
         a = hb(&b->d_up[0], 0.068204076f, a); c = hb(&b->d_up[1], 0.240270358f, c);
         a = hb(&b->d_up[2], 0.448676236f, a); c = hb(&b->d_up[3], 0.641122367f, c);
         a = hb(&b->d_up[4], 0.799997564f, a); c = hb(&b->d_up[5], 0.934482236f, c);
         float y = decim_hb1(b->d_dn, shape(t, a), shape(t, c)) * o;
         y1 += (y - y1) * k;
         h = y1 - x1 + 0.998f * h; x1 = y1;                     /* (its DC, from the bias) */
-        out[i] = lo + bq_run(&b->d_post, h);
+        out[i] = q + bq_run(&b->d_post, h);
     }
     b->d_lo = lo; b->d_y = y1; b->dcb_x1 = x1; b->dcb_y1 = h;
 }
