@@ -32,6 +32,7 @@ run savestutter savestutter -            # 3.3.8: a save while it plays: no half
 run punchsnd punchsnd -                  # 4.0.9, issue #6: FX + 1/4 on the sound browsers, at 40 BPM too
 run midiimp midiimp -                    # 3.4.0, Sam: notes from the editor (a MIDI file) heard, each track alone
 run arpall arpall -                      # 3.4.2, issue #22: ARP on every synth track, stopped and playing
+run omni omni -                          # (LoVE, Loup) HALO's split keyboard: SPLIT and OMNI, by keys, MIDI and pads, recorded, saved
 run chordrec chordrec -                  # 3.4.2, issues #28, #30: a SEL chord recorded whole, STRUM both ways
 run songeng songeng -                    # 3.4.2, issue #24: a song changing a track's engine: step 1 heard each bar
 run midi2 midi2 -                        # 3.4.2, Sam: every track's channel (CCs, bend, pedal, programs), MIDI LEARN of CC 1 / 11, the pressure, notes out, REMOTE, FX channel

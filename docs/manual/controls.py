@@ -91,7 +91,11 @@ BUTTONS = [
          drums=("FILTER", "sur PULSE : le filtre du son choisi (TONE, RESO, TYPE, DRIVE) et sa courbe", "on PULSE: the chosen sound's filter (TONE, RESO, TYPE, DRIVE) and its curve")),
     dict(key="SEL", count=True, pages=[
         ("SEL", ["ROOT", "SCALE", "KEYS", "CHORD"], "tonalité, gamme, KEYS (OFF, SNAP, WHITE), accord", "key, scale, KEYS (OFF, SNAP, WHITE), chord", None),
-        ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None)],
+        ("SEL 2", ["PITCH", "STRUM", "SMOOTH", ""], "transposition, strum, conduite des voix", "transpose, strum, voice leading", None),
+        ("OMNI", ["MODE", "HOLD", "POINT", "FOLLOW"], "le clavier partagé (SEL tenu + OCT+ l'allume et l'éteint). SPLIT : à gauche de POINT la basse ou l'accord, à droite la mélodie (FOLLOW : OFF, SNAP, WHITE, HARP = une harpe sur l'accord joué) ; SEL tenu + une touche pose le POINT de ce clavier, FM-1 ou MIDI. OMNI : les touches noires sont 11 boutons d'accords (F C G Dm Am Em G7 E7 D7 Bb A7), les blanches les cordes ; KNOB 3 SUS, KNOB 4 STRING (RING, FOLLOW) ; ENV tenu = mineur, LFO tenu = 7e. HOLD : la partie basse continue",
+         "the split keyboard (SEL held + OCT+ turns it on and off). SPLIT: left of POINT the bass or the chord, right of it the melody (FOLLOW: OFF, SNAP, WHITE, HARP = a harp on the chord played); SEL held + a key sets that keyboard's POINT, FM-1 or MIDI. OMNI: the black keys are 11 chord buttons (F C G Dm Am Em G7 E7 D7 Bb A7), the white ones the strings; KNOB 3 SUS, KNOB 4 STRING (RING, FOLLOW); ENV held = minor, LFO held = 7th. HOLD: the low part goes on", ("HALO",)),
+        ("OMNI 2", ["DROP", "EPIC", "LEVEL", "ACID"], "SPLIT : l'octave de la main gauche, EPIC (fondamentale, quinte, octave) ; OMNI : ROOT et TYPE du dernier bouton d'accord ; LEVEL de la partie basse ; ACID FOLLOW : le clip d'ACID suit l'accord",
+         "SPLIT: the left hand's octave, EPIC (root, fifth, octave); OMNI: ROOT and TYPE of the last chord button; LEVEL of the low part; ACID FOLLOW: ACID's clip follows the chord", ("HALO",))],
          drums=("KIT → KIT 2", "sur PULSE : le kit (INIT, 606, 707, 808, 909, BREAK, KIT 1–4), puis TUNE et DEC de tout le kit",
                 "on PULSE: the kit (INIT, 606, 707, 808, 909, BREAK, KIT 1–4), then the whole kit's TUNE and DEC"),
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),

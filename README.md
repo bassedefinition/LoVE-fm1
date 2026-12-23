@@ -47,6 +47,10 @@ LoVE n'est ni fait, ni approuvé, ni soutenu par M-VAVE, ni par le projet SLOOP.
   SLOOP 2.8.5 ([github.com/isod89/sloop-fm1](https://github.com/isod89/sloop-fm1), GPL-3.0), dont les premières
   versions s'appuyaient sur Felucca de Leo Kuroshita (Hügelton Instruments).
 - La batterie : le moteur du LXR-02 (GPL-3.0).
+- Le clavier partagé de HALO reprend, réécrits pour LoVE, les comportements de
+  [OFFWORLD](https://github.com/swtdr34mz-afk/offworld) (MPL-2.0 : SPLIT, LOW HOLD, EPIC, FOLLOW),
+  [FoMni](https://github.com/charlesvestal/fm1-fomni) (GPL-3.0 : boutons d'accords, cordes ; leur disposition vient de
+  Chordian, CC0) et [DRIFT](https://github.com/i-am-maxpower/drift-fm1) (GPL-3.0 : la basse qui suit l'accord).
 - [m-bootloader](https://github.com/jvitkauskas/m-bootloader), [M-Flasher](https://github.com/jvitkauskas/m-flasher)
   et la [chaîne pi32v2 LLVM](https://github.com/jvitkauskas/pi32v2-llvm) sont de Julius Vitkauskas (MIT). LoVE n'inclut
   rien de leur code : la page d'installation parle le protocole MIDI MODE de m-bootloader d'après sa spécification.

@@ -35,6 +35,7 @@ typedef struct {
     uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours, PRJ_NUKIT + 1.. 606 707 808 909 BREAK) */
     uint8_t kvol[16];
     uint8_t *cln;                                    /* format 37: each clip's name, [SEQ_NTRK][SEQ_NPAT][PRJ_CLN] (0: not kept) */
+    uint8_t *omni;                                   /* format 38: HALO's split keyboard, OMNI_BYTES (harmony.h; 0: not kept) */
     uint8_t (*scn)[PRJ_SCN];                         /* format 36: each scene's name and colour (SEQ_NPAT; 0: not kept) */
     int8_t *kpit; uint8_t *kdec, *kply;              /* format 30 (5.39): each KIT cell's PITCH, DECAY (127 off), PLAY 1..4, 16 each (0: not kept) */                                /* format 29 (5.37): DUST's KIT, each sound's volume 0..100 (older: 100) */
 } project_extra;
