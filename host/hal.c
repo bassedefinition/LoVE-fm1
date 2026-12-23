@@ -201,7 +201,7 @@ int flash_erase_start(uint32_t a)
 {
     from_ram(__builtin_return_address(0), "an erase");
     if ((a & 4095u) || a >= TW_FLASH || flash_busy()) return -1;
-    if (a < 0x4000u) { fprintf(stderr, "TWIN: an erase of m-bootloader's sector 0x%X\n", a); twin_fail_hook(); exit(71); }
+    if (a < FLASH_DATA) { fprintf(stderr, "TWIN: an erase of the firmware's or the loader's sector 0x%X\n", a); twin_fail_hook(); exit(71); }
     twin_flash_op(1, a, 4096);
     memcpy(busy_old, tw_flash + a, 4096); busy_n = 4096;
     memset(tw_flash + a, 0xFF, 4096);
@@ -215,7 +215,7 @@ int flash_program_start(uint32_t a, const void *src, uint32_t n)
 {
     from_ram(__builtin_return_address(0), "a write");
     if (!n || (a & 255u) + n > 256u || a + n > TW_FLASH || flash_busy()) return -1;
-    if (a < 0x4000u) { fprintf(stderr, "TWIN: a write to m-bootloader at 0x%X\n", a); twin_fail_hook(); exit(71); }
+    if (a < FLASH_DATA) { fprintf(stderr, "TWIN: a write to the firmware or the loader at 0x%X\n", a); twin_fail_hook(); exit(71); }
     twin_flash_op(2, a, n);
     memcpy(busy_old, tw_flash + a, n); busy_n = n;
     const uint8_t *p = src;

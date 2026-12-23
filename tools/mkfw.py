@@ -22,14 +22,14 @@ def record(data_crc, address, length, attr, name, index=0):
     return struct.pack("<H", crc16(body)) + body
 
 BANK_AT = int(re.search(r'#define SMP_BANK_AT (0x[0-9A-Fa-f]+)u', open('fw/main.c').read()).group(1), 16)   # (fw/main.c SMP_BANK_AT: the bank, empty, ends at the area's end)
-AREA_END = 0x74000                                 # (flash 0x78000: SLOOP 3's FM6 bank and SYN kits, never reached)
+AREA_END = 0x6C000                                 # (flash 0x70000: app/store.h STORE_APP_MAX, a whole 64 KB block)
 def main():
     app = open(sys.argv[1], "rb").read()
     entry, rel = 0x02000120, 0x120
     if len(sys.argv) > 3:
         bank = open(sys.argv[3], "rb").read()
         assert rel + len(app) <= BANK_AT, "the firmware runs into the sample bank"
-        assert BANK_AT + len(bank) <= AREA_END, "the sample bank runs into the FM6 bank (flash 0x78000)"
+        assert BANK_AT + len(bank) <= AREA_END, "the sample bank runs past the firmware's room (flash 0x70000)"
         app = app + b"\xff" * (BANK_AT - rel - len(app)) + bank
     area_len = rel + len(app)
     head = record(crc16(app), entry, area_len, 0x83, "app_area_head")

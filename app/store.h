@@ -4,16 +4,16 @@
  * back and its CRC found right. A bank counts only with its header and its CRC right, so a cut at any byte leaves
  * the version before. The flash work is started and polled (store_step), between two audio halves: the sound never
  * waits.
- * The flash (the final version's map, docs/PLAN-FINAL.md): the firmware from 0x4000, the sample bank at 0x65000 (LoVE 5.37; 0x6B000 in 5.36; 0x63800 from 2026-12-04; 0x62000 until then; 0x60000 until 2026-12-03; 0x49400 in 3.4.2; 0x48800 from 4.0.1, 0x48000 from 3.3.1)
- * (both in the application area: the installer writes them), the projects [0x7A000, 0x95000); SLOOP 2.8's data
- * (0x97000 .. 0xFFFFF: its projects, samples, user presets, settings) is never written: going back to SLOOP 2.8
- * loses nothing, and SLOOP 3 imports its projects. */
+ * The flash: the firmware from 0x4000 to 0x70000 (the empty sample bank its last 256 bytes; the installer writes both),
+ * nothing in [0x70000, 0x78000), your FM6 bank at 0x78000 (app/xbank.h), the pool's directory (app/pool.h), the project
+ * [0x7A000, 0x94000), its other copy of the directory, the pool. SLOOP 2.8's data (0x97000 .. 0xFFFFF) was read only.
+ * 0x70000 and not 0x78000 (LoVE 2026-12-23): it ends on a 64 KB block. An installer that erases by 64 KB blocks would take
+ * your bank, the directory and the project with an area that ends past it; one that ends there leaves them alone. */
 #pragma once
 #include <stdint.h>
 
 #define STORE_BASE 0x7A000u
-#define STORE_APP_MAX (0x65000u - 0x4000u)       /* the firmware must end below the sample bank (LoVE 5.37: 0x65000; 5.36: 0x6B000; 0x63800; 0x60000, the bank without
-                                                    * SLOOP's GM kit, 60 KB later, the room for the LXR engine's tables; 3.4.2: 0x49400; 4.0.1: 0x48800; 3.3.1: 0x48000; 0x4B778 from 3.1.6) */
+#define STORE_APP_MAX (0x70000u - 0x4000u)       /* the firmware's room, the empty sample bank in it (LoVE 5.37 to 5.80: to 0x65000) */
 #define STORE_SLOTS 8
 #define STORE_AREAS 9
 #define STORE_COPY 0x3000u                       /* 12 KB: three sectors */
