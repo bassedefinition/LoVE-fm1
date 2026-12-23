@@ -2985,7 +2985,8 @@ COLD static int om_notes(int n, int ot, int pt, uint8_t *out)   /* what the key 
     } else {
         int low = n < om[pt], f = low ? OF_OFF : om[OMV_FOLLOW], sc = harm[1].scale, q = n + 12 * (low ? ot - om[OMV_DROP] : ot);
         if (q < 0 || q > 127) return 0;
-        x[m++] = f == OF_HARP ? omni_harp(low_last, low_lastn, om_root, om[pt] + 12 * ot, q) : omni_follow(f, sc, om_root, om[pt] + 12 * ot, q);
+        uint8_t open5[2] = { om_root, (uint8_t)(om_root + 7) };   /* (HARP with no left hand yet: the root and its fifth, not silence) */
+        x[m++] = f == OF_HARP ? omni_harp(low_lastn ? low_last : open5, low_lastn ? low_lastn : 2, om_root, om[pt] + 12 * ot, q) : omni_follow(f, sc, om_root, om[pt] + 12 * ot, q);
         if (om[OMV_EPIC] && x[0] >= 0 && f != OF_HARP) { x[1] = omni_fifth(f ? sc : -1, om_root, x[0]); x[2] = x[0] + 12; m = 3; }
     }
     for (int i = 0; i < m; i++) { int y = x[i] + harm[1].transpose; if (x[i] >= 0 && y >= 0 && y <= 127) out[k++] = (uint8_t)y; }

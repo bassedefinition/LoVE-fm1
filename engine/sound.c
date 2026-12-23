@@ -282,7 +282,9 @@ static void poly_on(gb_sound *s, gb_owner o, int t, int note, float vel)
     for (int i = 0; i < GB_NVOICE; i++) {
         gb_voice *v = &s->v[i];
         if ((v->state == V_ON || v->state == V_REL) && v->track == t && v->note == note && v->owner == o && v->eng == p->engine) {
-            if (again < 0 && !e->ownenv) again = i; else to_tail(s, i);
+            /* (the ARP on one held key, FM6: the same note again goes on from its level too, as the others below: from
+             * silence each time, a slow pad, SOFT PAD, was 25 dB down: HALO mute) */
+            if (again < 0 && (!e->ownenv || ((o >> 8) == OWN_ARP && p->engine == ENG_FM6 && v->state == V_REL))) again = i; else to_tail(s, i);
         }
     }
     /* (LoVE) the ARP on FM6: the track's last ARP voice released plays the next note, its envelopes going on from
