@@ -341,16 +341,6 @@ FK_CODE void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit)
         else dv[q[0] & 15][1 + q[1]] = (uint8_t)(q[2] > llxr_row_max(q[1]) ? llxr_row_max(q[1]) : q[2]);
     }
 }
-void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine)
-{
-    drum_dv_default(dv, lane);
-    static const uint8_t RX[4] = { LLXR_TONE, LLXR_RESO, LLXR_DRIVE, LLXR_PUNCH }, RY[5] = { LLXR_SWEEP, LLXR_SNAP, LLXR_ATK, LLXR_CURVE, LLXR_GRIT };
-    for (int k = 0; k < 9; k++) {
-        int r = k < 4 ? RX[k] : RY[k - 4], o = k < 4 ? (dx4 ? dx4[k] : 0) : (dy5 ? dy5[k - 4] : 0), v = dv[1 + r] + o;
-        dv[1 + r] = (uint8_t)(v < 0 ? 0 : v > 127 ? 127 : v);
-    }
-    dv[1 + LLXR_DEC] = (uint8_t)llxr_decay(dv[1 + LLXR_DEC], dsteps, fine);
-}
 
 /* (LoVE, project 24) a sound's own knobs (engine.h GB_DK_*): MODEL, the rows (dv), PAN CHOKE VELO (dy) */
 static int dk_row(int f) { return f >= GB_DK_PITCH && f <= GB_DK_LOFI ? f - 1 : f == GB_DK_BEND ? LLXR_BEND : f == GB_DK_DECAY ? LLXR_DEC : -1; }

@@ -432,7 +432,6 @@ extern uint8_t drum_grp[3][4];
 void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit);  /* a factory kit's 16 sounds (from INIT's) */
 /* (project 24) an older project's sound into PULSE's: its kit's shape offsets (TONE RESO DRIVE PUNCH; SWP T SNAP
  * ATTACK CURVE GRIT, 0 none) on the init kit's values, its decay steps and fine decay into its DECAY */
-void drum_dv_from_old(uint8_t dv[GB_DV_N], int lane, const int8_t dx4[4], const int8_t dy5[5], int dsteps, int fine);
 /* the float master of the last block, before the conversion (tests read it) */
 #ifndef __PI32V2__
 extern float snd_last_l[GB_BLOCK], snd_last_r[GB_BLOCK];

@@ -1086,14 +1086,6 @@ static void pulse_test(void)
         double r0 = dm_run(2, -1, 0, 1.0f), rs = dm_run(2, GB_DK_DECAY, 2, 1.0f), rl = dm_run(2, GB_DK_DECAY, 60, 1.0f);
         CHECK(rs < r0 * 0.8 && rl > r0 * 1.2, "the snare's DECAY: shorter %.4f, as it is %.4f, longer %.4f", rs, r0, rl);
     }
-    /* an older project's sound: its offsets on the init kit's values, its decay steps */
-    {
-        uint8_t d[GB_DV_N], e[GB_DV_N]; const int8_t dx4[4] = { -20, 10, 0, 5 }, dy5[5] = { 3, 0, 0, -4, 7 };
-        drum_dv_default(e, 0); drum_dv_from_old(d, 0, dx4, dy5, 0, 0);
-        CHECK(d[1 + LLXR_TONE] == 107 && d[1 + LLXR_RESO] == 10 && d[1 + LLXR_PUNCH] == e[1 + LLXR_PUNCH] + 5 && d[1 + LLXR_SWEEP] == e[1 + LLXR_SWEEP] + 3
-              && d[1 + LLXR_CURVE] == e[1 + LLXR_CURVE] - 4 && d[1 + LLXR_GRIT] == 7 && d[1 + LLXR_DEC] == e[1 + LLXR_DEC], "an older sound's offsets");
-        drum_dv_from_old(d, 0, 0, 0, -2, 0); CHECK(d[1 + LLXR_DEC] < e[1 + LLXR_DEC], "an older sound's shorter decay (%d, %d)", d[1 + LLXR_DEC], e[1 + LLXR_DEC]);
-    }
     /* PAN */
     dm_run(2, GB_DK_PAN, -64, 1.0f);
     double L = 0, R = 0; for (int i = 0; i < 200 * GB_BLOCK; i++) { L += (double)dm_buf[0][i] * dm_buf[0][i]; R += (double)dm_buf[1][i] * dm_buf[1][i]; }
