@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * SLOOP 3's installer page in Chromium, as a user goes through it, against a fake m-bootloader in MIDI MODE (Web MIDI
+ * LoVE's installer page in Chromium, as a user goes through it, against a fake m-bootloader in MIDI MODE (Web MIDI
  * replaced in the page): the beta's agreement, m-bootloader there, Connect while the FM-1 is not plugged yet (it is
  * found by itself when it appears), the backup (1 MB read, a file downloaded), the install (the package read twice),
  * the end. In English, then in French. Pictures of each step: OUT/installer-*.png.
@@ -35,7 +35,7 @@ const FAKE = (portName) => {
     const h = data(await read(0, 64)); enc(h, 0, 64, 0xFFFF); const n = h[8] | h[9] << 8;
     const e = data(await read(0x40, 80 * n)).slice(0, 80); enc(e, 0, 80, 0xFFFF);
     const at = rd32(e, 8), size = rd32(e, 12);
-    for (let pass = 0; pass < 2; pass++) for (let o = 0; o < size; o += 512) { await read(at + o, 512); window.__fm1.reads++; if (window.__fm1.slow) await wait(window.__fm1.slow); }
+    for (let pass = 0; pass < 2; pass++) for (let o = 0; o < size; o += 512) { await read(at + o, 512); window.__fm1.reads++; if (window.__fm1.slow) await wait(window.__fm1.slow); while (window.__fm1.hold) await wait(20); }
     window.__fm1.wrote = true;
     await read(0xF0000000, 8);
   }
@@ -66,6 +66,7 @@ const FAKE = (portName) => {
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, locale: lang === 'fr' ? 'fr-FR' : 'en-US', acceptDownloads: true });
     const pg = await ctx.newPage();
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
+    await pg.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 20000 ? 500 : ms, ...a); });   /* (the 20 s of silence before it is said: 0.5 s here) */
     await pg.addInitScript(FAKE, lang === 'fr' ? 'Felucca Update' : 'FM-1 Update');   /* (fr: as a Mac names it after SLOOP 2.8, issue #2) */
     await pg.goto('file://' + path.resolve(page));
     const shot = async (n) => pg.screenshot({ path: path.join(OUT, `installer-${lang}-${n}.png`) });
@@ -102,9 +103,14 @@ const FAKE = (portName) => {
     await pg.waitForFunction(() => window.__fm1.reads > 1000, null, { timeout: 60000 });
     await shot('5-installing');
     check(await pg.isDisabled('[data-go="3"]'), lang + ': the steps locked while installing');
+    /* (2026-12-23) the FM-1 silent in the middle (a cable pulled): said; it asks again: the install goes on */
+    await pg.evaluate(() => { window.__fm1.hold = 1; });
+    await pg.waitForSelector('#err5:not(.hide)', { timeout: 5000 }).catch(() => {});
+    check(/MIDI MODE/.test(await pg.textContent('#err5')) && await pg.isVisible('#err5'), lang + ': the FM-1 silent: said, with what to do');
+    await shot('5-silent'); await pg.evaluate(() => { window.__fm1.hold = 0; });
     await pg.evaluate(() => { window.__fm1.slow = 0; });
     await pg.waitForSelector('#p6:not(.hide)', { timeout: 120000 });
-    check(await pg.evaluate(() => window.__fm1.wrote), lang + ': the package read twice');
+    check(await pg.evaluate(() => window.__fm1.wrote) && !(await pg.isVisible('#err5')), lang + ': the package read twice, the warning gone');
     await shot('6-done');
     // the page at phone width
     await pg.setViewportSize({ width: 390, height: 844 }); await pg.evaluate(() => scrollTo(0, 0)); await shot('7-phone');

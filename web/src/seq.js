@@ -4,32 +4,32 @@
  * Song: the song's lines. ED_PATTERN (wide), ED_NOTES2, ED_LOCKS, ED_SONG, ED_LIVE op 16. */
 words({
   seqHelp: 'Two modes, as in Ableton (B switches). SELECT: click a note to select it (Shift: add or remove); drag it to move the selection (Alt: a copy; Ctrl held: off the grid); its right edge: the length, its left edge: the start; drag on empty ground: a box; a click on empty ground sets the insert marker; double-click: a note, or a note away. DRAW: click: a note; drag: notes painted along the grid; click or drag over notes: away. Right-click a note: away. Keys: arrows move (Shift ←→: length, Shift ↑↓: octave), Ctrl+C X V (at the marker) D (duplicate), Delete, Esc, Ctrl+Z / Ctrl+Y.\nThe lane under the notes: velocity (drag the bars). Under it: the locks of the value chosen (drag: set; right-click: remove); the list marks ● the values that have locks and how many (MOTION REC: REC + PLAY, a knob turned, read again here every second).\nEverything is sent to the FM-1 as you go; ↶ undoes here (on the FM-1, EDIT + OCT−).',
-  playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of', none: '-',
-  note: 'Note', cond: 'probability / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
+  playing: 'playing', follow: 'follow', steps: 'steps', grid: 'grid', len: 'length', vel: 'velocity', lockOf: 'locks of',
+  cond: 'probability / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'nudge', sel: ' selected', noSel: 'nothing selected',
   clear: 'CLEAR', copyP: 'COPY', pasteP: 'PASTE', left: '◀ step', right: 'step ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLE', quant: 'QUANTIZE', scale: 'scale', sAuto: 'auto', sOff: 'off', human: 'HUMANIZE', all: 'ALL', undo: '↶', redo: '↷',
   trkSet: 'Track', trkHelp: 'DIV: how long a step is, for this track. GATE: the notes\' length (100 %: as written). SWING: this track\'s own. QUANT: how much what you play is put on the steps.',
   midiIn: 'MIDI file in', midiOut: 'MIDI file out', midiHelp: 'IN: a .mid file\'s notes into this pattern (the first track with notes; the drums from channel 10 by their GM notes). OUT: the patterns of every track as a .mid file (the drums on channel 10).',
-  midiPat: 'patterns ', midiBad: 'Not a MIDI file (or no notes in it).', midiGot: ' notes read into ', tooMany: ' (128 at most: the rest left out)',
+  midiBad: 'Not a MIDI file (or no notes in it).', midiGot: ' notes read into ', tooMany: ' (128 at most: the rest left out)', midiLong: ' (a pattern is 128 steps at most: the rest left out)',
   song: 'Song', songHelp: 'Each line: from that bar, these patterns, these tracks muted. LENGTH: the song\'s bars (then it loops). READ takes the FM-1\'s song; SEND writes it there (kept with the project once saved).\nSONG plays it (or the loop again); SONG REC records the patterns you play into it, from the next bar.',
   mSel: '↖ SELECT', mDraw: '✎ DRAW', modeTip: 'B: select / draw',
   songRead: 'READ', songSend: 'SEND', songLen: 'LENGTH (bars)', addLine: '+ line', bar: 'bar', songSent: 'Song sent: ', lines: ' lines'
 }, {
   seqHelp: 'Deux modes, comme dans Ableton (B pour passer de l\'un à l\'autre). SÉLECTION : clic sur une note pour la sélectionner (Maj : ajouter ou retirer) ; la glisser déplace la sélection (Alt : une copie ; Ctrl tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; un clic sur le vide pose le marqueur d\'insertion ; double-clic : une note, ou une note enlevée. DESSIN : clic : une note ; glisser : des notes peintes sur la grille ; clic ou glisser sur des notes : enlevées. Clic droit sur une note : enlevée. Touches : flèches pour déplacer (Maj ←→ : longueur, Maj ↑↓ : octave), Ctrl+C X V (au marqueur) D (dupliquer), Suppr, Échap, Ctrl+Z / Ctrl+Y.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever) ; la liste marque ● les valeurs verrouillées et combien (MOTION REC : REC + PLAY, un knob tourné, relu ici chaque seconde).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
-  playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de', none: '-',
-  note: 'Note', cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
+  playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de',
+  cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', scale: 'gamme', sAuto: 'auto', sOff: 'aucune', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
   trkSet: 'Piste', trkHelp: 'DIV : la durée d\'un pas, pour cette piste. GATE : la longueur des notes (100 % : telle qu\'écrite). SWING : celui de la piste. QUANT : combien ce que tu joues est posé sur les pas.',
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
-  midiPat: 'patterns ', midiBad: 'Pas un fichier MIDI (ou pas de notes dedans).', midiGot: ' notes lues dans ', tooMany: ' (128 au plus : le reste laissé)',
+  midiBad: 'Pas un fichier MIDI (ou pas de notes dedans).', midiGot: ' notes lues dans ', tooMany: ' (128 au plus : le reste laissé)', midiLong: ' (un pattern fait 128 pas au plus : le reste laissé)',
   song: 'Song', songHelp: 'Chaque ligne : à partir de cette mesure, ces patterns, ces pistes muettes. LONGUEUR : les mesures de la song (puis elle boucle). LIRE prend la song du FM-1 ; ENVOYER l\'y écrit (gardée avec le projet une fois sauvé).\nSONG la joue (ou de nouveau la boucle) ; SONG REC y enregistre les patterns que tu joues, à partir de la mesure suivante.',
   mSel: '↖ SÉLECTION', mDraw: '✎ DESSIN', modeTip: 'B : sélection / dessin',
   songRead: 'LIRE', songSend: 'ENVOYER', songLen: 'LONGUEUR (mesures)', addLine: '+ ligne', bar: 'mesure', songSent: 'Song envoyée : ', lines: ' lignes'
 });
-const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null, scale: 'auto' };
+const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, d: null, scale: 'auto', ed: 0, due: 0, peek: 0 };
 const RH = () => R.t === DRUM_T ? 22 : 15, VH = 64, KH = 64, X0 = 58;
 const drumT = () => R.t === DRUM_T;
 /* (LoVE) a lock's value named and read as the screen shows it (the sound's own units, its choices) */
-function lockName(k) { return k >= 48 ? LK_MIX[k - 48] : R.d && R.d.p[k] ? (R.d.name === 'ACID' && k === 10 ? 'PW' : R.d.p[k].name) : '#' + k; }
+function lockName(k) { return k >= 48 ? LK_MIX[k - 48] || '#' + k : R.d && R.d.p[k] ? (R.d.name === 'ACID' && k === 10 ? 'PW' : R.d.p[k].name) : '#' + k; }
 function lockVal(k, v) {
   if (k >= 48) return k === 49 || k === 53 ? Math.round((v - 127.5) / 127.5 * 100) : Math.round(v / 255 * 100);   /* PAN, FILT: -100..100 */
   const d = R.d && R.d.p[k]; if (!d) return v; const x = Math.round(d.min + v / 255 * (d.max - d.min)), ls = spList(R.d.name, k);
@@ -41,21 +41,31 @@ function lockPick() {                                   /* the value shown: one 
   R.lockP = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
 }
 async function rollLoad() {
-  if (!info) return;
+  if (!info) return; const t = R.t, pt = R.pt;
   try {
-    R.P = await patRead(R.t, R.pt); R.sel.clear();
+    await rollFlush(); const ed = R.ed, P = await patRead(t, pt), same = R.P && R.P.t === P.t && R.P.pt === P.pt;
+    if (t !== R.t || pt !== R.pt || R.drag || (same && R.ed !== ed)) return;   /* (another clip asked for since, or a touch: what is shown is newer) */
+    if (!same) { R.hist = []; R.fut = []; }                 /* (↶: this clip's own) */
+    R.P = P; R.sel.clear();
     if (drumT()) { R.lo = 0; R.rows = 16; }
     else { R.rows = 30; if (R.P.notes.length) { const mn = Math.min(...R.P.notes.map(n => n.note)), mx = Math.max(...R.P.notes.map(n => n.note)); R.lo = clamp(Math.round((mn + mx) / 2) - 15, 0, 127 - R.rows + 1); } }
     try { R.d = await getDesc(LV ? LV.t[R.t].eng : (await getSound(R.t)).e); } catch (e) { R.d = null; }
     lockPick(); drawSeqTools(); drawRoll();
   } catch (e) { fail(e); }
 }
-function snapshot() { R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); if (R.hist.length > 40) R.hist.shift(); R.fut = []; }
-function restore(s) { const o = JSON.parse(s); R.P.notes = o.n; R.P.locks = o.l; R.P.steps = o.s; R.sel.clear(); drawRoll(); rollSend(true); }
-let rollT = 0;
+function snapshot() { R.ed++; R.hist.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); if (R.hist.length > 40) R.hist.shift(); R.fut = []; }
+function restore(s) { const o = JSON.parse(s); R.P.notes = o.n; R.P.locks = o.l; R.P.steps = o.s; R.sel.clear(); drawSeqTools(); drawRoll(); rollSend(true); }
+/* what is changed here, written 0.2 s after the last touch: into the clip it was changed in, whatever is shown since */
+let rollT = 0, rollDue = null, rollWr = Promise.resolve();
 function rollSend(locks) {
-  clearTimeout(rollT);
-  rollT = setTimeout(async () => { try { await patWrite(R.t, R.P.pt, R.P.steps, R.P.notes); if (locks && P2()) await locksWrite(R.t, R.P.pt, R.P.locks); } catch (e) { fail(e); } }, 200);
+  if (rollDue && rollDue.P !== R.P) rollFlush();
+  rollDue = { P: R.P, locks: !!locks || !!(rollDue && rollDue.locks) }; R.ed++;
+  clearTimeout(rollT); rollT = setTimeout(rollFlush, 200);
+}
+function rollFlush() {                                  /* now; done when all of it is written */
+  clearTimeout(rollT); const q = rollDue; rollDue = null;
+  if (q) rollWr = rollWr.then(async () => { try { await patWrite(q.P.t, q.P.pt, q.P.steps, q.P.notes); if (q.locks && P2()) await locksWrite(q.P.t, q.P.pt, q.P.locks); } catch (e) { fail(e); } });
+  return rollWr;
 }
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
@@ -117,7 +127,7 @@ function drawSeqTools() {
     row.append(el('span', 'dim', L('scale')), select(items, R.scale, v => { R.scale = v; drawRoll(); })); }
   if (!drumT()) row.append(button('▲ oct', () => { R.lo = Math.min(127 - R.rows + 1, R.lo + 12); drawRoll(); }, 'sm'), button('▼ oct', () => { R.lo = Math.max(0, R.lo - 12); drawRoll(); }, 'sm'));
   const row2 = el('div', 'tools');
-  const ed = (f, lk2) => () => { if (!R.P) return; snapshot(); f(); drawRoll(); rollSend(lk2); };
+  const ed = (f, lk2) => () => { if (!R.P) return; snapshot(); f(); if (lk2) drawSeqTools(); drawRoll(); rollSend(lk2); };
   const S = () => R.sel.size ? [...R.sel] : R.P.notes;
   row2.append(
     button(L('undo'), () => { if (R.hist.length) { R.fut.push(JSON.stringify({ n: R.P.notes, l: R.P.locks, s: R.P.steps })); restore(R.hist.pop()); } }, 'sm'),
@@ -235,8 +245,7 @@ function rollEvents(cv) {
       if (R.mode === 'draw' && !(h && (h.edge || h.start))) {
         snapshot();
         if (h) { R.P.notes.splice(R.P.notes.indexOf(h.n), 1); R.sel.delete(h.n); R.drag = { kind: 'erase' }; drawRoll(); rollSend(); return; }
-        const note = rowNote(y, G); if (note < 0 || note > 127) return;
-        const n = noteAt(snap(tick), note, R.len); if (!n) return; R.sel.clear(); R.sel.add(n); audition(n);
+        const note = rowNote(y, G), n = note < 0 || note > 127 ? null : noteAt(snap(tick), note, R.len); if (!n) { R.hist.pop(); return; } R.sel.clear(); R.sel.add(n); audition(n);
         R.drag = { kind: 'paint', cells: new Set([note + ':' + n.at]), first: n, last: note }; drawRoll(); rollSend(); return;
       }
       if (h) {
@@ -261,7 +270,8 @@ function rollEvents(cv) {
   });
   cv.addEventListener('pointermove', ev => {
     const D = R.drag; const [x, y] = pos(ev); if (!R.P) return; const G = rollGeom();
-    if (!D) {   /* the pointer tells what a press would do */
+    if (!D) {   /* the pointer tells what a press would do; and the pattern read again, so that a press changes what is on the FM-1 now */
+      if (Date.now() - R.peek > 1500) { R.peek = Date.now(); rollPeek(); }
       let c = 'default';
       if (x >= X0 && y < G.H1) { const h = hitNote(x, y, G);
         if (h && (h.edge || h.start)) c = 'ew-resize'; else if (R.mode === 'draw') c = h ? 'not-allowed' : 'crosshair';
@@ -337,10 +347,14 @@ function velAt(x, y, G) {
   const near = R.P.notes.filter(n => Math.abs(n.at - tick) < 48 && (!R.sel.size || R.sel.has(n)));
   for (const n of near) n.vel = v; if (near.length) drawRoll();
 }
-async function rollPeek() {                            /* (LoVE) MOTION REC: the locks and notes the FM-1 is recording, read again */
-  try { const P = await patRead(R.t, R.pt); if (!R.P || R.drag || P.pt !== R.P.pt) return;
-    const was = JSON.stringify(R.P.locks); R.P.notes = P.notes; R.P.locks = P.locks; R.P.steps = P.steps; R.sel.clear();
-    if (JSON.stringify(P.locks) !== was) { lockPick(); drawSeqTools(); } drawRoll(); } catch (e) {}
+/* (LoVE) the pattern shown read again: what the FM-1 wrote in it since (REC, MOTION REC, its keys), what is selected kept.
+ * Nothing moves when it is the same; a touch here meanwhile wins */
+const patSame = (a, b) => { const s = p => JSON.stringify([p.steps, p.notes.map(n => [n.at, n.note, n.len, n.vel, n.cond || 0, n.rat || 1].join()).sort(), p.locks.map(l => [l.step, l.param, l.value].join()).sort()]); return s(a) === s(b); };
+async function rollPeek() {
+  const Q = R.P, ed = R.ed; if (!Q || !info || R.drag || rollDue) return;
+  try { await rollWr; const P = await patRead(Q.t, Q.pt); if (R.P !== Q || R.ed !== ed || R.drag || patSame(P, Q)) return;
+    const id = n => n.at + ':' + n.note, sel = new Set([...R.sel].map(id));
+    Object.assign(Q, { notes: P.notes, locks: P.locks, steps: P.steps }); R.sel = new Set(Q.notes.filter(n => sel.has(id(n)))); lockPick(); drawSeqTools(); drawRoll(); } catch (e) {}
 }
 function lockAt(x, y, G) {
   const s = Math.floor((x - X0) / G.sw); if (s < 0 || s >= R.P.steps) return;
@@ -381,8 +395,9 @@ function drawTrackSet() {
 liveHooks.push(st => {
   if (!$('tab_seq').classList.contains('on') || !R.P) return;
   const tk = st.t[R.t];
-  if (R.pt === 255 && R.follow && tk.cur !== R.P.pt && !R.drag) { soon('rollre', rollLoad, 100); return; }
-  if (st.rec && st.playing && st.trk === R.t && !R.drag && (R.pt === 255 || R.pt === tk.cur) && Date.now() - (R.peek || 0) > 1000) { R.peek = Date.now(); rollPeek(); }
+  if (R.pt === 255 && (R.P.t !== R.t || (R.follow && tk.cur !== R.P.pt)) && !R.drag) { soon('rollre', rollLoad, 100); return; }
+  const rec = st.rec && st.playing && st.trk === R.t && (R.pt === 255 || R.pt === tk.cur); if (rec) R.due = 2;
+  if (R.due && !R.drag && Date.now() - R.peek > 1000) { if (!rec) R.due--; R.peek = Date.now(); rollPeek(); }   /* (REC ended: two more, the last notes and the lengths of those still held) */
   if (R.trkKnobs) { R.trkKnobs[0].set(tk.div); R.trkKnobs[1].set(tk.gate); R.trkKnobs[2].set(tk.swing); R.trkKnobs[3].set(tk.quant); } else drawTrackSet();
   if (!R.drag) drawRoll();
 });
@@ -450,9 +465,10 @@ async function midiImport(bytes, fname) {
     if (drumT()) { let p = GM_PAD.indexOf(n.note); if (p < 0) p = [36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56].indexOf(n.note); if (p < 0) continue; note = p; }
     notes.push({ at: Math.round(n.at * k), len: Math.max(12, Math.round(n.len * k)), note, vel: clamp(Math.round(n.vel * vk), 1, 127), cond: 0, rat: 1 });
   }
-  const last = Math.max(...notes.map(n => n.at + 1), 1), steps = clamp(Math.ceil(last / 96 / 16) * 16, 16, 128);
-  snapshot(); R.P.steps = steps; R.P.notes = notes.filter(n => n.at < steps * 96).slice(0, 128);
-  log(fname + ': ' + R.P.notes.length + L('midiGot') + trkName(R.t) + ' ' + L('pat') + (R.P.pt + 1) + (notes.length > 128 ? L('tooMany') : ''), 'ok');
+  notes.sort((a, b) => a.at - b.at);
+  const long = Math.ceil((notes.length ? notes[notes.length - 1].at + 1 : 1) / 96 / 16) * 16, steps = clamp(long, 16, 128), kept = notes.filter(n => n.at < steps * 96);
+  snapshot(); R.P.steps = steps; R.P.notes = kept.slice(0, 128);
+  log(fname + ': ' + R.P.notes.length + L('midiGot') + trkName(R.t) + ' ' + L('pat') + (R.P.pt + 1) + (long > 128 ? L('midiLong') : '') + (kept.length > 128 ? L('tooMany') : ''), 'ok');
   drawSeqTools(); drawRoll(); rollSend();
 }
 /* ---------------------------------------------------------------- the song */

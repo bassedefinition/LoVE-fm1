@@ -39,7 +39,7 @@ $('t_rec').onclick = () => press(BTN.REC).catch(fail);
 $('t_bm').onclick = () => tbBpm(TB.bpm - 1); $('t_bp').onclick = () => tbBpm(TB.bpm + 1);
 $('t_bpm').onwheel = e => { e.preventDefault(); tbBpm(TB.bpm + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 1)); };
 $('t_bpm').ondblclick = () => tbBpm(120);
-$('t_bpm').onpointerdown = e => { const y0 = e.clientY, b0 = TB.bpm; const mv = m => tbBpm(b0 + (y0 - m.clientY) / 2); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); };
+$('t_bpm').onpointerdown = e => { const y0 = e.clientY, b0 = TB.bpm; const mv = m => tbBpm(b0 + (y0 - m.clientY) / 2); const up = () => { removeEventListener('pointermove', mv); for (const k of ['pointerup', 'pointercancel']) removeEventListener(k, up); }; addEventListener('pointermove', mv); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, up); };
 $('t_tap').onclick = () => { const now = performance.now(); TB.taps = TB.taps.filter(x => now - x < 2500); TB.taps.push(now);
   if (TB.taps.length >= 3) { const d = (TB.taps[TB.taps.length - 1] - TB.taps[0]) / (TB.taps.length - 1); tbBpm(60000 / d); } };
 $('t_trk').onclick = () => { if (LV) act(9, (LV.trk + 1) % 4); };
@@ -57,10 +57,17 @@ liveHooks.push(st => {
   if (st.msgGen !== lastMsg) { const first = lastMsg < 0; lastMsg = st.msgGen; if (!first && st.msgKind) { const m = $('devmsg'); m.textContent = st.msg; m.className = st.msgKind === 2 ? 'badm' : ''; clearTimeout(msgT); msgT = setTimeout(() => m.textContent = '', 2500); } }
 });
 /* polled: ~6 times a second while the page is seen and nothing is being sent */
-let polling = 0;
-async function poll() {
-  if (out && P2() && !liveBusy && !(typeof document !== 'undefined' && document.hidden)) { try { const c = typeof KIT !== 'undefined' && KIT.cellPoll ? KIT.cellPoll() : -1; await (c >= 0 ? live(23, c) : live(0)); } catch (e) { /* again next time */ } }
-  polling = setTimeout(poll, 160);
+let pollRun = 0;                                       /* (one loop: Connect again starts another, the one before ends) */
+async function poll(run = ++pollRun) {
+  if (run !== pollRun) return;
+  if (out && P2() && !liveBusy && !(typeof document !== 'undefined' && document.hidden)) { try { const c = typeof KIT !== 'undefined' && KIT.cellPoll ? KIT.cellPoll() : -1; await (c >= 0 ? cellRead(c) : live(0)); } catch (e) { /* again next time */ } }
+  setTimeout(() => poll(run), 160);
+}
+/* what the page knows of the FM-1, read when it is found and when its cable comes back */
+async function hello() {
+  if (!P2()) return;
+  await readNames(); await homeRead(); await readPool(); await live(0);
+  if (HOME.r[32] === 0) log(L('midiInOff'), 'bad');
 }
 async function connect() {
   try {
@@ -81,13 +88,14 @@ async function connect() {
     if (!out || !inp) { log(L('noport') + names.join(', '), 'bad'); return; }
     inp.onmidimessage = onMsg;
     for (const p of midi.inputs.values()) if (p !== inp) p.onmidimessage = ctlIn;          /* the other controllers: MIDI learn */
-    midi.onstatechange = () => { const was = out; find(); if (!out && was) { log(L('timeout'), 'bad'); $('con').textContent = L('connect'); $('con').classList.add('pri'); }
-      for (const p of midi.inputs.values()) if (p !== inp && !p.onmidimessage) p.onmidimessage = ctlIn; if (inp) inp.onmidimessage = onMsg; };
+    midi.onstatechange = () => { const was = out && inp; find();
+      for (const p of midi.inputs.values()) if (p !== inp && !p.onmidimessage) p.onmidimessage = ctlIn; if (inp) inp.onmidimessage = onMsg;
+      if (was && !(out && inp)) { log(L('timeout'), 'bad'); $('con').textContent = L('connect'); $('con').classList.add('pri'); }
+      else if (!was && out && inp) refreshInfo().then(hello).then(() => { $('con').textContent = L('connected'); $('con').classList.remove('pri'); log(L('found') + info.ver + L('proto') + info.proto, 'ok'); draw(tab); }).catch(fail); };   /* (the cable back: on again, by itself) */
     log(L('found') + info.ver + L('proto') + info.proto, 'ok');
     if (!P2()) log(L('oldfw'), 'bad');
     $('con').textContent = L('connected'); $('con').classList.remove('pri');
-    if (P2()) { await readNames(); await live(0); }
-    clearTimeout(polling); poll();
+    await hello(); poll();
     draw(tab);
   } catch (err) { fail(err); }
 }
@@ -102,6 +110,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
   let ut = 0; const ub = $('b_unlock');
   ub.addEventListener('pointerdown', () => { ub.classList.add('on'); ut = setTimeout(() => { $('locked').classList.remove('on'); ub.classList.remove('on'); }, 900); });
   for (const e of ['pointerup', 'pointerleave', 'pointercancel']) ub.addEventListener(e, () => { clearTimeout(ut); ub.classList.remove('on'); });
+  /* a file dropped anywhere on the page: a project or a backup to the library, a sound to the Samples page while it is
+   * open; never the browser leaving the page for it (the places with their own drop have taken theirs before) */
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { const f = e.dataTransfer ? [...e.dataTransfer.files] : []; if (e.defaultPrevented || !f.length) { e.preventDefault(); return; } e.preventDefault();
+    const pj = f.filter(x => /\.(s3p|s3b|zip)$/i.test(x.name)); if (pj.length) { showTab('projects'); pjAddFiles(pj); } else if (tab === 'samples') loadFiles(f); });
   window.addEventListener('resize', () => soon('rs', () => { if (tab === 'seq') drawRoll(); if (tab === 'samples') drawWave(); }, 150));
   words2();
   showTab(TABS.some(x => x[0] === tab) ? tab : 'live');

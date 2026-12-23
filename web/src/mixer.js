@@ -1,25 +1,25 @@
-/* Mixer: the five strips in full (DRIVE too) and the effects shared by the tracks (delay, reverb, chorus: HOME ids
+/* Mixer: the four strips in full (DRIVE too) and the effects shared by the tracks (delay, reverb, chorus: HOME ids
  * 41-45), the master. Settings: everything of HOME + SELECT and of the MIDI pages (ED_HOME). */
 words({
   fxShared: 'Shared effects', fxHelp: 'The delay, the reverb and the chorus the tracks send to (FX tapped on the FM-1: DELAY, REV · CHO). TIME follows the tempo.',
   dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE',
-  setTitle: 'Settings of the FM-1', setHelp: 'As in HOME held + SELECT and GLO (MIDI). Each change is made at once and kept with the FM-1\'s settings.', reread: '↻',
+  setTitle: 'Settings of the FM-1', setHelp: 'As the FM-1\'s menu (HOME held, then SELECT). Each change is made at once and kept with the FM-1\'s settings.', reread: '↻',
   sScreen: 'Screen', sLights: 'Lights and keys', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Recording', sInfo: 'The FM-1',
   calOk: 'calibration: ', learnt: 'MIDI LEARN: ', ccs: ' CC(s) learnt',
   hsHelp: ['The screen\'s movement eased (ACCEL).', 'How bright the lights are.', 'Which keys light: OFF, the C keys, the white keys, all.', 'The notes\' names on the keys.', 'SPEAKER: for the FM-1\'s own speaker (the drums\' lows made audible). OFF on headphones.',
     'USB audio: the master only, or FULL (each track).', 'USB audio rate: the computer\'s, or this one only.', 'The filter\'s resonance limit (OFF: none).', 'PREVIEW: a sound heard when chosen.', 'CORE 2: the second core plays half the voices.'],
-  mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'REMOTE CH', mFxch: 'FX CH', mBend: 'BEND', rMode: 'REC MODE', rBars: 'REC BARS', rCount: 'COUNT-IN', rKeep: 'Track changed while recording', rKeepHelp: 'STOP: REC stops (the default). KEEP: the take goes on, on the new track. On the FM-1: GLO, REC 12/12.',
+  mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'REMOTE CH', mFxch: 'FX CH', mBend: 'BEND', rMode: 'REC MODE', rBars: 'REC BARS', rCount: 'COUNT-IN', rKeep: 'Track changed while recording', rKeepHelp: 'STOP: REC stops (the default). KEEP: the take goes on, on the new track. On the FM-1: the menu (HOME held), REC, KNOB 1 TRACK.',
   mHelp: 'IN: the notes received play the tracks on their channels (TRACKS) or the track chosen (SEL). SYNC: the FM-1\'s tempo, or an external MIDI clock. OUT: the keys, or the sequencer too. DRUM MAP: the drums\' notes, GM or the pads in order. REMOTE CH / FX CH: a channel that remote-controls the FM-1 (0: off). BEND: in semitones.',
   rHelp: 'REC MODE: FREE (the first take sets the tempo) or at the TEMPO set. REC BARS: the take\'s length. COUNT-IN: a bar of clicks before it.'
 }, {
   fxShared: 'Effets partagés', fxHelp: 'Le delay, la réverb et le chorus où envoient les pistes (FX tapé sur le FM-1 : DELAY, REV · CHO). TIME suit le tempo.',
   dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE',
-  setTitle: 'Réglages du FM-1', setHelp: 'Comme dans HOME tenu + SELECT et GLO (MIDI). Chaque changement est fait tout de suite et gardé avec les réglages du FM-1.', reread: '↻',
+  setTitle: 'Réglages du FM-1', setHelp: 'Comme le menu du FM-1 (HOME tenu, puis SELECT). Chaque changement est fait tout de suite et gardé avec les réglages du FM-1.', reread: '↻',
   sScreen: 'Écran', sLights: 'Lumières et touches', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Enregistrement', sInfo: 'Le FM-1',
   calOk: 'calibrage : ', learnt: 'MIDI LEARN : ', ccs: ' CC appris',
   hsHelp: ['Le mouvement de l\'écran adouci (ACCEL).', 'La luminosité des lumières.', 'Quelles touches s\'allument : OFF, les do, les blanches, toutes.', 'Le nom des notes sur les touches.', 'SPEAKER : pour le haut-parleur du FM-1 (les graves de la batterie rendus audibles). OFF au casque.',
     'Audio USB : le master seul, ou FULL (chaque piste).', 'Fréquence de l\'audio USB : celle de l\'ordinateur, ou celle-ci seulement.', 'La limite de résonance du filtre (OFF : aucune).', 'PREVIEW : un son entendu quand il est choisi.', 'CORE 2 : le second cœur joue la moitié des voix.'],
-  mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'CANAL REMOTE', mFxch: 'CANAL FX', mBend: 'BEND', rMode: 'MODE REC', rBars: 'MESURES REC', rCount: 'DÉCOMPTE', rKeep: 'Piste changée en enregistrant', rKeepHelp: 'STOP : le REC s\'arrête (par défaut). KEEP : la prise continue, sur la nouvelle piste. Sur le FM-1 : GLO, REC 12/12.',
+  mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'CANAL REMOTE', mFxch: 'CANAL FX', mBend: 'BEND', rMode: 'MODE REC', rBars: 'MESURES REC', rCount: 'DÉCOMPTE', rKeep: 'Piste changée en enregistrant', rKeepHelp: 'STOP : le REC s\'arrête (par défaut). KEEP : la prise continue, sur la nouvelle piste. Sur le FM-1 : le menu (HOME tenu), REC, KNOB 1 TRACK.',
   mHelp: 'IN : les notes reçues jouent les pistes sur leurs canaux (TRACKS) ou la piste choisie (SEL). SYNC : le tempo du FM-1, ou une horloge MIDI externe. OUT : les touches, ou le séquenceur aussi. DRUM MAP : les notes de la batterie, GM ou les pads dans l\'ordre. CANAL REMOTE / FX : un canal qui pilote le FM-1 (0 : aucun). BEND : en demi-tons.',
   rHelp: 'MODE REC : FREE (la première prise donne le tempo) ou au TEMPO réglé. MESURES REC : la longueur de la prise. DÉCOMPTE : une mesure de clics avant.'
 });

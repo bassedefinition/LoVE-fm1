@@ -17,7 +17,7 @@
  * repeats, |SEQ_SLIDE |SEQ_ACCENT) }; drums: the pad (0 KICK .. 15 BELL, core.js PADS). At most 128 a pattern. */
 words({
   tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks: ▶ listens to the take here, GENERATE writes its patterns on the FM-1 (the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. 🎲 a new take of the same genre (or only one track\'s): drawn at once, heard with ▶, written with GENERATE. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
-  genGenre: 'Genre', genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genGo: 'GENERATE',
+  genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genGo: 'GENERATE',
   genUndo: '↶ as before', genSeed: 'take', genDone: 'Generated: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
   genPlay: '▶ LISTEN', genStop: '■ STOP', genDust: 'DUST', genDustM: ['slices', 'melody'],
   genSec: 'section', genSecs: ['MAIN', 'INTRO', 'BUILD', 'DROP', 'BREAK', 'OUTRO'],
@@ -49,7 +49,7 @@ words({
     'Ambient: no beat, long strummed lydian chords, a pedal, a slow melody.']
 }, {
   tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes : ▶ écoute la prise ici, GÉNÉRER écrit ses patterns sur le FM-1 (celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu du genre (caisse claire en retard, accords grattés, accents, vélocités), jamais de placement au hasard. 🎲 une autre prise du même genre (ou d\'une seule piste) : dessinée tout de suite, écoutée avec ▶, écrite avec GÉNÉRER. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
-  genGenre: 'Genre', genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
+  genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
   genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Généré : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
   genPlay: '▶ ÉCOUTER', genStop: '■ STOP', genDust: 'DUST', genDustM: ['tranches', 'mélodie'],
   genSec: 'section', genSecs: ['MAIN', 'INTRO', 'MONTÉE', 'DROP', 'BREAK', 'OUTRO'],
@@ -113,7 +113,9 @@ function genPat(steps) {
        * bars still repeat) */
       const w = n => { const q = Math.floor(n.at / 96) % 16; return (q % 4 === 0 ? 0 : q % 2 === 0 ? 16 : 32) + q; };
       notes.sort((a, b) => b.prio - a.prio || w(a) - w(b) || a.at - b.at);
-      const keep = notes.slice(0, 128).map(({ prio, ...n }) => n);
+      /* (the same note twice on a tick, by two rules that agree: once, or it plays twice as loud) */
+      const had = new Set(), one = notes.filter(n => { const k = n.at + ':' + n.note + ':' + n.cond; return !had.has(k) && had.add(k); });
+      const keep = one.slice(0, 128).map(({ prio, ...n }) => n);
       return keep.sort((a, b) => a.at - b.at || a.note - b.note);
     }
   };
@@ -388,7 +390,8 @@ function genPad(g, R, s, sc, root, bus, vr, hum) {
   if (prog.length > 1 && R.chance(0.3)) { const r = R.ri(prog.length); prog = [...prog.slice(r), ...prog.slice(0, r)]; }
   if (prog.length > 2 && R.chance(0.35)) { const i = 1 + R.ri(prog.length - 1); prog[i] += R.chance(0.5) ? 2 : -2; }
   const stack = c.root === false && stack0.length >= 4 ? stack0.slice(1) : stack0;          /* (rootless: the bass has it) */
-  const span = Math.min(s, Math.max(4, Math.floor(Math.min(c.span, s / prog.length) / 4) * 4)), nch = Math.max(1, Math.round(s / span));
+  let span = 32; while (span > 4 && span > Math.min(c.span, s / prog.length)) span >>= 1;                               /* (a chord: 4 steps, half a bar, 1 bar or 2: its changes on the bars, 3 chords too) */
+  const nch = Math.max(1, Math.round(s / span));
   const degs = [...Array(nch)].map((_, k) => prog[k % prog.length]);
   if (nch >= 4 && R.chance(prog.length > 1 ? 0.4 : 0.2) || nch >= 2 && prog.length === 1 && s >= 32 && R.chance(0.3)) {                                   /* (the turnaround: the last chord another) */
     const alt = [4, 6, 2, 5, 3].filter(d => d !== degs[nch - 1] && d !== degs[0]); degs[nch - 1] = R.pickOf(alt);
@@ -617,12 +620,14 @@ function gSection(sec, t, P, s, R, g, bus, sc, root) {
   if (sec === 'build') keep(n => n.at < T - 192);
   if (sec === 'break') keep(n => Math.floor(n.at / 96) % 4 === 0 || R.chance(0.4));
 }
+/* a pattern of the FM-1 as it is heard over s steps: again and again */
+function genLoop(h, s) { const len = Math.max(1, h.steps) * 96, out = []; for (let o = 0; o < s * 96; o += len) for (const n of h.notes) if (n.at < len && o + n.at < s * 96) out.push({ ...n, at: o + n.at }); return out; }
 /* the four patterns of genre g: { [track]: notes }, for the tracks in `which` (the others read from `have`) */
 function genRender(g, o) {
   const s = o.steps, dn = clamp(o.dens / 100 + (G_SEC_DN[o.sec] || 0), 0, 1), vr = (o.vari !== undefined ? o.vari : 50) / 100, hum = (o.hum !== undefined ? o.hum : 50) / 100, bus = genBus(s), out = {};
   const seedOf = t => (o.seed * 7919 + (o.tseed[t] || 0) * 104729 + t * 31 + g.name.length * 13) >>> 0;
   for (const t of [GT.D, GT.P, GT.B, GT.S]) {
-    if (!o.which.includes(t)) { if (o.have && o.have[t]) genBusFrom(bus, t, o.have[t], s); continue; }
+    if (!o.which.includes(t)) { if (o.have && o.have[t]) genBusFrom(bus, t, { notes: genLoop(o.have[t], s) }, s); continue; }
     const R = genRng(seedOf(t));
     let P;
     if (t === GT.D) { P = genDrums(g, R, s, dn, vr, hum); gSection(o.sec, t, P, s, genRng(seedOf(t) + 77), g, bus, o.scale, o.root); genBusFrom(bus, t, P, s); }
@@ -636,7 +641,7 @@ function genRender(g, o) {
 }
 
 /* ---- ▶: the take played in the browser (simple voices: it is the patterns that are heard, not the FM-1's sounds) ---- */
-const GPV = { ac: null, on: false, timer: 0, out: null, steps: 32, bpm: 120, swing: 0, t0: 0, next: 0, noise: null, lastB: 0 };
+const GPV = { ac: null, on: false, wait: false, timer: 0, out: null, steps: 32, bpm: 120, swing: 0, t0: 0, next: 0, noise: null, lastB: 0 };
 function gpvNoise(ac) { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
 function gpvEnv(ac, node, t, a, peak, dec) { const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); node.connect(g); return g; }
 function gpvDrum(ac, dst, pad, t, v) {
@@ -690,7 +695,8 @@ function gpvTick() {
 function genPreviewStop() { GPV.on = false; clearInterval(GPV.timer); if (GEN.playB) GEN.playB.textContent = L('genPlay'); }
 async function genPreview() {
   if (GPV.on) return genPreviewStop();
-  if (GEN.which.length < SHOWN.length) try { await genReadHave(); } catch (e) { GEN.have = null; }
+  if (GPV.wait) return;                                   /* (▶ again while the FM-1 is read: one player) */
+  if (GEN.which.length < SHOWN.length) { GPV.wait = true; try { await genReadHave(); } catch (e) { GEN.have = null; } GPV.wait = false; }
   if (!GPV.ac) { GPV.ac = new AudioContext(); GPV.noise = gpvNoise(GPV.ac); const c = GPV.ac.createDynamicsCompressor(), m = GPV.ac.createGain(); m.gain.value = 0.8; c.connect(m); m.connect(GPV.ac.destination);
     GPV.bus = [0.8, 0.9, 1, 1].map(x => { const g = GPV.ac.createGain(); g.gain.value = x; g.connect(c); return g; }); }
   GPV.ac.resume(); const g = GENRES[GEN.g];
@@ -703,10 +709,7 @@ const genBpm = (g, seed) => g.bpm + genRng(seed * 31 + 7).ri(g.bpm < 100 ? 5 : 9
 /* the take with the page's settings (drawn, played, and what GENERATE writes when every track is ticked) */
 const genOpts = (which, have) => ({ steps: GEN.steps, dens: GEN.dens, vari: GEN.vari, hum: GEN.hum, dmode: GEN.dmode, sec: GEN.sec, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
 const genTake = () => { const out = genRender(GENRES[GEN.g], genOpts(GEN.which, GEN.have));
-  for (const t of SHOWN) if (!GEN.which.includes(t) && GEN.have && GEN.have[t]) {      /* (a track kept: heard and drawn as it is on the FM-1, looped to the length) */
-    const h = GEN.have[t], len = Math.max(1, h.steps) * 96; out[t] = [];
-    for (let o = 0; o < GEN.steps * 96; o += len) for (const n of h.notes) if (o + n.at < GEN.steps * 96) out[t].push({ ...n, at: o + n.at });
-  }
+  for (const t of SHOWN) if (!GEN.which.includes(t) && GEN.have && GEN.have[t]) out[t] = genLoop(GEN.have[t], GEN.steps);      /* (a track kept: heard and drawn as it is on the FM-1, looped to the length) */
   return out; };
 /* the patterns on the FM-1 (for the tracks not ticked): read when ▶ starts, and by GENERATE */
 async function genReadHave() { const have = {}; for (const t of SHOWN) have[t] = await patRead(t, GEN.pt); GEN.have = have; return have; }
@@ -754,7 +757,8 @@ async function genUndo() {
   GEN.undo = null; log(L('genBack'), 'ok'); drawGenUndo();
 }
 function drawGenUndo() { if (GEN.undoB) GEN.undoB.disabled = !GEN.undo; }
-const genRun = f => async () => { try { await f(); } catch (e) { fail(e); } };
+let genBusy = false;                                    /* (a second click while it writes: what ↶ puts back would be the half-written) */
+const genRun = f => async () => { if (genBusy) return; genBusy = true; try { await f(); } catch (e) { fail(e); } finally { genBusy = false; } };
 function drawGen() {
   const P = $('tab_gen'); P.innerHTML = '';
   const c = card(P, L('genTitle'), '', L('genHelp'), 'wide');

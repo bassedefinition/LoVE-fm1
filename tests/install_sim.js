@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * SLOOP 3's installer page run in node against a fake m-bootloader in MIDI MODE ("FM-1 Update"): who it is (0x12),
+ * LoVE's installer page run in node against a fake m-bootloader in MIDI MODE ("FM-1 Update"): who it is (0x12),
  * then the package read with 0x30 requests the way m-bootloader reads it (its header, the entry, flash.bin), the
  * checks it makes, and the area it would write, decrypted with the chip key and compared with build/fw/fw.area. Then a FM-1 running a firmware: the page says to start m-bootloader's menu.
  *   node tests/install_sim.js PAGE.html AREA */
@@ -82,7 +82,7 @@ async function install() {
   const fb = new Uint8Array(size);
   for (let o = 0; o < size; o += 512) fb.set((await read(at + o, Math.min(512, size - o))).slice(0, Math.min(512, size - o)), o);
   check(crc16(fb) === rd16(e, 4), 'flash.bin CRC');
-  check(size <= 0x78000, 'flash.bin ends before 0x78000 (SLOOP 3\'s FM6 bank and SYN kits, then its projects)');
+  check(size <= 0x78000, 'flash.bin ends before 0x78000 (the first DX7 bank, then the projects)');
   /* the area as m-bootloader writes it: decrypted line by line with the chip key */
   const a = fb.slice(0x4000, 0x4000 + AREA.length);
   for (let q = 0; q < a.length; q += 32) enc(a, q, Math.min(32, a.length - q), KEY ^ ((q >> 2) & 0xFFFF));
