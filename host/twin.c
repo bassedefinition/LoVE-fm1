@@ -4268,6 +4268,24 @@ static void sc_omni(void)
     check_project_roundtrip("OMNI");
     { uint8_t k[OMNI_BYTES]; memcpy(k, om, sizeof k); save_project(1); wait_ms(3000); omni_default(om); load_project(0); wait_ms(1500); EXPECT(!memcmp(k, om, sizeof k), "OMNI not kept with the project"); }
     new_project(0); EXPECT(!om[OMV_MODE], "NEW: OMNI still on");
+    /* a controller's pads 120-127: the modes and their settings, from another track */
+#define PADF(n) do { trs3(0x9E, (uint8_t)(120 + (n)), 100); trs3(0x8E, (uint8_t)(120 + (n)), 0); } while (0)
+#define SAID(t) EXPECT(info_live && !strcmp(info, t), "the screen says '%s', not '%s'", info, t)
+    wait_ms(300); turn(ENC_ALGORITHM, 1); PADF(2); EXPECT(trk == 1 && !om[OMV_MODE], "HOLD with no mode: track %d mode %d", trk, om[OMV_MODE]); SAID("OMNI OR SPLIT FIRST");
+    PADF(0); EXPECT(om[OMV_MODE] == OM_OMNI, "pad OMNI: %d", om[OMV_MODE]); SAID("OMNI: BLACK CHORDS, WHITE HARP");
+    if (om[OMV_HOLD]) PADF(2);
+    PADF(2); EXPECT(om[OMV_HOLD], "pad HOLD"); SAID("HOLD ON"); wait_ms(100); shot("omni-pads");
+    { int o0 = om[OMV_PADS + 1]; trs3(0x9E, 123, 100); SAID("MINOR"); keydown(3); keyup(3); EXPECT(om_type == 1, "MINOR held: %d", om_type);
+      trs3(0x9E, 124, 100); SAID("MINOR 7TH"); keydown(3); keyup(3); EXPECT(om_type == 4, "m7: %d", om_type); trs3(0x8E, 123, 0); trs3(0x9E, 115, 100); trs3(0x8E, 115, 0); EXPECT(om_type == 2, "7TH, a chord pad: %d", om_type);
+      trs3(0x8E, 124, 0); keydown(3); keyup(3); EXPECT(om_type == o0 >> 4 && om[OMV_PADS + 1] == o0 && om_heard() == 4, "let go: %d, %d notes", om_type, om_heard()); }
+    PADF(6); EXPECT(arpc[1].mode == AM_UP, "ARP: %d", arpc[1].mode); wait_ms(400); EXPECT(A.n == 4 && lo_n == 1, "the chord held goes to the ARP: %d", A.n); PADF(6); wait_ms(300); EXPECT(!A.n && om_heard() == 4, "ARP off: %d in it, %d heard", A.n, om_heard());
+    { int r0 = om[OMV_RING]; PADF(5); EXPECT(om[OMV_RING] == !r0, "STRING"); PADF(5); } PADF(7); EXPECT(om[OMV_BASS], "ACID"); SAID("ACID FOLLOW"); PADF(7); SAID("ACID FREE");
+    PADF(1); EXPECT(om[OMV_MODE] == OM_SPLIT && !om_heard(), "pad SPLIT: %d, %d left on", om[OMV_MODE], om_heard()); SAID("SPLIT: BASS LEFT, MELODY RIGHT");
+    { int d0 = om[OMV_DROP], e0 = om[OMV_EPIC], f0 = om[OMV_FOLLOW]; PADF(3); EXPECT(om[OMV_DROP] == ((d0 + 1) & 3), "DROP"); PADF(4); EXPECT(om[OMV_EPIC] == !e0, "EPIC"); PADF(5); EXPECT(om[OMV_FOLLOW] == (f0 + 1) % OF_N, "FOLLOW"); wait_ms(100); shot("split-pads"); }
+    keydown(2); EXPECT(om_heard() >= 1, "SPLIT: nothing heard"); PADF(1); keyup(2); wait_ms(200); EXPECT(!om[OMV_MODE] && !om_heard(), "SPLIT again: %d, %d left on", om[OMV_MODE], om_heard()); SAID("SPLIT KEYS OFF");
+    trs3(0x9E, 112, 100); EXPECT(held_on(1) == 3, "off: the chord pads as before, %d", held_on(1)); trs3(0x8E, 112, 0); EXPECT(!held_on(1), "chord left on");
+#undef PADF
+#undef SAID
 }
 /* its listening tests: a file a thing */
 static void sc_omnihear(void)
