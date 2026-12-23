@@ -13,6 +13,7 @@
 #include "engine.h"
 
 #define CAP GB_DLY_FRAMES                     /* stereo frames the borrowed memory holds */
+static __attribute__((noinline)) void rd(const int16_t *b, uint32_t i, float g, float *l, float *r) { float x, y; dl_read(b, i, &x, &y); *l = x * g; *r = y * g; }
 GB_INLINE int16_t s16(float x) { x = gb_clampf(x, -1.0f, 1.0f) * 32767.0f; return (int16_t)(int32_t)x; }
 GB_INLINE float f16(int16_t v) { return (float)v * (1.0f / 32767.0f); }
 GB_INLINE float tanpi(float x) { x = gb_minf(x, 0.47f); float c = gb_sin_turn(0.5f * x + 0.25f); return gb_sin_turn(0.5f * x) / (c > 1e-4f ? c : 1e-4f); }
@@ -93,7 +94,7 @@ GB_SMALL void snd_panic(gb_sound *s)
      * back wrong every block) does not clear 200 KB a block, which left the loop no time (the FM-1 seemed frozen) */
     if (s->panic_quiet) goto states;
     s->panic_quiet = 256;
-    if (s->dly) memset(s->dly, 0, sizeof(int16_t) * GB_DLY_FRAMES * 2);
+    if (s->dly) memset(s->dly, 0, sizeof(int16_t) * GB_DLY_MEM);
     for (int i = 0; i < 8; i++) if (s->rev_line[i]) memset(s->rev_line[i], 0, sizeof(int16_t) * s->rev_n[i]);
     if (s->rev_ap) memset(s->rev_ap, 0, sizeof(int16_t) * GB_REV_AP);
     if (s->hist) memset(s->hist, 0, sizeof(int16_t) * GB_HIST);
@@ -216,7 +217,7 @@ static void pk_end(gb_sound *s)
 {
     gb_punch *p = &s->pk;
     if (p->lend) {                                              /* the delay's memory given back, empty */
-        if (p->lend == 2) memset(s->dly, 0, sizeof(int16_t) * GB_DLY_FRAMES * 2);
+        if (p->lend == 2) memset(s->dly, 0, sizeof(int16_t) * GB_DLY_MEM);
         s->dly_lp[0] = s->dly_lp[1] = 0.0f; p->lend = 0;
     }
     if (p->fx == PK_ECHO) sm_set(&s->dly_time, p->saved_time);
@@ -247,14 +248,15 @@ static int fx_loop(gb_sound *s, float *wl, float *wr)
 {
     gb_punch *p = &s->pk; int16_t *b = s->dly;
     for (int n = 0; n < GB_BLOCK; n++) {
-        if (p->stage == 0) { if (p->wait) { p->wait--; continue; } if (p->lend != 2) continue; p->stage = 1; p->w = 0; }
-        if (p->stage == 1) {
-            b[2 * p->w] = s16(wl[n]); b[2 * p->w + 1] = s16(wr[n]);
-            if (++p->w >= p->len) { p->stage = 2; p->k = 0; }
+        if (p->stage == 0) { if (p->wait) { p->wait--; continue; } if (p->lend != 2) continue; p->stage = 1; p->w = 0; p->at = (uint32_t)n; }
+        if (p->stage == 1) {                                    /* (to the end of the block, or of the loop) */
+            uint32_t c = GB_BLOCK - (uint32_t)n; if (c > p->len - p->w) c = p->len - p->w;
+            dl_write(b, p->at + p->w, wl + n, wr + n, c); n += (int)c - 1;
+            if ((p->w += c) >= p->len) { p->stage = 2; p->k = 0; }
             continue;
         }
-        uint32_t j = p->k; float g = edge(j, p->len);
-        wl[n] = f16(b[2 * j]) * g; wr[n] = f16(b[2 * j + 1]) * g;
+        uint32_t j = p->k;
+        rd(b, p->at + j, edge(j, p->len), &wl[n], &wr[n]);
         if (++p->k >= p->len) p->k = 0;
     }
     return p->stage == 2;
@@ -263,49 +265,48 @@ static int fx_loop(gb_sound *s, float *wl, float *wr)
 static int fx_reverse(gb_sound *s, float *wl, float *wr)
 {
     gb_punch *p = &s->pk; int16_t *b = s->dly; uint32_t C = p->len;
-    for (int n = 0; n < GB_BLOCK; n++) {
-        if (p->stage == 0) { if (p->wait) { p->wait--; continue; } if (p->lend != 2) continue; p->stage = 1; p->w = 0; p->k = 0; }
-        uint32_t wi = (p->k & 1u) * C + p->w;
-        float il = wl[n], ir = wr[n];
-        if (p->k > 0) {
-            uint32_t ri = ((p->k - 1u) & 1u) * C + (C - 1u - p->w); float g = edge(p->w, C);
-            wl[n] = f16(b[2 * ri]) * g; wr[n] = f16(b[2 * ri + 1]) * g;
-        }
-        b[2 * wi] = s16(il); b[2 * wi + 1] = s16(ir);
-        if (++p->w >= C) { p->w = 0; p->k++; if (p->k > 1u) p->stage = 2; }
+    for (uint32_t n = 0; n < GB_BLOCK; ) {
+        if (p->stage == 0) { if (p->wait) { p->wait--; n++; continue; } if (p->lend != 2) break; p->stage = 1; p->w = 0; p->k = 0; p->at = n; }
+        /* one half of the memory written, to the end of the block or of the 1/8, while the other is read */
+        uint32_t half = (p->k & 1u) * (CAP / 2u), was = (half ^ (CAP / 2u)) + ((p->at - C) & (GB_BLOCK - 1u)), c = GB_BLOCK - n;
+        if (c > C - p->w) c = C - p->w;
+        dl_write(b, half + p->at + p->w, wl + n, wr + n, c);
+        for (; c; c--, n++, p->w++) if (p->k > 0) rd(b, was + (C - 1u - p->w), edge(p->w, C), &wl[n], &wr[n]);
+        if (p->w >= C) { p->w = 0; p->k++; p->at = n & (GB_BLOCK - 1u); if (p->k > 1u) p->stage = 2; }
     }
     return p->stage == 2 || p->k > 0;
 }
 /* the tape stop and the half speed: the mix written on, read slower */
-GB_INLINE float rd_ring(const int16_t *b, float r, int c)
+static void rd_ring(const int16_t *b, float at, float g, float *l, float *r)
 {
-    int32_t i = (int32_t)r; if ((float)i > r) i--;
-    float f = r - (float)i; uint32_t a = (uint32_t)i & (CAP - 1u), z = (a + 1u) & (CAP - 1u);
-    float x0 = f16(b[2 * a + c]); return x0 + (f16(b[2 * z + c]) - x0) * f;
+    int32_t i = (int32_t)at; if ((float)i > at) i--;
+    float f = at - (float)i, l0, r0, l1, r1; uint32_t a = (uint32_t)i & (CAP - 1u), z = (a + 1u) & (CAP - 1u);
+    dl_read(b, a, &l0, &r0); dl_read(b, z, &l1, &r1);
+    *l = (l0 + (l1 - l0) * f) * g; *r = (r0 + (r1 - r0) * f) * g;
 }
 static int fx_slow(gb_sound *s, float *wl, float *wr, int half)
 {
     gb_punch *p = &s->pk; int16_t *b = s->dly;
     float T = gb_minf(beat_of(s), 26000.0f), B = gb_minf(beat_of(s), 16000.0f);
+    if (p->stage == 0) { if (p->lend != 2) return 0; p->stage = 1; p->w = 0; p->k = 0; p->r = 0.0f; }
+    dl_write(b, p->w & (CAP - 1u), wl, wr, GB_BLOCK);
     for (int n = 0; n < GB_BLOCK; n++) {
-        if (p->stage == 0) { if (p->lend != 2) continue; p->stage = 1; p->w = 0; p->k = 0; p->r = 0.0f; }
-        uint32_t wi = p->w & (CAP - 1u);
-        b[2 * wi] = s16(wl[n]); b[2 * wi + 1] = s16(wr[n]); p->w++;
+        p->w++;
         if (!half) {                                            /* slower and slower, then still */
             float rate = 1.0f - (float)p->k / T; rate = rate > 0.0f ? rate : 0.0f;
             float g = gb_minf(1.0f, rate * 3.0f);
             p->r += rate; if (p->r > (float)(p->w - 1u)) p->r = (float)(p->w - 1u);
-            wl[n] = rd_ring(b, p->r, 0) * g; wr[n] = rd_ring(b, p->r, 1) * g;
+            rd_ring(b, p->r, g, &wl[n], &wr[n]);
         } else {                                                /* each beat stretched over two */
             uint32_t q = p->k % (uint32_t)(2.0f * B);
             if (q == 0) p->r = (float)(p->w - 1u);
             else p->r += 0.5f;
             float g = gb_minf(1.0f, gb_minf((float)q, 2.0f * B - (float)q) * (1.0f / 64.0f));
-            wl[n] = rd_ring(b, p->r, 0) * g; wr[n] = rd_ring(b, p->r, 1) * g;
+            rd_ring(b, p->r, g, &wl[n], &wr[n]);
         }
         p->k++;
     }
-    return p->stage == 1;
+    return 1;
 }
 /* the rewind: the record slows, stops, and spins backwards faster and faster through the last third of a second */
 static void fx_rewind(gb_sound *s, float *wl, float *wr)

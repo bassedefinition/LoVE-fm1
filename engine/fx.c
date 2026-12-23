@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * The send effects: a stereo tempo delay and an eight-line feedback-delay-network reverb. Lines in 16 bits
- * (RAM is the scarce resource); a tail that has fallen to its last bits is rounded towards zero, so a loop can
- * never hold a tiny pattern for ever (OpenPocket's lesson). Written for this project. */
+ * The send effects: a stereo tempo delay and an eight-line feedback-delay-network reverb. Lines in 16 bits, the
+ * delay's in 12 (RAM is the scarce resource); a tail that has fallen to its last bits is rounded towards zero, so a
+ * loop can never hold a tiny pattern for ever (OpenPocket's lesson). Written for this project. */
 #include "engine.h"
 
 static const uint16_t REV_N[8] = { 1117, 1289, 1453, 1607, 1777, 1949, 2111, 2297 };   /* mutually prime, ~25..52 ms */
@@ -36,11 +36,11 @@ GB_HOT __attribute__((noinline)) static int fx_silent(const float *a, const floa
 GB_SMALL void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low)
 {
     s->dly = mem; s->dly_len = GB_DLY_FRAMES; s->dly_pos = 0;
-    memset(s->dly, 0, sizeof(int16_t) * GB_DLY_FRAMES * 2);
+    memset(s->dly, 0, sizeof(int16_t) * GB_DLY_MEM);
     sm_init(&s->dly_time, GB_SR * 0.375f, 120.0f);           /* a dotted eighth at 120 BPM */
     s->dly_fb = 0.45f; s->dly_damp = 0.3f; s->dly_mix = 1.0f;
     /* the lines: the first five in the block below (low RAM on the FM-1), the last three after the delay */
-    int16_t *hi = mem + GB_DLY_FRAMES * 2, *lo = rev_low ? rev_low : hi + (GB_REV_SAMPLES - GB_REV_LOW);
+    int16_t *hi = mem + GB_DLY_MEM, *lo = rev_low ? rev_low : hi + (GB_REV_SAMPLES - GB_REV_LOW);
     for (int i = 0; i < 8; i++) {
         if (i < 5) { s->rev_line[i] = lo; lo += REV_N[i]; } else { s->rev_line[i] = hi; hi += REV_N[i]; }
         s->rev_n[i] = REV_N[i]; s->rev_pos[i] = 0; s->rev_lp[i] = 0.0f;
@@ -54,6 +54,27 @@ GB_SMALL void fx_init(gb_sound *s, int16_t *mem, int16_t *rev_low)
 /* The delay. Its length is a power of two, so the read index wraps with a mask (no test per sample); the time is
  * kept at GB_BLOCK + 2 frames or more, so nothing this block writes is read in this block. */
 _Static_assert((GB_DLY_FRAMES & (GB_DLY_FRAMES - 1)) == 0, "the delay's length must be a power of two");
+GB_HOT uint32_t dl_write(int16_t *m, uint32_t i, const float *l, const float *r, uint32_t c)
+{
+    union { float f; uint32_t u; } p, x, y; p.u = 0;
+    for (uint32_t n = 0; n < c; n++) {                           /* the loudest */
+        x.f = l[n]; y.f = r[n]; x.u &= 0x7FFFFFFFu; y.u &= 0x7FFFFFFFu;
+        if (x.u > p.u) p.u = x.u;
+        if (y.u > p.u) p.u = y.u;
+    }
+    /* a soft block counts in 16 bits' steps, towards zero (tails die out); a louder one in its own, to the nearest */
+    float st = 4096.0f, h = 0.0f;
+    if (p.f > 2047.0f / 32767.0f) { st = (float)(1 + (int32_t)gb_minf(p.f * (32767.0f * 4096.0f / 2047.0f), 65534.0f)); h = 0.5f; }
+    m[GB_DLY_FRAMES * 3 / 2 + i / GB_BLOCK] = (int16_t)(uint16_t)st;
+    float k = 32767.0f * 4096.0f / st; uint32_t nz = 0;
+    int16_t *lo = m + i; uint8_t *hi = (uint8_t *)(m + GB_DLY_FRAMES) + i;
+    for (uint32_t n = 0; n < c; n++) {
+        float a = gb_clampf(l[n] * k, -2047.0f, 2047.0f), b = gb_clampf(r[n] * k, -2047.0f, 2047.0f);
+        uint32_t w = ((uint32_t)(int32_t)(a + (a < 0.0f ? -h : h)) & 0xFFFu) | (uint32_t)(int32_t)(b + (b < 0.0f ? -h : h)) << 12;
+        lo[n] = (int16_t)w; hi[n] = (uint8_t)(w >> 16); nz |= w;
+    }
+    return nz;
+}
 #define DLY_MIN ((float)(GB_BLOCK + 2))
 GB_HOT void fx_delay(gb_sound *s, const float *dl, const float *dr, float *ol, float *or_)
 {
@@ -81,15 +102,16 @@ GB_HOT void fx_delay(gb_sound *s, const float *dl, const float *dr, float *ol, f
     const uint32_t mask = GB_DLY_FRAMES - 1;
     uint32_t pos = s->dly_pos;
     /* in three passes, each with few live values (16 registers): nothing this block writes is read in it */
-    float yl[GB_BLOCK], yr[GB_BLOCK];
-    GB_UNROLL2
+    float yl[GB_BLOCK], yr[GB_BLOCK], a = 0.0f, b = 0.0f;
+    uint32_t last = ~0u;                                        /* the frame read last: the next one's older neighbour */
     for (int n = 0; n < GB_BLOCK; n++) {                        /* 1. the taps, interpolated */
         tm += dt;
         uint32_t di = (uint32_t)tm; float fr = tm - (float)di;
         uint32_t r0 = (pos + (uint32_t)n - di) & mask, r1 = (r0 - 1u) & mask;
-        float a = from16(d[2 * r0]), b = from16(d[2 * r0 + 1]);
-        yl[n] = a + (from16(d[2 * r1]) - a) * fr;
-        yr[n] = b + (from16(d[2 * r1 + 1]) - b) * fr;
+        if (r1 != last) dl_read(d, r1, &a, &b);                 /* (the first; the time gliding) */
+        float a1 = a, b1 = b;
+        dl_read(d, r0, &a, &b); last = r0;
+        yl[n] = a + (a1 - a) * fr; yr[n] = b + (b1 - b) * fr;
     }
     if (lend) {
         for (int n = 0; n < GB_BLOCK; n++) { float g = 1.0f - (float)(n + 1) * (1.0f / GB_BLOCK); ol[n] += yl[n] * g; or_[n] += yr[n] * g; }
@@ -103,19 +125,18 @@ GB_HOT void fx_delay(gb_sound *s, const float *dl, const float *dr, float *ol, f
         lp0 += (yl[n] + GB_BIAS - lp0) * dmp1; lp1 += (yr[n] + GB_BIAS - lp1) * dmp1;
         yl[n] = lp0; yr[n] = lp1;
     }
-    int32_t nz = 0;
     /* (LoVE) PING-PONG: both sides into the left line alone (at -3 dB), so the crossed feedback throws each echo
      * to the other side: a mono sound bounces left, right, left. Off: each side to its own line (as before, exactly) */
     float pp = s->dly_pp ? 1.0f : 0.0f, ca = 1.0f - 0.29289f * pp, cb = 0.70711f * pp, cc = 1.0f - pp;
     GB_UNROLL2
     for (int n = 0; n < GB_BLOCK; n++) {                        /* 3. in, crossed: left's echo feeds the right */
-        int16_t a = to16(dl[n] * ca + dr[n] * cb + yr[n] * fb), b = to16(dr[n] * cc + yl[n] * fb);
-        d[2 * pos] = a; d[2 * pos + 1] = b; nz |= a | b;
-        pos = (pos + 1u) & mask;
+        float x = dl[n] * ca + dr[n] * cb + yr[n] * fb;
+        yr[n] = dr[n] * cc + yl[n] * fb; yl[n] = x;
     }
+    uint32_t nz = dl_write(d, pos, yl, yr, GB_BLOCK);
     s->dly_quiet = quiet && nz == 0 ? (uint16_t)(s->dly_quiet + (s->dly_quiet < DLY_QUIET)) : 0;
     sm_end(&s->dly_time, st);
-    s->dly_lp[0] = lp0; s->dly_lp[1] = lp1; s->dly_pos = pos;
+    s->dly_lp[0] = lp0; s->dly_lp[1] = lp1; s->dly_pos = (pos + GB_BLOCK) & mask;
 }
 
 /* The reverb: eight lines, a Householder matrix (energy-preserving), damping in each line. Every line is longer

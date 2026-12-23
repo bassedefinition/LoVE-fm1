@@ -258,7 +258,8 @@ typedef struct {
     int8_t fx, want;                        /* the effect running, the effect held (-1 none) */
     uint8_t stage, lend;                    /* lend: the delay's memory borrowed (1 asked, 2 ours) */
     float mix;                              /* how much of it is heard, 0..1 (the fade) */
-    uint32_t t, wait, len, w, k;            /* frames since it began; before its capture; the loop; written; chunk */
+    uint32_t t, wait, len, w, k, at;        /* frames since it began; before its capture; the loop; written; chunk;
+                                             * at: where its capture begins, in step with the memory's blocks */
     float r, prev_pitch;                    /* a read position */
     float st[16];                           /* filters */
     float g, hold[2], ph;
@@ -271,8 +272,8 @@ typedef struct gb_sound {
     gb_track trk[GB_NTRACK];
     uint32_t next_age;
     gb_smooth master;
-    /* the effects (fx.c): lines in 16 bits (OpenPocket's lesson: RAM is the scarce resource) */
-    int16_t *dly; uint32_t dly_len, dly_pos;           /* stereo interleaved, dly_len frames */
+    /* the effects (fx.c): lines in 16 bits, the delay's in 12 (OpenPocket's lesson: RAM is the scarce resource) */
+    int16_t *dly; uint32_t dly_len, dly_pos;           /* dly_len stereo frames (dl_write); dly_pos: a multiple of GB_BLOCK */
     gb_smooth dly_time;                                /* in frames */
     float dly_fb, dly_damp, dly_lp[2];
     int16_t *rev_line[8]; uint32_t rev_n[8], rev_pos[8];
@@ -335,17 +336,29 @@ typedef struct gb_sound {
                                                           until the firmware reads and clears them (the last: before the first voice) */
 } gb_sound;
 
-#define GB_DLY_FRAMES 32768          /* 0.74 s of stereo delay: 128 KB */
+#define GB_DLY_FRAMES 32768          /* 0.74 s of stereo delay */
+#define GB_DLY_MEM (GB_DLY_FRAMES * 3 / 2 + GB_DLY_FRAMES / GB_BLOCK)   /* int16 values it takes: 97 KB (dl_write) */
 #define GB_REV_SAMPLES 14716         /* the reverb's eight lines and its input's allpasses (fx.c REV_N AP_N, added up): 29 KB */
 #define GB_REV_AP 1116               /* the reverb's input allpasses (fx.c AP_N) */
 #define GB_REV_LOW 8359              /* of them, lines 1..5 and the allpasses: in the master bus's memory when there is one */
-#define GB_FX_MEM (GB_DLY_FRAMES * 2 + GB_REV_SAMPLES)     /* int16 values the caller gives snd_init (with a master
+#define GB_FX_MEM (GB_DLY_MEM + GB_REV_SAMPLES)            /* int16 values the caller gives snd_init (with a master
                                                                bus's memory, GB_FX_MEM - GB_REV_LOW are used) */
 #define GB_HIST 8192                 /* the past, for REWIND: 0.37 s, mono, at half the rate (16 KB) */
 #define GB_MODL 1024                 /* the short line: 23 ms stereo (4 KB) */
 #define GB_CHO 2048                  /* the chorus's line: 46 ms, mono in (4 KB) */
 #define GB_PUNCH_MEM (GB_HIST + 2 * GB_MODL + GB_CHO + GB_REV_LOW)   /* int16 values for the master bus (snd_init) */
 void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem);
+/* The delay's memory, which the punch-ins' loops borrow (Loup 2026-12-23: the same 0.74 s in 31 KB less): a stereo frame
+ * in 3 bytes, 12 bits a side, and for each GB_BLOCK frames the step they count in, so that the loudest just fits. The
+ * step is never finer than 16 bits' own: what is under -24 dB is kept as in 16 bits, the same to the bit; what is louder
+ * has its noise some 75 dB under it. In m: the frames' low 16 bits, their high 8, the steps (in 1/4096 of 16 bits'). */
+uint32_t dl_write(int16_t *m, uint32_t i, const float *l, const float *r, uint32_t c);   /* c frames at i, within a block; 0: all silent */
+GB_INLINE void dl_read(const int16_t *m, uint32_t i, float *l, float *r)
+{
+    uint32_t w = (uint16_t)m[i] | (uint32_t)((const uint8_t *)(m + GB_DLY_FRAMES))[i] << 16;
+    float q = (float)(uint16_t)m[GB_DLY_FRAMES * 3 / 2 + i / GB_BLOCK] * (1.0f / (32767.0f * 4096.0f));
+    *l = (float)((int32_t)(w << 20) >> 20) * q; *r = (float)((int32_t)(w << 8) >> 20) * q;
+}
 /* the punch-ins: fx < 0 lets go of the one held */
 void snd_punch(gb_sound *s, int fx);
 /* events, from the sequencer, the keys, MIDI: the owner rules (G5) */
