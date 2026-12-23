@@ -98,6 +98,7 @@ def ccmap(lang):
              ["64", "SUSTAIN", F("64 et plus : tenu", "64 or more: held")],
              ["74 · 71", "CUTOFF · RESONANCE", F("du son s’il en a ; CC 74 règle sinon le filtre de la piste (64 = neutre)", "the sound’s, if it has them; CC 74 otherwise sets the track’s filter (64 = neutral)")],
              ["73 · 75 · 72", "ATK · DEC · REL", F("comme CC 47, 48, 50 ; pour HALO, voir CC 108 à 110", "as CC 47, 48, 50; for HALO, see CC 108 to 110")],
+             ["106 · 107 · 108 · 109", "STOP · PLAY · REC · TAP", F("sur le canal 1, par l’entrée TRS seulement : les boutons de la FM-1, à l’appui", "on channel 1, from the TRS in only: the FM-1’s buttons, on the press")],
              ["76 · 5", "LFO RATE · GLIDE", F("comme CC 55, 81", "as CC 55, 81")],
              ["0 + Program Change", F("LE SON", "THE SOUND"), F("DUST : vos cases remplies, dans l’ordre ; PULSE : ses 9 kits ; HALO : banques 9 à 11, les nappes DX7", "DUST: your filled slots, in order; PULSE: its 9 kits; HALO: banks 9 to 11, the DX7 pads")],
              ["120 · 123 · 121", F("TOUT COUPER · REMISE À ZÉRO", "ALL OFF · RESET"), ""]])
@@ -169,9 +170,9 @@ def minilab(lang):
            '<li>In <b>MIDI Control Center</b> (Arturia, free), import the 5 <code>.minilab3</code> files given with this manual, then store them in User slots 1 to 5: MAIN, DUST, HALO, ACID, PULSE.</li>'
            '<li>Leave the MiniLab’s keyboard on <b>channel 1</b>. Nothing to set on the FM-1.</li></ol>')
          + '<div class="tip"><p>' + F('Changez de programme et touchez un contrôle : la FM-1 passe sur la piste, le clavier aussi. L’écran nomme ce que vous tournez. '
-                                     'Le réglage part de sa valeur en place, sans saut. S’il est déjà au bout, tournez dans l’autre sens.',
+                                     'Le réglage part de sa valeur en place, sans saut. S’il est déjà au bout, tournez dans l’autre sens. <b>Shift + pad 2</b> : les pads A ou B. <b>Shift + STOP, PLAY, REC</b> : ceux de la FM-1.',
                                      'Change program and touch a control: the FM-1 goes to the track, and so does the keyboard. The screen names what you turn. '
-                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way.') + '</p></div>')
+                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way. <b>Shift + pad 2</b>: pads A or B. <b>Shift + STOP, PLAY, REC</b>: the FM-1’s own.') + '</p></div>')
     for t, (sub, kn, fd, a, bb) in progs().items():
         b += (f'<div class="mlp {CLS[t]}"><div class="mt">{t} <small>{sub}</small></div><div class="top"><div class="kn">' + "".join(f"<div><i></i>{x}</div>" for x in kn)
               + '</div><div class="fd">' + "".join(f"<div><i></i>{x}</div>" for x in fd) + '</div></div><div class="pd"><b>PADS A</b>'

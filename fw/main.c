@@ -3268,13 +3268,14 @@ COLD static void midi_program(int t, int pc, int bank)
  * track chosen; -1 none */
 COLD static int surf_prog(int cc)
 {
-    static const uint8_t C[4][9] = { { 87, 89, 90, 102, 103, 15, 16, 17, 18 }, { 41, 43, 45, 55, 19, 108, 109, 110, 50 },
-                                     { 39, 40, 41, 43, 45, 42, 48, 46, 108 }, { 33, 34, 35, 36, 15, 16, 17, 18, 0 } };
+    static const uint8_t C[4][9] = { { 87, 89, 90, 102, 103, 15, 16, 17, 18 }, { 41, 43, 45, 55, 19, 110, 50, 0, 0 },
+                                     { 39, 40, 41, 43, 45, 42, 48, 46, 0 }, { 33, 34, 35, 36, 15, 16, 17, 18, 0 } };
     if (cc == 91 || cc == 93 || cc == 94) return trk;
     if (cc >= 116 && cc < 120) return 3;
     for (int i = 0; i < 5; i++) { int t = i ? i - 1 : trk; for (int k = 0; k < 9; k++) if (cc && C[t][k] == cc) return t; }
     return -1;
 }
+COLD static void tap_tempo(void);
 COLD static void midi_in(const midi_msg *m, uint32_t now)
 {
     if (m->st < 0xF0) t_midi_play = now;            /* (played from outside: no bank prepared meanwhile) */
@@ -3307,6 +3308,15 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     int keys = ch == 0;
     if (ch == 0 && surf_on && m->src == MIDI_FROM_TRS && MC.in == MIDI_IN_TRACKS) ch = 8;   /* (its keys, on channel 1 as they come: the track the program chose) */
     if (ty == 0xB0 && MC.in != MIDI_IN_OFF && (ml_cc(m->d1, m->d2) || mix_cc(m->d1, m->d2, m->src))) return;   /* (a learned CC: the player's, any channel; the mixer's) */
+    /* (LoVE, Loup: "shift + play stop record du minilab") the controller's transport, on its keys' channel: CC 106 STOP, 107 PLAY,
+     * 108 REC as the buttons tapped, 109 TAP; 105 (LOOP) nothing. On the press; no sound takes them from there */
+    if (keys && ty == 0xB0 && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && m->d1 >= 105 && m->d1 < 110) {
+        int run = Q.playing || ft_on || countin;
+        if (!m->d2) return;
+        if (m->d1 == 109) tap_tempo();
+        else if (m->d1 == 108 || (m->d1 == 107 && !run) || (m->d1 == 106 && run)) { uint32_t b = 1u << (m->d1 == 108 ? BTN_REC : BTN_PLAY); rm_pr |= b; rm_rel |= b; }
+        return;
+    }
     int st1 = keys && surf_on && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && ty == 0xB0 ? surf_prog(m->d1) : -1;
     if (st1 >= 0) { surf(m->src, st1); midi_control(0, st1, m->d1, m->d2, m->d1); return; }
     /* (LoVE, Loup: "the sampler, an MPC side, on the pads") the pads of a controller (channel 10, notes 36-51: the MiniLab's
