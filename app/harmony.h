@@ -31,22 +31,28 @@ int harm_plus_of_key(int key);                    /* the CHORD+ bit of a black k
 /* a white key's chord, named (C, Dm, Bdim, G7...): what the SEL screen shows on its tile */
 void harm_chord_label(const harm_cfg *c, int white, char *out);
 
-/* ---- (LoVE) OMNI: the PAD as an Omnichord. The keys (0..26: F3..G5) are chord buttons and a harp.
- *   SPLIT (as OFFWORLD's split): left of the split point, the white keys pick the scale's chords (F3 = I, G3 = II ..
- *         E4 = VII with the split at 12, F4), the black keys are CHORD+ (F# minor / major, G# 7th, A# sus4, C# 9th,
- *         D# inversion); from the split point up, every key is a string
- *   FOMNI (as FoMni-1): the 11 black keys pick the chords (I .. VII, then I .. IV with their 7th), the 16 white keys
- *         are the strings
- * A string plays the chord's notes upwards, as the Omnichord's strum plate: string s = the chord's (s mod n)-th note,
- * (s / n) octaves up, from the octave of `oct` (0: the chord's root around C3). Portable, no state. */
-enum { OMNI_SPLIT, OMNI_FOMNI };
-enum { OMNI_NONE, OMNI_CHORD, OMNI_PLUS, OMNI_STRING };
-typedef struct { uint8_t layout, split; int8_t oct; } omni_cfg;     /* split: the harp's first key (SPLIT), 12 = F4 */
-/* what a key is: OMNI_CHORD (*v the degree, *plus a CHORD+ it brings: FOMNI's 7ths), OMNI_PLUS (*v the CHORD+ bit),
- * OMNI_STRING (*v the string) */
-int omni_key(const omni_cfg *o, int key, int *v, int *plus);
-/* the chord of a degree (0 = I) in c's key and scale (c->chord: its colour, CH_OFF as TRIAD), with CHORD+: its notes,
- * lowest first (up to 5), the root in the octave from C3 */
-int omni_chord(const harm_cfg *c, int degree, int plus, uint8_t *out);
-/* a string's note over a chord (its notes, n of them, as omni_chord gave them) */
-int omni_string(const omni_cfg *o, const uint8_t *chord, int n, int string);
+/* ---- (LoVE) OMNI: HALO's two split keyboards, after two FM-1 firmwares (README, Credits). Notes in, notes out: the FM-1's
+ * keys are the notes 53..79 (F3..G5), a MIDI keyboard's its own. Portable, no state.
+ *   SPLIT (OFFWORLD's): left of the POINT the keys play DROP octaves down, their lowest note the ROOT; from it up the
+ *         melody FOLLOWs: OFF as played, SNAP down to the scale from the root, WHITE the scale on the white keys, or (LoVE's
+ *         own) HARP: the white keys strum the notes held on the left. EPIC: root, fifth and octave from one key
+ *   OMNI  (FoMni's, the Omnichord): the black keys are 11 chord buttons, the white ones the strum plate: each three keys the
+ *         chord's root, 3rd and 5th, folded into a window an octave higher each time */
+enum { OM_OFF, OM_SPLIT, OM_OMNI };
+enum { OF_OFF, OF_SNAP, OF_WHITE, OF_HARP, OF_N };
+#define OC_N 9                                    /* the chord types: "" m 7 M7 m7 dim aug sus4 add9 */
+#define OMNI_BTN 11
+/* the settings, a byte each, as a project keeps them */
+enum { OMV_MODE, OMV_HOLD, OMV_POINT, OMV_XPOINT, OMV_FOLLOW, OMV_DROP, OMV_EPIC, OMV_SUS, OMV_RING, OMV_LEVEL, OMV_BASS,
+       OMV_PADS, OMNI_BYTES = OMV_PADS + OMNI_BTN };   /* POINT: a note, the FM-1's; XPOINT: a MIDI keyboard's; RING: 0 RING 1 FOLLOW; PADS: root | type << 4 */
+extern const char *const omni_type_name[OC_N];
+void omni_default(uint8_t *o);
+void omni_check(uint8_t *o);                      /* out of range: the default */
+int omni_button(int n);                           /* a black key's chord button 0..10, -1 a white key */
+int omni_chord(int root, int type, uint8_t *out); /* the bass (C2..B2) and the three notes (F#3..F4), lowest first: 4 */
+int omni_string(int root, int type, int n, int oct);   /* the note a white key n plucks */
+int omni_follow(int follow, int scale, int root, int point, int n);   /* the melody's note for the key n, -1: none */
+int omni_harp(const uint8_t *low, int nlow, int root, int point, int n);   /* FOLLOW HARP, -1: none */
+int omni_fifth(int scale, int root, int n);       /* EPIC's fifth over n: the scale's note nearest it (scale < 0: perfect) */
+int omni_shift(int scale, int key, int root, int pc);   /* how far a bass written in key moves its note pc to follow root */
+void omni_name(const uint8_t *n, int cnt, int root, char *out);   /* the chord these notes make: "Am7" (9 bytes) */

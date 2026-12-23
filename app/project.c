@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * A project as bytes (project.h). Written for this project. */
 #include "project.h"
+#include "harmony.h"
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 37u                              /* one more at each change of these bytes. A file of another version is refused
+#define PVERSION 38u                              /* one more at each change of these bytes. A file of another version is refused
                                                    * (LoVE, Loup 2026-12-23: a clean firmware first; to 5.80 all since 1 were read).
                                                    * The numbers in the comments below: the version that brought each part */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
@@ -215,6 +216,7 @@ static void save_tail(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int i = 0; i < 16; i++) w8(&w, q->nsw[i]);   /* 33: each drum sound's swing (0: the track's) */
     for (int i = 0; i < PRJ_NPAT * PRJ_SCN; i++) w8(&w, x && x->scn && i < SEQ_NPAT * PRJ_SCN ? x->scn[i / PRJ_SCN][i % PRJ_SCN] : 0u);   /* 36: each scene's name and colour */
     for (int i = 0; i < SEQ_NTRK * PRJ_NPAT * PRJ_CLN; i++) w8(&w, x && x->cln && i < SEQ_NTRK * SEQ_NPAT * PRJ_CLN ? x->cln[i] : 0u);   /* 37: each clip's name */
+    { uint8_t o[OMNI_BYTES]; omni_default(o); for (int i = 0; i < OMNI_BYTES; i++) w8(&w, x && x->omni ? x->omni[i] : o[i]); }   /* 38: HALO's split keyboard */
     *wp = w;
 }
 static __attribute__((noinline)) uint32_t tail_len(const seq_t *q, const gb_sound *s, const project_extra *x)
@@ -422,6 +424,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     chk.n += 16u;
     chk.n += PRJ_NPAT * PRJ_SCN;
     chk.n += SEQ_NTRK * PRJ_NPAT * PRJ_CLN;
+    chk.n += OMNI_BYTES;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -635,6 +638,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     if (x && x->ukit) { x->pkit = 0; for (int k = 0; k < PRJ_NUKIT; k++) for (int l = 0; l < 16; l++) drum_dv_default(x->ukit[k][l], l); }
     if (x && x->scn) { memset(x->scn, 0, SEQ_NPAT * PRJ_SCN); }
     if (x && x->cln) { memset(x->cln, 0, SEQ_NTRK * SEQ_NPAT * PRJ_CLN); }   /* (37: the clips' names) */   /* (36: the scenes' names) */
+    if (x && x->omni) omni_default(x->omni);
     if (x) for (int i = 0; i < 16; i++) { x->kvol[i] = 100u; if (x->kpit) { x->kpit[i] = 0; x->kdec[i] = 127u; x->kply[i] = 1u; } }   /* (29/30: DUST's KIT cells) */
     { /* 28: PULSE's kits */
         uint32_t pk = r8(&r), nk = r8(&r);
@@ -648,6 +652,8 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (int i = 0; i < 16; i++) { uint32_t w = r8(&r); q->nsw[i] = (uint8_t)(w > 101u ? 0u : w); }   /* 33: the drum sounds' swing */
         for (int i = 0; i < PRJ_NPAT * PRJ_SCN; i++) { uint32_t c = r8(&r); if (x && x->scn && i < SEQ_NPAT * PRJ_SCN) x->scn[i / PRJ_SCN][i % PRJ_SCN] = (uint8_t)c; }   /* 36: the scenes' names, colours */
         for (int i = 0; i < SEQ_NTRK * PRJ_NPAT * PRJ_CLN; i++) { uint32_t c = r8(&r); if (x && x->cln && i < SEQ_NTRK * SEQ_NPAT * PRJ_CLN) x->cln[i] = (uint8_t)c; }   /* 37: the clips' names */
+        for (int i = 0; i < OMNI_BYTES; i++) { uint32_t c = r8(&r); if (x && x->omni) x->omni[i] = (uint8_t)c; }   /* 38: HALO's split keyboard */
+        if (x && x->omni) omni_check(x->omni);
     }
     if (q->hist) q->hist->n_undo = q->hist->n_redo = 0;
     return 0;

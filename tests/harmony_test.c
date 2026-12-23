@@ -64,31 +64,35 @@ int main(void)
             for (int i = 1; i < n; i++) if (o[i] < o[i - 1] || o[i] > 127) bad++;
         }
     CHECK(!bad, "%d bad note lists", bad);
-    /* (LoVE) OMNI: chord buttons and a harp */
+    /* (LoVE) OMNI: OFFWORLD's split, FoMni's chord buttons and strum plate */
     {
-        harm_cfg h = { 0, 1, KEYS_OFF, CH_OFF, 0 };          /* C major */
-        omni_cfg o = { OMNI_SPLIT, 12, 0 };
-        int v, pl;
-        CHECK(omni_key(&o, 0, &v, &pl) == OMNI_CHORD && v == 0, "SPLIT: F3 is the I chord");
-        CHECK(omni_key(&o, 11, &v, &pl) == OMNI_CHORD && v == 6, "SPLIT: E4 is VII (%d)", v);
-        CHECK(omni_key(&o, 1, &v, &pl) == OMNI_PLUS && v == CP_MINMAJ, "SPLIT: F#3 minor / major");
-        CHECK(omni_key(&o, 3, &v, &pl) == OMNI_PLUS && v == CP_7TH, "SPLIT: G#3 the 7th");
-        CHECK(omni_key(&o, 12, &v, &pl) == OMNI_STRING && v == 0, "SPLIT: F4 the first string");
-        CHECK(omni_key(&o, 26, &v, &pl) == OMNI_STRING && v == 14, "SPLIT: G5 the 15th string");
-        uint8_t ch[5]; int n = omni_chord(&h, 0, 0, ch);
-        CHECK(n == 3 && ch[0] == 48 && ch[1] == 52 && ch[2] == 55, "C: %d %d %d", ch[0], ch[1], ch[2]);
-        n = omni_chord(&h, 4, CP_7TH, ch);
-        CHECK(n == 4 && ch[0] == 55 && ch[3] == 65, "G7: %d .. %d", ch[0], ch[3]);
-        n = omni_chord(&h, 1, CP_MINMAJ, ch);
-        CHECK(n == 3 && ch[1] == 54, "D (from Dm): its third %d", ch[1]);
-        n = omni_chord(&h, 0, 0, ch);
-        CHECK(omni_string(&o, ch, n, 0) == 60 && omni_string(&o, ch, n, 1) == 64 && omni_string(&o, ch, n, 3) == 72, "strings C4 E4 .. C5");
-        o.oct = -1; CHECK(omni_string(&o, ch, n, 0) == 48, "the harp an octave down");
-        o = (omni_cfg){ OMNI_FOMNI, 12, 0 };
-        CHECK(omni_key(&o, 1, &v, &pl) == OMNI_CHORD && v == 0 && !pl, "FOMNI: F#3 the I chord");
-        CHECK(omni_key(&o, 0, &v, &pl) == OMNI_STRING && v == 0, "FOMNI: F3 the first string");
-        int bk = 0; for (int k = 0; k <= 26; k++) if (omni_key(&o, k, &v, &pl) == OMNI_CHORD) { bk++; if (bk == 8) CHECK(v == 0 && pl == CP_7TH, "FOMNI: the 8th black key, I7"); }
-        CHECK(bk == 11, "FOMNI: 11 chord buttons (%d)", bk);
+        uint8_t om[OMNI_BYTES], ch[5]; char nm[10];
+        omni_default(om);
+        CHECK(om[OMV_MODE] == OM_OFF && om[OMV_PADS] == 5 && om[OMV_PADS + 10] == (9 | 2 << 4), "the settings at first: F .. A7");
+        om[OMV_POINT] = 200; om[OMV_PADS + 3] = 0xFF; omni_check(om);
+        CHECK(om[OMV_POINT] == 60 && om[OMV_PADS + 3] == (2 | 1 << 4), "out of range: the defaults");
+        CHECK(omni_button(54) == 0 && omni_button(61) == 3 && omni_button(66) == 5 && omni_button(78) == 10 && omni_button(60) == -1, "the buttons F#3 .. F#5");
+        CHECK(omni_button(49) == 8 && omni_button(51) == 9, "a 25-key keyboard from C3: C#3 D#3 the 9th, the 10th (%d %d)", omni_button(49), omni_button(51));
+        omni_chord(0, 0, ch); CHECK(ch[0] == 36 && ch[1] == 55 && ch[2] == 60 && ch[3] == 64, "C: C2 G3 C4 E4 (%d %d %d %d)", ch[0], ch[1], ch[2], ch[3]);
+        /* each three keys an octave: C E G folded into F#2..F3, F#3..F4 .. */
+        CHECK(omni_string(0, 0, 53, 0) == 48 && omni_string(0, 0, 55, 0) == 52 && omni_string(0, 0, 57, 0) == 43 && omni_string(0, 0, 59, 0) == 60, "C's first strings");
+        CHECK(omni_string(0, 0, 79, 0) == 108 && omni_string(0, 0, 52, 0) == 31 && omni_string(0, 0, 54, 0) == -1, "its last, one under the first (%d %d)", omni_string(0, 0, 79, 0), omni_string(0, 0, 52, 0));
+        /* OFFWORLD's own test (tests/split.txt): A under the split, C4 the point: C4 plays A3, D4 B3; G minor, SNAP: C#4 plays C4 */
+        CHECK(omni_follow(OF_WHITE, 0, 9, 60, 60) == 57 && omni_follow(OF_WHITE, 0, 9, 60, 62) == 59 && omni_follow(OF_WHITE, 0, 9, 60, 61) == -1, "WHITE over A");
+        CHECK(omni_follow(OF_SNAP, 2, 7, 60, 61) == 60 && omni_follow(OF_OFF, 2, 7, 60, 61) == 61, "SNAP over G, OFF");
+        { static const uint8_t L[3] = { 45, 48, 52 }; CHECK(omni_harp(L, 3, 9, 60, 60) == 57 && omni_harp(L, 3, 9, 60, 62) == 60 && omni_harp(L, 3, 9, 60, 65) == 69, "HARP over Am: A3 C4 E4 A4");
+          omni_name(L, 3, 9, nm); CHECK(!strcmp(nm, "Am"), "named %s", nm); }
+        CHECK(omni_fifth(2, 9, 71) == 79 || omni_fifth(2, 9, 71) == 77, "EPIC on B in A minor: F or G"); CHECK(omni_fifth(-1, 0, 60) == 67, "a perfect fifth");
+        CHECK(omni_shift(1, 0, 2, 4) == 1 && omni_shift(1, 0, 2, 0) == 2 && omni_shift(1, 0, 7, 0) == -5 && omni_shift(1, 0, 10, 4) == -2, "the bass over D, G, Bb in C major");
+        static const char *const NM[OC_N] = { "D", "Dm", "D7", "DM7", "Dm7", "Ddim", "D+", "Dsus", "Dadd9" };
+        for (int i = 0; i < OC_N; i++) { omni_chord(2, i, ch); omni_name(ch, 4, 2, nm); CHECK(!strcmp(nm, NM[i]), "type %d named %s", i, nm); }
+        int bad2 = 0;
+        for (int r = 0; r < 12; r++) for (int n = 0; n < 128; n++) {
+            for (int ty = 0; ty < OC_N; ty++) for (int o2 = -3; o2 <= 3; o2++) { int x = omni_string(r, ty, n, o2); if (x != -1 && (x < 24 || x > 108)) bad2++; }
+            for (int s = 0; s < SCALE_N; s++) { int d = omni_shift(s, 3, r, n % 12); if (d < -9 || d > 9) bad2++; if (n >= 60) for (int f = 0; f < OF_HARP; f++) { int x = omni_follow(f, s, r, 60, n); if (x < -1 || x > 127) bad2++; } }
+            int b = omni_button(n); if (b < -1 || b > 10) bad2++;
+        }
+        CHECK(!bad2, "%d notes out of range", bad2);
     }
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
