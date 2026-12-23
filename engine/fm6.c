@@ -121,6 +121,7 @@ static const float LFO_HZ[100] = {
     25.746653f, 27.173913f, 27.578599f, 29.052876f, 30.693677f, 31.191516f, 32.658393f, 34.317090f, 34.674064f, 36.416606f,
     38.197097f, 38.550501f, 40.387722f, 40.749796f, 42.625746f, 44.326241f, 44.883303f, 46.772685f, 48.590865f, 49.261084f };
 
+#define ATK_SLOW 22
 static void add99(uint8_t *r, int d) { d += *r; *r = (uint8_t)(d < 0 ? 0 : d > 99 ? 99 : d); }
 /* the track's patch made again if anything changed; now: a note starts, the new sound at once (no block of the old) */
 GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
@@ -156,7 +157,9 @@ GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
             E->dt[k] = 0.0f;
             if ((car >> k) & 1u) {
                 E->dt[k] = (float)SPREAD[n++] * step;
-                add99(&o->r[0], -e[8]); add99(&o->r[1], -e[9]); add99(&o->r[2], -e[9]); add99(&o->l[2], e[10] * 3 / 2); add99(&o->r[3], -e[11]);
+                /* ATK: never slower than ATK_SLOW (some 3 s), unless the sound itself is: at the top a pad stayed silent */
+                { int own = o->r[0]; add99(&o->r[0], -e[8]); if (e[8] > 0 && o->r[0] < ATK_SLOW) o->r[0] = (uint8_t)(own < ATK_SLOW ? own : ATK_SLOW); }
+                add99(&o->r[1], -e[9]); add99(&o->r[2], -e[9]); add99(&o->l[2], e[10] * 3 / 2); add99(&o->r[3], -e[11]);
                 continue;
             }
             if (!o->mode) { int c = o->fc + e[3]; o->fc = (uint8_t)(c < 0 ? 0 : c > 31 ? 31 : c); }
