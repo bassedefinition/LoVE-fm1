@@ -51,7 +51,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.81"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.82"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -324,7 +324,8 @@ COLD static const pdesc *pdesc_of(int engine, int k)
         return engine == ENG_FM6 ? &fb : &none;
     }
     if (k == SP_FTYPE && engine == ENG_ACID) return &ACID_FLT;   /* (LoVE, Loup) the 303's filter: DIODE, PURE, ANALOG */
-    return k < 8 ? &gb_edesc[engine < ENG_N ? engine : 0].p[k] : &SP_UI[k];
+    const pdesc *d = k < 8 ? &gb_edesc[engine < ENG_N ? engine : 0].p[k] : &SP_UI[k];
+    return d->name ? d : &none;   /* (an engine's own extras, SP_X*, on another engine: no name) */
 }
 /* the values a lock can be on (ALGORITHM, a step held) */
 static const int8_t LOCKABLE[] = { SP_E4, SP_E5, SP_EFLT, SP_ATK, SP_DEC, SP_SUS, SP_REL, SP_E0, SP_E1, SP_E2, SP_E3, SP_E6, SP_E7,
