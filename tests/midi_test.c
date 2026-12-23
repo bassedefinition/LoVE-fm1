@@ -133,6 +133,13 @@ int main(void)
         uint8_t other[6] = { 0xF0, 0x22, 0x24, 0x35, 0x7D, 0xF7 };
         CHECK(ed_parse(other, 6, back, sizeof back, &n) < 0, "not ours");
     }
+    {   /* (LoVE) the full map: 48 places, one CC each, none on a CC the standard ones or the mixer (20-31) use */
+        int seen[48] = { 0 }, n = 0;
+        for (int c = 0; c < 128; c++) { int k = midi_cc_place(c); if (k < 0) continue; n++;
+            CHECK(k < 48 && !seen[k], "CC %d: place %d", c, k); if (k < 48) seen[k] = 1;
+            CHECK(midi_cc(c).what == CC_NONE && !(c >= 20 && c < 32), "CC %d has two uses", c); }
+        CHECK(n == 48 && midi_cc_place(39) == 0 && midi_cc_place(77) == 25 && midi_cc_place(110) == 47, "%d places", n);
+    }
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

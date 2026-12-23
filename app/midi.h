@@ -59,6 +59,13 @@ int midi_drum_out(int pad, int map);            /* a drum sound: its note */
 enum { CC_NONE, CC_PARAM, CC_LEVEL, CC_PAN, CC_SEND_DLY, CC_SEND_REV, CC_SEND_CHO, CC_BRIGHT, CC_RES, CC_SUSTAIN,
        CC_ALL_OFF, CC_RESET };
 typedef struct { uint8_t what, param; } midi_cc_dest;
+/* (LoVE) the full map, one CC a value whatever the controller: CC 39-63, 77-90, 102-110 are places 0..47, in order. On a
+ * synth track: its values SP_E0 .. SP_X2 (engine.h); on PULSE: its 16 sounds' LEVEL, then their DECAY, then their TONE */
+int midi_cc_place(int cc);                      /* 0..47, -1 none */
+/* (LoVE) a controller's LoVE programs, known by their channels (0..15), nothing to set on the FM-1: 10-13 the tracks'
+ * (the track follows, each value taken softly), 14 the launches, the punch-ins, HALO's chords (fw/main.c surf_note) */
+#define MIDI_CH_SURF 10
+#define MIDI_CH_PADS 14
 midi_cc_dest midi_cc(int cc);                   /* (CC_BRIGHT, CC_RES: the engine's cutoff, resonance) */
 
 /* ---- the clock in: 24 pulses a beat. The sequencer goes by the pulses, smoothly between two of them (from the

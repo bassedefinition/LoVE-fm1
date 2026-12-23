@@ -24,6 +24,7 @@ void tw_draw_cost(void);                    /* a tile drawn: TWIN_DRAW_US of the
 void tw_flash_cut(void);
 int tw_flash_busy_now(void);
 int tw_usb_put_in(const uint8_t pk[4]);
+void tw_trs_put(uint8_t b);                    /* a byte on the TRS MIDI jack */
 int tw_usb_in_empty(void);
 uint32_t tw_usb_take_out(uint8_t (*out)[4], uint32_t cap);
 /* the twin's side (twin.c) */

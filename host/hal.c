@@ -408,7 +408,9 @@ void usb_by_tick(void) { }
 void usb_audio_put(const int32_t *lr24, uint32_t frames) { (void)lr24; (void)frames; }
 void usb_audio_rate(int mode) { (void)mode; }
 void trs_midi_open(void) { }
-int trs_midi_byte(void) { return -1; }
+static uint8_t trs_q[4096]; static uint32_t trs_r, trs_w;
+void tw_trs_put(uint8_t b) { trs_q[trs_w++ % 4096] = b; }
+int trs_midi_byte(void) { return trs_r == trs_w ? -1 : trs_q[trs_r++ % 4096]; }
 int tw_pot = 512;
 void adc_init(void) { }
 int32_t tw_batt = 600;                     /* (3.3.6) the battery's ADC: 4.06 V, about 85 % */

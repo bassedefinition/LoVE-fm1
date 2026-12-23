@@ -44,6 +44,7 @@ run recsave recsave -                    # 3.4.1 (the monkey, seed 6): REC armed
 run selwalk selwalk -                    # 4.0.8: every button's pages, SELECT right and left
 run saveproj saveproj -                  # 4.0.4: SAVE > PROJECT (SAVE, NEW)
 run keptproj keptproj -                  # LoVE: a project this firmware cannot read (a newer one's): never saved over by itself
+run surf surf -                          # LoVE: a controller's programs by the TRS jack: the track follows, PULSE groups, HALO chords
 run allend allend -                      # LoVE: every note ends: ARP turned on under held keys, KBD HOLD past 16 notes, ALL NOTES OFF
 run ownthings ownthings -                # LoVE: NEW during a mix lock, your sounds on their own track, MOTION REC in one undo
 run dlytime dlytime -                    # LoVE: the delay in time at every tempo, ECHO let go

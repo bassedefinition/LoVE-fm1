@@ -3422,7 +3422,7 @@ static void sc_shape(void)
     tap(B_SEQ); wait_ms(300);
     tapkey(3); wait_ms(150);                                       /* (the grid: a black key picks SNARE) */
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.54: EDIT = SOUND; SELECT: SOURCE) */
-    EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT && V.dpage == 3, "EDIT x 3 on the drums: not the 1st sound page (page %d, view %d %d)", sticky, V.page, V.dpage);
+    EXPECT(sticky == PG_DSHAPE && V.page == UI_KIT, "EDIT x 3 on the drums: not the 1st sound page (page %d, view %d)", sticky, V.page);
     gb_patch *p = &S.trk[dt].patch;
     int n = V.drum_sel, pi0 = drum_knob_get(p, n, GB_DK_PITCH), k0 = drum_knob_get(p, 0, GB_DK_PITCH);
     turn(ENC_KNOB2, 3); wait_ms(100);
@@ -3431,22 +3431,22 @@ static void sc_shape(void)
     EXPECT(V.knob[0].label && !strcmp(V.knob[0].label, "MODEL") && V.knob[1].label && !strcmp(V.knob[1].label, "PITCH"), "the 1st page's knobs' names");
     shot("shape");
     tap(B_LFO); wait_ms(200);                                     /* (5.55: FILTER on LFO, AMP on ENV) */
-    EXPECT(sticky == PG_DFILT && V.dpage == 4 && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "SEL: not FILTER (page %d, view %d)", sticky, V.dpage);
+    EXPECT(sticky == PG_DFILT && V.knob[0].label && !strcmp(V.knob[0].label, "TONE"), "SEL: not FILTER (page %d)", sticky);
     int t0 = drum_knob_get(p, n, GB_DK_TONE);
     turn(ENC_KNOB1, -4); wait_ms(100);
     shot("filter");
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
-    EXPECT(sticky == PG_DMOTION && V.dpage == 5 && V.knob[0].label && !strcmp(V.knob[0].label, "PUNCH"), "SEL: not HIT (page %d)", sticky);
+    EXPECT(sticky == PG_DMOTION && V.knob[0].label && !strcmp(V.knob[0].label, "PUNCH"), "SEL: not HIT (page %d)", sticky);
     int u0 = drum_knob_get(p, n, GB_DK_PUNCH);
     turn(ENC_KNOB1, 3); wait_ms(100);
     EXPECT(drum_knob_get(p, n, GB_DK_TONE) == t0 - 4 && drum_knob_get(p, n, GB_DK_PUNCH) == u0 + 3, "TONE %d (%d), PUNCH %d (%d)",
            drum_knob_get(p, n, GB_DK_TONE), t0 - 4, drum_knob_get(p, n, GB_DK_PUNCH), u0 + 3);
     shot("hit");
     tap(B_ENV); wait_ms(200);
-    EXPECT(sticky == PG_DAMP && V.dpage == 6, "ENV: not AMP (page %d)", sticky);
+    EXPECT(sticky == PG_DAMP, "ENV: not AMP (page %d)", sticky);
     shot("amp");
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
-    EXPECT(sticky == PG_DMIX && V.dpage == 7 && V.knob[0].label && !strcmp(V.knob[0].label, "PAN"), "ARP: not MIX (page %d)", sticky);
+    EXPECT(sticky == PG_DMIX && V.knob[0].label && !strcmp(V.knob[0].label, "PAN"), "ARP: not MIX (page %d)", sticky);
     shot("mix");
     gb_patch keep = *p;
     save_project(0); wait_saved(5000);
@@ -3792,13 +3792,13 @@ static void sc_groove(void)
     tap(B_REC); tap(B_PLAY); wait_ms(200);
     /* the faders: far from the level, nothing; met, they act */
     sm_set(&S.trk[0].level, 0.5f);
-    mix_cc(20, 120); EXPECT(gb_absf(S.trk[0].level.tgt - 0.5f) < 0.01f, "fader 1 far up: the level jumped (%.2f)", S.trk[0].level.tgt);
-    mix_cc(20, 100); mix_cc(20, 70); EXPECT(gb_absf(S.trk[0].level.tgt - 0.5f) < 0.01f, "fader 1 still above: the level moved");
-    mix_cc(20, 50); EXPECT(gb_absf(S.trk[0].level.tgt - 50.0f / 127.0f) < 0.01f, "fader 1 crossed the level: not taken (%.2f)", S.trk[0].level.tgt);
-    mix_cc(20, 10); EXPECT(gb_absf(S.trk[0].level.tgt - 10.0f / 127.0f) < 0.01f, "fader 1 taken: does not follow (%.2f)", S.trk[0].level.tgt);
-    sm_set(&S.trk[1].filt, 0.0f); mix_cc(29, 127); EXPECT(S.trk[1].filt.tgt == 0.0f, "HI CUT fader at the top, the filter off: moved");
-    mix_cc(29, 64); EXPECT(S.trk[1].filt.tgt < -0.3f, "HI CUT fader down: not taken (%.2f)", S.trk[1].filt.tgt);
-    sm_set(&S.trk[1].lcut, 0.0f); mix_was[5] = 0; mix_cc(25, 0); mix_cc(25, 90); EXPECT(S.trk[1].lcut.tgt > 0.6f && S.trk[1].filt.tgt < -0.3f, "LO CUT fader up: not taken, or the HI CUT lost (%.2f)", S.trk[1].lcut.tgt);
+    mix_cc(20, 120, MIDI_FROM_USB); EXPECT(gb_absf(S.trk[0].level.tgt - 0.5f) < 0.01f, "fader 1 far up: the level jumped (%.2f)", S.trk[0].level.tgt);
+    mix_cc(20, 100, MIDI_FROM_USB); mix_cc(20, 70, MIDI_FROM_USB); EXPECT(gb_absf(S.trk[0].level.tgt - 0.5f) < 0.01f, "fader 1 still above: the level moved");
+    mix_cc(20, 50, MIDI_FROM_USB); EXPECT(gb_absf(S.trk[0].level.tgt - 50.0f / 127.0f) < 0.01f, "fader 1 crossed the level: not taken (%.2f)", S.trk[0].level.tgt);
+    mix_cc(20, 10, MIDI_FROM_USB); EXPECT(gb_absf(S.trk[0].level.tgt - 10.0f / 127.0f) < 0.01f, "fader 1 taken: does not follow (%.2f)", S.trk[0].level.tgt);
+    sm_set(&S.trk[1].filt, 0.0f); mix_cc(29, 127, MIDI_FROM_USB); EXPECT(S.trk[1].filt.tgt == 0.0f, "HI CUT fader at the top, the filter off: moved");
+    mix_cc(29, 64, MIDI_FROM_USB); EXPECT(S.trk[1].filt.tgt < -0.3f, "HI CUT fader down: not taken (%.2f)", S.trk[1].filt.tgt);
+    sm_set(&S.trk[1].lcut, 0.0f); mix_was[5] = 0; mix_cc(25, 0, MIDI_FROM_USB); mix_cc(25, 90, MIDI_FROM_USB); EXPECT(S.trk[1].lcut.tgt > 0.6f && S.trk[1].filt.tgt < -0.3f, "LO CUT fader up: not taken, or the HI CUT lost (%.2f)", S.trk[1].lcut.tgt);
     /* not yet saved: SAVE flashes once a second; written: no more */
     save_project(1); while (saving) wait_ms(10); wait_ms(1200);
     EXPECT(!unsaved, "just saved, still shown unsaved");
@@ -3970,6 +3970,69 @@ static void sc_colour(void)
     EXPECT(fabsf(S.tilt - t0) < 0.006f && fabsf(S.lowsh - l0) < 0.006f && fabsf(S.odrive - d0) < 0.006f, "COLOUR not kept: %.2f %.2f %.2f (%.2f %.2f %.2f)", S.tilt, S.lowsh, S.odrive, t0, l0, d0);
     S.tilt = S.lowsh = S.odrive = 0.0f;   /* (a new project's flat: checked at the start; new_project here, past 3 s, would be a half late) */
 }
+/* (LoVE, Loup) a controller's LoVE programs on the TRS jack: nothing set on the FM-1; the track follows, each value is
+ * taken softly and named on the screen; PULSE's groups, HALO's ADSR and chords, the clips, scenes and punch-ins */
+static void trs3(uint8_t a, uint8_t b, uint8_t c) { tw_trs_put(a); tw_trs_put(b); tw_trs_put(c); wait_ms(12); }
+static void trs_sweep(int ch, int cc, int a, int b) { int d = a < b ? 1 : -1; for (int v = a; v != b + d; v += d) { tw_trs_put((uint8_t)(0xB0 | ch)); tw_trs_put((uint8_t)cc); tw_trs_put((uint8_t)v); wait_ms(4); } wait_ms(60); }
+static int held_on(int t) { int n = 0; for (int i = 0; i < MH; i++) n += mh[i].on && mh[i].trk == t; return n; }
+static void sc_surf(void)
+{
+    boot_wait(); new_project(0); wait_ms(4000);
+    trk = 0; trs3(0x90, 60, 100); EXPECT(held_on(0) == 1, "channel 1 before a program: DUST"); trs3(0x80, 60, 0);
+    /* ACID: the track follows; the cutoff waits for its value, then its page and its name */
+    int c0 = (int)(base[2][0] * 127 + .5f);
+    trs3(0xBC, 39, c0 > 64 ? 5 : 120);
+    EXPECT(trk == 2, "ACID not chosen (%d)", trk); EXPECT((int)(base[2][0] * 127 + .5f) == c0, "the cutoff jumped");
+    trs_sweep(12, 39, 0, 90); shot("surf-acid");
+    EXPECT((int)(base[2][0] * 127 + .5f) == 90, "cutoff %f", base[2][0] * 127);
+    EXPECT(V.page == UI_GENERIC && V.knob[0].label && !strcmp(V.knob[0].label, "CUT"), "not shown");
+    trs_sweep(12, 93, 60, 0); trs_sweep(12, 93, 0, 50); trs_sweep(12, 39, 90, 80); shot("surf-two");
+    EXPECT(!strcmp(V.knob[1].label, "CHORUS") && !strcmp(V.knob[0].label, "CUT"), "two at once"); trs_sweep(12, 39, 80, 90);
+    printf("[%8.3f]    ACID: %s %s\n", tw_s(), V.knob[0].label ? V.knob[0].label : "?", V.knob[0].value);
+    static const uint8_t AC[12] = { 42, 48, 46, 108, 39, 40, 41, 43, 45, 93, 94, 91 };
+    static const int8_t AK[9] = { SP_E3, SP_A_ACCDEC, SP_E7, SP_A_SUB, SP_E0, SP_E1, SP_E2, SP_E4, SP_E6 };
+    for (int i = 0; i < 12; i++) { trs_sweep(12, AC[i], 0, 127); trs_sweep(12, AC[i], 127, 33 + i);
+        int v = i < 9 ? (int)(base[2][AK[i]] * 127 + .5f) : (int)((i == 9 ? S.trk[2].send_cho.tgt : i == 10 ? S.trk[2].send_dly.tgt : S.trk[2].send_rev.tgt) * 127 + .5f);
+        EXPECT(v == 33 + i, "ACID CC %d: %d", AC[i], v); }
+    shot("surf-reverb");
+    /* the keys, on channel 1: ACID now; a note held through a change of program ends */
+    trs3(0x90, 40, 100); EXPECT(held_on(2) == 1 && !held_on(0), "the keys not ACID's");
+    trs3(0x9D, 36, 100); EXPECT(trk == 3 && held_on(3) == 1, "PULSE's pad 1"); trs3(0x8D, 36, 0);
+    trs3(0x80, 40, 0); EXPECT(!held_on(2) && !held_on(3), "a note left on");
+    for (int i = 0; i < 16; i++) { trs3(0x9D, (uint8_t)(36 + i), 100); EXPECT(last_notes[3] == i, "pad %d plays %d", i, last_notes[3]); trs3(0x8D, (uint8_t)(36 + i), 0); }
+    /* PULSE's groups: heard, the kit as it was */
+    gb_patch kit = S.trk[3].patch; wait_ms(1500);
+    trs3(0x9D, 36, 100); double p1 = peak_over(300); trs3(0x8D, 36, 0); wait_ms(1500);
+    trs_sweep(13, 15, 127, 40); shot("surf-kicks");
+    trs3(0x9D, 36, 100); double p2 = peak_over(300); trs3(0x8D, 36, 0); wait_ms(1500);
+    trs3(0x9D, 38, 100); double s1 = peak_over(300); trs3(0x8D, 38, 0);
+    printf("[%8.3f]    kick %.4f, KICKS at 40 %.4f, snare %.4f\n", tw_s(), p1, p2, s1);
+    EXPECT(p2 < p1 * 0.3 && s1 > p2, "the kicks' level"); EXPECT(!memcmp(&kit, &S.trk[3].patch, sizeof kit) && drum_grp[0][1] == 100, "the kit changed");
+    for (int i = 0; i < 4; i++) { trs_sweep(13, 33 + i, 0, 100); trs_sweep(13, 116 + i, 100, 20 + i); }
+    shot("surf-four"); EXPECT(!strcmp(V.knob[3].label, "O TONE"), "the last four side by side (%s)", V.knob[3].label ? V.knob[3].label : "-");
+    { static const char G[] = "0011222113322333"; for (int i = 0; i < 16; i++) EXPECT((int)DRUM_GRP(i) == G[i] - '0', "%s in group %d", PAD[i], (int)DRUM_GRP(i)); }
+    EXPECT(drum_grp[1][0] == 100 && drum_grp[1][3] == 100 && drum_grp[2][3] == 23, "decay, tone (%d %d %d)", drum_grp[1][0], drum_grp[1][3], drum_grp[2][3]);
+    /* HALO: its chords (C major: C E G), its ADSR */
+    trs3(0x9E, 112, 100); EXPECT(trk == 1 && held_on(1) == 3, "chord I: %d notes on track %d", held_on(1), trk);
+    trs3(0x9E, 117, 100); EXPECT(held_on(1) == 6, "two chords: %d", held_on(1)); trs3(0x8E, 112, 0); EXPECT(held_on(1) == 3, "the first let go: %d", held_on(1));
+    trs3(0x8E, 117, 0); EXPECT(!held_on(1), "chords left on");
+    static const uint8_t AD[4] = { 108, 109, 110, 50 }; static const int8_t KD[4] = { SP_X0, SP_X1, SP_X2, SP_REL };
+    for (int i = 0; i < 4; i++) { trs_sweep(11, AD[i], 0, 127); EXPECT(base[1][KD[i]] > 0.99f, "HALO CC %d", AD[i]); }
+    shot("surf-halo");
+    /* DUST: its faders, its CRUSH */
+    trs_sweep(10, 15, 0, 100); trs_sweep(10, 89, 0, 90); EXPECT(trk == 0 && gb_pv(base[0], SP_ITYPE) == 5, "DUST's CRUSH (%d)", gb_pv(base[0], SP_ITYPE)); shot("surf-dust");
+    /* MAIN: the mixer as before, no page changed; the punch-ins; the clips, the scenes */
+    int st = sticky; trs_sweep(0, 22, 0, 77); trs_sweep(0, 27, 0, 40); trs_sweep(0, 31, 127, 90); trs_sweep(0, 30, 0, 127); trs_sweep(0, 22, 78, 77); shot("surf-main"); EXPECT(fabsf(S.trk[2].level.tgt - 77 / 127.0f) < .01f && trk == 0 && sticky == st, "MAIN: ACID's level");
+    trs3(0x9E, 60, 100); EXPECT(mfx_key == 7, "no punch-in"); trs3(0x8E, 60, 0); EXPECT(mfx_key < 0, "punch-in left");
+    trs3(0x9E, 33, 100); trs3(0x8E, 33, 0); EXPECT(Q.t[2].cur == 1 && trk == 2, "ACID's clip 2 (%d)", Q.t[2].cur);
+    trs3(0x9E, 98, 100); trs3(0x8E, 98, 0); EXPECT(Q.t[0].cur == 2 && Q.t[3].cur == 2, "scene 3");
+    /* the tracks' own channels: a value at once, the track shown stays */
+    midi_send(0xB2, 40, 11); wait_ms(100); EXPECT((int)(base[2][1] * 127 + .5f) == 11, "the full map");
+    /* the load: knobs turned by the program while a full project plays */
+    fill_max(); trk = 2; wait_ms(100); tap(B_PLAY); wait_ms(1000);
+    uint32_t u = tw_underruns; for (int i = 0; i < 6; i++) { trs_sweep(12, 39, 0, 127); trs_sweep(12, 93, 127, 0); trs_sweep(11, 45, 0, 127); }
+    printf("[%8.3f]    18 sweeps while playing: %u halves late\n", tw_s(), tw_underruns - u);
+}
 /* a project a newer firmware wrote (an older beta flashed to compare): not read, never lost: nothing is saved over
  * it by itself, a save asked for says how, SAVE held asks twice */
 static void sc_keptproj(void)
@@ -4050,7 +4113,7 @@ static void sc_dlytime(void)
     EXPECT(fabsf(S.dly_time.tgt - want) < 2.0f, "ECHO let go: %.0f frames, %.0f wanted", S.dly_time.tgt, want);
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
+    { "surf", sc_surf }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },

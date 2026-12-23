@@ -78,7 +78,7 @@ static int scale_kbd(int note, const fm6_op *o)
 static int scale_rate(int note, int sens) { int x = note / 3 - 7; x = x < 0 ? 0 : x > 31 ? 31 : x; return (sens * x) >> 3; }
 
 /* a track's patch, through the macros (made once a block when anything changed: one core) */
-typedef struct { fm6_patch p; float dt[6]; int16_t e[8]; uint8_t ok, alg, gen, pend; int16_t uid; } eff_t;   /* (gen: its sound or algorithm changed; pend: the old one kept a block for the notes' fade) */
+typedef struct { fm6_patch p; float dt[6]; int16_t e[12]; uint8_t ok, alg, gen, pend; int16_t uid; } eff_t;   /* (gen: its sound or algorithm changed; pend: the old one kept a block for the notes' fade) */
 /* the bank's voices in use (B1..B27), a track each */
 fm6_patch fm6_user[GB_NTRACK];
 volatile int16_t fm6_user_id[GB_NTRACK] = { -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -121,13 +121,16 @@ static const float LFO_HZ[100] = {
     25.746653f, 27.173913f, 27.578599f, 29.052876f, 30.693677f, 31.191516f, 32.658393f, 34.317090f, 34.674064f, 36.416606f,
     38.197097f, 38.550501f, 40.387722f, 40.749796f, 42.625746f, 44.326241f, 44.883303f, 46.772685f, 48.590865f, 49.261084f };
 
+static void add99(uint8_t *r, int d) { d += *r; *r = (uint8_t)(d < 0 ? 0 : d > 99 ? 99 : d); }
 /* the track's patch made again if anything changed; now: a note starts, the new sound at once (no block of the old) */
 GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
 {
     eff_t *E = &EF[t];
-    int16_t e[8]; for (int k = 0; k < 8; k++) e[k] = (int16_t)gb_ev(gp, k);
+    int16_t e[12]; for (int k = 0; k < 8; k++) e[k] = (int16_t)gb_ev(gp, k);
+    /* (LoVE, Loup) an ADSR over the sound's own envelope: how far each is from the middle (0, as every sound has them: as it is) */
+    for (int k = 0; k < 4; k++) { int x = gb_pv(gp->p, k < 3 ? SP_X0 + k : SP_REL); e[8 + k] = (int16_t)(x ? x - (k < 3 ? 64 : 60) : 0); }
     int16_t uid = e[7] >= FM6_NFACTORY && fm6_user_id[t] == e[7] ? e[7] : -1;
-    int same = E->ok && E->uid == uid; for (int k = 0; k < 8 && same; k++) same = E->e[k] == e[k];
+    int same = E->ok && E->uid == uid; for (int k = 0; k < 12 && same; k++) same = E->e[k] == e[k];
     if (same) E->pend = 0;
     else if (E->ok && !E->pend && !now && (E->e[7] != e[7] || E->uid != uid || E->e[0] != e[0])) {
         /* (LoVE, Loup: "ça bug quand on touche aux paramètres de HALO") another sound or algorithm: the notes playing
@@ -141,7 +144,7 @@ GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
         const fm6_patch *src = e[7] < FM6_NFACTORY ? &fm6_factory[e[7]] : uid >= 0 ? &fm6_user[t] : &fm6_init_voice;   /* (a bank slot not read yet: the init voice) */
         E->uid = uid;
         E->p = *src;
-        for (int k = 0; k < 8; k++) E->e[k] = e[k];
+        for (int k = 0; k < 12; k++) E->e[k] = e[k];
         E->alg = (uint8_t)(e[0] >= 1 ? e[0] - 1 : (src->alg - 1) & 31);
         int fb = src->fb + e[1]; E->p.fb = (uint8_t)(fb < 0 ? 0 : fb > 7 ? 7 : fb);
         uint8_t car = ALGS[E->alg].car;
@@ -151,7 +154,11 @@ GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
         for (int k = 0; k < 6; k++) {
             fm6_op *o = &E->p.op[k];
             E->dt[k] = 0.0f;
-            if ((car >> k) & 1u) { E->dt[k] = (float)SPREAD[n++] * step; continue; }
+            if ((car >> k) & 1u) {
+                E->dt[k] = (float)SPREAD[n++] * step;
+                add99(&o->r[0], -e[8]); add99(&o->r[1], -e[9]); add99(&o->r[2], -e[9]); add99(&o->l[2], e[10] * 3 / 2); add99(&o->r[3], -e[11]);
+                continue;
+            }
             if (!o->mode) { int c = o->fc + e[3]; o->fc = (uint8_t)(c < 0 ? 0 : c > 31 ? 31 : c); }
             for (int j = 0; j < 4; j++) { int r = o->r[j] - meg; o->r[j] = (uint8_t)(r < 0 ? 0 : r > 99 ? 99 : r); }
             int kv = o->kvs + e[5]; o->kvs = (uint8_t)(kv < 0 ? 0 : kv > 7 ? 7 : kv);

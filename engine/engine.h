@@ -58,6 +58,7 @@ enum {
 #define SP_A_SUB     SP_X0          /* a square an octave down, into the filter (0 = none) */
 #define SP_A_TRACK   SP_X1          /* the cutoff follows the note, 0 .. 100 % around C3 */
 #define SP_A_MUFFLE  SP_X2          /* MUFFLER: the VCA's soft clip */
+/* (LoVE) HALO's: SP_X0 ATTACK, SP_X1 DECAY, SP_X2 SUSTAIN (64 the middle), SP_REL RELEASE (60): fm6_make; 0 the middle too */
 #define SP_A_SOFT    SP_ATK         /* SOFT ATK: the notes not accented rise in 0.3 .. 30 ms (0 = the 303's click) */
 #define SP_A_ACCDEC  SP_DEC         /* ACC DEC: the accented notes' decay, 30 .. 3000 ms (7 = 194 ms, the 303's) */
 #define SP_A_PW      SP_SUS         /* PW: the square's width (64 = the 303's) */
@@ -422,6 +423,10 @@ void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model);   /* a sound to an
 #define DRUM_NMODEL 7
 #define DRUM_NFKIT 4                                      /* (LoVE) PULSE's factory kits: 606 707 808 909 */
 extern const char *const drum_fkit_names[DRUM_NFKIT];
+/* (LoVE, Loup) PULSE's 4 groups from a controller (kicks; snares claps rim; hats cymbals; the rest): their level (100: as
+ * the kit has it), decay, tone (64: as the kit); over the kit, whose sounds keep their balance; not saved */
+extern uint8_t drum_grp[3][4];
+#define DRUM_GRP(lane) ((0xFEBD6A50u >> (2 * ((lane) & 15))) & 3u)
 void drum_kit_factory(uint8_t dv[16][GB_DV_N], int kit);  /* a factory kit's 16 sounds (from INIT's) */
 /* (project 24) an older project's sound into PULSE's: its kit's shape offsets (TONE RESO DRIVE PUNCH; SWP T SNAP
  * ATTACK CURVE GRIT, 0 none) on the init kit's values, its decay steps and fine decay into its DECAY */
