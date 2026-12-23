@@ -14,6 +14,7 @@
 #include "Soundengine/DSPAudio/mixer.h"
 #include "lxr_core.h"
 #include "love_lxr.h"
+#include "Soundengine/DSPAudio/transientTables.h"
 void mixer_decimateBlock(const uint8_t voiceNr, int16_t* buffer);
 
 #define TAIL_BLOCKS 8                     /* after the envelope stops: the filter's and the drive's ring (~12 ms) */
@@ -47,7 +48,8 @@ static const uint8_t M_ENG[LLXR_NMODEL] = { 0, 3, 3, 5, 5, 4, 4 };   /* each mod
 static int row_par(int row, int eng, int trig) { return row == LLXR_DEC && trig == 6 ? PAR_VELOD6_OPEN : ROW[row][eng]; }
 int llxr_row_has(int model, int row) { return model >= 0 && model < LLXR_NMODEL && row >= 0 && row < LLXR_NROW && ROW[row][M_ENG[model]] != NOPAR; }
 int llxr_row_min(int row) { (void)row; return 0; }
-int llxr_row_max(int row) { return row == LLXR_WAVE ? 5 : row == LLXR_TYPE ? 6 : row == LLXR_CLICK ? 13 : row == LLXR_DEC ? LLXR_DEC_MAX : 127; }
+/* (WAVE 6 and up: cymbal.c's) */
+int llxr_row_max(int row) { return row == LLXR_WAVE ? 8 : row == LLXR_TYPE ? 6 : row == LLXR_CLICK ? 13 : row == LLXR_DEC ? LLXR_DEC_MAX : 127; }
 int llxr_model_of(int trig) { static const uint8_t M[LLXR_TRIGS] = { 0, 0, 0, LLXR_M_SNARE, LLXR_M_CYM, LLXR_M_HAT, LLXR_M_OHAT }; return trig >= 0 && trig < LLXR_TRIGS ? M[trig] : 0; }
 int llxr_row_init(int trig, int row)
 {
@@ -92,6 +94,20 @@ static void settle(int e)
         voiceArray[e].distortion.DriveParamFilter.b = voiceArray[e].distortion.shape; break;
     }
 }
+float llxr_click(int click, uint32_t *ph, float vol, float *env, float k, const float *x, float *out)
+{
+    if (click < 2) {
+        float e = *env;
+        for (int i = 0; i < OUTPUT_DMA_SIZE; i++) { out[i] += x[i] * e; e *= k; }
+        *env = e;
+        return e > 1e-4f ? vol : 0.0f;
+    }
+    const int8_t *d = transientData[(click < 14 ? click : 13) - 2];
+    uint32_t p = *ph;
+    for (int i = 0; i < OUTPUT_DMA_SIZE && p < TRANSIENT_SAMPLE_LENGTH; i++) out[i] += (float)d[p++] * vol * (1.0f / 128.0f);
+    *ph = p;
+    return p < TRANSIENT_SAMPLE_LENGTH ? vol : 0.0f;
+}
 static int8_t drum_key[3] = { -1, -1, -1 };
 static uint32_t drum_at[3], hits;
 int llxr_play(int model, const uint8_t *rows, int dsteps, int note, int vel, int key)
@@ -113,6 +129,7 @@ int llxr_play(int model, const uint8_t *rows, int dsteps, int note, int vel, int
         if (r == LLXR_DEC) v = llxr_decay(v, dsteps, 0);
         else if (r == LLXR_LOFI) v = 127 - v;
         else if (r == LLXR_PITCH) v = v < 0 ? 0 : v > 127 ? 127 : v;
+        else if (r == LLXR_WAVE && v > 5) v = 0;
         put((uint16_t)p, v);
     }
     if (e == 3) put(PAR_REPEAT4, model == LLXR_M_CLAP ? 3 : 0);   /* CLAP: the snare's envelope again, 3 times */

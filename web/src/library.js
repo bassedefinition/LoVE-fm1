@@ -133,8 +133,8 @@ const DK_PAGES = [['SOURCE', [1, 2, 3]], ['FILTER', [4, 5, 6, 7]], ['HIT', [8, 9
 const PAD_MODEL = [0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3, 0, 5];
 const DK_MOD7 = ['DRUM', 'SNARE', 'CLAP', 'HAT', 'OPEN', 'CYMBAL', 'BELL'];
 const cellName = (i, m) => m !== undefined && m !== PAD_MODEL[i] && m < 7 ? DK_MOD7[m] : PADS[i];   /* (as the FM-1's fill_view) */
-function dkFmt(f, v, clap) {                           /* a value as the FM-1 writes it (engine/drum.c drum_knob_text) */
-  if (f === 2) return ['SINE', 'TRI', 'SAW', 'SQUARE', 'NOISE', 'PWM'][v] || v;
+function dkFmt(f, v, clap, max) {                           /* a value as the FM-1 writes it (engine/drum.c drum_knob_text) */
+  if (f === 2) return ['SINE', 'TRI', 'SAW', 'SQUARE', 'NOISE', 'PWM', 'METAL', max > 7 ? 'CRASH' : 'BRONZE', 'RIDE'][v] || v;   /* (METAL and up: the hats and cymbals; a CYMBAL has CRASH and RIDE) */
   if (f === 6) return ['LP', 'HP', 'BP', 'BP2', 'NOTCH', 'PEAK', 'LP2'][v] || v;
   if (f === 17) return ['KIT', 'A', 'B', 'C'][v] || v;
   if (f === 11) return v < 2 ? (v ? 'OFFSET' : 'SNAP') : 'T' + (v - 1);
@@ -172,7 +172,7 @@ KIT.cell = st => {
         const k = x.k[f], bip = f === 16 || f === 18, lo = bip ? -64 : 0;
         if (!k.name) continue;                           /* (a knob the model has not: left out) */
         const kn = knob({ label: k.name, min: lo, max: k.max, value: k.v, def: bip ? 0 : undefined, bip, color: TCOL[DRUM_T], id: 'cell.' + f,
-          fmt: v => dkFmt(f, v, clap), onChange: v => { const cell = KIT.sel; soon('cell' + f, () => live(19, cell, f, v & 255).then(() => soon('cellhit', () => hit(KIT.sel), 220)).catch(fail)); } });
+          fmt: v => dkFmt(f, v, clap, k.max), onChange: v => { const cell = KIT.sel; soon('cell' + f, () => live(19, cell, f, v & 255).then(() => soon('cellhit', () => hit(KIT.sel), 220)).catch(fail)); } });
         kn.dataset.f = f; ks.appendChild(kn); KIT.cellKnobs.push([f, kn]);
       }
     }
