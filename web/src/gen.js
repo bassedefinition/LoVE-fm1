@@ -16,9 +16,9 @@
  * A note: { at (ticks, 96 a step), len, note, vel, cond (0 always, 1 FILL, 0x4n n*10 %, 0x80|B<<3|A-1 A:B), rat (the
  * repeats, |SEQ_SLIDE |SEQ_ACCENT) }; drums: the pad (0 KICK .. 15 BELL, core.js PADS). At most 128 a pattern. */
 words({
-  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks: ▶ listens to the take here, GENERATE writes its patterns on the FM-1 (the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. 🎲 a new take of the same genre (or only one track\'s): drawn at once, heard with ▶, written with GENERATE. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
-  genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genGo: 'GENERATE',
-  genUndo: '↶ as before', genSeed: 'take', genDone: 'Generated: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
+  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks. 🎲 GENERATE draws a new take, here only (the 🎲 of a track: that track alone); ▶ LISTEN plays it here; SEND TO THE FM-1 writes its patterns there (into the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
+  genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genNew: 'GENERATE', genNewTip: 'A new take, drawn here: nothing is sent yet', genGo: 'SEND TO THE FM-1', genGoTip: 'The tracks ticked, written on the FM-1 (↶ puts back what was there)',
+  genUndo: '↶ as before', genSeed: 'take', genDone: 'Sent to the FM-1: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
   genPlay: '▶ LISTEN', genStop: '■ STOP', genDust: 'DUST', genDustM: ['slices', 'melody'],
   genSec: 'section', genSecs: ['MAIN', 'INTRO', 'BUILD', 'DROP', 'BREAK', 'OUTRO'],
   genSecTip: ['The take as it is.', 'Kick and hats first, the bass halfway, the snares at the end.', 'The snare roll that speeds up and rises, the kick and the bass out in the last bar.',
@@ -48,9 +48,9 @@ words({
     'Electro, electroclash: the broken 808 kick, a clap on 2 and 4, a galloping bass, a single chord.',
     'Ambient: no beat, long strummed lydian chords, a pedal, a slow melody.']
 }, {
-  tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes : ▶ écoute la prise ici, GÉNÉRER écrit ses patterns sur le FM-1 (celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu du genre (caisse claire en retard, accords grattés, accents, vélocités), jamais de placement au hasard. 🎲 une autre prise du même genre (ou d\'une seule piste) : dessinée tout de suite, écoutée avec ▶, écrite avec GÉNÉRER. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
-  genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
-  genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Généré : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
+  tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes. 🎲 GÉNÉRER tire une nouvelle prise, ici seulement (le 🎲 d\'une piste : elle seule) ; ▶ ÉCOUTER la joue ici ; ENVOYER À LA FM-1 y écrit ses patterns (dans celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu du genre (caisse claire en retard, accords grattés, accents, vélocités), jamais de placement au hasard. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
+  genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genNew: 'GÉNÉRER', genNewTip: 'Une nouvelle prise, dessinée ici : rien n\'est encore envoyé', genGo: 'ENVOYER À LA FM-1', genGoTip: 'Les pistes cochées, écrites sur la FM-1 (↶ remet ce qui y était)',
+  genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Envoyé à la FM-1 : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
   genPlay: '▶ ÉCOUTER', genStop: '■ STOP', genDust: 'DUST', genDustM: ['tranches', 'mélodie'],
   genSec: 'section', genSecs: ['MAIN', 'INTRO', 'MONTÉE', 'DROP', 'BREAK', 'OUTRO'],
   genSecTip: ['La prise telle quelle.', 'Kick et charleys d\'abord, la basse à mi-chemin, les caisses claires à la fin.', 'Le roulement de caisse claire qui accélère et monte, kick et basse coupés sur la dernière mesure.',
@@ -706,13 +706,14 @@ async function genPreview() {
 }
 /* the take's tempo: the genre's, moved by the take (±4 BPM, ±2 under 100) */
 const genBpm = (g, seed) => g.bpm + genRng(seed * 31 + 7).ri(g.bpm < 100 ? 5 : 9) - (g.bpm < 100 ? 2 : 4);
-/* the take with the page's settings (drawn, played, and what GENERATE writes when every track is ticked) */
+/* the take with the page's settings (drawn, played, sent) */
 const genOpts = (which, have) => ({ steps: GEN.steps, dens: GEN.dens, vari: GEN.vari, hum: GEN.hum, dmode: GEN.dmode, sec: GEN.sec, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
 const genTake = () => { const out = genRender(GENRES[GEN.g], genOpts(GEN.which, GEN.have));
   for (const t of SHOWN) if (!GEN.which.includes(t) && GEN.have && GEN.have[t]) out[t] = genLoop(GEN.have[t], GEN.steps);      /* (a track kept: heard and drawn as it is on the FM-1, looped to the length) */
   return out; };
-/* the patterns on the FM-1 (for the tracks not ticked): read when ▶ starts, and by GENERATE */
+/* the patterns on the FM-1 (for the tracks not ticked): read when a track is unticked, when ▶ starts, and by a send */
 async function genReadHave() { const have = {}; for (const t of SHOWN) have[t] = await patRead(t, GEN.pt); GEN.have = have; return have; }
+const genKept = () => { if (info && !GEN.have && GEN.which.length < SHOWN.length) genReadHave().then(drawGenRolls).catch(() => {}); };   /* (drawn around them, as it will be sent) */
 function drawGenRolls() {
   const cv = GEN.cv; if (!cv) return;
   const out = genTake(), W = cv.clientWidth || 800, LH = 46, H = LH * 4 + 6, dpr = window.devicePixelRatio || 1;
@@ -743,9 +744,10 @@ async function genGo(only) {
   if (!which.length) return;
   const have = {}, pts = {};
   for (const t of SHOWN) { have[t] = await patRead(t, GEN.pt); pts[t] = have[t].pt; }
-  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes })); GEN.have = have;
+  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes }));
   const out = genRender(g, genOpts(which, have));
-  for (const t of which) await patWrite(t, pts[t], GEN.steps, out[t]);
+  for (const t of which) { await patWrite(t, pts[t], GEN.steps, out[t]); have[t] = { ...have[t], steps: GEN.steps, notes: out[t] }; }
+  GEN.have = have; drawGenRolls();                        /* (what is there now: shown so) */
   if (GEN.tempo && only === undefined) { const v = genBpm(g, GEN.seed) * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
   log(L('genDone').replace('{g}', g.name + (GEN.sec !== 'main' ? ' ' + L('genSecs')[G_SECS.indexOf(GEN.sec)] : '')).replace('{s}', GEN.seed + (only !== undefined ? '.' + GEN.tseed[only] : '')), 'ok');
   drawGenUndo();
@@ -754,7 +756,7 @@ async function genGo(only) {
 async function genUndo() {
   if (!GEN.undo) return;
   for (const u of GEN.undo) await patWrite(u.t, u.pt, u.steps, u.notes);
-  GEN.undo = null; log(L('genBack'), 'ok'); drawGenUndo();
+  GEN.undo = null; GEN.have = null; genKept(); log(L('genBack'), 'ok'); drawGenUndo();
 }
 function drawGenUndo() { if (GEN.undoB) GEN.undoB.disabled = !GEN.undo; }
 let genBusy = false;                                    /* (a second click while it writes: what ↶ puts back would be the half-written) */
@@ -778,7 +780,7 @@ function drawGen() {
   const rs = select(NOTE_NAMES.map((n, i) => [i, n]), GEN.root, v => { GEN.root = +v; genKeep(); });
   const ss = select(L('scales').map((n, i) => [i, n]), GEN.scale, v => { GEN.scale = +v; genKeep(); });
   const st = select([[16, '16'], [32, '32'], [64, '64'], [128, '128']], GEN.steps, v => { GEN.steps = +v; if (GPV.on) GPV.steps = GEN.steps; genKeep(); });
-  const pt = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); });
+  const pt = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); genKept(); });
   const tl = el('label', 'dim'), tc = el('input'); tc.type = 'checkbox'; tc.checked = GEN.tempo; tc.onchange = () => { GEN.tempo = tc.checked; genKeep(); }; tl.append(tc, ' ' + L('genTempo'));
   row.append(el('span', 'dim', L('genKey')), rs, ss, el('span', 'dim', L('genSteps')), st, el('span', 'dim', L('genTo')), pt, tl);
   c.appendChild(row);
@@ -791,7 +793,7 @@ function drawGen() {
   for (const t of SHOWN) {
     const on = GEN.which.includes(t), b = button(trkName(t), () => { GEN.which = on ? GEN.which.filter(x => x !== t) : [...GEN.which, t].sort(); genKeep(); drawGen(); }, on ? 'on' : '');
     b.style.borderColor = TCOL[t]; if (on) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; }
-    tr.append(b, button('🎲', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genSeed') + ' · ' + trkName(t)));
+    tr.append(b, button('🎲', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genNew') + ' · ' + trkName(t)));
   }
   c.appendChild(tr);
   const sr = el('div', 'tools'); sr.append(el('span', 'dim', L('genSec')));
@@ -802,8 +804,8 @@ function drawGen() {
   const sd = el('input', 'num'); sd.type = 'number'; sd.min = 1; sd.max = 99999; sd.value = GEN.seed; sd.onchange = () => { GEN.seed = clamp(+sd.value || 1, 1, 99999); genKeep(); };
   GEN.undoB = button(L('genUndo'), genRun(genUndo), 'sm');
   GEN.playB = button(GPV.on ? L('genStop') : L('genPlay'), genPreview, '', '', 'gen.play'); GEN.playB.id = 'b_genplay';
-  const gb = button(L('genGo'), genRun(() => genGo()), 'pri', '', 'gen.go'); gb.id = 'b_gen';
-  go.append(GEN.playB, gb, button('🎲', () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); }, '', L('genSeed')),
-    el('span', 'dim', L('genSeed')), sd, GEN.bpmS = el('span', 'dim', genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'), GEN.undoB);
-  c.appendChild(go); drawGenUndo(); requestAnimationFrame(drawGenRolls);
+  const nb = button('🎲 ' + L('genNew'), () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); }, '', L('genNewTip'), 'gen.new'); nb.id = 'b_gennew';
+  const gb = button(L('genGo'), genRun(() => genGo()), 'pri', L('genGoTip'), 'gen.go'); gb.id = 'b_gen'; gb.disabled = !GEN.which.length;
+  go.append(nb, GEN.playB, gb, el('span', 'dim', L('genSeed')), sd, GEN.bpmS = el('span', 'dim', genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'), GEN.undoB);
+  c.appendChild(go); drawGenUndo(); requestAnimationFrame(drawGenRolls); genKept();
 }

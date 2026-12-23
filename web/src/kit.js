@@ -24,7 +24,7 @@ words({
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
   mkSend: 'Envoyer dans {x}', mkUse: 'Dans DUST (depuis {x})', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
-  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'DUST joue {x} en KIT : {p}.',
+  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur la FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'DUST joue {x} en KIT : {p}.',
   mkKits: 'PULSE joue', mkKitN: 'KIT {n}', mkKitHelp: 'INIT et les kits d\'usine ne changent jamais. Une case changée sur l\'un d\'eux (ici ou sur la FM-1) fait du premier KIT encore vide sa copie. Gardé avec le projet.', mkKitClr: 'Revenir à INIT', mkKitSure: 'Remettre {x} à INIT ? Ses cases sont perdues.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });

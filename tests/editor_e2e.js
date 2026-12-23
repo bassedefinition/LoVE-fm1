@@ -432,7 +432,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(lib.kinds.filter(k => k[0] === '2').length >= 3 && lib.kinds.includes('2:3'), 'PROJECTS: the backup holds the samples (' + lib.kinds.join(' ') + ')');
   check(lib.gone && lib.back === 7 && lib.name === 'E2E KIT', 'PROJECTS: a sample erased, back from the backup (' + lib.back + ', ' + lib.name + ')');
   await shot('projects-lib');
-  /* (LoVE, Loup: "genres in the MIDI generators") GENERATORS: NÉON by hand (its card, GENERATE): the 4 patterns on the
+  /* (LoVE, Loup: "genres in the MIDI generators") GENERATORS: NÉON by hand (its card, SEND): the 4 patterns on the
    * FM-1 are the ones the genre writes for that take, its tempo set; ↶ puts the patterns back; VELOURS on the drums
    * alone: the 2-step kick (the 1, then the 3 skipped), the other tracks kept; the 8 genres drawn */
   await tab('gen'); await pg.waitForTimeout(500);
@@ -492,6 +492,15 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     const r = { kick: [...new Set(k)].sort((a, b) => a - b), bass: (await patRead(2, 255)).notes.length === keep, claps: d.notes.filter(n => n.note === 3).length };
     await genUndo(); GEN.which = [0, 1, 2, 3]; GEN.tempo = true; return r;
   });
+  /* (Loup: "the die generates, the GENERATE button sends") each button named after what it does: 🎲 GENERATE draws, the
+   * FM-1 untouched; SEND writes what is drawn, the drums not ticked kept and leading the bass */
+  await pg.evaluate(async () => { await patWrite(3, 255, 16, [0, 4, 8, 12].map(s => ({ at: s * 96, len: 72, note: 0, vel: 110, cond: 0, rat: 1 }))); GEN.g = 2; GEN.steps = 64; GEN.which = [0, 1, 2]; GEN.tempo = false; GEN.have = null; drawGen(); }); await pg.waitForTimeout(900);
+  const gs = () => pg.evaluate(async () => { const f = {}, d = genTake(); for (const t of SHOWN) f[t] = (await patRead(t, 255)).notes; const k = a => JSON.stringify(a.map(n => [n.at, n.note, n.vel, n.cond, n.rat])); return { there: k(f[0]) + k(f[1]) + k(f[2]), drawn: k(d[0]) + k(d[1]) + k(d[2]), kick: k(f[3]), have: !!GEN.have, seed: GEN.seed }; });
+  const s0 = await gs(); await pg.click('#b_gennew'); await pg.waitForTimeout(600); const s1 = await gs(); await pg.click('#b_gen'); await pg.waitForTimeout(2500); const s2 = await gs();
+  check(s0.have && s1.seed !== s0.seed && s1.drawn !== s0.drawn && s1.there === s0.there, 'GENERATORS: 🎲 GENERATE draws a new take, nothing written on the FM-1');
+  check(s2.there === s1.drawn && s2.drawn === s1.drawn && s2.kick === s0.kick, 'GENERATORS: SEND writes the take as drawn, the track not ticked kept');
+  await pg.evaluate(async () => { await genUndo(); GEN.which = []; drawGen(); }); check(await pg.evaluate(() => $('b_gen').disabled), 'GENERATORS: no track ticked, nothing to send');
+  await pg.evaluate(() => { GEN.which = [0, 1, 2, 3]; GEN.steps = 32; GEN.tempo = true; drawGen(); });
   console.log('  velours:', JSON.stringify(gv));
   check(gv.kick.includes(0) && !gv.kick.includes(8) && (gv.kick.includes(10) || gv.kick.includes(11)) && gv.bass && gv.claps === 4, 'GENERATORS: VELOURS on the drums alone: 2-step, the bass kept (' + JSON.stringify(gv) + ')');
   await tab('fm6'); await pg.click('#tab_fm6 .tools .btn >> nth=0'); await pg.waitForTimeout(1500); check(await pg.evaluate(() => !!F.img), 'FM6: the bank read'); await shot('fm6');

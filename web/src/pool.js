@@ -9,7 +9,7 @@ words({
   poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here ({ms} s)',
   poolBanks: 'Your DX7 banks take {b} KB of it.', poolTidy: 'MOVE THE BANKS UP', poolTidyTip: 'Writes your DX7 banks 2-8 again: each goes to the very end of the memory, the big room stays whole for your samples.', poolTidied: 'DX7 banks moved to the end of the memory.'
 }, {
-  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Le firmware de ce FM-1 n\'a que 4 cases de samples : installe LoVE pour le pool de 24.',
+  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Le firmware de cette FM-1 n\'a que 4 cases de samples : installe LoVE pour le pool de 24.',
   poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
   poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici ({ms} s)',
   poolBanks: 'Tes banques DX7 en prennent {b} Ko.', poolTidy: 'RANGER LES BANQUES', poolTidyTip: 'Réécrit tes banques DX7 2 à 8 : chacune va tout au bout de la mémoire, la grande zone reste entière pour tes échantillons.', poolTidied: 'Banques DX7 rangées au bout de la mémoire.'
