@@ -202,12 +202,13 @@ static void to_tail_in(gb_sound *s, int i, int frames)
     v->state = V_FREE;
 }
 static void to_tail(gb_sound *s, int i) { to_tail_in(s, i, GB_KILL_FRAMES); }
-/* (LoVE, Loup: "la release cut au lieu de fade out") a voice whose place a new note takes: HALO's fades slowly, while tails are left */
+/* (LoVE, Loup: "la release cut au lieu de fade out") a voice whose place a new note takes: HALO's and DUST's fade slowly, while
+ * tails are left (a drum's, ACID's: as before, their engine is already the new note's) */
 static void to_tail_soft(gb_sound *s, int i)
 {
     int busy = 0;
     for (int j = GB_NVOICE; j < GB_NVOICE + GB_NTAIL; j++) busy += s->v[j].state != V_FREE;
-    to_tail_in(s, i, s->v[i].eng == ENG_FM6 && busy < GB_SOFT_TAILS ? GB_KILL_SOFT : GB_KILL_FRAMES);
+    to_tail_in(s, i, s->v[i].eng != ENG_DRUM && s->v[i].eng != ENG_ACID && busy < GB_SOFT_TAILS ? GB_KILL_SOFT : GB_KILL_FRAMES);
 }
 /* the slot to give a new voice of track t: a free one, else the least audible (G4) */
 GB_SMALL static int pick_slot(gb_sound *s, int t, int note)

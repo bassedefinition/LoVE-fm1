@@ -1483,10 +1483,50 @@ static void acid_extras_test(void)
       set[11] = 127; e = acid_phrase(set, (int)(sizeof set / sizeof set[0]) / 2, &pk);
       CHECK(e > 0.0f && pk < 4.0f, "ACID, PW 127: not bounded (peak %g)", pk); }
 }
+/* (LoVE) the other tracks' ends: PULSE, a kick struck while it rings; DUST, a tail stolen, a sample cut while it sounds: no click */
+static void ends_test(void)
+{
+    printf("(LoVE) PULSE, DUST: the ends\n");
+    static float x[2][8 * GB_BLOCK + 1]; float worst = 0.0f;
+    for (int gap = 30; gap <= 110; gap += 20) {             /* the 808's kick: again over itself, less the hit alone */
+        for (int r = 0; r < 2; r++) {
+            reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
+            sm_jump(&S.trk[3].send_rev, 0.0f); sm_jump(&S.trk[3].send_dly, 0.0f); sm_jump(&S.trk[3].send_cho, 0.0f);
+            gb_patch_default(&S.trk[3].patch, ENG_DRUM); drum_kit_factory(S.trk[3].patch.dv, 2);
+            for (int b = 0; b < 20; b++) snd_render(&S, out);
+            if (r) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 0, 1.0f);
+            for (int b = 0; b < gap; b++) snd_render(&S, out);
+            x[r][0] = snd_last_l[GB_BLOCK - 1];
+            snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 3, 0, 1.0f);
+            for (int b = 0; b < 8; b++) { snd_render(&S, out); memcpy(x[r] + 1 + b * GB_BLOCK, snd_last_l, GB_BLOCK * sizeof(float)); }
+        }
+        for (int i = 1; i <= 8 * GB_BLOCK; i++) worst = gb_maxf(worst, fabsf((x[1][i] - x[0][i]) - (x[1][i - 1] - x[0][i - 1])));
+    }
+    CHECK(worst < 0.03f, "PULSE: a kick over itself: a step of %.3f", worst);
+    reset(); gb_patch *p = &S.trk[0].patch; gb_patch_default(p, ENG_SAMPLE); gb_patch_set(p, SP_E0, TSET); gb_patch_set(p, SP_REL, 127); p->poly = 2;
+    for (int k = 0; k < 2; k++) { snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 0, 60 + k, 1.0f); }
+    for (int b = 0; b < 40; b++) snd_render(&S, out);
+    snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 0, 60); snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 0, 64, 1.0f);
+    for (int b = 0; b < 16; b++) snd_render(&S, out);
+    int kn = 0; for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) kn += S.v[i].state == V_KILL;
+    CHECK(kn == 1, "DUST: a stolen tail chopped (%d fading)", kn);
+    /* a sample whose end is loud: a level that holds (IMA codes 7, then small ones) */
+    memset(uslot, 0xFF, sizeof uslot); memset(uslot + 512, 0x08, 2048); memset(uslot + 512, 0x77, 6);
+    memcpy(uslot, "FSMP", 4); uslot[4] = 1; uslot[5] = 0; uslot[6] = 1; memcpy(uslot + 8, "CUT\0\0\0\0\0", 8);
+    uslot[16] = 0; uslot[17] = 8; uslot[18] = uslot[19] = 0;
+    smp_zone z; memset(&z, 0, sizeof z); z.n = 4096; z.le = 4095; z.rate = 1u << 16; z.root16 = 960; z.hi = 127; memcpy(uslot + 32, &z, sizeof z);
+    smp_user_scan(1, uslot, sizeof uslot);
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[0].level, 1.0f); p = &S.trk[0].patch; gb_patch_default(p, ENG_SAMPLE); gb_patch_set(p, SP_E0, smp_nsets() + 1); gb_patch_set(p, SP_SUS, 127);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 0, 60, 1.0f);
+    float pk = 0.0f, st = 0.0f, was = 0.0f;
+    for (int b = 0; b < 70; b++) { snd_render(&S, out); for (int n = 0; n < GB_BLOCK; n++) { float y = snd_last_l[n]; if (b > 20) { pk = gb_maxf(pk, fabsf(y)); st = gb_maxf(st, fabsf(y - was)); } was = y; } }
+    CHECK(pk > 0.05f && st < 0.1f * pk, "DUST: a sample cut while it sounds: a step of %.3f (level %.3f)", st, pk);
+    smp_user_scan(1, 0, 0);
+}
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test(); fm6_release_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test(); fm6_release_test(); ends_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

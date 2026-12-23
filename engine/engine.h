@@ -11,7 +11,7 @@
 #define GB_NTRACK 8
 #define GB_VIS_RING 512
 #define GB_KILL_FRAMES 96           /* a stolen or retriggered voice fades out over ~2.2 ms */
-#define GB_KILL_SOFT 2048           /* (LoVE) HALO's, when a new note takes its place: ~46 ms, a pad's tail is not chopped */
+#define GB_KILL_SOFT 2048           /* (LoVE) HALO's and DUST's, when a new note takes its place: ~46 ms, a pad's tail is not chopped */
 #define GB_SOFT_TAILS 4             /* (LoVE) as many tails at most when one more is faded slowly: the others stay for the drums */
 
 /* ---- who owns a sounding note (G5): only the owner ends it */

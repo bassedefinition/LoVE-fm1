@@ -27,6 +27,10 @@ static const int8_t LXR_OFS[16] = { 0, 0, 0, 0, 0, 0, -3, 7, 3, -5, 5, 0, 5, 12,
 #define LXR_GAIN 1.26f                                      /* (to level with the other kits: tests/level_tool.c; LoVE 2026-12-20, Loup
                                                              * "PULSE plus fort que les autres": 2.0 -> 1.26, -4 dB, measured in a mix: host/twin.c levels) */
 static uint32_t lxr_gen[LLXR_ENGINES], lxr_last = 0xFFFFFFFFu;
+/* (LoVE) a hit that takes a trigger still ringing (a long kick struck again, a tom over a tom): what rang went to 0 in one
+ * sample, a click of up to its whole level. Its last value now fades under the new hit */
+#define LXR_FADE 96                                         /* samples, ~2 ms */
+static struct { float y, off; uint32_t at; int left; } lxr_end[LLXR_ENGINES];   /* the last value and its block; the fade */
 static void lxr_block(int kit)
 {
     (void)kit;
@@ -48,6 +52,7 @@ static void lxr_start(gb_voice *v, int lane, int tune, int ds, const uint8_t *dv
     float vel = gb_clampf(v->vel, 0.0f, 1.25f) * 101.6f;  /* 1: 102, the sequencer's accent (1.25): 127 */
     int eng = llxr_play(dv[0], dv + 1, ds, 60 + LXR_OFS[lane] + tune, (int)(vel + 0.5f), lane);   /* (LoVE) the sound's own model and values */
     v->s.dlxr.smp = 3; v->s.dlxr.eng = (uint8_t)eng; v->s.dlxr.gen = ++lxr_gen[eng];
+    lxr_end[eng].left = gb_blocks - lxr_end[eng].at <= 1u ? LXR_FADE : 0; lxr_end[eng].off = lxr_end[eng].y;   /* (ringing until now) */
     v->s.dlxr.gain = gain * (llxr_vel_vol(eng) ? 1.0f : gb_clampf(v->vel, 0.0f, 1.25f));   /* (the velocity: the kit's, else
                                                                                                SLOOP's, the level) */
     pan_to(v, (float)(llxr_pan(eng) + pan) * (1.0f / 127.0f));   /* the kit's pan, (LoVE) and the sound's */
@@ -144,6 +149,11 @@ static int lxr_render(gb_voice *v, float *out)
     int on = llxr_render(e, out);
     float g = v->s.dlxr.gain;
     for (int i = 0; i < GB_BLOCK; i++) out[i] *= g;
+    int n = lxr_end[e].left; float off = lxr_end[e].off;
+    for (int i = 0; i < GB_BLOCK && n > 0; i++, n--) { float w = (float)n * (1.0f / LXR_FADE); out[i] += off * w * w * (3.0f - 2.0f * w); }
+    lxr_end[e].left = n; lxr_end[e].at = gb_blocks;
+    float k = v->state != V_KILL ? 1.0f : v->kill > GB_BLOCK ? (float)(v->kill - GB_BLOCK) / (float)v->kfade : 0.0f;   /* (choked: nearly gone) */
+    lxr_end[e].y = on ? out[GB_BLOCK - 1] * k : 0.0f;
     return on;
 }
 static void drum_block(const gb_patch *p, int t, float beat)    /* (the LXR kit's modulations, once a block) */
