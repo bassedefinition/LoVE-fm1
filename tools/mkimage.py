@@ -9,7 +9,7 @@
 #   tools/mkimage.py BACKUP.bin build/fw/fw.area OUT.bin [--key 0x980F]
 import sys
 
-AREA_AT, AREA_END = 0x4000, 0x78000
+AREA_AT, AREA_END = 0x4000, 0x70000
 
 def crc16(data, crc=0):
     for b in data:
@@ -35,7 +35,7 @@ def keys_of(backup):
 
 def build(backup, area, key):
     assert len(backup) == 0x100000, 'a whole 1 MiB backup'
-    assert AREA_AT + len(area) <= AREA_END, 'the area runs into 0x78000'
+    assert AREA_AT + len(area) <= AREA_END, 'the area runs into your data (0x70000)'
     img = bytearray(backup)
     a = bytearray(area)
     for q in range(0, len(a), 32): enc(a, q, min(32, len(a) - q), key ^ ((q >> 2) & 0xFFFF))

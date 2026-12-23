@@ -4,8 +4,7 @@
 #include "store.h"
 #define XT __attribute__((section(".xtext.pool")))       /* (LoVE: the editor's and the start's, the window on: from the flash) */
 
-const uint32_t pool_room[POOL_NROOMS][2] = { { 0x98000u, 0xE0000u }, { 0xE7000u, 0xFC000u } };
-const uint32_t pool_old_at[POOL_NOLD] = { 0xA0000u, 0xB4000u, 0xC8000u, 0xE7000u };
+const uint32_t pool_room[POOL_NROOMS][2] = { { 0x7D000u, 0xE0000u }, { 0xF6000u, 0xFC000u } };
 pool_dir pool;
 
 uint32_t pool_crc(const uint8_t *b, uint32_t n) { return crc32_ieee(0, b, n); }
@@ -37,13 +36,12 @@ XT int pool_parse(pool_dir *d, const uint8_t *b, uint32_t n)
     *d = t;
     return 0;
 }
-XT void pool_pick(pool_dir *d, const uint8_t *a, const uint8_t *b, int (*old_ok)(int k))
+XT void pool_pick(pool_dir *d, const uint8_t *a, const uint8_t *b)
 {
     pool_dir x, y; int ga = !pool_parse(&x, a, POOL_DIR_BYTES), gb = !pool_parse(&y, b, POOL_DIR_BYTES);
     if (ga && (!gb || (int32_t)(x.gen - y.gen) >= 0)) { *d = x; d->from = 0; return; }
     if (gb) { *d = y; d->from = 1; return; }
-    for (int k = 0; k < POOL_N; k++) { d->at[k] = 0; d->size[k] = 0; }   /* SLOOP's four slots, where they are */
-    for (int k = 0; k < POOL_NOLD; k++) if (old_ok && old_ok(k)) { d->at[k] = pool_old_at[k]; d->size[k] = POOL_OLD_SIZE; }
+    for (int k = 0; k < POOL_N; k++) { d->at[k] = 0; d->size[k] = 0; }
     d->gen = 0; d->from = 2;
 }
 XT uint32_t pool_write(const pool_dir *d, uint8_t *o)

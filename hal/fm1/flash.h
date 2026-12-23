@@ -6,7 +6,7 @@
 int flash_open(void);                                    /* the flash found, writes allowed; 0 = OK */
 int flash_read(uint32_t addr, void *dst, uint32_t n);    /* 0 = OK (dst in RAM, word-aligned) */
 int flash_busy(void);                                    /* 1 while an erase or a write runs */
-#define FLASH_DATA 0x78000u                              /* your data from here: nothing below (the loader, the firmware) is erased or written */
+#define FLASH_DATA 0x70000u                              /* your data from here: nothing below (the loader, the firmware) is erased or written */
 int flash_erase_start(uint32_t addr);                    /* a 4 KB sector; 0 = started */
 int flash_program_start(uint32_t addr, const void *src, uint32_t n);   /* within one 256-byte page */
 /* the flash window (XIP): the code that is not in RAM runs from it. Each access above lends SPI0 the flash and gives
