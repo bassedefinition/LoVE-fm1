@@ -191,7 +191,7 @@ int flash_read(uint32_t a, void *dst, uint32_t n)
 }
 int flash_erase_start(uint32_t a)
 {
-    if (!capacity || (a & 4095u) || a >= capacity || flash_busy()) return -1;
+    if (!capacity || (a & 4095u) || a < FLASH_DATA || a >= capacity || flash_busy()) return -1;
     xip_off();                                                /* (off until flash_busy sees it done) */
     wren(); command(0x20); addr24(a); cs(1);
     op_t0 = time_ticks(); op_on = 1;
@@ -200,7 +200,7 @@ int flash_erase_start(uint32_t a)
 int flash_program_start(uint32_t a, const void *src, uint32_t n)
 {
     const uint8_t *p = (const uint8_t *)src;
-    if (!capacity || !n || (a & 255u) + n > 256u || a + n > capacity || flash_busy()) return -1;
+    if (!capacity || !n || (a & 255u) + n > 256u || a < FLASH_DATA || a + n > capacity || flash_busy()) return -1;
     xip_off();
     wren(); command(0x02); addr24(a);
     for (uint32_t i = 0; i < n; i++) xfer(p[i], 0);

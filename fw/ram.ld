@@ -13,7 +13,7 @@ MEMORY {
   boot (rw)  : ORIGIN = 0x01C02000, LENGTH = 0x9000
   low  (rw)  : ORIGIN = 0x01C0B000, LENGTH = 0x25000
   slot (rwx) : ORIGIN = 0x01C30000, LENGTH = 0x4FD80
-  xip  (rx)  : ORIGIN = 0x02000400, LENGTH = 0x49C00   /* the flash window: the area from 0x400 */
+  xip  (rx)  : ORIGIN = 0x02000400, LENGTH = 0x6BB00   /* the flash window: the area from 0x400 (to SMP_BANK_AT; tools/mkfw.py checks the whole) */
 }
 SECTIONS {
   /* the interface's code and its tables, run and read from the flash window (3.0B10): never while a save has the

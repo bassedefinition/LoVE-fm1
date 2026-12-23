@@ -35,7 +35,7 @@ const ok = u.id === ident && Buffer.compare(u.img, Buffer.from(img)) === 0 && !c
 const h = Uint8Array.from(u.img.subarray(0, 64)); enc(h, 0, 64, 0xFFFF);
 const e = Uint8Array.from(u.img.subarray(64, 144)); enc(e, 0, 80, 0xFFFF);
 const size = (e[12] | e[13] << 8 | e[14] << 16 | e[15] << 24) >>> 0;
-if (!ok || size > 0x78000) { console.error('the .fwsc does not read back'); process.exit(1); }
+if (!ok || size > 0x70000) { console.error('the .fwsc does not read back'); process.exit(1); }
 fs.writeFileSync(out, fwsc);
 console.log(`${out}: ${fwsc.length} bytes, identity ${u.id}, flash.bin ${size} bytes (flash 0x0..0x${size.toString(16)}, LoVE at 0x4000, `
   + `boot area left to the unit), list CRC ${(h[2] | h[3] << 8).toString(16).toUpperCase()}, key 0x${KEY.toString(16).toUpperCase()}`);

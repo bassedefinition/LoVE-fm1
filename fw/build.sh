@@ -63,7 +63,7 @@ import struct; b=open('$O/ram.bin','rb').read(); b+=bytes(-len(b)%4); print(hex(
 # the area: the firmware, then the sample bank (empty) at its end, fw/main.c SMP_BANK_AT (area 0x60F00, flash 0x64F00);
 # the projects begin at 0x7A000 (app/store.h): the area, from 0x4000, must end before
 python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples-none.bin   # (LoVE, Loup 2026-12-20: no factory samples, DUST plays yours; assets/samples.bin stays for the tests)
-test $(wc -c < $O/fw.area) -le $((0x78000 - 0x4000)) || { echo "the area would run into your FM6 bank and SYN kits (0x78000, app/xbank.h)"; exit 1; }
+test $(wc -c < $O/fw.area) -le $((0x70000 - 0x4000)) || { echo "the area runs past the firmware's room (0x70000, app/store.h STORE_APP_MAX)"; exit 1; }
 "$TC/llvm-size" $O/ram.elf | tail -1
 # the installer page: through m-bootloader's MIDI MODE only (3.3.1: the way straight from SLOOP 2.8 is gone)
 VER=$(sed -n 's/^#define VERSION "\([^"]*\)".*/\1/p' fw/main.c)   # (3.4.2: the page says the firmware's own number)
