@@ -579,7 +579,7 @@ Le séquenceur de SLOOP 3, entier : **16 patterns par piste**, jusqu'à **128 pa
 
 @@PATH SEQ|NOTES@@
 
-- **Pas à pas** : <kbd>SEQ</kbd> tenu, une touche par pas ; <kbd>SELECT</kbd> passe d'un bloc de 16 pas au suivant (1–16, 17–32, 33–48, 49–64, selon la longueur ; le titre dit **STEPS 17-32**), comme <kbd>OCT-</kbd> / <kbd>OCT+</kbd> ; les potards gardent ceux de <kbd>SEQ</kbd> (NOTE, QUANT, GATE, STEPS). Un pas tenu : KNOB note, vélocité, ratchet, nudge, et <kbd>SELECT</kbd> le tempo ; <kbd>PRESETS</kbd> un lock ; <kbd>OCT+</kbd> sa condition, <kbd>OCT-</kbd> l'efface.
+- **Pas à pas** : <kbd>SEQ</kbd> tenu, une touche par pas ; <kbd>SELECT</kbd> passe d'un bloc de 16 pas au suivant (1–16, 17–32… jusqu'à 113–128, selon la longueur ; le titre dit **STEPS 17-32**), comme <kbd>OCT-</kbd> / <kbd>OCT+</kbd>, et sur un synthé les 8 premières touches noires ; les potards gardent ceux de <kbd>SEQ</kbd> (NOTE, QUANT, GATE, STEPS). Un pas tenu : KNOB note, vélocité, ratchet, nudge, et <kbd>SELECT</kbd> le tempo ; <kbd>PRESETS</kbd> un lock ; <kbd>OCT+</kbd> sa condition, <kbd>OCT-</kbd> l'efface.
 - **NOTES**, le piano roll plein écran : <kbd>SEQ</kbd> tapé, page **NOTES** 1/2. Les touches écrivent le pas ; KNOB STEP, NOTE, LEN, FORCE ; <kbd>PRESETS</kbd> le zoom (8, 16, 32, 64 pas) ; <kbd>OCT+</kbd> tenu, la fiche de la note : SLIDE, NUDGE, FILL, MOVE, COPY, DELETE. **Effacer une note** : <kbd>EDIT</kbd> tenu + sa touche (<kbd>EDIT</kbd> tapé seul n'efface plus).
 - **PATTERN** : <kbd>SEQ</kbd>, <kbd>SELECT</kbd> un cran, page 2/2 (sur PULSE aussi, après GRID) : LEN (longueur), DIV (vitesse), SWING, GATE. Sur PULSE, un cran de plus : **SWING**, le swing propre de chaque son (KNOB 1 **SOUND**, ou une touche ; KNOB 2 **SWING** : **AUTO** suit celui du pattern, sinon 0 à 100) : un charley qui balance sur un kick droit.
 
@@ -615,9 +615,9 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 
 - <kbd>REC</kbd> puis jouez : les notes s'ajoutent à la boucle. **Une note rejouée là où elle est déjà prend sa place** : un accord joué à chaque tour s'écrit une fois.
 - **QUANT**, la grille de la piste : <kbd>REC</kbd> armé à l'arrêt (REC READY), KNOB 4 : **OFF** (exactement comme joué), **1/16** (par défaut), **1/8**, **1/4**, **16T**, **8T**. La prise est gardée telle que jouée ; QUANT la cale à la lecture, vous pouvez donc changer de grille après coup. Gardé avec le projet.
-- **MOTION REC** : en enregistrement et en lecture, un réglage du son tourné sur la piste enregistrée (ses pages, et LEVEL, PAN, LO CUT, HI CUT sur <kbd>HOME</kbd>) s'écrit comme un lock sur le pas qui joue : le mouvement est rejoué pas à pas. 32 locks par pattern ; au-delà, **MOTION: LOCKS FULL**. Dans l'éditeur web (**Sequencer**), la liste des locks marque d'un ● chaque réglage enregistré et combien ; pendant l'enregistrement, la bande des locks se met à jour chaque seconde, et se retouche à la souris.
+- **MOTION REC** : en enregistrement et en lecture, un réglage du son tourné sur la piste enregistrée (ses pages, et LEVEL, PAN, LO CUT, HI CUT sur <kbd>HOME</kbd>) s'écrit comme un lock sur le pas qui joue : le mouvement est rejoué pas à pas. Le mouvement s'annule en une fois (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>). 32 locks par pattern ; au-delà, **MOTION: LOCKS FULL**. Dans l'éditeur web (**Sequencer**), la liste des locks marque d'un ● chaque réglage enregistré et combien ; pendant l'enregistrement, la bande des locks se met à jour chaque seconde, et se retouche à la souris.
 - **La prise libre** : sur un projet vide, <kbd>REC</kbd> puis jouez (PLAY FREELY). La prise démarre sur votre première note. Appuyez sur <kbd>REC</kbd> sur le « 1 » après votre dernière mesure : LoVE fait une boucle de 1, 2 ou 4 mesures au tempo que vous avez joué.
-- <kbd>REC</kbd> tenu 2 s : la piste est effacée (<kbd>EDIT</kbd> + <kbd>OCT-</kbd> la rend).
+- <kbd>REC</kbd> tenu 2 s : le clip de la piste est effacé (<kbd>EDIT</kbd> + <kbd>OCT-</kbd> le rend).
 
 ## Locks, conditions, ratchets
 
@@ -631,7 +631,7 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 
 ## Lancer des clips <b class="st ok">DISPONIBLE</b>
 
-Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 16. Les notes de tous les clips partagent une réserve de **4096 notes** (jusqu'à **128 par clip**) : un clip ne prend que la place de ses notes. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps. **Chaque clip garde son propre son** : il revient quand le clip démarre.
+Un **clip**, c'est **un pattern d'une piste** : chaque piste en a 16. Les notes de tous les clips partagent une réserve de **4096 notes** (jusqu'à **128 par clip**) : un clip ne prend que la place de ses notes. Quand il n'y a plus de place pour une copie ou un SIZE ×2, l'écran dit **CLIP MEMORY FULL** : effacez un clip qui ne sert plus. Une **scène**, c'est **la même ligne sur les 4 pistes** (le pattern 3 partout, par exemple). Un clip lancé part **à la mesure suivante**, jamais au milieu d'un temps. **Chaque clip garde son propre son** : il revient quand le clip démarre.
 
 ### Sur la FM-1 : l'écran de lancement
 
@@ -834,7 +834,7 @@ Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne
 - **FX** 2/7 : la saturation et les envois de la piste, DST, CHO, DLY, REV (aussi sur <kbd>GLO</kbd> > MIX) ;
 - **TRANCE GATE** 3/7 : un hacheur rythmique de 16 pas (MODE GATE ou STUT, PAT, RATE, DEPTH) ;
 - **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS ; KNOB 2 à 4 DRIVE TONE LEVEL, BITS RATE LPF sur CRUSH, RATE DEPTH FDBK sur les effets qui tournent) et **DRIVE** 5/7 : DST (la même que sur FX) et MIX, la balance de l'insert ;
-- **DLY** 6/7 (TIME, FDBK, TONE, MIX) et **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), partagés par les pistes.
+- **DLY** 6/7 (TIME, FDBK, TONE, MIX) et **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), partagés par les pistes. Le delay retient 0,74 s : une durée plus longue (**1/4** sous 81 BPM, par exemple) sonne à la moitié ou au quart, toujours en mesure.
 
 **Le delay en ping-pong** <b class="st ok">DISPONIBLE</b> : sur **DLY**, tournez TIME au-delà de **1/4.** : les mêmes durées reviennent, cette fois en ping-pong, et l'étiquette devient **PING**. Chaque écho passe d'un côté à l'autre. Redescendez pour revenir au delay normal, la durée est gardée. Éteint dans un nouveau projet et dans les anciens ; gardé avec le projet.
 
@@ -882,10 +882,11 @@ Dans la couche : KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-ha
 <p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> deux crans : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Sauvegarder à la main** : <kbd>SAVE</kbd> tenu 1 s, seul (tapé, il reste LAUNCH) ; ou page **PROJECT**, KNOB 1 **SAVE** ; KNOB 2 **NEW** (un projet vide), KNOB 3 **LOAD** (le projet sauvegardé). NEW et LOAD demandent une confirmation si quelque chose serait perdu. Les raccourcis <kbd>HOME</kbd> tenu + touche n'existent plus.
+- **Un projet écrit par un LoVE plus récent** (après un retour à une version d'avant) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version récente pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
 
 ## Le gestionnaire de projets (éditeur web) <b class="st ok">DISPONIBLE</b>
 
-Vos autres projets vivent **dans l'éditeur web** : une bibliothèque rangée dans le navigateur (nom, date, tempo, aperçu). Un clic **envoie** un projet dans la FM-1 ou **garde** celui qu'elle a. La **sauvegarde complète** emporte le projet, vos sons et vos samples dans un fichier, et la restauration remet tout.
+Vos autres projets vivent **dans l'éditeur web** : une bibliothèque rangée dans le navigateur (nom, date, tempo, aperçu). Un clic **envoie** un projet dans la FM-1 ou **garde** celui qu'elle a. La **sauvegarde complète** emporte le projet, vos sons, vos samples et vos banques DX7 dans un fichier, et la restauration remet tout.
 
 # Le MiniLab 3 {: .ch-love }
 
@@ -913,7 +914,7 @@ Avec le MIDI de LoVE tel qu'il est, le MiniLab joue déjà toutes les pistes :
 | 74 | le filtre de piste : 64 ouvert, en dessous coupe-haut, au-dessus coupe-bas (ACID : CUT de la 303) |
 | 76 | vitesse du LFO |
 | 91, 93, 94 | envoi reverb, chorus, delay |
-| 0 + Program Change | le son (DUST : vos cases remplies dans l'ordre, programme 0 = la première ; banques 9–11 : les nappes DX7 du HALO) |
+| 0 + Program Change | le son, parmi ceux de la piste (DUST : vos cases remplies dans l'ordre, programme 0 = la première ; PULSE : ses 9 kits, dans l'ordre de <kbd>PRESETS</kbd> ; banques 9–11 : les nappes DX7 du HALO) |
 
 ### La page mixage <b class="st ok">DISPONIBLE</b>
 
@@ -1084,13 +1085,13 @@ En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'édit
 | **ÉTHER** | Ambient | 80 BPM, ré lydien |
 
 - **Tonalité** et **gamme** : mineur, dorien, phrygien, majeur, mineur harmonique, lydien.
-- **Pas** (16, 32, 64 ou 128 ; au-delà de 128 notes, les doubles-croches faibles partent, aux mêmes places dans chaque mesure), **densité**, et **destination** : le pattern qui joue ou un des patterns 1 à 8.
+- **Pas** (16, 32, 64 ou 128 ; au-delà de 128 notes, les doubles-croches faibles partent, aux mêmes places dans chaque mesure), **densité**, et **destination** : le pattern qui joue ou un des patterns 1 à 16.
 - **Son tempo et son swing** : cochée, le projet prend ceux du genre.
 - **Pistes à cocher** : une piste non cochée garde ses notes, mais elle guide quand même les autres (une basse écrite à la main oriente les accords, par exemple).
-- **▶ ÉCOUTER** joue la prise dans l'éditeur, **GÉNÉRER** l'écrit sur la FM-1. **🎲** tire une autre prise (pour tout ou une seule piste) sans rien écrire. **VARIATION** : combien les mesures s'écartent de la première ; **GROOVE** : le jeu du genre (caisse claire en retard, accords grattés, accents), jamais de placement au hasard. Chaque prise a un **numéro** : le même numéro redonne le même résultat.
+- **🎲 GÉNÉRER** tire une nouvelle prise, dessinée dans l'éditeur : rien n'est encore envoyé (le 🎲 d'une piste ne refait qu'elle). **▶ ÉCOUTER** la joue ici. **ENVOYER À LA FM-1** écrit les pistes cochées, telles que dessinées ; les autres restent comme elles sont. **VARIATION** : combien les mesures s'écartent de la première ; **GROOVE** : le jeu du genre (caisse claire en retard, accords grattés, accents), jamais de placement au hasard. Chaque prise a un **numéro** : le même numéro redonne le même résultat.
 - **Ce qui reste, ce qui bouge** : le genre fixe l'identité (le kick, le contretemps, la couleur des accords) ; chaque prise change le motif ; chaque mesure varie selon sa place dans la phrase : le kick bouge peu, la caisse claire du contretemps jamais, les charleys et les percussions beaucoup, et la variation tombe en fin de phrase. Les **fills** (11 sortes) changent d'une prise à l'autre : un petit en mesure 4, un grand en mesure 8. Les **accords** s'enchaînent : la voix du haut bouge, les notes communes restent tenues, certains changements arrivent en avance (la basse suit), retard 4-3 et retour en fin de phrase.
 - **Section** : **MAIN** (la prise telle quelle), **INTRO** (kick et charleys d'abord, la basse à mi-chemin, les caisses claires à la fin), **MONTÉE** (roulement de caisse claire qui accélère, kick et basse coupés sur la dernière mesure), **DROP** (plus dense, crash sur le 1), **BREAK** (sans kick, basse tenue, accords devant), **OUTRO** (l'intro à l'envers). La même prise, mise en forme pour sa place dans le morceau.
-- **↶ comme avant** : remet les patterns d'avant la génération.
+- **↶ comme avant** : remet les patterns d'avant l'envoi.
 
 # L'éditeur web {: .ch-love }
 
@@ -1104,7 +1105,7 @@ Les onglets, à gauche :
 |---|---|
 | **LIVE** | la FM-1 jouée depuis l'écran : transport, **Clips** (une grille de session : une colonne par piste, un bouton ▶ de scène au bout de chaque ligne, une ligne de ■ pour muter plus STOP, et une barre de progression sur le clip qui joue), MORPH, mixage, punch-ins (LATCH), clavier et pads, master, **Glue · Colour · Duck** (les pages GLUE, COLOUR et DUCK de <kbd>GLO</kbd>), set list, enregistrement du son en WAV, MIDI LEARN |
 | **Sound** | les réglages du son de la piste en potards, entendus tout de suite, nommés comme à l'écran (ACID : WAVE SAW, REESE, 808, SQR ; PW devient DETUNE en REESE) ; le **TRANCE GATE** dessiné, ses 16 motifs (un clic en choisit un) ; A / B, COPY / PASTE, RANDOM ; garder parmi vos 32 sons |
-| **Sequencer** | le piano roll (PULSE : la grille des 16 sons) ; vélocité, longueur, condition, ratchet, ACCENT, SLIDE ; locks (ceux de MOTION REC compris, marqués ●) ; fichiers MIDI : les boutons d'import et d'export, et le choix du pattern à exporter, sont dans la barre du haut, à côté du pattern et du suivi |
+| **Sequencer** | le piano roll (PULSE : la grille des 16 sons) ; vélocité, longueur, condition, ratchet, ACCENT, SLIDE ; locks (ceux de MOTION REC compris, marqués ●) ; fichiers MIDI : les boutons d'import et d'export, et le choix du pattern à exporter, sont dans la barre du haut, à côté du pattern et du suivi ; l'import dit ce qu'il a dû couper |
 | **Mixer** | les pistes, le delay, la reverb, le chorus, le master |
 | **Song** | le morceau ligne par ligne |
 | **Library** | vos 32 sons, vos 16 favoris, les sons de la FM-1 |
@@ -1118,7 +1119,7 @@ Les onglets, à gauche :
 
 **Les clips de LIVE** : leur schéma et tous leurs gestes sont dans *Lancer des clips* (chapitre du séquenceur).
 
-Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un transfert interrompu est abandonné après 10 s : renvoyez-le.
+Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un transfert interrompu est abandonné après 10 s : renvoyez-le. Avant de remplacer un son, une case ou une banque déjà pris, l'éditeur demande. Si le câble se débranche, la page se reconnecte quand il revient.
 
 <b class="st ok">DISPONIBLE</b> L'éditeur web passe sur la charte LoVE : le logo de l'allumage (le cœur et le titre LoVE en pixel art, aussi en icône d'onglet), mêmes couleurs et mêmes noms que l'écran de la FM-1, la piste choisie dans sa couleur, l'accent rose LoVE des deux côtés. La case de note « probabilité / condition » règle la chance ou la condition d'un pas.
 
@@ -1139,7 +1140,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.75** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.78** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 

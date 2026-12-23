@@ -579,7 +579,7 @@ SLOOP 3's whole sequencer: **16 patterns per track**, up to **128 steps**, each 
 
 @@PATH SEQ|NOTES@@
 
-- **Step by step**: <kbd>SEQ</kbd> held, a key per step; <kbd>SELECT</kbd> goes from one block of 16 steps to the next (1–16, 17–32, 33–48, 49–64, up to the length; the title says **STEPS 17-32**), as <kbd>OCT-</kbd> / <kbd>OCT+</kbd> do; the knobs stay <kbd>SEQ</kbd>'s (NOTE, QUANT, GATE, STEPS). A step held: KNOB note, velocity, ratchet, nudge, and <kbd>SELECT</kbd> the tempo; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
+- **Step by step**: <kbd>SEQ</kbd> held, a key per step; <kbd>SELECT</kbd> goes from one block of 16 steps to the next (1–16, 17–32… up to 113–128, as long as the clip; the title says **STEPS 17-32**), as <kbd>OCT-</kbd> / <kbd>OCT+</kbd> do, and on a synth the first 8 black keys; the knobs stay <kbd>SEQ</kbd>'s (NOTE, QUANT, GATE, STEPS). A step held: KNOB note, velocity, ratchet, nudge, and <kbd>SELECT</kbd> the tempo; <kbd>PRESETS</kbd> a lock; <kbd>OCT+</kbd> its condition, <kbd>OCT-</kbd> clears it.
 - **NOTES**, the full-screen piano roll: <kbd>SEQ</kbd> tapped, page **NOTES** 1/2. The keys write the step; KNOB STEP, NOTE, LEN, FORCE; <kbd>PRESETS</kbd> the zoom (8, 16, 32, 64 steps); <kbd>OCT+</kbd> held, the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE. **Erasing a note**: <kbd>EDIT</kbd> held + its key (<kbd>EDIT</kbd> tapped alone no longer erases).
 - **PATTERN**: <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch, page 2/2 (on PULSE too, after GRID): LEN (length), DIV (speed), SWING, GATE. On PULSE, one notch more: **SWING**, each sound's own swing (KNOB 1 **SOUND**, or a key; KNOB 2 **SWING**: **AUTO** follows the pattern's, else 0 to 100): a hat that sways over a straight kick.
 
@@ -615,9 +615,9 @@ Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **l
 
 - <kbd>REC</kbd> then play: the notes add to the loop. **A note played again where it already is takes its place**: a chord played every loop is written once.
 - **QUANT**, the track's grid: <kbd>REC</kbd> armed while stopped (REC READY), KNOB 4: **OFF** (exactly as played), **1/16** (default), **1/8**, **1/4**, **16T**, **8T**. The take is kept as played; QUANT places it on playback, so you can change the grid afterwards. Kept with the project.
-- **MOTION REC**: recording and playing, a setting of the sound turned on the recorded track (its pages, and LEVEL, PAN, LO CUT, HI CUT on <kbd>HOME</kbd>) is written as a lock on the step playing: the move plays back step by step. 32 locks per pattern; past that, **MOTION: LOCKS FULL**. In the web editor (**Sequencer**), the locks list marks each recorded setting with a ● and how many; while recording, the locks lane updates every second, and can be touched up with the mouse.
+- **MOTION REC**: recording and playing, a setting of the sound turned on the recorded track (its pages, and LEVEL, PAN, LO CUT, HI CUT on <kbd>HOME</kbd>) is written as a lock on the step playing: the move plays back step by step. The whole move is undone at once (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>). 32 locks per pattern; past that, **MOTION: LOCKS FULL**. In the web editor (**Sequencer**), the locks list marks each recorded setting with a ● and how many; while recording, the locks lane updates every second, and can be touched up with the mouse.
 - **The free take**: on an empty project, <kbd>REC</kbd> then play (PLAY FREELY). The take starts on your first note. Press <kbd>REC</kbd> on the "1" after your last bar: LoVE makes a loop of 1, 2 or 4 bars at the tempo you played.
-- <kbd>REC</kbd> held 2 s: the track is erased (<kbd>EDIT</kbd> + <kbd>OCT-</kbd> brings it back).
+- <kbd>REC</kbd> held 2 s: the track's clip is erased (<kbd>EDIT</kbd> + <kbd>OCT-</kbd> brings it back).
 
 ## Locks, conditions, ratchets
 
@@ -631,7 +631,7 @@ Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **l
 
 ## Launching clips <b class="st ok">AVAILABLE</b>
 
-A **clip** is **one track's pattern**: each track has 16. All clips' notes share a pool of **4096 notes** (up to **128 a clip**): a clip only takes the room of its notes. A **scene** is **the same row on all 4 tracks** (pattern 3 everywhere, for example). A launched clip starts **on the next bar**, never in the middle of a beat. **Each clip keeps its own sound**: it comes back when the clip starts.
+A **clip** is **one track's pattern**: each track has 16. All clips' notes share a pool of **4096 notes** (up to **128 a clip**): a clip only takes the room of its notes. When there is no room left for a copy or a SIZE ×2, the screen says **CLIP MEMORY FULL**: erase a clip you no longer need. A **scene** is **the same row on all 4 tracks** (pattern 3 everywhere, for example). A launched clip starts **on the next bar**, never in the middle of a beat. **Each clip keeps its own sound**: it comes back when the clip starts.
 
 ### On the FM-1: the launch screen
 
@@ -834,7 +834,7 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 - **FX** 2/7: the track's drive and sends, DST, CHO, DLY, REV (also on <kbd>GLO</kbd> > MIX);
 - **TRANCE GATE** 3/7: a 16-step rhythmic chopper (MODE GATE or STUT, PAT, RATE, DEPTH);
 - **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS; KNOB 2 to 4 DRIVE TONE LEVEL, BITS RATE LPF on CRUSH, RATE DEPTH FDBK on the swept effects) and **DRIVE** 5/7: DST (the same as on FX) and MIX, the insert's balance;
-- **DLY** 6/7 (TIME, FDBK, TONE, MIX) and **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), shared by the tracks.
+- **DLY** 6/7 (TIME, FDBK, TONE, MIX) and **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), shared by the tracks. The delay holds 0.74 s: a longer time (**1/4** below 81 BPM, for example) sounds at a half or a quarter of it, always in time.
 
 **Ping-pong delay** <b class="st ok">AVAILABLE</b>: on **DLY**, turn TIME past **1/4.**: the same times come back, now in ping-pong, and the label reads **PING**. Each echo bounces from one side to the other. Turn back down for the plain delay; the time is kept. Off in new projects and in older ones; saved with the project.
 
@@ -882,10 +882,11 @@ In the layer: KNOB 1 the track's filter (left low-pass, right high-pass; the mas
 <p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Saving by hand**: <kbd>SAVE</kbd> held 1 s, alone (tapped, it stays LAUNCH); or page **PROJECT**, KNOB 1 **SAVE**; KNOB 2 **NEW** (an empty project), KNOB 3 **LOAD** (the saved project). NEW and LOAD ask for confirmation when something would be lost. The <kbd>HOME</kbd> held + key shortcuts are gone.
+- **A project written by a newer LoVE** (after going back to an earlier version) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put the newer version back to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
 
 ## The project manager (web editor) <b class="st ok">AVAILABLE</b>
 
-Your other projects live **in the web editor**: a library kept in the browser (name, date, tempo, preview). One click **sends** a project to the FM-1 or **keeps** the one it has. The **full backup** takes the project, your sounds and your samples in one file, and restoring puts it all back.
+Your other projects live **in the web editor**: a library kept in the browser (name, date, tempo, preview). One click **sends** a project to the FM-1 or **keeps** the one it has. The **full backup** takes the project, your sounds, your samples and your DX7 banks in one file, and restoring puts it all back.
 
 # The MiniLab 3 {: .ch-love }
 
@@ -913,7 +914,7 @@ With LoVE's MIDI as it is, the MiniLab already plays every track:
 | 74 | the track filter: 64 open, below a high cut, above a low cut (ACID: the 303's CUT) |
 | 76 | LFO rate |
 | 91, 93, 94 | reverb, chorus, delay send |
-| 0 + Program Change | the sound (DUST: your filled slots in order, program 0 = the first; banks 9–11: the HALO's DX7 pads) |
+| 0 + Program Change | the sound, among the track's own (DUST: your filled slots in order, program 0 = the first; PULSE: its 9 kits, in the order of <kbd>PRESETS</kbd>; banks 9–11: the HALO's DX7 pads) |
 
 ### The mixer page <b class="st ok">AVAILABLE</b>
 
@@ -1084,13 +1085,13 @@ Until their page on the FM-1, the generators are driven from the web editor, **G
 | **ÉTHER** | Ambient | 80 BPM, D lydian |
 
 - **Key** and **scale**: minor, dorian, phrygian, major, harmonic minor, lydian.
-- **Steps** (16, 32, 64 or 128; over 128 notes, the weak 16ths go, at the same places in every bar), **density**, and **destination**: the playing pattern or one of patterns 1 to 8.
+- **Steps** (16, 32, 64 or 128; over 128 notes, the weak 16ths go, at the same places in every bar), **density**, and **destination**: the playing pattern or one of patterns 1 to 16.
 - **Its tempo and swing**: ticked, the project takes the genre's.
 - **Tracks to tick**: an unticked track keeps its notes, but still guides the others (a bass written by hand steers the chords, for example).
-- **▶ LISTEN** plays the take in the editor, **GENERATE** writes it on the FM-1. **🎲** draws another take (for everything or one track) without writing anything. **VARIATION**: how much the bars stray from the first; **GROOVE**: the genre's feel (late snare, strummed chords, accents), never random timing. Each take has a **number**: the same number gives the same result back.
+- **🎲 GENERATE** draws a new take, shown in the editor: nothing is sent yet (a track's own 🎲 redraws that track alone). **▶ LISTEN** plays it here. **SEND TO THE FM-1** writes the ticked tracks, as drawn; the others stay as they are. **VARIATION**: how much the bars stray from the first; **GROOVE**: the genre's feel (late snare, strummed chords, accents), never random timing. Each take has a **number**: the same number gives the same result back.
 - **What stays, what moves**: the genre fixes the identity (the kick, the backbeat, the chord colour); each take changes the motif; each bar varies by its place in the phrase: the kick moves little, the backbeat snare never, hats and percussion a lot, and the variation falls at the phrase's end. **Fills** (11 kinds) change from take to take: a small one in bar 4, a big one in bar 8. **Chords** lead into each other: the top voice moves, common notes are held, some changes come early (the bass follows), a 4-3 suspension and a turnaround at the phrase's end.
 - **Section**: **MAIN** (the take as it is), **INTRO** (kick and hats first, the bass halfway, the snares at the end), **BUILD** (a snare roll speeding up, kick and bass cut on the last bar), **DROP** (denser, crash on the 1), **BREAK** (no kick, held bass, chords in front), **OUTRO** (the intro backwards). The same take, shaped for its place in the song.
-- **↶ as before**: puts back the patterns from before the generation.
+- **↶ as before**: puts back the patterns from before the send.
 
 # The web editor {: .ch-love }
 
@@ -1104,7 +1105,7 @@ The tabs, on the left:
 |---|---|
 | **LIVE** | the FM-1 played from the screen: transport, **Clips** (a session grid: one column per track, a ▶ scene button at the end of each row, a row of ■ mute buttons plus STOP, and a progress bar on the clip that's playing), MORPH, mix, punch-ins (LATCH), keyboard and pads, master, **Glue · Colour · Duck** (<kbd>GLO</kbd>'s GLUE, COLOUR and DUCK pages), set list, recording the sound as WAV, MIDI LEARN |
 | **Sound** | the track's sound as knobs, heard at once, named as on the screen (ACID: WAVE SAW, REESE, 808, SQR; PW becomes DETUNE on REESE); the **TRANCE GATE** drawn, its 16 patterns (a click picks one); A / B, COPY / PASTE, RANDOM; keep among your 32 sounds |
-| **Sequencer** | the piano roll (PULSE: the 16 sounds' grid); velocity, length, condition, ratchet, ACCENT, SLIDE; locks (MOTION REC's too, marked ●); MIDI files: the import and export buttons, and the pick of the pattern to export, sit in the top bar, next to the pattern and follow controls |
+| **Sequencer** | the piano roll (PULSE: the 16 sounds' grid); velocity, length, condition, ratchet, ACCENT, SLIDE; locks (MOTION REC's too, marked ●); MIDI files: the import and export buttons, and the pick of the pattern to export, sit in the top bar, next to the pattern and follow controls; the import says what it had to cut |
 | **Mixer** | the tracks, delay, reverb, chorus, master |
 | **Song** | the song line by line |
 | **Library** | your 32 sounds, your 16 favourites, the FM-1's sounds |
@@ -1118,7 +1119,7 @@ The tabs, on the left:
 
 **LIVE's clips**: their diagram and every gesture are in *Launching clips* (the sequencer chapter).
 
-While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save. A transfer cut halfway is dropped after 10 s: send it again.
+While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save. A transfer cut halfway is dropped after 10 s: send it again. Before replacing a sound, a slot or a bank already taken, the editor asks. If the cable comes out, the page connects again when it is back.
 
 <b class="st ok">AVAILABLE</b> The web editor moves to the LoVE charte: the start's logo (the heart and the LoVE title in pixel art, also as the tab's icon), the same colours and names as the FM-1's screen, the chosen track in its colour, LoVE pink as the accent on both. The note's "probability / condition" box sets a step's chance or condition.
 
@@ -1139,7 +1140,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.75**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.78**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 
