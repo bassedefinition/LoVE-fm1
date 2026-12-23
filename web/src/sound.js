@@ -97,7 +97,7 @@ function drawSoundParams() {
 function gatePicture(s) {
   const cw = 8, rh = 5, W = 16 * cw, H = 16 * rh, cv = el('canvas'); cv.width = W * 2; cv.height = H * 2;
   cv.style.cssText = `width:${W}px;height:${H}px;cursor:pointer;align-self:center;margin-left:6px`; cv.title = L('tgTip');
-  const g = cv.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue(['--t1', '--t2', '--t3', '--t4'][SND.t]).trim() || '#FF9A8C';
+  const g = cv.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue(['--t1', '--t2', '--t3', '--t4'][SND.t]).trim() || '#FFA24A';
   const draw = () => {
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
     const cur = s.v[42] - 1, on = s.v[41] > 0;

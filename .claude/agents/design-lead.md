@@ -13,7 +13,7 @@ Teenage Engineering, Ableton Push, Polyend). You review; you do not write code.
 - Minimal and ergonomic, but deep enough for real sound design.
 - Pixel style of the beating heart: flat colour blocks, a darker edge, one light shine; no gradients, no
   anti-aliasing tricks, no decoration that carries no information.
-- Charte: DUST #3D8CFF, HALO #7E5CFF, ACID #F046F0, PULSE #FF9A8C, LoVE rose #FF4FB0, black background.
+- Charte: DUST #33A0FF, HALO #9152FF, ACID #F05CFF, PULSE #FFA24A, LoVE rose #FF4FB0, black background.
   Font Barlow Condensed Bold, upper case. One accent colour per screen (the track's).
 - Cheap to draw: rectangles, few of them; the MCU redraws while playing audio.
 

@@ -5,10 +5,10 @@
 
 | Piste | Instrument | Couleur |
 |---|---|---|
-| 1 · **DUST** | sampler de tes sons (24 cases, depuis l'éditeur web) : SAMPLE (un son joué au clavier), SLICE (une boucle découpée, façon MPC) ou KIT (un son par touche) | bleu #3D8CFF |
-| 2 · **HALO** | nappes FM6, banques DX7 (PADS HISTO, LIBRES, HOMMAGES, KEYS) | violet #7E5CFF |
-| 3 · **ACID** | basse 303 (filtre DIODE / PURE / ANALOG, ENV MOD, accent, slide) | magenta #F046F0 |
-| 4 · **PULSE** | batterie LXR-02 | pêche #FF9A8C |
+| 1 · **DUST** | sampler de tes sons (24 cases, depuis l'éditeur web) : SAMPLE (un son joué au clavier), SLICE (une boucle découpée, façon MPC) ou KIT (un son par touche) | bleu #33A0FF |
+| 2 · **HALO** | nappes FM6, banques DX7 (PADS HISTO, LIBRES, HOMMAGES, KEYS) | violet #9152FF |
+| 3 · **ACID** | basse 303 (filtre DIODE / PURE / ANALOG, ENV MOD, accent, slide) | magenta #F05CFF |
+| 4 · **PULSE** | batterie LXR-02 | ambre #FFA24A |
 
 Séquenceur pas à pas avec piano roll, punch-ins sur tout le mix, master avec DUCK, GLUE et COLOUR, éditeur web.
 

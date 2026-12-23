@@ -28,7 +28,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
   (`surf_note`); one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twin `surf`.
 - Changing saved state = bump PVERSION in `app/project.c`, keep older loads working.
 - Any UI page/knob rename: update `docs/manual/controls.py` and the twin walks.
-- Colours: DUST #3D8CFF, HALO #7E5CFF, ACID #F046F0, PULSE #FF9A8C, LoVE rose #FF4FB0. Font Barlow Condensed Bold.
+- Colours: DUST #33A0FF, HALO #9152FF, ACID #F05CFF, PULSE #FFA24A, LoVE rose #FF4FB0. Font Barlow Condensed Bold.
 - No SLOOP branding left in UI, names or files (facts about SLOOP history may stay).
 
 ## UI sheet (screen 240x240, app/ui.c; Loup's rules)
