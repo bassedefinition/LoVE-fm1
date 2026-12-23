@@ -131,7 +131,7 @@ static int clap_render(gb_voice *v, float *out)
         out[i] = y * c->gain;
         eb *= kb; er *= c->kr;
     }
-    c->ic1 = ic1; c->ic2 = ic2; c->eb = eb; c->er = er; c->y = y; c->rnd = rnd; c->t = t;
+    c->ic1 = ic1; c->ic2 = ic2; c->eb = gb_flush(eb); c->er = gb_flush(er); c->y = y; c->rnd = rnd; c->t = t;
     return c->k <= c->n || eb + c->room * er > 1e-4f;
 }
 static int lxr_render(gb_voice *v, float *out)

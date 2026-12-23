@@ -35,6 +35,8 @@ void slice_scan(int src)
     if (SC.src == src) SC.src = -1;                        /* (begun again) */
 }
 #define CHUNK 8192u
+/* what is scanned of a sound: a hit's place is kept on 16 bits, in fours: the first 262140 samples (6 s at 44.1 kHz, 24 s at 11) */
+static uint32_t scan_len(const smp_zone *z) { return z->n < 4u * 65535u ? z->n : 4u * 65535u; }
 int slice_scan_poll(void)                                  /* 1 while there is scanning left */
 {
     if (SC.src < 0) {
@@ -54,8 +56,8 @@ int slice_scan_poll(void)                                  /* 1 while there is s
             if (ok) { slc_tab *t = &slc_tabs[s]; t->non = (uint8_t)nz; t->brk = (uint8_t)nz; t->len = 2u * (end - z->off); return SC.pending != 0; }
         }
         slc_tabs[s].brk = 0;
-        if (z->n < 64u || z->n > 4u * 65535u) return SC.pending != 0;
-        SC.src = (int8_t)s; SC.pass = 1; SC.pos = 0; SC.len = z->n; SC.pred = SC.idx = SC.prev = SC.pkd = SC.pkr = 0;
+        if (z->n < 64u) return SC.pending != 0;
+        SC.src = (int8_t)s; SC.pass = 1; SC.pos = 0; SC.len = scan_len(z); SC.pred = SC.idx = SC.prev = SC.pkd = SC.pkr = 0;
     }
     slc_tab *t = &slc_tabs[SC.src];
     if (t->non == 0xFF) { SC.src = -1; return SC.pending != 0; }   /* (its material dropped: slice_drop) */
@@ -63,7 +65,7 @@ int slice_scan_poll(void)                                  /* 1 while there is s
     if (zi < 0) { SC.src = -1; return 1; }
     const smp_zone *z = smp_zone_of((uint32_t)zi);
     const uint8_t *d = smp_zone_data((uint32_t)zi);
-    if (z->n != SC.len) { SC.src = -1; return 1; }         /* (changed under us) */
+    if (scan_len(z) != SC.len) { SC.src = -1; return 1; }  /* (changed under us) */
     uint32_t len = SC.len, end = len - SC.pos > CHUNK ? SC.pos + CHUNK : len;
     if (SC.pass == 1) {                                    /* 1: the largest step, the largest sample */
         for (; SC.pos < end; SC.pos++) {

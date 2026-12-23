@@ -174,15 +174,14 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
     if (v->playing) { char *p = put_u(b, v->bar); *p++ = '.'; *put_u(p, v->beat) = 0; ts(122, 5, b, WHITE); }
     else ts(122, 5, v->status[0] == 'S' && v->status[1] == ' ' ? "SONG" : "LOOP", G3);
     for (int k = 0; k < 4; k++) rect(104 + k * 9, 26, 7, 7, v->playing && v->beat == k + 1 ? (k ? WHITE : TE_RED) : G2);
+    int nx = v->pat_next != 255; char sb[4]; *put_u(sb, (uint32_t)(nx ? v->pat_next : v->pat_badge) + 1u) = 0;   /* the scene waiting for the bar, else the one playing: 1..16 */
+    uint16_t bc = nx ? LV_ROSE : v->playing ? tcol(v) : dimc(tcol(v));
     if (v->recording || v->armed) {
         disc(224, 12, 8, v->recording || v->blink ? TE_RED : dimc(TE_RED));
         ts(176, 4, "REC", TE_RED);
     } else if (!title[0]) {                              /* (4.0.3, Sam) TRACKS: the pattern's square alone, large, in the
                                                             corner; the battery under it */
         if (v->pat_badge >= 0) {
-            int nx = v->pat_next < 8;
-            char sb[2] = { (char)('1' + ((nx ? v->pat_next : v->pat_badge) & 7)), 0 };
-            uint16_t bc = nx ? LV_ROSE : v->playing ? tcol(v) : dimc(tcol(v));
             if (!nx || v->blink) { rect(208, 1, 28, 21, bc); tm(222 - wm(sb) / 2, 3, sb, RGB(0, 0, 0)); }   /* (caps 17 px centred in 21; the battery under it) */
             else { frame1(208, 1, 28, 21, bc); tm(222 - wm(sb) / 2, 3, sb, bc); }
         }
@@ -195,12 +194,9 @@ static void te_header(const ui_view *v, const char *title, uint16_t tc)
         char tb[24]; cut(tb, title, 10, 66);
         int tx = 240 - ws(tb) - 4;
         ts(tx, 5, tb, tc);
-        if (v->pat_badge >= 0 && tx - (ws("1") + 8) - 6 >= 158) {   /* the pattern playing, in the track's colour (room: past LOOP);
-                                                            the one waiting for the bar instead, blinking yellow */
-            int nx = v->pat_next < 8;
-            char sb[3] = { (char)('1' + ((nx ? v->pat_next : v->pat_badge) & 7)), 0, 0 };
-            int bw = ws(sb) + 8, bx = tx - bw - 6;
-            uint16_t bc = nx ? LV_ROSE : v->playing ? tcol(v) : dimc(tcol(v));
+        int bw = ws(sb) + 8, bx = tx - bw - 6;
+        if (v->pat_badge >= 0 && bx >= 158) {            /* the pattern playing, in the track's colour (room: past LOOP);
+                                                            the one waiting for the bar instead, blinking */
             if (!nx || v->blink) { rect(bx, 4, bw, 19, bc); ts(bx + 4, 5, sb, RGB(0, 0, 0)); }   /* (around the caps, 7..20, as the title's) */
             else { frame1(bx, 4, bw, 19, bc); ts(bx + 4, 5, sb, bc); }
         }
@@ -888,7 +884,7 @@ static void page_song(const ui_view *v)
             rect(2, y, 236, 24, sel ? G2 : G1);
             if (sel) rect(2, y, 3, 24, WHITE);
             *put_u(b, r->num) = 0; ts(10, y + 4, b, sel ? WHITE : G3);
-            b[0] = (char)('1' + r->pat); b[1] = 0;
+            *put_u(b, (uint32_t)r->pat + 1u) = 0;
             rect(50, y + 3, 22, 18, r->flags & SR_EMPTY ? G1 : tcol(v)); tsc(61, y + 4, b, r->flags & SR_EMPTY ? G3 : RGB(0, 0, 0));
             char *p = put_u(b, r->bars); const char *u = r->bars == 1 ? " BAR" : " BARS"; while (*u) *p++ = *u++; *p = 0;
             ts(84, y + 4, b, sel ? WHITE : G4);
@@ -896,7 +892,7 @@ static void page_song(const ui_view *v)
             if (r->flags & SR_MUTE) ts(200, y + 4, "OFF", TE_RED);
             if (r->flags & SR_PLAY) { rect(2, y + 22, 236, 2, WHITE); }
         }
-        if (!v->sg_n) tsc(120, 100, "EMPTY: SAVE + 14, PLAY", G3);
+        if (!v->sg_n) tsc(120, 100, "EMPTY: KEY 2, THEN PLAY", G3);
     }
     dials(v, 184, 0, 0);
 }

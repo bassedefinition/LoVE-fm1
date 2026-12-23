@@ -116,7 +116,7 @@ typedef struct {
     uint8_t rec_kind;                              /* UI_REC: 0 armed, free take; 1 armed, a note starts; 2 armed, PLAY counts in;
                                                       3 counting in (count_n 4..1); 4 a free take (take_*) */
     uint8_t count_n, take_secs, take_bars; uint16_t take_bpm;
-    int8_t pat_badge; uint8_t pat_next;            /* TRACKS / the drums: the pattern playing (0..7, -1 none), the one waiting (255 none) */
+    int8_t pat_badge; uint8_t pat_next;            /* TRACKS / the drums: the pattern playing (0..15, -1 none), the one waiting (255 none) */
     uint8_t hot_k, oct; int8_t octave;             /* the knob just turned (0..3, 255 none): its value white; the octave (0: none shown) */
     char head_r[12];                               /* a layer's readout, top right (FX: its fade) */
     uint8_t locked;                                /* the layer locked open (HOME): LOCK */

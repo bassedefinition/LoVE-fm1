@@ -232,7 +232,7 @@ static void song_test(void)
 
 static void song_hand_test(void)
 {
-    printf("song by hand: entries, their patterns and bars, as SLOOP's SONG screen\n");
+    printf("song by hand: entries, their patterns and bars, as the SONG screen\n");
     reset(120.0f);
     for (int p = 0; p < 3; p++) { seq_queue(&S, 0, p); seq_step_toggle(&S, 0, 0, 40 + p, 100); }
     seq_queue(&S, 0, 0);
@@ -295,7 +295,7 @@ static void move_test(void)
 
 static void lenmax_test(void)
 {
-    printf("NOTES LEN as SLOOP: POLY on under later notes (4 at most), MONO to the next note, the pattern's end\n");
+    printf("NOTES LEN: POLY on under later notes (4 at most), MONO to the next note, the pattern's end\n");
     reset(120.0f);
     uint8_t c = 36; seq_step_write(&S, 0, 0, &c, 1, 100);
     uint8_t ch[3] = { 60, 64, 67 }; seq_step_write(&S, 0, 4, ch, 3, 100);
@@ -326,7 +326,7 @@ static void put_test(void)
 
 static void legacy_test(void)
 {
-    printf("SLOOP 3: a step's note, velocity, nudge; swing; one undo a gesture; the nearest step\n");
+    printf("a step's note, velocity, nudge; swing; one undo a gesture; the nearest step\n");
     reset(120.0f);
     seq_step_toggle(&S, 1, 4, 48, 100);
     seq_step_note(&S, 1, 4, 3); seq_step_vel(&S, 1, 4, 60);
@@ -601,9 +601,37 @@ static void cells_test(void)
     CHECK(bad == 0, "the one-pass cells differ from the per-step functions %d times", bad);
     #undef RN
 }
+static void kept_test(void)
+{
+    printf("what an edit must keep: locks past the end, a fill asked for while stopped, the undo of a lock alone, a copy refused\n");
+    reset(120.0f);
+    seq_step_toggle(&S, 0, 0, 60, 100); seq_step_toggle(&S, 0, 13, 62, 100); seq_lock_set(&S, 0, 13, 5, 100);
+    seq_resize(&S, 0, -1); seq_shift(&S, 0, 1);                /* 8 steps: step 14's note and lock wait past the end */
+    CHECK(seq_step_has(&S, 0, 1, 60), "SHIFT did not move the note played");
+    seq_resize(&S, 0, 1);
+    CHECK(seq_step_has(&S, 0, 13, 62) && seq_lock_get(&S, 0, 13, 5) == 100, "half, SHIFT, x2: step 14's lock is no longer with its note");
+    seq_fill_next_bar(&S); seq_play(&S, 1); CHECK(S.fill_bar == 1, "a fill asked for while stopped is lost at PLAY"); seq_play(&S, 0);
+    CHECK(!S.fill_bar, "a fill waits after STOP");
+    seq_lock_set(&S, 0, 4, 6, 50); seq_step_reset(&S, 0, 4); CHECK(seq_lock_get(&S, 0, 4, 6) < 0, "a step's reset leaves its lock");
+    seq_undo(&S); CHECK(seq_lock_get(&S, 0, 4, 6) == 50, "a lock without a note, reset: not undone");
+    reset(120.0f);                                             /* SIZE x2: all copied, or said not to be */
+    for (int j = 0; j < 40; j++) seq_step_toggle(&S, 0, j % 10, 40 + j / 10, 100);
+    CHECK(seq_resize(&S, 0, 1) && S.t[0].pat[0].n == 80, "x2 on 40 notes: %d", S.t[0].pat[0].n);
+    CHECK(!seq_resize(&S, 0, 1) && S.t[0].pat[0].n == SEQ_PATEV, "x2 on 80 notes, %d of them: said done", S.t[0].pat[0].n);
+    reset(120.0f);                                             /* the clips' memory full: a copy says it could not */
+    for (int i = 0; i < SEQ_POOLEV / SEQ_PATEV; i++) {         /* track 3's first clip, then every clip of the tracks before */
+        seq_pat *p = i ? &S.t[(i - 1) / SEQ_NPAT].pat[(i - 1) % SEQ_NPAT] : &S.t[2].pat[0];
+        CHECK(seq_room(&S, p, SEQ_PATEV, 0), "no room for clip %d of %d", i + 1, SEQ_POOLEV / SEQ_PATEV);
+        for (int j = 0; j < SEQ_PATEV; j++) p->ev[j] = (seq_ev){ .tick = (uint16_t)j, .len = 1, .note = 60, .vel = 100 };
+        p->n = SEQ_PATEV;
+    }
+    CHECK(!seq_copy(&S, 2, 0, 3) && !S.t[2].pat[3].n, "a copy with no room said done");
+    S.t[0].pat[0].n = 0;
+    CHECK(seq_copy(&S, 2, 0, 3) && S.t[2].pat[3].n == SEQ_PATEV, "a copy refused though a clip was emptied");
+}
 int main(void)
 {
-    cells_test(); add_test(); div_test(); swing_switch_test();
+    cells_test(); add_test(); kept_test(); div_test(); swing_switch_test();
     timing_test(); polymeter_test(); switch_test(); record_test(); edit_test(); step_test(); song_test(); song_hand_test(); move_test(); lenmax_test(); put_test(); legacy_test(); accent_slide_test(); loop_stack_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
