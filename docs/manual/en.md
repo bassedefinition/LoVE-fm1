@@ -434,6 +434,10 @@ The keyboard splits in two: one hand holds the chord or the bass, the other play
 
 **OMNI 2**, KNOB 4 **ACID** on **FOLLOW**: ACID's clip moves to the root of the chord played. On **FREE**, it stays as written.
 
+### From a controller's pads
+
+Channel 15, notes 120 to 127: OMNI, SPLIT, HOLD, minor, 7th… at hand (appendix C). The screen names what the pad has just changed.
+
 # Track 3 · ACID, the 303 {: .ch-bass }
 
 The ACID track is **a 303** written for LoVE: monophonic, a held note slides into the next, and the three knobs that matter come first.

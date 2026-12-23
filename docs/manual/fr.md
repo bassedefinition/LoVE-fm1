@@ -434,6 +434,10 @@ Le clavier se coupe en deux : une main tient l'accord ou la basse, l'autre joue 
 
 **OMNI 2**, KNOB 4 **ACID** sur **FOLLOW** : le clip d'ACID se transpose sur la fondamentale de l'accord joué. Sur **FREE**, il reste tel qu'écrit.
 
+### Depuis les pads d'un contrôleur
+
+Canal 15, notes 120 à 127 : OMNI, SPLIT, HOLD, mineur, 7e… sous la main (annexe C). L'écran nomme ce que le pad vient de changer.
+
 # Piste 3 · ACID, la 303 {: .ch-bass }
 
 La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue glisse dans la suivante, et les trois boutons qui comptent sont devant.
