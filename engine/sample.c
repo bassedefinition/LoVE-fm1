@@ -187,6 +187,8 @@ GB_HOT static int smp_render(gb_voice *v, const gb_patch *p, const gb_mod *m, fl
     if (!SS(v).primed) { SS(v).s1 = next(z, d, v, loop); SS(v).primed = 1; }
     float fr = SS(v).frac, s0 = SS(v).s0, s1 = SS(v).s1, lp = SS(v).lp;
     int ended = 0;
+    /* (LoVE) a sample cut while it sounds: its last 1.5 ms fade, as a SLICE's (a click) */
+    float fade_n = 0.0015f * GB_SR * st; int tail = !(z->looped && loop) && (float)(z->n - SS(v).pos) < fade_n + st * GB_BLOCK + 2.0f;
     for (int i = 0; i < GB_BLOCK; i++) {
         fr += st;
         while (fr >= 1.0f) {
@@ -197,6 +199,7 @@ GB_HOT static int smp_render(gb_voice *v, const gb_patch *p, const gb_mod *m, fl
         float s = s0 + (s1 - s0) * fr;
         if (q > 0.0f) s = (float)(int)(s / q) * q;
         if (dg > 0.0f) s = gb_softclip(s + s * dg);
+        if (tail) { float left = (float)(z->n - SS(v).pos); if (left < fade_n) s *= left / fade_n; }
         k += dk;
         lp += (s + GB_BIAS - lp) * k;
         out[i] = lp * 0.708f;                          /* (LoVE 2026-12-20, Loup: DUST a bit under the other tracks: +3 dB) */
