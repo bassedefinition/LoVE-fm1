@@ -24,7 +24,7 @@ words({
   midiInOff: 'MIDI IN is OFF on the FM-1: the pads and the ▶ of this page play nothing there (Settings, MIDI IN).'
 }, {
   editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 LoVE »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome, Edge ou Opera sur un ordinateur (pas Safari, pas d\'iPhone ni d\'iPad).',
-  found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
+  found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Cette FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
   err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
   tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', open: 'Ouvrir', yes: 'oui', no: 'non',
@@ -32,7 +32,7 @@ words({
   tab_live: 'LIVE', tab_sound: 'Son', tab_seq: 'Séquenceur', tab_mixer: 'Mixage', tab_song: 'Song', tab_library: 'Bibliothèque', tab_samples: 'Échantillons',
   tab_kits: 'Kit batterie', tab_fm6: 'Banque FM6', tab_projects: 'Projets', tab_settings: 'Réglages',
   learnHint: 'MIDI learn : touche un contrôle de la page, puis bouge un knob ou frappe un pad de ton contrôleur. Clic droit sur un contrôle : l\'oublier.', learned: 'Appris : ', learnWait: 'bouge maintenant un knob ou frappe un pad du contrôleur…',
-  midiInOff: 'MIDI IN est sur OFF sur le FM-1 : les pads et les ▶ de cette page n\'y jouent rien (Réglages, MIDI IN).'
+  midiInOff: 'MIDI IN est sur OFF sur la FM-1 : les pads et les ▶ de cette page n\'y jouent rien (Réglages, MIDI IN).'
 });
 /* ---------------------------------------------------------------- frames and requests */
 function frame(cmd, raw) {

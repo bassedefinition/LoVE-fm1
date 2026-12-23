@@ -194,7 +194,7 @@ words({
   midiInOff: 'MIDI IN is OFF on the FM-1: the pads and the ▶ of this page play nothing there (Settings, MIDI IN).'
 }, {
   editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 LoVE »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome, Edge ou Opera sur un ordinateur (pas Safari, pas d\'iPhone ni d\'iPad).',
-  found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
+  found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Cette FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
   err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
   tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', open: 'Ouvrir', yes: 'oui', no: 'non',
@@ -202,7 +202,7 @@ words({
   tab_live: 'LIVE', tab_sound: 'Son', tab_seq: 'Séquenceur', tab_mixer: 'Mixage', tab_song: 'Song', tab_library: 'Bibliothèque', tab_samples: 'Échantillons',
   tab_kits: 'Kit batterie', tab_fm6: 'Banque FM6', tab_projects: 'Projets', tab_settings: 'Réglages',
   learnHint: 'MIDI learn : touche un contrôle de la page, puis bouge un knob ou frappe un pad de ton contrôleur. Clic droit sur un contrôle : l\'oublier.', learned: 'Appris : ', learnWait: 'bouge maintenant un knob ou frappe un pad du contrôleur…',
-  midiInOff: 'MIDI IN est sur OFF sur le FM-1 : les pads et les ▶ de cette page n\'y jouent rien (Réglages, MIDI IN).'
+  midiInOff: 'MIDI IN est sur OFF sur la FM-1 : les pads et les ▶ de cette page n\'y jouent rien (Réglages, MIDI IN).'
 });
 /* ---------------------------------------------------------------- frames and requests */
 function frame(cmd, raw) {
@@ -509,7 +509,7 @@ words({
   poolHint: 'Each bar is a slot, as long as its sample. Click one to choose it.', poolMost: 'up to {m} KB here ({ms} s)',
   poolBanks: 'Your DX7 banks take {b} KB of it.', poolTidy: 'MOVE THE BANKS UP', poolTidyTip: 'Writes your DX7 banks 2-8 again: each goes to the very end of the memory, the big room stays whole for your samples.', poolTidied: 'DX7 banks moved to the end of the memory.'
 }, {
-  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Le firmware de ce FM-1 n\'a que 4 cases de samples : installe LoVE pour le pool de 24.',
+  poolTitle: 'Mémoire des échantillons', poolFree: '{f} Ko libres sur {t} Ko (environ {s} s à 22 kHz) · la plus grande place : {l} Ko ({ls} s)', poolOld: 'Le firmware de cette FM-1 n\'a que 4 cases de samples : installe LoVE pour le pool de 24.',
   poolFull: 'Pas assez de place d\'un seul tenant : {n} Ko demandés, {l} Ko au plus pour cette case. Vide une case, ou raccourcis le son.',
   poolHint: 'Chaque barre est une case, aussi longue que son échantillon. Clique pour la choisir.', poolMost: 'jusqu\'à {m} Ko ici ({ms} s)',
   poolBanks: 'Tes banques DX7 en prennent {b} Ko.', poolTidy: 'RANGER LES BANQUES', poolTidyTip: 'Réécrit tes banques DX7 2 à 8 : chacune va tout au bout de la mémoire, la grande zone reste entière pour tes échantillons.', poolTidied: 'Banques DX7 rangées au bout de la mémoire.'
@@ -617,22 +617,22 @@ words({
   shortcuts: 'Space PLAY/STOP · Shift+R REC · Shift+1-8 a pattern for every track · ←→ track · ↑↓ octave · Esc PANIC · F fill (held)'
 }, {
   transport: 'Transport', play: 'PLAY', stop: 'STOP', rec: 'REC', fill: 'FILL', fillNext: 'FILL MESURE SUIV.', tap: 'TAP', swing: 'SWING', bpm: 'BPM',
-  songMode: 'SONG', songRec: 'SONG REC', cLaunch: 'Lancer', cCopy: 'Copier', cPaste: 'Coller', cDup: 'Dupliquer', cDel: 'Supprimer', cEdit: 'Éditer dans le séquenceur', cName: 'Nommer…', cNameT: 'Nom du clip (6 caractères, sur le FM-1)', cCopied: 'Clip copié : ', cPasted: 'Clip collé : ', cDeleted: 'Clip supprimé : ', cDuped: 'Clip dupliqué : ', cNoRoom: 'Pas de case vide plus bas sur cette piste', cKind: 'Les clips de PULSE ne vont que sur PULSE (et les autres pas dessus)', cEmpty: 'Rien de copié', cSnd: 'Son du clip…', cSndT: 'Le son de ce clip (rappelé quand il démarre)', cSndSet: 'Son du clip : ', octD: 'OCT−', octU: 'OCT+',
-  transportHelp: 'PLAY / STOP (Espace), REC (Maj+R) comme sur le FM-1. FILL joue les fills tant qu\'il est tenu ; FILL MESURE SUIV., une mesure.\nSONG passe de la boucle à la song (sur le FM-1 : SAVE, SELECT jusqu\'à SONG, touche 1 ; la touche 2 est SONG REC) ; SONG REC enregistre dans la song les patterns que tu joues.\nBPM : glisse, la molette, ou TAP quatre fois.',
-  patterns: 'Clips', scene: 'SCÈNE', pickTrk: 'cette piste sur le FM-1', sceneTip: 'toutes les pistes sur le pattern de cette ligne (à la mesure) ; clic droit : son nom et sa couleur, affichés dans CLIPS sur le FM-1', scnName: 'Nom de la scène (6 caractères, sur le FM-1)', scnCol: 'Couleur', scnOk: 'OK', scnSet: 'Scène nommée : ', muteTip: 'couper la piste', stopTip: 'stop', patHelp: 'Comme la vue session d\'un DAW : une colonne par piste, un clip par pattern. Clic sur un clip : il part à la mesure suivante (il clignote jusque-là) ; celui qui joue est plein, avec l\'avancée de sa boucle ; un clip avec des notes montre ▶. ▶ en bout de ligne : cette scène, toutes les pistes. ■ sous une piste : la couper ; ■ STOP : arrêter. Maj-clic sur un clip : sa ligne sur toutes les pistes. Sélectionne un clip (clic), puis Ctrl+C copier, Ctrl+V coller, Ctrl+D dupliquer (vers la case vide suivante), Suppr supprimer, Entrée lancer ; ou clic droit sur un clip. Chaque clip garde son propre son (son nom dans le clip), rappelé quand il démarre : clic droit > Son du clip… lui choisit un preset ; copier et dupliquer l\'emportent. Le nom d\'une piste : la piste choisie sur le FM-1.\nLa chaîne : + ajoute le pattern qui joue, à la suite ; quand elle est active, chaque changement de pattern met le suivant en file.',
+  songMode: 'SONG', songRec: 'SONG REC', cLaunch: 'Lancer', cCopy: 'Copier', cPaste: 'Coller', cDup: 'Dupliquer', cDel: 'Supprimer', cEdit: 'Éditer dans le séquenceur', cName: 'Nommer…', cNameT: 'Nom du clip (6 caractères, sur la FM-1)', cCopied: 'Clip copié : ', cPasted: 'Clip collé : ', cDeleted: 'Clip supprimé : ', cDuped: 'Clip dupliqué : ', cNoRoom: 'Pas de case vide plus bas sur cette piste', cKind: 'Les clips de PULSE ne vont que sur PULSE (et les autres pas dessus)', cEmpty: 'Rien de copié', cSnd: 'Son du clip…', cSndT: 'Le son de ce clip (rappelé quand il démarre)', cSndSet: 'Son du clip : ', octD: 'OCT−', octU: 'OCT+',
+  transportHelp: 'PLAY / STOP (Espace), REC (Maj+R) comme sur la FM-1. FILL joue les fills tant qu\'il est tenu ; FILL MESURE SUIV., une mesure.\nSONG passe de la boucle à la song (sur la FM-1 : SAVE, SELECT jusqu\'à SONG, touche 1 ; la touche 2 est SONG REC) ; SONG REC enregistre dans la song les patterns que tu joues.\nBPM : glisse, la molette, ou TAP quatre fois.',
+  patterns: 'Clips', scene: 'SCÈNE', pickTrk: 'cette piste sur la FM-1', sceneTip: 'toutes les pistes sur le pattern de cette ligne (à la mesure) ; clic droit : son nom et sa couleur, affichés dans CLIPS sur la FM-1', scnName: 'Nom de la scène (6 caractères, sur la FM-1)', scnCol: 'Couleur', scnOk: 'OK', scnSet: 'Scène nommée : ', muteTip: 'couper la piste', stopTip: 'stop', patHelp: 'Comme la vue session d\'un DAW : une colonne par piste, un clip par pattern. Clic sur un clip : il part à la mesure suivante (il clignote jusque-là) ; celui qui joue est plein, avec l\'avancée de sa boucle ; un clip avec des notes montre ▶. ▶ en bout de ligne : cette scène, toutes les pistes. ■ sous une piste : la couper ; ■ STOP : arrêter. Maj-clic sur un clip : sa ligne sur toutes les pistes. Sélectionne un clip (clic), puis Ctrl+C copier, Ctrl+V coller, Ctrl+D dupliquer (vers la case vide suivante), Suppr supprimer, Entrée lancer ; ou clic droit sur un clip. Chaque clip garde son propre son (son nom dans le clip), rappelé quand il démarre : clic droit > Son du clip… lui choisit un preset ; copier et dupliquer l\'emportent. Le nom d\'une piste : la piste choisie sur la FM-1.\nLa chaîne : + ajoute le pattern qui joue, à la suite ; quand elle est active, chaque changement de pattern met le suivant en file.',
   chain: 'Chaîne', chainOn: 'chaîne active', chainAdd: '+ pattern qui joue', chainClear: 'vider',
   scenes: 'Scènes', sceneHelp: 'Une scène garde le mix (niveaux, pans, envois, filtres, mutes) et le master (filtre DJ, dust, duck). Clic : la rappeler. Maj-clic (ou STORE puis une scène) : garder le mix actuel.\nMORPH : de la scène A à la scène B avec le crossfader. Les scènes restent dans ce navigateur.', store: 'STORE', morph: 'MORPH',
-  mix: 'Mix', mixHelp: 'Chaque piste : niveau (double-clic : 100), pan, filtre (au centre : aucun), envois chorus, delay, réverb ; M mute, S solo. Le vumètre est le niveau de la piste sur le FM-1.',
-  keys: 'Clavier', keysHelp: 'Les 27 touches du FM-1 (F3-G5) sur la piste choisie : elles jouent et enregistrent comme celles du FM-1 (son octave, sa gamme, son accord).\nClavier de l\'ordinateur : Q 2 W 3 E… et Z S X D C V G B (en QWERTY). Flèches : ← → la piste, ↑ ↓ l\'octave.',
+  mix: 'Mix', mixHelp: 'Chaque piste : niveau (double-clic : 100), pan, filtre (au centre : aucun), envois chorus, delay, réverb ; M mute, S solo. Le vumètre est le niveau de la piste sur la FM-1.',
+  keys: 'Clavier', keysHelp: 'Les 27 touches de la FM-1 (F3-G5) sur la piste choisie : elles jouent et enregistrent comme celles de la FM-1 (son octave, sa gamme, son accord).\nClavier de l\'ordinateur : Q 2 W 3 E… et Z S X D C V G B (en QWERTY). Flèches : ← → la piste, ↑ ↓ l\'octave.',
   pads: 'Pads de batterie', padsHelp: 'Les 16 sons de la piste PULSE, joués en MIDI (canal 10) : en bas du pad, plus doux ; en haut, plus fort.\nROLL : le pad se répète tant qu\'il est tenu, à la vitesse choisie. ERASE : un pad tenu retire ses coups du pattern qui joue.',
   roll: 'ROLL', erase: 'ERASE', playMode: 'JOUER',
-  punch: 'Effets punch-in', punchHelp: 'Tenu : l\'effet sur le master tant qu\'il est tenu (les touches de FX tenu sur le FM-1). LATCH : un clic le lance, un autre l\'arrête.', latch: 'LATCH',
-  master: 'Master', masterHelp: 'VOLUME : le master depuis ici (KNOB : de nouveau le knob MASTER du FM-1). FILTRE DJ : passe-bas à gauche, passe-haut à droite. VINYL : le bruit de vinyle. DUCK : les synthés s\'effacent sous le kick.\nTHROW : le delay ou la réverb à fond tant qu\'il est tenu.',
+  punch: 'Effets punch-in', punchHelp: 'Tenu : l\'effet sur le master tant qu\'il est tenu (les touches de FX tenu sur la FM-1). LATCH : un clic le lance, un autre l\'arrête.', latch: 'LATCH',
+  master: 'Master', masterHelp: 'VOLUME : le master depuis ici (KNOB : de nouveau le knob MASTER de la FM-1). FILTRE DJ : passe-bas à gauche, passe-haut à droite. VINYL : le bruit de vinyle. DUCK : les synthés s\'effacent sous le kick.\nTHROW : le delay ou la réverb à fond tant qu\'il est tenu.',
   volume: 'VOLUME', knobBtn: 'KNOB', djf: 'FILTRE DJ', dust: 'VINYL', duck: 'DUCK', thrDly: 'THROW DLY', thrRev: 'THROW REV',
-  tone: 'Glue · Colour · Duck', toneHelp: 'Comme GLO > GLUE, COLOUR et DUCK sur le FM-1. GLUE : le compresseur du master ; IN / OUT : les pistes qu\'il serre (toutes le pilotent). COLOUR : TILT (sombre / brillant), LOW (le bas), DRIVE (vers le limiteur). DUCK : de combien DUST, HALO, ACID se creusent sous le kick, et combien de temps (LONG).', glue: 'GLUE', tilt: 'TILT', low: 'LOW', drive: 'DRIVE', dlen: 'LONG',
-  setlist: 'Set list', setlHelp: 'Tes fichiers de projet (.s3p) dans l\'ordre du set. CUE : écrit sur le FM-1 à la place de son projet, ouvert, à son tempo (s\'il est donné), prêt ; GO : puis joué.\nSauvegarde d\'abord ton projet (Projets). La set list reste ici tant que la page est ouverte.',
+  tone: 'Glue · Colour · Duck', toneHelp: 'Comme GLO > GLUE, COLOUR et DUCK sur la FM-1. GLUE : le compresseur du master ; IN / OUT : les pistes qu\'il serre (toutes le pilotent). COLOUR : TILT (sombre / brillant), LOW (le bas), DRIVE (vers le limiteur). DUCK : de combien DUST, HALO, ACID se creusent sous le kick, et combien de temps (LONG).', glue: 'GLUE', tilt: 'TILT', low: 'LOW', drive: 'DRIVE', dlen: 'LONG',
+  setlist: 'Set list', setlHelp: 'Tes fichiers de projet (.s3p) dans l\'ordre du set. CUE : écrit sur la FM-1 à la place de son projet, ouvert, à son tempo (s\'il est donné), prêt ; GO : puis joué.\nSauvegarde d\'abord ton projet (Projets). La set list reste ici tant que la page est ouverte.',
   addFiles: '+ fichiers', cue: 'CUE', go: 'GO', cued: 'Prêt : ',
-  record: 'Enregistrer le set', recHelp: 'L\'audio USB du FM-1 (ou une autre entrée) enregistré ici, en fichier WAV. Choisis l\'entrée, puis ● REC ; ■ enregistre le fichier.', recStart: '● REC', recStop: '■ WAV', input: 'entrée : ',
+  record: 'Enregistrer le set', recHelp: 'L\'audio USB de la FM-1 (ou une autre entrée) enregistré ici, en fichier WAV. Choisis l\'entrée, puis ● REC ; ■ enregistre le fichier.', recStart: '● REC', recStop: '■ WAV', input: 'entrée : ',
   tools: 'Outils', learn: 'MIDI LEARN', lock: 'VERROU', panic: 'PANIC', locked: 'Verrouillé', recording: 'enregistrement ',
   shortcuts: 'Espace PLAY/STOP · Maj+R REC · Maj+1-8 un pattern pour toutes les pistes · ←→ piste · ↑↓ octave · Échap PANIC · F fill (tenu)'
 });
@@ -1115,10 +1115,10 @@ words({
   place: 'place ', name: 'name', kind: 'kind', keepBtn: 'Keep it', keepSure: 'Place {p} holds "{n}": replace it?', kept: 'Kept in your sounds: ', otherEng: 'Not the same engine: choose a sound of that engine first.', drumNo: 'The PULSE track\'s sound is its kit: see Drum kit.',
   g: ['Engine', 'Envelope', 'LFO', 'Voice', 'Insert', 'Trance gate', 'More'], hear: 'Hear', tgTip: 'The 16 gate patterns (PAT): click one to play it. A lit cell lets the sound through on that step (RATE: how long a step is).'
 }, {
-  snd: 'Son', sndHelp: 'Chaque valeur s\'entend tout de suite sur le FM-1 (glisse un knob ; Maj : plus fin ; double-clic : la valeur lue).\nA / B : deux versions à comparer (celle affichée est celle entendue). COPY / PASTE : entre pistes du même moteur. RANDOM : chaque valeur bougée au hasard de la quantité, dans les groupes cochés.',
-  browse: 'Sons du FM-1', browseHelp: 'Clic : ce son sur la piste (la piste PULSE ne prend que des kits). Tes sons viennent après ceux d\'usine.', search: 'chercher…', allKinds: 'toutes les catégories',
+  snd: 'Son', sndHelp: 'Chaque valeur s\'entend tout de suite sur la FM-1 (glisse un knob ; Maj : plus fin ; double-clic : la valeur lue).\nA / B : deux versions à comparer (celle affichée est celle entendue). COPY / PASTE : entre pistes du même moteur. RANDOM : chaque valeur bougée au hasard de la quantité, dans les groupes cochés.',
+  browse: 'Sons de la FM-1', browseHelp: 'Clic : ce son sur la piste (la piste PULSE ne prend que des kits). Tes sons viennent après ceux d\'usine.', search: 'chercher…', allKinds: 'toutes les catégories',
   factory: 'Usine', yours: 'Les tiens', reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'quantité', A: 'A', B: 'B',
-  keep: 'Garder parmi tes sons', keepHelp: 'Le son tel qu\'il est (ses 48 valeurs, ses envois) dans une de tes 32 places, avec un nom et une catégorie. Sur le FM-1 il est ensuite dans SOUNDS (tourne PRESETS), catégorie YOURS. Les autres places ne changent pas.',
+  keep: 'Garder parmi tes sons', keepHelp: 'Le son tel qu\'il est (ses 48 valeurs, ses envois) dans une de tes 32 places, avec un nom et une catégorie. Sur la FM-1 il est ensuite dans SOUNDS (tourne PRESETS), catégorie YOURS. Les autres places ne changent pas.',
   place: 'place ', name: 'nom', kind: 'catégorie', keepBtn: 'Garder', keepSure: 'La place {p} contient « {n} » : la remplacer ?', kept: 'Gardé dans tes sons : ', otherEng: 'Pas le même moteur : choisis d\'abord un son de ce moteur.', drumNo: 'Le son de la piste PULSE est son kit : voir Kit batterie.',
   g: ['Moteur', 'Enveloppe', 'LFO', 'Voix', 'Insert', 'Trance gate', 'Plus'], hear: 'Écouter', tgTip: 'Les 16 motifs du gate (PAT) : clique-en un pour le jouer. Une case allumée laisse passer le son sur ce pas (RATE : la durée d\'un pas).'
 });
@@ -1292,14 +1292,14 @@ words({
   mSel: '↖ SELECT', mDraw: '✎ DRAW', modeTip: 'B: select / draw',
   songRead: 'READ', songSend: 'SEND', songLen: 'LENGTH (bars)', addLine: '+ line', bar: 'bar', songSent: 'Song sent: ', lines: ' lines'
 }, {
-  seqHelp: 'Deux modes, comme dans Ableton (B pour passer de l\'un à l\'autre). SÉLECTION : clic sur une note pour la sélectionner (Maj : ajouter ou retirer) ; la glisser déplace la sélection (Alt : une copie ; Ctrl tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; un clic sur le vide pose le marqueur d\'insertion ; double-clic : une note, ou une note enlevée. DESSIN : clic : une note ; glisser : des notes peintes sur la grille ; clic ou glisser sur des notes : enlevées. Clic droit sur une note : enlevée. Touches : flèches pour déplacer (Maj ←→ : longueur, Maj ↑↓ : octave), Ctrl+C X V (au marqueur) D (dupliquer), Suppr, Échap, Ctrl+Z / Ctrl+Y.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever) ; la liste marque ● les valeurs verrouillées et combien (MOTION REC : REC + PLAY, un knob tourné, relu ici chaque seconde).\nTout est envoyé au FM-1 au fur et à mesure ; ↶ annule ici (sur le FM-1, EDIT + OCT−).',
+  seqHelp: 'Deux modes, comme dans Ableton (B pour passer de l\'un à l\'autre). SÉLECTION : clic sur une note pour la sélectionner (Maj : ajouter ou retirer) ; la glisser déplace la sélection (Alt : une copie ; Ctrl tenu : hors grille) ; son bord droit : la longueur, son bord gauche : le début ; glisser sur le vide : un cadre ; un clic sur le vide pose le marqueur d\'insertion ; double-clic : une note, ou une note enlevée. DESSIN : clic : une note ; glisser : des notes peintes sur la grille ; clic ou glisser sur des notes : enlevées. Clic droit sur une note : enlevée. Touches : flèches pour déplacer (Maj ←→ : longueur, Maj ↑↓ : octave), Ctrl+C X V (au marqueur) D (dupliquer), Suppr, Échap, Ctrl+Z / Ctrl+Y.\nLa bande sous les notes : la vélocité (glisse les barres). En dessous : les verrous de la valeur choisie (glisser : poser ; clic droit : enlever) ; la liste marque ● les valeurs verrouillées et combien (MOTION REC : REC + PLAY, un knob tourné, relu ici chaque seconde).\nTout est envoyé à la FM-1 au fur et à mesure ; ↶ annule ici (sur la FM-1, EDIT + OCT−).',
   playing: 'qui joue', follow: 'suivre', steps: 'pas', grid: 'grille', len: 'longueur', vel: 'vélocité', lockOf: 'verrous de',
   cond: 'probabilité / condition', ratchet: 'ratchet', accent: 'ACCENT', slide: 'SLIDE', nudge: 'décalage', sel: ' sélectionnée(s)', noSel: 'rien de sélectionné',
   clear: 'VIDER', copyP: 'COPIER', pasteP: 'COLLER', left: '◀ pas', right: 'pas ▶', tUp: '+1', tDn: '−1', oUp: '+12', oDn: '−12', double: 'DOUBLER', quant: 'QUANTIFIER', scale: 'gamme', sAuto: 'auto', sOff: 'aucune', human: 'HUMANISER', all: 'TOUT', undo: '↶', redo: '↷',
   trkSet: 'Piste', trkHelp: 'DIV : la durée d\'un pas, pour cette piste. GATE : la longueur des notes (100 % : telle qu\'écrite). SWING : celui de la piste. QUANT : combien ce que tu joues est posé sur les pas.',
   midiIn: 'Fichier MIDI entrant', midiOut: 'Fichier MIDI sortant', midiHelp: 'ENTRANT : les notes d\'un fichier .mid dans ce pattern (la première piste qui a des notes ; la batterie depuis le canal 10 par ses notes GM). SORTANT : les patterns de toutes les pistes en fichier .mid (la batterie sur le canal 10).',
   midiBad: 'Pas un fichier MIDI (ou pas de notes dedans).', midiGot: ' notes lues dans ', tooMany: ' (128 au plus : le reste laissé)', midiLong: ' (un pattern fait 128 pas au plus : le reste laissé)',
-  song: 'Song', songHelp: 'Chaque ligne : à partir de cette mesure, ces patterns, ces pistes muettes. LONGUEUR : les mesures de la song (puis elle boucle). LIRE prend la song du FM-1 ; ENVOYER l\'y écrit (gardée avec le projet une fois sauvé).\nSONG la joue (ou de nouveau la boucle) ; SONG REC y enregistre les patterns que tu joues, à partir de la mesure suivante.',
+  song: 'Song', songHelp: 'Chaque ligne : à partir de cette mesure, ces patterns, ces pistes muettes. LONGUEUR : les mesures de la song (puis elle boucle). LIRE prend la song de la FM-1 ; ENVOYER l\'y écrit (gardée avec le projet une fois sauvé).\nSONG la joue (ou de nouveau la boucle) ; SONG REC y enregistre les patterns que tu joues, à partir de la mesure suivante.',
   mSel: '↖ SÉLECTION', mDraw: '✎ DESSIN', modeTip: 'B : sélection / dessin',
   songRead: 'LIRE', songSend: 'ENVOYER', songLen: 'LONGUEUR (mesures)', addLine: '+ ligne', bar: 'mesure', songSent: 'Song envoyée : ', lines: ' lignes'
 });
@@ -1809,9 +1809,9 @@ liveHooks.push(st => { if (SONG.bPlay && $('tab_song').classList.contains('on'))
  * A note: { at (ticks, 96 a step), len, note, vel, cond (0 always, 1 FILL, 0x4n n*10 %, 0x80|B<<3|A-1 A:B), rat (the
  * repeats, |SEQ_SLIDE |SEQ_ACCENT) }; drums: the pad (0 KICK .. 15 BELL, core.js PADS). At most 128 a pattern. */
 words({
-  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks: ▶ listens to the take here, GENERATE writes its patterns on the FM-1 (the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. 🎲 a new take of the same genre (or only one track\'s): drawn at once, heard with ▶, written with GENERATE. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
-  genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genGo: 'GENERATE',
-  genUndo: '↶ as before', genSeed: 'take', genDone: 'Generated: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
+  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks. 🎲 GENERATE draws a new take, here only (the 🎲 of a track: that track alone); ▶ LISTEN plays it here; SEND TO THE FM-1 writes its patterns there (into the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
+  genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genNew: 'GENERATE', genNewTip: 'A new take, drawn here: nothing is sent yet', genGo: 'SEND TO THE FM-1', genGoTip: 'The tracks ticked, written on the FM-1 (↶ puts back what was there)',
+  genUndo: '↶ as before', genSeed: 'take', genDone: 'Sent to the FM-1: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
   genPlay: '▶ LISTEN', genStop: '■ STOP', genDust: 'DUST', genDustM: ['slices', 'melody'],
   genSec: 'section', genSecs: ['MAIN', 'INTRO', 'BUILD', 'DROP', 'BREAK', 'OUTRO'],
   genSecTip: ['The take as it is.', 'Kick and hats first, the bass halfway, the snares at the end.', 'The snare roll that speeds up and rises, the kick and the bass out in the last bar.',
@@ -1841,9 +1841,9 @@ words({
     'Electro, electroclash: the broken 808 kick, a clap on 2 and 4, a galloping bass, a single chord.',
     'Ambient: no beat, long strummed lydian chords, a pedal, a slow melody.']
 }, {
-  tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes : ▶ écoute la prise ici, GÉNÉRER écrit ses patterns sur le FM-1 (celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu du genre (caisse claire en retard, accords grattés, accents, vélocités), jamais de placement au hasard. 🎲 une autre prise du même genre (ou d\'une seule piste) : dessinée tout de suite, écoutée avec ▶, écrite avec GÉNÉRER. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
-  genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genGo: 'GÉNÉRER',
-  genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Généré : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
+  tab_gen: 'Générateurs', genTitle: 'Générateurs : un genre sur les 4 pistes', genHelp: 'Choisis un genre, une tonalité, les pistes. 🎲 GÉNÉRER tire une nouvelle prise, ici seulement (le 🎲 d\'une piste : elle seule) ; ▶ ÉCOUTER la joue ici ; ENVOYER À LA FM-1 y écrit ses patterns (dans celui qui joue, ou celui choisi). Les pistes non cochées sont gardées, et guident quand même les autres (la basse suit tes accords et ton kick).\nVARIATION : combien les mesures s\'écartent de la première. GROOVE : le jeu du genre (caisse claire en retard, accords grattés, accents, vélocités), jamais de placement au hasard. ↶ remet les patterns comme avant. Tout reste modifiable dans Séquenceur.',
+  genKey: 'Tonalité', genTracks: 'Pistes', genSteps: 'pas', genDens: 'densité', genVar: 'variation', genHum: 'groove', genTempo: 'son tempo et son swing', genNew: 'GÉNÉRER', genNewTip: 'Une nouvelle prise, dessinée ici : rien n\'est encore envoyé', genGo: 'ENVOYER À LA FM-1', genGoTip: 'Les pistes cochées, écrites sur la FM-1 (↶ remet ce qui y était)',
+  genUndo: '↶ comme avant', genSeed: 'prise', genDone: 'Envoyé à la FM-1 : {g}, prise {s}', genBack: 'Patterns remis', genTo: 'dans',
   genPlay: '▶ ÉCOUTER', genStop: '■ STOP', genDust: 'DUST', genDustM: ['tranches', 'mélodie'],
   genSec: 'section', genSecs: ['MAIN', 'INTRO', 'MONTÉE', 'DROP', 'BREAK', 'OUTRO'],
   genSecTip: ['La prise telle quelle.', 'Kick et charleys d\'abord, la basse à mi-chemin, les caisses claires à la fin.', 'Le roulement de caisse claire qui accélère et monte, kick et basse coupés sur la dernière mesure.',
@@ -2499,13 +2499,14 @@ async function genPreview() {
 }
 /* the take's tempo: the genre's, moved by the take (±4 BPM, ±2 under 100) */
 const genBpm = (g, seed) => g.bpm + genRng(seed * 31 + 7).ri(g.bpm < 100 ? 5 : 9) - (g.bpm < 100 ? 2 : 4);
-/* the take with the page's settings (drawn, played, and what GENERATE writes when every track is ticked) */
+/* the take with the page's settings (drawn, played, sent) */
 const genOpts = (which, have) => ({ steps: GEN.steps, dens: GEN.dens, vari: GEN.vari, hum: GEN.hum, dmode: GEN.dmode, sec: GEN.sec, root: GEN.root, scale: GEN.scale, seed: GEN.seed, tseed: GEN.tseed, which, have });
 const genTake = () => { const out = genRender(GENRES[GEN.g], genOpts(GEN.which, GEN.have));
   for (const t of SHOWN) if (!GEN.which.includes(t) && GEN.have && GEN.have[t]) out[t] = genLoop(GEN.have[t], GEN.steps);      /* (a track kept: heard and drawn as it is on the FM-1, looped to the length) */
   return out; };
-/* the patterns on the FM-1 (for the tracks not ticked): read when ▶ starts, and by GENERATE */
+/* the patterns on the FM-1 (for the tracks not ticked): read when a track is unticked, when ▶ starts, and by a send */
 async function genReadHave() { const have = {}; for (const t of SHOWN) have[t] = await patRead(t, GEN.pt); GEN.have = have; return have; }
+const genKept = () => { if (info && !GEN.have && GEN.which.length < SHOWN.length) genReadHave().then(drawGenRolls).catch(() => {}); };   /* (drawn around them, as it will be sent) */
 function drawGenRolls() {
   const cv = GEN.cv; if (!cv) return;
   const out = genTake(), W = cv.clientWidth || 800, LH = 46, H = LH * 4 + 6, dpr = window.devicePixelRatio || 1;
@@ -2536,9 +2537,10 @@ async function genGo(only) {
   if (!which.length) return;
   const have = {}, pts = {};
   for (const t of SHOWN) { have[t] = await patRead(t, GEN.pt); pts[t] = have[t].pt; }
-  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes })); GEN.have = have;
+  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes }));
   const out = genRender(g, genOpts(which, have));
-  for (const t of which) await patWrite(t, pts[t], GEN.steps, out[t]);
+  for (const t of which) { await patWrite(t, pts[t], GEN.steps, out[t]); have[t] = { ...have[t], steps: GEN.steps, notes: out[t] }; }
+  GEN.have = have; drawGenRolls();                        /* (what is there now: shown so) */
   if (GEN.tempo && only === undefined) { const v = genBpm(g, GEN.seed) * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
   log(L('genDone').replace('{g}', g.name + (GEN.sec !== 'main' ? ' ' + L('genSecs')[G_SECS.indexOf(GEN.sec)] : '')).replace('{s}', GEN.seed + (only !== undefined ? '.' + GEN.tseed[only] : '')), 'ok');
   drawGenUndo();
@@ -2547,7 +2549,7 @@ async function genGo(only) {
 async function genUndo() {
   if (!GEN.undo) return;
   for (const u of GEN.undo) await patWrite(u.t, u.pt, u.steps, u.notes);
-  GEN.undo = null; log(L('genBack'), 'ok'); drawGenUndo();
+  GEN.undo = null; GEN.have = null; genKept(); log(L('genBack'), 'ok'); drawGenUndo();
 }
 function drawGenUndo() { if (GEN.undoB) GEN.undoB.disabled = !GEN.undo; }
 let genBusy = false;                                    /* (a second click while it writes: what ↶ puts back would be the half-written) */
@@ -2571,7 +2573,7 @@ function drawGen() {
   const rs = select(NOTE_NAMES.map((n, i) => [i, n]), GEN.root, v => { GEN.root = +v; genKeep(); });
   const ss = select(L('scales').map((n, i) => [i, n]), GEN.scale, v => { GEN.scale = +v; genKeep(); });
   const st = select([[16, '16'], [32, '32'], [64, '64'], [128, '128']], GEN.steps, v => { GEN.steps = +v; if (GPV.on) GPV.steps = GEN.steps; genKeep(); });
-  const pt = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); });
+  const pt = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], GEN.pt, v => { GEN.pt = +v; GEN.have = null; genKeep(); genKept(); });
   const tl = el('label', 'dim'), tc = el('input'); tc.type = 'checkbox'; tc.checked = GEN.tempo; tc.onchange = () => { GEN.tempo = tc.checked; genKeep(); }; tl.append(tc, ' ' + L('genTempo'));
   row.append(el('span', 'dim', L('genKey')), rs, ss, el('span', 'dim', L('genSteps')), st, el('span', 'dim', L('genTo')), pt, tl);
   c.appendChild(row);
@@ -2584,7 +2586,7 @@ function drawGen() {
   for (const t of SHOWN) {
     const on = GEN.which.includes(t), b = button(trkName(t), () => { GEN.which = on ? GEN.which.filter(x => x !== t) : [...GEN.which, t].sort(); genKeep(); drawGen(); }, on ? 'on' : '');
     b.style.borderColor = TCOL[t]; if (on) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; }
-    tr.append(b, button('🎲', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genSeed') + ' · ' + trkName(t)));
+    tr.append(b, button('🎲', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genNew') + ' · ' + trkName(t)));
   }
   c.appendChild(tr);
   const sr = el('div', 'tools'); sr.append(el('span', 'dim', L('genSec')));
@@ -2595,10 +2597,10 @@ function drawGen() {
   const sd = el('input', 'num'); sd.type = 'number'; sd.min = 1; sd.max = 99999; sd.value = GEN.seed; sd.onchange = () => { GEN.seed = clamp(+sd.value || 1, 1, 99999); genKeep(); };
   GEN.undoB = button(L('genUndo'), genRun(genUndo), 'sm');
   GEN.playB = button(GPV.on ? L('genStop') : L('genPlay'), genPreview, '', '', 'gen.play'); GEN.playB.id = 'b_genplay';
-  const gb = button(L('genGo'), genRun(() => genGo()), 'pri', '', 'gen.go'); gb.id = 'b_gen';
-  go.append(GEN.playB, gb, button('🎲', () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); }, '', L('genSeed')),
-    el('span', 'dim', L('genSeed')), sd, GEN.bpmS = el('span', 'dim', genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'), GEN.undoB);
-  c.appendChild(go); drawGenUndo(); requestAnimationFrame(drawGenRolls);
+  const nb = button('🎲 ' + L('genNew'), () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); }, '', L('genNewTip'), 'gen.new'); nb.id = 'b_gennew';
+  const gb = button(L('genGo'), genRun(() => genGo()), 'pri', L('genGoTip'), 'gen.go'); gb.id = 'b_gen'; gb.disabled = !GEN.which.length;
+  go.append(nb, GEN.playB, gb, el('span', 'dim', L('genSeed')), sd, GEN.bpmS = el('span', 'dim', genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'), GEN.undoB);
+  c.appendChild(go); drawGenUndo(); requestAnimationFrame(drawGenRolls); genKept();
 }
 
 /* Mixer: the four strips in full (DRIVE too) and the effects shared by the tracks (delay, reverb, chorus: HOME ids
@@ -2615,15 +2617,15 @@ words({
   mHelp: 'IN: the notes received play the tracks on their channels (TRACKS) or the track chosen (SEL). SYNC: the FM-1\'s tempo, or an external MIDI clock. OUT: the keys, or the sequencer too. DRUM MAP: the drums\' notes, GM or the pads in order. REMOTE CH / FX CH: a channel that remote-controls the FM-1 (0: off). BEND: in semitones.',
   rHelp: 'REC MODE: FREE (the first take sets the tempo) or at the TEMPO set. REC BARS: the take\'s length. COUNT-IN: a bar of clicks before it.'
 }, {
-  fxShared: 'Effets partagés', fxHelp: 'Le delay, la réverb et le chorus où envoient les pistes (FX tapé sur le FM-1 : DELAY, REV · CHO). TIME suit le tempo.',
+  fxShared: 'Effets partagés', fxHelp: 'Le delay, la réverb et le chorus où envoient les pistes (FX tapé sur la FM-1 : DELAY, REV · CHO). TIME suit le tempo.',
   dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE',
-  setTitle: 'Réglages du FM-1', setHelp: 'Comme le menu du FM-1 (HOME tenu, puis SELECT). Chaque changement est fait tout de suite et gardé avec les réglages du FM-1.', reread: '↻',
-  sScreen: 'Écran', sLights: 'Lumières et touches', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Enregistrement', sInfo: 'Le FM-1',
+  setTitle: 'Réglages de la FM-1', setHelp: 'Comme le menu de la FM-1 (HOME tenu, puis SELECT). Chaque changement est fait tout de suite et gardé avec les réglages de la FM-1.', reread: '↻',
+  sScreen: 'Écran', sLights: 'Lumières et touches', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Enregistrement', sInfo: 'La FM-1',
   calOk: 'calibrage : ', learnt: 'MIDI LEARN : ', ccs: ' CC appris',
-  hsHelp: ['Le mouvement de l\'écran adouci (ACCEL).', 'La luminosité des lumières.', 'Quelles touches s\'allument : OFF, les do, les blanches, toutes.', 'Le nom des notes sur les touches.', 'SPEAKER : pour le haut-parleur du FM-1 (les graves de la batterie rendus audibles). OFF au casque.',
+  hsHelp: ['Le mouvement de l\'écran adouci (ACCEL).', 'La luminosité des lumières.', 'Quelles touches s\'allument : OFF, les do, les blanches, toutes.', 'Le nom des notes sur les touches.', 'SPEAKER : pour le haut-parleur de la FM-1 (les graves de la batterie rendus audibles). OFF au casque.',
     'Audio USB : le master seul, ou FULL (chaque piste).', 'Fréquence de l\'audio USB : celle de l\'ordinateur, ou celle-ci seulement.', 'La limite de résonance du filtre (OFF : aucune).', 'PREVIEW : un son entendu quand il est choisi.', 'CORE 2 : le second cœur joue la moitié des voix.'],
-  mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'CANAL REMOTE', mFxch: 'CANAL FX', mBend: 'BEND', rMode: 'MODE REC', rBars: 'MESURES REC', rCount: 'DÉCOMPTE', rKeep: 'Piste changée en enregistrant', rKeepHelp: 'STOP : le REC s\'arrête (par défaut). KEEP : la prise continue, sur la nouvelle piste. Sur le FM-1 : le menu (HOME tenu), REC, KNOB 1 TRACK.',
-  mHelp: 'IN : les notes reçues jouent les pistes sur leurs canaux (TRACKS) ou la piste choisie (SEL). SYNC : le tempo du FM-1, ou une horloge MIDI externe. OUT : les touches, ou le séquenceur aussi. DRUM MAP : les notes de la batterie, GM ou les pads dans l\'ordre. CANAL REMOTE / FX : un canal qui pilote le FM-1 (0 : aucun). BEND : en demi-tons.',
+  mIn: 'MIDI IN', mSync: 'SYNC', mOut: 'MIDI OUT', mClk: 'CLOCK OUT', mDmap: 'DRUM MAP', mRmch: 'CANAL REMOTE', mFxch: 'CANAL FX', mBend: 'BEND', rMode: 'MODE REC', rBars: 'MESURES REC', rCount: 'DÉCOMPTE', rKeep: 'Piste changée en enregistrant', rKeepHelp: 'STOP : le REC s\'arrête (par défaut). KEEP : la prise continue, sur la nouvelle piste. Sur la FM-1 : le menu (HOME tenu), REC, KNOB 1 TRACK.',
+  mHelp: 'IN : les notes reçues jouent les pistes sur leurs canaux (TRACKS) ou la piste choisie (SEL). SYNC : le tempo de la FM-1, ou une horloge MIDI externe. OUT : les touches, ou le séquenceur aussi. DRUM MAP : les notes de la batterie, GM ou les pads dans l\'ordre. CANAL REMOTE / FX : un canal qui pilote la FM-1 (0 : aucun). BEND : en demi-tons.',
   rHelp: 'MODE REC : FREE (la première prise donne le tempo) ou au TEMPO réglé. MESURES REC : la longueur de la prise. DÉCOMPTE : une mesure de clics avant.'
 });
 const HOME = { r: null };
@@ -2701,14 +2703,14 @@ words({
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0',
   cellTitle: 'Kit sounds, in depth', cellHelp: 'Each cell of PULSE with all of its engine, as the FM-1\'s SOUND pages (PULSE EDIT): SOURCE FILTER HIT AMP MIX. Choose a cell, then its MODEL (DRUM SNARE CLAP HAT OPEN HAT CYMBAL BELL: a new model starts from its own values) and every knob it has (only the model\'s own are shown). Heard after each change. On INIT or a factory kit, the first change makes the first empty KIT a copy of it, as on the FM-1. PAN VELO CHOKE belong to the sound\'s place, not to the kit.', cellPlay: '▶ PLAY'
 }, {
-  libTitle: 'Tes sons', libHelp: 'Tes 32 places (sur le FM-1 : SAVE, puis SELECT jusqu\'à USER ; pour les jouer : SOUNDS, catégorie YOURS). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur le FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris), comme la FM-1 les garde.',
-  read: 'LIRE', send: 'ENVOYER AU FM-1', toFile: 'VERS UN FICHIER', fromFile: 'D\'UN FICHIER', uErase: 'effacer', onTrack: '▶ piste', empty: '(vide)',
-  sent: 'Tes sons envoyés : le FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).',
-  favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (sur le FM-1 : SOUNDS, catégorie FAVS ; KNOB 4 en ajoute un ou le retire, KNOB 3 le déplace). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', favFull: 'Déjà 16 favoris.',
-  lists: 'Les listes du FM-1', listsHelp: 'Ses sons d\'usine (par catégorie, avec leur moteur) et ses kits de batterie. ▶ : sur la piste choisie. ★ : dans tes favoris.',
-  kitsTitle: 'Kit batterie', kitsHelp: 'PULSE est tout en synthèse (un kit d\'échantillons va sur DUST, en KIT : onglet Échantillons). PULSE JOUE : INIT, les kits d\'usine 606 707 808 909, ou un de tes 4 kits. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur le FM-1.',
+  libTitle: 'Tes sons', libHelp: 'Tes 32 places (sur la FM-1 : SAVE, puis SELECT jusqu\'à USER ; pour les jouer : SOUNDS, catégorie YOURS). Renommer, choisir la catégorie, déplacer (↑), effacer, mettre sur la piste choisie (▶). Rien ne change sur la FM-1 avant ENVOYER.\nVERS UN FICHIER / D\'UN FICHIER : les 32 (avec tes favoris), comme la FM-1 les garde.',
+  read: 'LIRE', send: 'ENVOYER À LA FM-1', toFile: 'VERS UN FICHIER', fromFile: 'D\'UN FICHIER', uErase: 'effacer', onTrack: '▶ piste', empty: '(vide)',
+  sent: 'Tes sons envoyés : la FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).',
+  favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (sur la FM-1 : SOUNDS, catégorie FAVS ; KNOB 4 en ajoute un ou le retire, KNOB 3 le déplace). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', favFull: 'Déjà 16 favoris.',
+  lists: 'Les listes de la FM-1', listsHelp: 'Ses sons d\'usine (par catégorie, avec leur moteur) et ses kits de batterie. ▶ : sur la piste choisie. ★ : dans tes favoris.',
+  kitsTitle: 'Kit batterie', kitsHelp: 'PULSE est tout en synthèse (un kit d\'échantillons va sur DUST, en KIT : onglet Échantillons). PULSE JOUE : INIT, les kits d\'usine 606 707 808 909, ou un de tes 4 kits. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur la FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0',
-  cellTitle: 'Sons du kit, en profondeur', cellHelp: 'Chaque case de PULSE avec tout son moteur, comme les pages SOUND du FM-1 (PULSE EDIT) : SOURCE FILTER HIT AMP MIX. Choisis une case, puis son MODEL (DRUM SNARE CLAP HAT OPEN HAT CYMBAL BELL : un nouveau modèle part de ses propres valeurs) et chaque bouton qu\'il a (seuls ceux du modèle sont montrés). Entendu après chaque réglage. Sur INIT ou un kit d\'usine, le premier réglage fait du premier KIT vide sa copie, comme sur le FM-1. PAN VELO CHOKE sont à la place du son, pas au kit.', cellPlay: '▶ JOUER'
+  cellTitle: 'Sons du kit, en profondeur', cellHelp: 'Chaque case de PULSE avec tout son moteur, comme les pages SOUND de la FM-1 (PULSE EDIT) : SOURCE FILTER HIT AMP MIX. Choisis une case, puis son MODEL (DRUM SNARE CLAP HAT OPEN HAT CYMBAL BELL : un nouveau modèle part de ses propres valeurs) et chaque bouton qu\'il a (seuls ceux du modèle sont montrés). Entendu après chaque réglage. Sur INIT ou un kit d\'usine, le premier réglage fait du premier KIT vide sa copie, comme sur la FM-1. PAN VELO CHOKE sont à la place du son, pas au kit.', cellPlay: '▶ JOUER'
 });
 const US_N = 32, US_REC = 80, US_LEN = 8 + US_N * US_REC, US_FV = US_LEN + 2 + 32, US_FILE = US_FV + 40;
 /* your sounds' bank as the FM-1 keeps it; (LoVE) none yet (a new FM-1: "nothing there"): an empty one, all places free */
@@ -2899,7 +2901,7 @@ words({
   onPlay: 'JOUER SUR DUST', onRen: 'RENOMMER', onRenAsk: 'Nouveau nom de U{k} (8 lettres au plus, affiché sur la FM-1) :', onRenDone: 'U{k} renommée {n}.', onDel: 'SUPPRIMER', onSureDel: 'Supprimer {n} de la FM-1 ? C\'est définitif (fais d\'abord une sauvegarde si tu veux le garder).', onPlayed: 'DUST joue maintenant {n}.', kitWhere: 'Sur la FM-1 : DUST, EDIT, MODE (KNOB 1) sur KIT : DUST joue ton kit (SOURCE, KNOB 2, passe d\'un de tes kits à l\'autre) ; les touches blanches = les cases 1 à 16. Ou ici : onglet KIT, JOUER SUR DUST.', kitPlayed: 'DUST joue {n} en KIT : touches blanches = cases 1 à 16 (sur la FM-1 : EDIT, MODE KIT, SOURCE {n}).',
   onFactory: 'Pas de sons d\'usine : DUST joue seulement tes échantillons, tous dans cette liste.',
   smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé : DUST le joue avec SLICE (sa SOURCE cette case ; la tranche 1 sur la touche la plus grave), le break comme son pattern en cours, le tempo du break.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
-  smpChoose: 'Choisir des fichiers audio…', smpNone: 'Rien à envoyer : choisis un fichier, enregistre, ou MODIFIER un son de la FM-1.', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['SAMPLE (un instrument)', 'KIT (un son par touche)', 'SLICE (un break en tranches)'], kitHelp: 'KIT : un son dans chacune des 16 cases (case 1 = la touche blanche la plus grave sur DUST). Clique une case vide (ou dépose-y un fichier) pour la remplir ; ▶ l\'écoute, ✕ la vide. Chaque case garde son NOM (affiché sur la FM-1, 6 lettres) et sa façon de jouer, comme sur les pages KIT de la FM-1 : PLAY ONE le son en entier, GATE tant que la touche est tenue, LOOP en boucle tant qu\'elle est tenue, TOGGLE un appui lance la boucle, le suivant l\'arrête ; VOLUME ; PITCH en demi-tons ; DECAY raccourcit le son (OFF : en entier).', kitCols: ['NOM', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ un fichier', kitOn: 'Une fois envoyé, DUST le joue en KIT', loop: 'boucle', loops: ['sans boucle', 'en boucle'],
+  smpChoose: 'Choisir des fichiers audio…', smpNone: 'Rien à envoyer : choisis un fichier, enregistre, ou MODIFIER un son de la FM-1.', smpSend: 'Envoyer à la FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['SAMPLE (un instrument)', 'KIT (un son par touche)', 'SLICE (un break en tranches)'], kitHelp: 'KIT : un son dans chacune des 16 cases (case 1 = la touche blanche la plus grave sur DUST). Clique une case vide (ou dépose-y un fichier) pour la remplir ; ▶ l\'écoute, ✕ la vide. Chaque case garde son NOM (affiché sur la FM-1, 6 lettres) et sa façon de jouer, comme sur les pages KIT de la FM-1 : PLAY ONE le son en entier, GATE tant que la touche est tenue, LOOP en boucle tant qu\'elle est tenue, TOGGLE un appui lance la boucle, le suivant l\'arrête ; VOLUME ; PITCH en demi-tons ; DECAY raccourcit le son (OFF : en entier).', kitCols: ['NOM', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ un fichier', kitOn: 'Une fois envoyé, DUST le joue en KIT', loop: 'boucle', loops: ['sans boucle', 'en boucle'],
   quality: 'qualité', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● ENREGISTRER', smpRecStop: '■ STOP', noMic: 'Pas d\'entrée audio : ', rev: 'INVERSER', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'jusqu\'à', brkGrid: 'GRILLE', brkSnap: 'CALER 1/16', brkClear: 'EFFACER', bars: 'mesures', slicesN: ' tranches', max16: '16 tranches au plus.',
   after: 'Une fois envoyé :', onTrk: 'DUST le joue (SLICE)', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
@@ -2907,8 +2909,8 @@ words({
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ écouter', stopIt: '■', files: ' fichier(s)', noAudio: 'Ce fichier n\'a pas pu être lu comme de l\'audio : ',
   cur: 'sauvé', used: 'sauvé', now: '⇩ LE PROJET MAINTENANT',
   got: 'Enregistré : ', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde LoVE (.s3b).',
-  sureBk: 'Écrire cette sauvegarde sur le FM-1 : son projet et tes sons ? Ce qui y est maintenant est remplacé.', restored: 'Restauré : ',
-  oldBk: 'Une sauvegarde d\'avant 3.3.5, avec {n} projets : {list}. Le FM-1 n\'en garde plus qu\'un. Lequel y va ? (les autres restent dans le fichier)', oneP: 'PROJET'
+  sureBk: 'Écrire cette sauvegarde sur la FM-1 : son projet et tes sons ? Ce qui y est maintenant est remplacé.', restored: 'Restauré : ',
+  oldBk: 'Une sauvegarde d\'avant 3.3.5, avec {n} projets : {list}. La FM-1 n\'en garde plus qu\'un. Lequel y va ? (les autres restent dans le fichier)', oneP: 'PROJET'
 });
 /* ---------------------------------------------------------------- samples */
 const SM = { kit: Array(16).fill(null), doKit: true, slots: null, slot: 0, mode: 0, loop: 0, root: 60, name: 'SAMPLE', norm: true, files: [], x: null, a: 0, b: 0, ls: 0, src: null,
@@ -3634,7 +3636,7 @@ words({
   mkStep1: '1 · tes sons', mkStep2: '2 · où il va', mkStep3: '3 · l\'envoyer', mkAdd: 'Choisir des fichiers…', mkClear: 'Tout effacer', mkZip: '⇩ Enregistrer en ZIP', mkOpenZip: '⇧ Ouvrir un ZIP',
   mkMatch: 'Égaliser les niveaux', mkFit: 'Ajuster à la case', mkEmpty: 'dépose un WAV\nou clique', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'durée', mkName: 'nom',
   mkSend: 'Envoyer dans {x}', mkUse: 'Dans DUST (depuis {x})', mkUsed: '{s} s sur {t} s', mkOver: 'trop long',
-  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur le FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'DUST joue {x} en KIT : {p}.',
+  mkReplaces: 'Un envoi remplace : {x}.', mkSure: 'Écrire le kit dans {x} sur la FM-1 ? Ce qui y est maintenant est remplacé.', mkSent: 'Kit envoyé : {x}.', mkUsing: 'DUST joue {x} en KIT : {p}.',
   mkKits: 'PULSE joue', mkKitN: 'KIT {n}', mkKitHelp: 'INIT et les kits d\'usine ne changent jamais. Une case changée sur l\'un d\'eux (ici ou sur la FM-1) fait du premier KIT encore vide sa copie. Gardé avec le projet.', mkKitClr: 'Revenir à INIT', mkKitSure: 'Remettre {x} à INIT ? Ses cases sont perdues.',
   mkPlaced: 'Sur les pads : ', mkFull: 'tous les pads sont pris', mkMatched: 'Niveaux égalisés : ajuste à l\'oreille.', mkNone: 'Aucun son sur les pads.'
 });
@@ -3919,12 +3921,12 @@ words({
   fhelp: 'Choose one of your 8 banks and give it a name (10 letters): on the FM-1 it is a category of SOUNDS by that name. Load a .syx: into an empty bank its voices go to B1-B32 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT\'s last page), in the bank\'s category, by name. Banks 2-8 take 4 KB each of the sample pool. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B32); they stay only once saved. The factory bank is never written: saving makes your own.',
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
 }, {
-  fm6: 'Tes banques DX7 (8 banques de 32 voix)', bank: 'Banque', bname: 'Nom', bnone: '(vide)', bhalo: 'Banque d\'usine HALO', bhaloq: 'Remplacer les voix de cette banque par les 32 de la banque d\'usine HALO ?', bhalook: 'Banque d\'usine HALO (32 voix) dans cette banque. Maintenant : Enregistrer la banque sur le FM-1.', bread: 'Lire depuis le FM-1', bload: 'Charger des voix DX7 (.syx)', fsave: 'Enregistrer la banque sur le FM-1',
+  fm6: 'Tes banques DX7 (8 banques de 32 voix)', bank: 'Banque', bname: 'Nom', bnone: '(vide)', bhalo: 'Banque d\'usine HALO', bhaloq: 'Remplacer les voix de cette banque par les 32 de la banque d\'usine HALO ?', bhalook: 'Banque d\'usine HALO (32 voix) dans cette banque. Maintenant : Enregistrer la banque sur la FM-1.', bread: 'Lire depuis la FM-1', bload: 'Charger des voix DX7 (.syx)', fsave: 'Enregistrer la banque sur la FM-1',
   fsyx: 'Enregistrer en .syx', put: 'Dans la case choisie', fillall: 'Remplir les cases depuis celle choisie', bempty: 'vide', bclear: 'Vider cette case',
-  bhear: 'Écouter', bsrc: ['rien encore', 'celle d\'usine', 'la tienne'], fsaved: 'Banque enregistrée sur le FM-1. Là-bas : tourne PRESETS jusqu\'à sa catégorie (son nom ; ou SOUNDS, la dernière page d\'EDIT) : les voix par leur nom.',
-  bplaced: ' voix mises en B1 et suivantes. Maintenant : Enregistrer la banque sur le FM-1.', bmore: ' (Le fichier a plus de voix que les 32 cases : le reste est dans la liste, à placer à la main.)', bunsaved: '● pas encore enregistrée sur le FM-1', bleave: 'La banque {b} a des changements pas encore enregistrés sur le FM-1. Lire depuis le FM-1 et les perdre ?',
+  bhear: 'Écouter', bsrc: ['rien encore', 'celle d\'usine', 'la tienne'], fsaved: 'Banque enregistrée sur la FM-1. Là-bas : tourne PRESETS jusqu\'à sa catégorie (son nom ; ou SOUNDS, la dernière page d\'EDIT) : les voix par leur nom.',
+  bplaced: ' voix mises en B1 et suivantes. Maintenant : Enregistrer la banque sur la FM-1.', bmore: ' (Le fichier a plus de voix que les 32 cases : le reste est dans la liste, à placer à la main.)', bunsaved: '● pas encore enregistrée sur la FM-1', bleave: 'La banque {b} a des changements pas encore enregistrés sur la FM-1. Lire depuis la FM-1 et les perdre ?',
   crush: 'crush', btracks: ' piste(s) la jouent',
-  fhelp: 'Choisis une de tes 8 banques et donne-lui un nom (10 lettres) : sur le FM-1 c\'est une catégorie de SOUNDS à ce nom. Charge un .syx : dans une banque vide ses voix vont en B1-B32 d\'un coup ; puis Enregistrer. Sur le FM-1 elles sont dans SOUNDS (tourne PRESETS, ou la dernière page d\'EDIT), dans la catégorie de la banque, par leur nom. Les banques 2 à 8 prennent 4 Ko chacune de la réserve des samples. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B32) ; ils restent une fois enregistrés. La banque d\'usine n\'est jamais écrite : enregistrer crée la tienne.',
+  fhelp: 'Choisis une de tes 8 banques et donne-lui un nom (10 lettres) : sur la FM-1 c\'est une catégorie de SOUNDS à ce nom. Charge un .syx : dans une banque vide ses voix vont en B1-B32 d\'un coup ; puis Enregistrer. Sur la FM-1 elles sont dans SOUNDS (tourne PRESETS, ou la dernière page d\'EDIT), dans la catégorie de la banque, par leur nom. Les banques 2 à 8 prennent 4 Ko chacune de la réserve des samples. Les changements s\'entendent tout de suite sur les pistes qui jouent cette case (FM6, PTCH B1-B32) ; ils restent une fois enregistrés. La banque d\'usine n\'est jamais écrite : enregistrer crée la tienne.',
   nosyx: 'Pas des voix DX7 : une banque de 32 voix (4104 octets) ou une voix seule (163 octets).', bgot: ' voix dans le fichier', op: 'OP', voices: 'voix du fichier',
 });
 const L2 = L;
