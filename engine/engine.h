@@ -423,7 +423,7 @@ void drum_dv_default(uint8_t dv[GB_DV_N], int lane);     /* a key's sound as the
 void drum_dv_model(uint8_t dv[GB_DV_N], int lane, int model);   /* a sound to another model, its values that model's */
 /* PULSE's models (LLXR_M_*); (5.51) the 7th, SAMPLE (projects 27..32: 6), is gone: samples are DUST's KIT */
 #define DRUM_NMODEL 7
-#define DRUM_NFKIT 4                                      /* (LoVE) PULSE's factory kits: 606 707 808 909 */
+#define DRUM_NFKIT 5                                      /* (LoVE) PULSE's factory kits: 606 707 808 909 BREAK */
 extern const char *const drum_fkit_names[DRUM_NFKIT];
 /* (LoVE, Loup) PULSE's 4 groups from a controller (kicks; snares claps rim; hats cymbals; the rest): their level (100: as
  * the kit has it), decay, tone (64: as the kit); over the kit, whose sounds keep their balance; not saved */

@@ -3040,7 +3040,7 @@ static void sc_sounds(void)
     for (int i = 0; i < NTRK && !is_drum(trk); i++) { turn(ENC_ALGORITHM, 1); wait_ms(100); }
     EXPECT(is_drum(trk), "no drum track chosen");
     int k0 = pkit, s0 = sticky; turn(ENC_PRESETS, 1); wait_ms(200);   /* (5.53, Loup) on PULSE, PRESETS walks the kits */
-    EXPECT(kit_pos(pkit) == kit_pos(k0) + 1 && sticky == PG_SND && sb_n == 9 && sb_o[kit_pos(pkit)] == pkit, "the drum track's PRESETS: kit %d (from %d), page %d, %d places", pkit, k0, sticky, sb_n);   /* (Loup 2026-12-20: the kits as the iPod list) */
+    EXPECT(kit_pos(pkit) == kit_pos(k0) + 1 && sticky == PG_SND && sb_n == UKIT_N + DRUM_NFKIT + 1 && sb_o[kit_pos(pkit)] == pkit, "the drum track's PRESETS: kit %d (from %d), page %d, %d places", pkit, k0, sticky, sb_n);   /* (Loup 2026-12-20: the kits as the iPod list) */
     EXPECT(V.list_base == 0 && !strcmp(V.tile[kit_pos(pkit)].text + (pkit > UKIT_N ? 4 : 0), pkit > UKIT_N ? drum_fkit_names[pkit - UKIT_N - 1] : "INIT"), "the kit not named in the list");
     shot("sounds-kits");
     turn(ENC_PRESETS, -1); wait_ms(200);
@@ -3514,9 +3514,12 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     sticky = PG_KIT; wait_ms(200);
     EXPECT(V.knob[0].value && !strcmp(V.knob[0].value, "KIT 1"), "KIT shows '%s'", V.knob[0].value ? V.knob[0].value : "");
     shot("ukits");
-    turn(ENC_KNOB1, -1); wait_ms(100);                  /* (the KIT knob: INIT 606 707 808 909 KIT 1..4) */
+    turn(ENC_KNOB1, -1); wait_ms(100);
+    EXPECT(pkit == UKIT_N + 5 && V.knob[0].value && !strcmp(V.knob[0].value, "BREAK"), "KIT 1, left: not BREAK (%d)", pkit);
+    shot("ukits-break");
+    turn(ENC_KNOB1, -1); wait_ms(100);                  /* (the KIT knob: INIT 606 707 808 909 BREAK KIT 1..4) */
     { uint8_t fk[16][GB_DV_N]; drum_kit_factory(fk, 3);
-      EXPECT(pkit == UKIT_N + 4 && !memcmp(fk, p->dv, sizeof fk) && V.knob[0].value && !strcmp(V.knob[0].value, "909"), "KIT 1, left: not 909 (%d)", pkit); }
+      EXPECT(pkit == UKIT_N + 4 && !memcmp(fk, p->dv, sizeof fk) && V.knob[0].value && !strcmp(V.knob[0].value, "909"), "BREAK, left: not 909 (%d)", pkit); }
     shot("ukits-909");
     turn(ENC_KNOB1, -4); wait_ms(100);
     { uint8_t d[GB_DV_N]; drum_dv_default(d, n); EXPECT(pkit == 0 && !memcmp(d, p->dv[n], GB_DV_N), "INIT not INIT's"); }
@@ -3527,7 +3530,7 @@ static void sc_ukits(void)              /* (Loup, beta 5.20) PULSE: INIT never c
     turn(ENC_PRESETS, -5); wait_ms(100);
     EXPECT(pkit == 0, "PRESETS left past INIT: not INIT (%d)", pkit);
     wait_ms(4500); EXPECT(sticky == PG_KIT, "the list not gone back to KIT (page %d)", sticky);
-    turn(ENC_KNOB1, 5); wait_ms(100);
+    turn(ENC_KNOB1, 1 + DRUM_NFKIT); wait_ms(100);
     EXPECT(pkit == 1 && p->dv[n][0] == 6, "KIT 1 not back");
     turn(ENC_KNOB1, 1); wait_ms(100);
     EXPECT(pkit == 2 && p->dv[n][0] != 6, "KIT 2 not INIT's copy");

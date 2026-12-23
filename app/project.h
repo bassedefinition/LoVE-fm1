@@ -32,7 +32,7 @@ typedef struct {
                                                         0: none kept, none read); the sound as last saved: x->ps's current one */
     uint8_t keep_got[SEQ_NTRK], pscur_got[SEQ_NTRK]; /* (load) read from the file (else: the pattern, the sound as they are) */
     uint8_t (*ukit)[16][GB_DV_N];                    /* format 28: PULSE's kits of yours (PRJ_NUKIT; 0: none kept, none read) */
-    uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours, PRJ_NUKIT + 1.. 606 707 808 909) */
+    uint8_t pkit;                                    /* format 28: the kit PULSE plays (0 INIT, 1.. yours, PRJ_NUKIT + 1.. 606 707 808 909 BREAK) */
     uint8_t kvol[16];
     uint8_t *cln;                                    /* format 37: each clip's name, [SEQ_NTRK][SEQ_NPAT][PRJ_CLN] (0: not kept) */
     uint8_t *omni;                                   /* format 38: HALO's split keyboard, OMNI_BYTES (harmony.h; 0: not kept) */

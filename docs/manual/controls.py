@@ -96,8 +96,8 @@ BUTTONS = [
          "the split keyboard (SEL held + OCT+ turns it on and off). SPLIT: left of POINT the bass or the chord, right of it the melody (FOLLOW: OFF, SNAP, WHITE, HARP = a harp on the chord played); SEL held + a key sets that keyboard's POINT, FM-1 or MIDI. OMNI: the black keys are 11 chord buttons (F C G Dm Am Em G7 E7 D7 Bb A7), the white ones the strings; KNOB 3 SUS, KNOB 4 STRING (RING, FOLLOW); ENV held = minor, LFO held = 7th. HOLD: the low part goes on", ("HALO",)),
         ("OMNI 2", ["DROP", "EPIC", "LEVEL", "ACID"], "SPLIT : l'octave de la main gauche, EPIC (fondamentale, quinte, octave) ; OMNI : ROOT et TYPE du dernier bouton d'accord ; LEVEL de la partie basse ; ACID FOLLOW : le clip d'ACID suit l'accord",
          "SPLIT: the left hand's octave, EPIC (root, fifth, octave); OMNI: ROOT and TYPE of the last chord button; LEVEL of the low part; ACID FOLLOW: ACID's clip follows the chord", ("HALO",))],
-         drums=("KIT → KIT 2", "sur PULSE : le kit (INIT, 606, 707, 808, 909, KIT 1–4), puis TUNE et DEC de tout le kit",
-                "on PULSE: the kit (INIT, 606, 707, 808, 909, KIT 1–4), then the whole kit's TUNE and DEC"),
+         drums=("KIT → KIT 2", "sur PULSE : le kit (INIT, 606, 707, 808, 909, BREAK, KIT 1–4), puis TUNE et DEC de tout le kit",
+                "on PULSE: the kit (INIT, 606, 707, 808, 909, BREAK, KIT 1–4), then the whole kit's TUNE and DEC"),
          hold=("KEY", "les accords sur les blanches, les CHORD+ sur les noires", "chords on the white keys, CHORD+ on the black")),
     dict(key="ARP", count=True, pages=[
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpégiateur (15 modes)", "the arpeggiator (15 modes)", None),

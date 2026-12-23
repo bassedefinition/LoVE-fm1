@@ -1021,7 +1021,7 @@ static void pulse_test(void)
     CHECK(ms < 0.15, "the kick as a SNARE: not the snare (%.3f)", ms);   /* (two hits of noise: never alike) */
     dm_run(0, GB_DK_MODEL, LLXR_M_CLAP, 1.0f); double mc = dm_diff(ref, dm_buf[0]);
     CHECK(mc > 0.2, "the CLAP is the snare (%.3f)", mc);
-    /* (Loup 2026-12-09) the factory kits 606 707 808 909: every sound plays, stays bounded, ends (a crash: ~10 s); a kit unlike INIT */
+    /* (Loup 2026-12-09) the factory kits 606 707 808 909 BREAK: every sound plays, stays bounded, ends (a crash: ~10 s); a kit unlike INIT */
     for (int k = 0; k < DRUM_NFKIT; k++) {
         reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[3].level, 1.0f);
         gb_patch *p = &S.trk[3].patch; gb_patch_default(p, ENG_DRUM); gb_patch_set(p, SP_E0, GB_KIT_LXR);

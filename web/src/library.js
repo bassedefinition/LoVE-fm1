@@ -7,7 +7,7 @@ words({
   sent: 'Your sounds sent: the FM-1 saves them.', notUs: 'Not a file of your sounds (.s3u).',
   favs: 'Your favourites', favHelp: 'The 16 sounds PRESETS shows first (on the FM-1: SOUNDS, category FAVS; KNOB 4 adds one or takes it out, KNOB 3 moves it). Add one from the lists; ↑ moves it, × takes it out. Sent with your sounds (SEND).', favFull: '16 favourites already.',
   lists: 'The FM-1\'s lists', listsHelp: 'Its factory sounds (by kind, with their engine) and its drum kits. ▶: on the track chosen. ★: into your favourites.',
-  kitsTitle: 'Drum kit', kitsHelp: 'PULSE is all synthesis (a kit of samples goes to DUST, as a KIT: Samples tab). PULSE PLAYS: INIT, the factory kits 606 707 808 909, or one of your 4 kits. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
+  kitsTitle: 'Drum kit', kitsHelp: 'PULSE is all synthesis (a kit of samples goes to DUST, as a KIT: Samples tab). PULSE PLAYS: INIT, the factory kits 606 707 808 909 BREAK, or one of your 4 kits. The pads: TUNE (−8..+7) and DECAY (−4..+3) of each sound, heard at once; ▶ plays it. They are kept with the project (and the pattern) as on the FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'all to 0',
   cellTitle: 'Kit sounds, in depth', cellHelp: 'Each cell of PULSE with all of its engine, as the FM-1\'s SOUND pages (PULSE EDIT): SOURCE FILTER HIT AMP MIX. Choose a cell, then its MODEL (DRUM SNARE CLAP HAT OPEN HAT CYMBAL BELL: a new model starts from its own values) and every knob it has (only the model\'s own are shown). Heard after each change. On INIT or a factory kit, the first change makes the first empty KIT a copy of it, as on the FM-1. PAN VELO CHOKE belong to the sound\'s place, not to the kit.', cellPlay: '▶ PLAY'
 }, {
@@ -16,7 +16,7 @@ words({
   sent: 'Tes sons envoyés : la FM-1 les enregistre.', notUs: 'Pas un fichier de tes sons (.s3u).',
   favs: 'Tes favoris', favHelp: 'Les 16 sons que PRESETS montre d\'abord (sur la FM-1 : SOUNDS, catégorie FAVS ; KNOB 4 en ajoute un ou le retire, KNOB 3 le déplace). Ajoutes-en depuis les listes ; ↑ le déplace, × le retire. Envoyés avec tes sons (ENVOYER).', favFull: 'Déjà 16 favoris.',
   lists: 'Les listes de la FM-1', listsHelp: 'Ses sons d\'usine (par catégorie, avec leur moteur) et ses kits de batterie. ▶ : sur la piste choisie. ★ : dans tes favoris.',
-  kitsTitle: 'Kit batterie', kitsHelp: 'PULSE est tout en synthèse (un kit d\'échantillons va sur DUST, en KIT : onglet Échantillons). PULSE JOUE : INIT, les kits d\'usine 606 707 808 909, ou un de tes 4 kits. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur la FM-1.',
+  kitsTitle: 'Kit batterie', kitsHelp: 'PULSE est tout en synthèse (un kit d\'échantillons va sur DUST, en KIT : onglet Échantillons). PULSE JOUE : INIT, les kits d\'usine 606 707 808 909 BREAK, ou un de tes 4 kits. Les pads : TUNE (−8..+7) et DECAY (−4..+3) de chaque son, entendus tout de suite ; ▶ le joue. Ils sont gardés avec le projet (et le pattern) comme sur la FM-1.',
   tune: 'TUNE', dec: 'DECAY', resetPads: 'tout à 0',
   cellTitle: 'Sons du kit, en profondeur', cellHelp: 'Chaque case de PULSE avec tout son moteur, comme les pages SOUND de la FM-1 (PULSE EDIT) : SOURCE FILTER HIT AMP MIX. Choisis une case, puis son MODEL (DRUM SNARE CLAP HAT OPEN HAT CYMBAL BELL : un nouveau modèle part de ses propres valeurs) et chaque bouton qu\'il a (seuls ceux du modèle sont montrés). Entendu après chaque réglage. Sur INIT ou un kit d\'usine, le premier réglage fait du premier KIT vide sa copie, comme sur la FM-1. PAN VELO CHOKE sont à la place du son, pas au kit.', cellPlay: '▶ JOUER'
 });
@@ -106,10 +106,10 @@ function drawKits() {
   const kl = el('div', 'row'); c.appendChild(kl); KIT.btns = [];
   for (const p of NAMES.presets.filter(p => !p.hidden && (NAMES.kinds[p.kind] || {}).name === 'KIT')) { const b = button(p.name, () => act(10, DRUM_T, p.i & 255, p.i >> 8), 'sm'); b.dataset.i = p.i; kl.appendChild(b); KIT.btns.push(b); }
   if (LV && LV.pkit >= 0) {                            /* (LoVE, project 28) PULSE's kit: INIT, or one of your 4 (5.51: moved here from the samples' kit page) */
-    const FK = ['606', '707', '808', '909'], kn = k => k > 4 ? FK[k - 5] : k ? L('mkKitN').replace('{n}', k) : 'INIT';   /* (LoVE) 5..8: the factory kits */
+    const FK = ['606', '707', '808', '909', 'BREAK'], kn = k => k > 4 ? FK[k - 5] : k ? L('mkKitN').replace('{n}', k) : 'INIT';   /* (LoVE) 5..9: the factory kits */
     const rk = el('div', 'tools');
     rk.appendChild(el('span', 'dim', L('mkKits')));
-    for (const k of [0, 5, 6, 7, 8, 1, 2, 3, 4]) rk.appendChild(button(kn(k), () => live(20, k, 0).then(drawKits).catch(fail), 'sm' + (LV.pkit === k ? ' pri' : '')));
+    for (const k of [0, 5, 6, 7, 8, 9, 1, 2, 3, 4]) rk.appendChild(button(kn(k), () => live(20, k, 0).then(drawKits).catch(fail), 'sm' + (LV.pkit === k ? ' pri' : '')));
     if (LV.pkit > 0 && LV.pkit <= 4) rk.appendChild(button(L('mkKitClr'), () => { if (confirm(L('mkKitSure').replace('{x}', kn(LV.pkit)))) live(20, LV.pkit, 1).then(drawKits).catch(fail); }, 'sm red'));
     c.append(rk, el('div', 'dim', L('mkKitHelp')));
   }

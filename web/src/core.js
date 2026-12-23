@@ -99,7 +99,7 @@ function parseLive(b) {
   { const g = 45 + 22 * NTRK + 26; if ((b[0] === 19 || b[0] === 23) && o[g + 16 + 8 * 21] !== undefined) {   /* (LoVE) a PULSE cell (op 19/23): its 16 MODELs, each knob's name, value, max */
       s.cell = { lane: o[g], models: o.slice(g + 1, g + 17), k: [] };
       for (let f = 0; f < 21; f++) { const q = g + 17 + 8 * f, nm = str(o, q, 6); s.cell.k.push({ name: nm, v: f === 16 || f === 18 ? (o[q + 6] << 24) >> 24 : o[q + 6], max: o[q + 7] }); } } }
-  { const x = o[45 + 22 * NTRK + 16]; s.pkit = x === undefined ? -1 : x & 15; s.kitsUsed = x === undefined ? 0 : x >> 4; }   /* (28) PULSE's kit: 0 INIT, 1..4 yours, 5..8 606 707 808 909 */
+  { const x = o[45 + 22 * NTRK + 16]; s.pkit = x === undefined ? -1 : x & 15; s.kitsUsed = x === undefined ? 0 : x >> 4; }   /* (28) PULSE's kit: 0 INIT, 1..4 yours, 5..9 606 707 808 909 BREAK */
   return s;
 }
 const liveHooks = [];                                  /* the pages drawn from the state */
