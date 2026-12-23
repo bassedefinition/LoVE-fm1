@@ -584,10 +584,14 @@ GB_HOT void snd_render_voices(gb_sound *s, gb_bus *b, int part, int nparts)
         m.cut = lfo * ks[KS_LFLT] + m.env1 * ef;
         m.shape = 64.0f + lfo * ks[KS_LSHP] + m.env1 * ks[KS_ESHP];
         int alive = e->render(v, p, &m, vb);                         /* (render writes every frame of vb) */
-        float la = ks[KS_LAMP] * w, lg = la > 0.0f ? 1.0f - (gb_pv(q, SP_LPOL) ? k->lfo : 0.5f * (k->lfo + 1.0f)) * la * (1.0f / 127.0f) : 1.0f;
-        if (own && p->engine == ENG_FM6 && la > 0.0f) { for (int n = 0; n < GB_BLOCK; n++) vb[n] *= lg; }   /* (LoVE, Loup) HALO: LFO > AMP too (ACID's is its FM) */
-        if (!own) {                                                    /* the amplitude: envelope x velocity x LFO > AMP */
-            float g = v->vel * lg;
+        float la = ks[KS_LAMP] * w * (1.0f / 127.0f);
+        if (la > 0.0f && (!own || p->engine == ENG_FM6)) {              /* LFO > AMP (LoVE, Loup: HALO too; ACID's is its FM), a ramp over the block: no steps */
+            float up = 0.0f; if (!gb_pv(q, SP_LPOL)) { la *= 0.5f; up = 1.0f; }   /* (-1..1, or 0..1) */
+            float g = 1.0f - (k->lfo_prev + up) * la, dg = (k->lfo_prev - k->lfo) * la * (1.0f / GB_BLOCK);
+            for (int n = 0; n < GB_BLOCK; n++) { vb[n] *= g; g += dg; }
+        }
+        if (!own) {                                                    /* the amplitude: envelope x velocity */
+            float g = v->vel;
             if (v->flat) {                                             /* the engine's volume: the ADSR gates */
                 GB_UNROLL4
                 for (int n = 0; n < GB_BLOCK; n++) vb[n] *= g;

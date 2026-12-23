@@ -20,8 +20,8 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash is tight (0.9 KB free on 2026-12-21 after linker ICF + string tail merge; 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
-- RAM is tighter (16 scenes, 2026-12-21: low 1.6 KB, slot 1.4 KB, boot 0.2 KB free; `llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
+- Flash is tight (0.4 KB free on 2026-12-23, linker ICF + string tail merge in; 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
+- RAM is tighter (16 scenes, 2026-12-23: low 0.9 KB, slot 0.8 KB, boot 0.2 KB free; `llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
 - Changing saved state = bump PVERSION in `app/project.c`, keep older loads working.
 - Any UI page/knob rename: update `docs/manual/controls.py` and the twin walks.

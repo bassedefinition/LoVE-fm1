@@ -14,6 +14,7 @@ void us_fav_put(uint8_t *b)
     for (int i = 0; i < US_NFAV; i++) { b[US_LEN + 2 + 2 * i] = (uint8_t)us_fav[i]; b[US_LEN + 3 + 2 * i] = (uint8_t)(us_fav[i] >> 8); }
 }
 static char names[US_N][13];
+uint8_t us_eng[US_N];
 
 _Static_assert(28 + GB_NPARAM <= US_REC - 4, "a sound and its ACID mark fit its place");
 static int ok_head(const uint8_t *b, int n)
@@ -55,7 +56,7 @@ void us_from_bytes(const uint8_t *b, int n)
     for (int k = 0; k < US_N; k++) {
         us_sound s; names[k][0] = 0;
         if (!ok_head(b, n) || !us_get(b, k, &s)) continue;
-        used |= 1u << k;
+        used |= 1u << k; us_eng[k] = s.engine;
         int i = 0; for (; i < 12 && s.name[i] >= 32 && s.name[i] < 127; i++) names[k][i] = s.name[i] >= 'a' && s.name[i] <= 'z' ? (char)(s.name[i] - 32) : s.name[i];   /* (shown in capitals: the screen's letters; kept as written) */
         names[k][i] = 0;
         if (!i) { names[k][0] = 'U'; names[k][1] = 'S'; names[k][2] = 'E'; names[k][3] = 'R'; names[k][4] = 0; }

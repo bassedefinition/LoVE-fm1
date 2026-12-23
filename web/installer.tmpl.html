@@ -80,8 +80,8 @@ p{margin:10px 0}ol,ul{padding-left:22px;margin:10px 0}li{margin:6px 0}
 /* buttons */
 .btn{font:inherit;font-size:16px;font-weight:700;border-radius:12px;padding:12px 20px;cursor:pointer;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);display:inline-flex;align-items:center;gap:9px;text-decoration:none;transition:filter .15s,transform .05s,background .15s}
 .btn:hover:not(:disabled){filter:brightness(1.18);color:var(--ink)}.btn:active:not(:disabled){transform:translateY(1px)}
-.btn.primary{background:linear-gradient(180deg,#ff6a26,#f05410);border-color:#ff7a3d;color:#fff;box-shadow:0 8px 24px rgba(253,95,24,.25)}
-.btn.primary:hover:not(:disabled){color:#fff}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#0A0A0C;box-shadow:0 8px 24px rgba(255,79,176,.25)}
+.btn.primary:hover:not(:disabled){color:#0A0A0C}
 .btn.big{font-size:18px;padding:16px 28px;border-radius:14px}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--ink2)}.btn.ghost:hover:not(:disabled){background:var(--panel2)}
 .btn:disabled{opacity:.38;cursor:not-allowed}
@@ -99,7 +99,7 @@ p{margin:10px 0}ol,ul{padding-left:22px;margin:10px 0}li{margin:6px 0}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
 @media(max-width:640px){.choices{grid-template-columns:1fr}}
 .choice{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line2);background:var(--bg2);border-radius:16px;padding:18px 18px 16px;display:block;transition:border-color .15s,background .15s}
-.choice:hover{border-color:var(--acc2)}.choice[aria-pressed=true]{border-color:var(--acc);background:#22160f}
+.choice:hover{border-color:var(--acc2)}.choice[aria-pressed=true]{border-color:var(--acc);background:#22101a}
 .choice b{display:block;font-size:17px;color:#fff;margin-bottom:4px}.choice span{color:var(--ink2);font-size:14.5px}
 .choice .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;margin-bottom:12px;background:var(--panel2);font-size:18px}
 .media{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;margin:8px 0}
@@ -134,7 +134,7 @@ details.more>div{padding:0 16px 14px}
 .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--c3));border-radius:99px;transition:width .25s}
 .phases{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}
 .phase{font-size:13px;font-weight:700;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;color:var(--dim)}
-.phase.now{border-color:var(--acc);color:#fff;background:#2a170d}.phase.done{border-color:#2c6a45;color:var(--ok)}
+.phase.now{border-color:var(--acc);color:#fff;background:#2a1220}.phase.done{border-color:#2c6a45;color:var(--ok)}
 .summary{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg2);margin:14px 0;font-size:15px}
 .summary dt{color:var(--dim)}.summary dd{margin:0;color:#fff;font-weight:600}
 .big-ok{width:76px;height:76px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:4px 0 14px;box-shadow:0 0 0 10px rgba(61,220,132,.14)}
@@ -157,7 +157,7 @@ footer{margin:56px 0 0;border-top:1px solid var(--line);padding:26px 0 46px;colo
 footer .cols{display:grid;grid-template-columns:1.3fr 1fr;gap:28px}
 @media(max-width:760px){footer .cols{grid-template-columns:1fr}}
 footer a{color:var(--ink2)}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a170d;border:1px solid var(--acc);color:#fff;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:var(--sh);z-index:50;max-width:92vw}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a1220;border:1px solid var(--acc);color:#fff;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:var(--sh);z-index:50;max-width:92vw}
 </style></head><body>
 
 <header class="top"><div class="wrap">
@@ -210,7 +210,7 @@ footer a{color:var(--ink2)}
 <div class="eyebrow" data-t="e1">Step 1 of 5</div>
 <h2 id="h1" data-t="h1">Before you start</h2>
 <p class="sub" data-t="s1">LoVE is new. Here is what to expect, and what you need.</p>
-<div class="note warn"><b data-t="betaT">LoVE is a beta</b><span data-t="betaB">A modified SLOOP 3: four tracks (SAMPLE, PAD, BASS, DRUMS), 24 sample slots, 128 DX7 pads and keys, LXR drums. It has not been played on a real FM-1 yet, so you may meet bugs. Keep backups, and don't rely on it on stage yet.</span></div>
+<div class="note warn"><b data-t="betaT">LoVE is a beta</b><span data-t="betaB">Four tracks: DUST (your samples), HALO (DX7 pads and keys), ACID (a 303 bass) and PULSE (drums). It changes often, and you may meet bugs. Keep backups, and don't rely on it on stage yet.</span></div>
 <h3 data-t="needT">You need</h3>
 <ul>
 <li data-t="need1">An <b>M-VAVE FM-1</b> and a <b>USB data cable</b> (a charge-only cable won't work), plugged straight into the computer.</li>
@@ -318,9 +318,9 @@ footer a{color:var(--ink2)}
 <h2 id="h6" data-t="h6">LoVE is installed</h2>
 <p class="sub" data-t="s6">The FM-1 restarts on LoVE and its logo draws itself in. Turn <b>MASTER</b> up gently, and have fun.</p>
 <div class="cards">
-<div class="card"><b data-t="f1T">Sounds</b><p data-t="f1B"><kbd>ALGORITHM</kbd> picks the track (synths 1–4, drums 5). <kbd>PRESETS</kbd> opens SOUNDS, every sound by category.</p></div>
+<div class="card"><b data-t="f1T">Sounds</b><p data-t="f1B"><kbd>ALGORITHM</kbd> picks the track (DUST, HALO, ACID, PULSE). <kbd>PRESETS</kbd> opens SOUNDS, its sounds by category.</p></div>
 <div class="card"><b data-t="f2T">Record</b><p data-t="f2B"><kbd>PLAY</kbd>, then <kbd>REC</kbd>, and play the keys. Hold <kbd>EDIT</kbd> + <kbd>OCT-</kbd> to undo.</p></div>
-<div class="card"><b data-t="f3T">Play live</b><p data-t="f3B">Hold <kbd>FX</kbd> and play a key: an effect. Hold <kbd>HOME</kbd>: open, new, save light up.</p></div>
+<div class="card"><b data-t="f3T">Play live</b><p data-t="f3B">Hold <kbd>FX</kbd> and play a key: an effect. Tap <kbd>SAVE</kbd>: the clips, a key launches one. Hold it a second: the project is saved.</p></div>
 </div>
 <div class="buttons" style="display:flex;flex-wrap:wrap;gap:10px">
 <a class="btn primary" href="editor.html" data-t="openEd">Open the web editor</a>
@@ -377,6 +377,7 @@ en: {
   inst: 'Installing... Do not unplug the FM-1 and keep this tab in front.', check: 'Checking the package', write: 'Writing LoVE',
   done: 'Installed! The FM-1 restarts on LoVE.',
   refused: 'The FM-1 refused the package (code {c}).', intact: ' Nothing was written: the FM-1 is as it was.', refusedFix: 'Switch it off and on in MIDI MODE, reload this page and try again. If it happens again, tell us the code.',
+  stall: 'The FM-1 has stopped asking for the package.', stallFix: 'Check the cable, and that the FM-1 is on. If the bar doesn\'t move again: switch it off, then on while holding PLAY, choose MIDI MODE, reload this page and install again.',
   bstart: 'Backing up the whole flash (1 MB)... Nothing is written.', bdone: 'Backup saved to your downloads: ',
   bfail: 'The backup stopped (no answer at 0x{a}).', bfailFix: 'This m-bootloader may not answer reads. Make the backup with M-Flasher, then tick the box below.',
   nomidi: 'This browser can\'t talk to MIDI devices.', err: 'Error: ', denied: 'MIDI access was not allowed.', deniedFix: 'Click the icon left of the address, allow MIDI devices for this site, and click Connect again.',
@@ -401,6 +402,7 @@ fr: {
   inst: 'Installation... Ne débranche pas le FM-1 et garde cet onglet au premier plan.', check: 'Vérification du paquet', write: 'Écriture de LoVE',
   done: 'Installé ! Le FM-1 redémarre sur LoVE.',
   refused: 'Le FM-1 a refusé le paquet (code {c}).', intact: ' Rien n\'a été écrit : le FM-1 est comme avant.', refusedFix: 'Éteins-le et rallume-le en MIDI MODE, recharge cette page et réessaie. Si ça recommence, donne-nous le code.',
+  stall: 'Le FM-1 ne demande plus le paquet.', stallFix: 'Vérifie le câble, et que le FM-1 est allumé. Si la barre ne repart pas : éteins-le, puis rallume-le en tenant PLAY, choisis MIDI MODE, recharge cette page et réinstalle.',
   bstart: 'Sauvegarde de toute la flash (1 Mo)... Rien n\'est écrit.', bdone: 'Sauvegarde enregistrée dans tes téléchargements : ',
   bfail: 'La sauvegarde s\'est arrêtée (pas de réponse à 0x{a}).', bfailFix: 'Ce m-bootloader ne répond peut-être pas aux lectures. Fais la sauvegarde avec M-Flasher, puis coche la case ci-dessous.',
   nomidi: 'Ce navigateur ne sait pas parler aux appareils MIDI.', err: 'Erreur : ', denied: 'L\'accès MIDI n\'a pas été autorisé.', deniedFix: 'Clique sur l\'icône à gauche de l\'adresse, autorise les appareils MIDI pour ce site, et clique de nouveau sur Connecter.',
@@ -416,7 +418,7 @@ fr: {
   r1: 'Avant de commencer<small>Une bêta : ce que ça veut dire</small>', r2: 'Le filet de sécurité<small>m-bootloader, une fois</small>', r3: 'Connecter<small>MIDI MODE, USB</small>',
   r4: 'Sauvegarder<small>Ton FM-1, tel qu\'il est</small>', r5: 'Installer<small>Environ une minute</small>', r6: 'Jouer<small>Ta première minute</small>',
   h1: 'Avant de commencer', s1: 'LoVE est tout neuf. Voici à quoi t\'attendre, et ce qu\'il te faut.',
-  betaT: 'LoVE est une bêta', betaB: 'Un SLOOP 3 modifié : quatre pistes (SAMPLE, PAD, BASS, DRUMS), 24 cases d\'échantillons, 128 nappes et claviers DX7, une batterie LXR. Il n\'a pas encore été joué sur une vraie FM-1, tu peux donc rencontrer des bugs. Garde des sauvegardes, et ne compte pas encore dessus sur scène.',
+  betaT: 'LoVE est une bêta', betaB: 'Quatre pistes : DUST (tes échantillons), HALO (nappes et claviers DX7), ACID (une basse 303) et PULSE (la batterie). Il change souvent, tu peux donc rencontrer des bugs. Garde des sauvegardes, et ne compte pas encore dessus sur scène.',
   needT: 'Il te faut', need1: 'Un <b>M-VAVE FM-1</b> et un <b>câble USB de données</b> (un câble de charge seule ne marche pas), branché directement sur l\'ordinateur.',
   need2: '<b>Chrome</b> ou <b>Edge</b> sur Windows, macOS, Linux ou ChromeOS (ou Chrome sur Android).', need3: 'Le FM-1 alimenté par l\'USB tout du long.',
   upT: 'Tu viens de SLOOP 3 ?', upB: 'LoVE ouvre le projet de SLOOP 3 : ses pistes SAMPLE, PAD, BASS et DRUMS suivent ; une cinquième piste est laissée de côté. <b>Avant d\'installer :</b> garde-le en fichier avec l\'éditeur web de SLOOP 3 (Projets, <b>TOUT SAUVEGARDER</b>).',
@@ -445,9 +447,9 @@ fr: {
   sumFw: 'Firmware', sumDev: 'Appareil', sumBak: 'Sauvegarde', keepT: 'Pendant l\'installation', keepB: 'Ne débranche pas le FM-1, et garde cet onglet au premier plan : les navigateurs ralentissent les onglets en arrière-plan.',
   install: 'Installer LoVE', ph1: '1 · Vérification (rien d\'effacé)', ph2: '2 · Écriture', ph3: '3 · Redémarrage',
   h6: 'LoVE est installé', s6: 'Le FM-1 redémarre sur LoVE et son logo se dessine. Monte <b>MASTER</b> doucement, et amuse-toi bien.',
-  f1T: 'Les sons', f1B: '<kbd>ALGORITHM</kbd> choisit la piste (synthés 1 à 4, batterie 5). <kbd>PRESETS</kbd> ouvre SOUNDS, tous les sons par catégorie.',
+  f1T: 'Les sons', f1B: '<kbd>ALGORITHM</kbd> choisit la piste (DUST, HALO, ACID, PULSE). <kbd>PRESETS</kbd> ouvre SOUNDS, ses sons par catégorie.',
   f2T: 'Enregistrer', f2B: '<kbd>PLAY</kbd>, puis <kbd>REC</kbd>, et joue sur les touches. <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> pour annuler.',
-  f3T: 'Jouer en live', f3B: 'Tiens <kbd>FX</kbd> et joue une touche : un effet. Tiens <kbd>HOME</kbd> : ouvrir, nouveau et sauver s\'allument.',
+  f3T: 'Jouer en live', f3B: 'Tiens <kbd>FX</kbd> et joue une touche : un effet. Tape <kbd>SAVE</kbd> : les clips, une touche en lance un. Tenu une seconde : le projet est sauvé.',
   openEd: 'Ouvrir l\'éditeur web', readGuide: 'Lire le guide', report: 'Signaler un bug',
   from28T: 'Tu viens de SLOOP 2.8 ?', from28B: 'Au premier démarrage, LoVE ouvre ce que SLOOP 2.8 a laissé : tes sections deviennent des patterns, et tes presets, favoris, samples, kits SYN, banque FM6 et réglages suivent. Les données de SLOOP 2.8 sont seulement lues, jamais écrites.',
   details: 'Détails techniques', helpT: 'Aide', helpS: 'Les réponses à ce qui peut mal se passer.',
@@ -570,10 +572,10 @@ function onMsg(e) {
     say(fmt(T.fwready, { n: AREA.length }), 'ok');
     state = 'ready'; refresh();
   } else if (m[2] === 0x30 && state === 'install') {      /* the unit reads the package */
-    const addr = le32(m, 7), len = m[11] | m[12] << 8 | m[13] << 16;
+    watch(); const addr = le32(m, 7), len = m[11] | m[12] << 8 | m[13] << 16;
     if (addr === FINISH) {
       answer(m, new Array(len).fill(0));
-      state = 'done'; $('fill').style.width = '100%'; if ($('ipct')) $('ipct').textContent = '100 %'; phase(4);
+      state = 'done'; clearTimeout(stallT); $('fill').style.width = '100%'; if ($('ipct')) $('ipct').textContent = '100 %'; phase(4);
       say(T.done, 'ok'); releaseWake();
       done6 = true; stepState(5, 'done'); go(6); stepState(6, 'done');
       return;
@@ -593,11 +595,13 @@ function onMsg(e) {
       if (ph !== lastPh) { lastPh = ph; phase(ph); log((ph === 1 ? T.check : T.write) + '...'); }
     }
   } else if (m[2] === 0 && state === 'install') {
-    problem('err5', fmt(T.refused, { c: m[6] }) + (served <= total + 32 ? T.intact : ''), T.refusedFix);
+    clearTimeout(stallT); problem('err5', fmt(T.refused, { c: m[6] }) + (served <= total + 32 ? T.intact : ''), T.refusedFix);
     state = 'idle'; releaseWake(); show('iprog', false); refresh(); if ($('b5')) $('b5').disabled = false;
   }
 }
-let lastPh = 0, hintT = 0;
+let lastPh = 0, hintT = 0, stallT = 0;
+/* the FM-1 silent for 20 s in the middle of an install (a cable pulled): said, and still answered if it asks again */
+function watch() { show('err5', false); clearTimeout(stallT); stallT = setTimeout(() => { if (state === 'install') problem('err5', T.stall, T.stallFix); }, 20000); }
 function attach(o, i) {
   if (inp) inp.onmidimessage = null;
   out = o; inp = i; inp.onmidimessage = onMsg;
@@ -662,7 +666,7 @@ $('go').onclick = () => {
   state = 'install'; served = 0; lastPh = 0; t0 = Date.now();
   show('iprog', true); show('err5', false); phase(1); if ($('b5')) $('b5').disabled = true;
   refresh(); go(5); holdWake();
-  say(T.inst);
+  say(T.inst); watch();
   out.send([0xF0, 0x22, 0x24, 0x35, 0x7F, 0xF7]);
 };
 /* the backup: the whole flash as stored, 512 bytes a read (command 0x23; nothing written) */

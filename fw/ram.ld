@@ -13,7 +13,7 @@ MEMORY {
   boot (rw)  : ORIGIN = 0x01C02000, LENGTH = 0x9000
   low  (rw)  : ORIGIN = 0x01C0B000, LENGTH = 0x25000
   slot (rwx) : ORIGIN = 0x01C30000, LENGTH = 0x4FD80
-  xip  (rx)  : ORIGIN = 0x02000400, LENGTH = 0x49C00   /* the flash window: the area from 0x400 (LoVE: 60 KB more for the code; the bank at 0x5E000) */
+  xip  (rx)  : ORIGIN = 0x02000400, LENGTH = 0x49C00   /* the flash window: the area from 0x400 */
 }
 SECTIONS {
   /* the interface's code and its tables, run and read from the flash window (3.0B10): never while a save has the
@@ -36,14 +36,14 @@ SECTIONS {
   __image_end = .;
   __text_end = ADDR(.data);                                      /* (the code's end: BOOT_DIAG compares up to it) */
   .bss (NOLOAD) : { . = ALIGN(8); __bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(8); __bss_end = .; } > slot
-  /* the stack: 7 KB (3.1: 1 KB to SLICE's tables); the deepest path measured is ~4 KB (the mix and the reverb, -fstack-usage), and the firmware
+  /* the stack: 7 KB (3.1: 1 KB to SLICE's tables); its deepest path: build/fw/stack.txt (tools/stackcheck.py), and the firmware
    * shows what it really used (HOME held) */
   /* 3.3.2: kept over a restart (the loader writes only the image; our start clears .bss only): fw/main.c's crumb */
   .noinit (NOLOAD) : { . = ALIGN(4); *(.noinit*) . = ALIGN(4); } > slot
   .lowbss (NOLOAD) : { . = ALIGN(8); *(.lowbss*) } > low
   /* (in the low RAM since 3.0B9: the slot's room goes to the code) */
   /* (3.4.1) its first 512 bytes the interrupts' stack (ssp: hal/fm1/ramapp_start.S; the tick's deepest is ~140 bytes,
-   * tools/stackcheck.py), the rest the main stack (its deepest ~4.7 KB) */
+   * tools/stackcheck.py), the rest the main stack (its deepest: build/fw/stack.txt) */
   .stack (NOLOAD) : { . = ALIGN(8); __sstack_low = .; . += 0x200; __sstack_top = .; __stack_low = .; . += 0x1C00; __stack_top = .; } > low
   .bootbss (NOLOAD) : { . = ALIGN(8); *(.bootbss*) } > boot
   ASSERT(ADDR(.noinit) + SIZEOF(.noinit) <= 0x01C7FD80, "the firmware does not fit its slot")

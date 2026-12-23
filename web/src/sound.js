@@ -1,19 +1,19 @@
 /* Sound: a track's sound, its 48 values as knobs (heard at once), the sounds of the FM-1 to choose from, A/B,
- * copy / paste, random, and the sound kept among yours (the 32 places of EDIT 5). ED_SOUND, ED_SET, ED_DESC,
+ * copy / paste, random, and the sound kept among yours (32 places). ED_SOUND, ED_SET, ED_DESC,
  * ED_NAMES, ED_LIVE op 10; your sounds' file (READ / WRITE kind 1). */
 words({
   snd: 'Sound', sndHelp: 'Each value is heard at once on the FM-1 (drag a knob; Shift: finer; double-click: back to where it was when read).\nA / B: two versions to compare (the one shown is the one heard). COPY / PASTE: between tracks of the same engine. RANDOM: each value moved at random by the amount, in the groups ticked.',
   browse: 'Sounds of the FM-1', browseHelp: 'Click: that sound on the track (the PULSE track takes kits only). Your sounds come after the factory ones.', search: 'search…', allKinds: 'every kind',
   factory: 'Factory', yours: 'Yours', reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'amount', A: 'A', B: 'B',
-  keep: 'Keep among your sounds', keepHelp: 'The sound as it is now (its 48 values, its sends) into one of your 32 places, with a name and a kind. It is then in PRESETS after the factory sounds, and in EDIT 5 (USER SOUNDS). The other places stay as they are.',
-  place: 'place ', name: 'name', kind: 'kind', keepBtn: 'Keep it', kept: 'Kept in your sounds: ', otherEng: 'Not the same engine: choose a sound of that engine first.', drumNo: 'The PULSE track\'s sound is its kit: see Drum kit.',
+  keep: 'Keep among your sounds', keepHelp: 'The sound as it is now (its 48 values, its sends) into one of your 32 places, with a name and a kind. On the FM-1 it is then in SOUNDS (turn PRESETS), category YOURS. The other places stay as they are.',
+  place: 'place ', name: 'name', kind: 'kind', keepBtn: 'Keep it', keepSure: 'Place {p} holds "{n}": replace it?', kept: 'Kept in your sounds: ', otherEng: 'Not the same engine: choose a sound of that engine first.', drumNo: 'The PULSE track\'s sound is its kit: see Drum kit.',
   g: ['Engine', 'Envelope', 'LFO', 'Voice', 'Insert', 'Trance gate', 'More'], hear: 'Hear', tgTip: 'The 16 gate patterns (PAT): click one to play it. A lit cell lets the sound through on that step (RATE: how long a step is).'
 }, {
   snd: 'Son', sndHelp: 'Chaque valeur s\'entend tout de suite sur le FM-1 (glisse un knob ; Maj : plus fin ; double-clic : la valeur lue).\nA / B : deux versions à comparer (celle affichée est celle entendue). COPY / PASTE : entre pistes du même moteur. RANDOM : chaque valeur bougée au hasard de la quantité, dans les groupes cochés.',
   browse: 'Sons du FM-1', browseHelp: 'Clic : ce son sur la piste (la piste PULSE ne prend que des kits). Tes sons viennent après ceux d\'usine.', search: 'chercher…', allKinds: 'toutes les catégories',
   factory: 'Usine', yours: 'Les tiens', reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'quantité', A: 'A', B: 'B',
-  keep: 'Garder parmi tes sons', keepHelp: 'Le son tel qu\'il est (ses 48 valeurs, ses envois) dans une de tes 32 places, avec un nom et une catégorie. Il est ensuite dans PRESETS après les sons d\'usine, et dans EDIT 5 (USER SOUNDS). Les autres places ne changent pas.',
-  place: 'place ', name: 'nom', kind: 'catégorie', keepBtn: 'Garder', kept: 'Gardé dans tes sons : ', otherEng: 'Pas le même moteur : choisis d\'abord un son de ce moteur.', drumNo: 'Le son de la piste PULSE est son kit : voir Kit batterie.',
+  keep: 'Garder parmi tes sons', keepHelp: 'Le son tel qu\'il est (ses 48 valeurs, ses envois) dans une de tes 32 places, avec un nom et une catégorie. Sur le FM-1 il est ensuite dans SOUNDS (tourne PRESETS), catégorie YOURS. Les autres places ne changent pas.',
+  place: 'place ', name: 'nom', kind: 'catégorie', keepBtn: 'Garder', keepSure: 'La place {p} contient « {n} » : la remplacer ?', kept: 'Gardé dans tes sons : ', otherEng: 'Pas le même moteur : choisis d\'abord un son de ce moteur.', drumNo: 'Le son de la piste PULSE est son kit : voir Kit batterie.',
   g: ['Moteur', 'Enveloppe', 'LFO', 'Voix', 'Insert', 'Trance gate', 'Plus'], hear: 'Écouter', tgTip: 'Les 16 motifs du gate (PAT) : clique-en un pour le jouer. Une case allumée laisse passer le son sur ce pas (RATE : la durée d\'un pas).'
 });
 const GROUPS = [[0, 8], [8, 16], [16, 27], [27, 36], [36, 41], [41, 45], [45, 48]];   /* (LoVE) 45..47: the 303's SUB TRACK MUFFLE */
@@ -33,7 +33,7 @@ async function soundLoad() {
   if (!info) return;
   try { SND.s = await getSound(SND.t); SND.loadedPreset = LV ? LV.t[SND.t].preset : -2; SND.ab = [SND.s.v.slice(), null]; SND.abOn = 0; drawSoundParams(); } catch (e) { fail(e); }
 }
-const setParam = (k, v) => soon('p' + SND.t + '.' + k, () => ask(ED.SET, [SND.t, k, ...w16(v)]).catch(fail));
+const setParam = (k, v) => { const t = SND.t; soon('p' + t + '.' + k, () => ask(ED.SET, [t, k, ...w16(v)]).catch(fail)); };
 async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.v[k] !== v[k]) { s.v[k] = v[k]; await ask(ED.SET, [SND.t, k, ...w16(v[k])]); } drawSoundParams(); }
 function drawSound() {
   const P = $('tab_sound'); P.innerHTML = '';
@@ -53,7 +53,8 @@ function drawSound() {
   L('g').forEach((n, i) => { const lb = el('label', 'dim'); lb.style.fontSize = '12px'; const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!SND.rg[i]; cb.onchange = () => SND.rg[i] = cb.checked ? 1 : 0; lb.append(cb, n); tools.appendChild(lb); });
   c.appendChild(tools);
   SND.box = el('div'); SND.box.style.cssText = 'display:grid;gap:8px'; c.appendChild(SND.box);
-  const kc = card(left, L('hear'), ''); kc.appendChild(mkKeys(k => noteOut(SND.t, KEYS[k].note, 100, 1), k => noteOut(SND.t, KEYS[k].note, 0, 0)));
+  const kn = k => SND.t !== DRUM_T ? KEYS[k].note : KEYS[k].white ? KEYS[k].wi : KEYS[k - 1].wi;   /* (PULSE: a sound a white key, a black one its neighbour below, as the FM-1's keys) */
+  const kc = card(left, L('hear'), ''); kc.appendChild(mkKeys(k => noteOut(SND.t, kn(k), 100, 1), k => noteOut(SND.t, kn(k), 0, 0)));
   /* the browser */
   const bc = card(right, L('browse'), '', L('browseHelp'));
   const br = el('div', 'row'); const q = el('input', 'txt'); q.placeholder = L('search'); q.value = SND.filter; q.style.flex = '1'; q.oninput = () => { SND.filter = q.value; drawBrowser(); };
@@ -61,7 +62,7 @@ function drawSound() {
   br.append(q, ks); SND.list = el('div', 'list'); SND.list.style.marginTop = '8px'; bc.append(br, SND.list);
   /* keep among yours */
   const uc = card(right, L('keep'), '', L('keepHelp'));
-  const pl = select(NAMES.user.map(u => [u.i, L('place') + (u.i + 1) + (u.used ? ' · ' + u.name : '')]), 0);
+  const pl = select(NAMES.user.map(u => [u.i, L('place') + (u.i + 1) + (u.used ? ' · ' + u.name : '')]), (NAMES.user.find(u => !u.used) || { i: 0 }).i);   /* (the first place free) */
   const nm = el('input', 'txt'); nm.maxLength = 12; nm.placeholder = L('name'); nm.style.width = '130px';
   const kd = select(NAMES.kinds.filter(k => k.name !== 'KIT').map(k => [k.i, k.name]), 8);
   const ur = el('div', 'row'); ur.append(pl, nm, kd, button(L('keepBtn'), () => keepSound(+pl.value, nm.value, +kd.value), 'pri')); uc.appendChild(ur);
@@ -72,7 +73,7 @@ function drawSoundParams() {
   const s = SND.s; if (!SND.box) return; SND.box.innerHTML = ''; SND.knobs = [];
   if (!s) return;
   SND.head.textContent = trkName(SND.t) + ' · ' + s.name + (s.preset < -1 ? ' *' : '') + ' · ' + s.d.name; SND.head.style.color = TCOL[SND.t];
-  if (SND.keepName && !SND.keepName.value) SND.keepName.value = s.name.slice(0, 12);
+  if (SND.keepName && (!SND.keepName.value || SND.keepName.value === SND.autoName)) SND.keepName.value = SND.autoName = s.name.slice(0, 12);   /* (the sound's own, until one is typed) */
   SND.abBtns.forEach((b, i) => b.classList.toggle('on', SND.abOn === i));
   const acid = s.d.name === 'ACID', pwName = () => s.v[5] === 1 ? 'DETUNE' : 'PW';   /* (LoVE) WAVE REESE: PW is its two saws' detune, as the screen */
   SND.tg = null;
@@ -126,15 +127,20 @@ function drawBrowser() {
   const cur = LV ? LV.t[SND.t].preset & 0x7FFF : -1;
   const kindName = k => (NAMES.kinds[k] || {}).name || '';
   let last = -1;
-  const ps = NAMES.presets.filter(p => !p.hidden && (kindName(p.kind) === 'KIT') === drum && (SND.kind < 0 || p.kind === SND.kind) && (!f || p.name.includes(f) || kindName(p.kind).includes(f) || (ENGINES[p.eng] || '').includes(f)))
+  const ps = NAMES.presets.filter(p => !p.hidden && trkOfEng(p.eng) === SND.t && (SND.kind < 0 || p.kind === SND.kind) && (!f || p.name.includes(f) || kindName(p.kind).includes(f) || (ENGINES[p.eng] || '').includes(f)))
     .sort((a, b) => a.kind - b.kind || a.i - b.i);
   for (const p of ps) {
     if (p.kind !== last) { last = p.kind; L1.appendChild(el('div', 'hd', kindName(p.kind))); }
     const d = el('div', cur === p.i ? 'on' : ''); d.append(el('span', '', p.name), el('span', 'cat', ENGINES[p.eng] || ''));
     d.onclick = () => choose(p.i); L1.appendChild(d);
   }
+  if (!SND.t && SND.kind < 0) {                        /* DUST: your samples, kits and breaks on the FM-1, as its SOUNDS lists them */
+    const sl = POOL.slots.map((s, k) => k).filter(k => POOL.slots[k].nz && (!f || slotLabel(k).includes(f)));
+    if (sl.length) L1.appendChild(el('div', 'hd', L('tab_samples')));
+    for (const k of sl) { const d = el('div', cur === 2250 + k ? 'on' : ''); d.append(el('span', '', slotLabel(k)), el('span', 'cat', 'U' + (k + 1))); d.onclick = () => slotOnDust(k).then(soundLoad).then(drawBrowser).catch(fail); L1.appendChild(d); }
+  }
   if (!drum) {
-    const us = NAMES.user.filter(u => u.used && (!f || u.name.includes(f)) && SND.kind < 0);
+    const us = NAMES.user.filter(u => u.used && (u.eng === undefined || trkOfEng(u.eng) === SND.t) && (!f || u.name.includes(f)) && SND.kind < 0);
     if (us.length) L1.appendChild(el('div', 'hd', L('yours')));
     for (const u of us) { const d = el('div', cur === 1000 + u.i ? 'on' : ''); d.append(el('span', '', u.name), el('span', 'cat', 'USER ' + (u.i + 1))); d.onclick = () => choose(1000 + u.i); L1.appendChild(d); }
   }
@@ -144,6 +150,7 @@ async function choose(k) { try { await live(10, SND.t, k & 255, k >> 8); await s
 async function keepSound(place, name, kind) {
   const s = SND.s; if (!s) return;
   if (SND.t === DRUM_T) { log(L('drumNo'), 'bad'); return; }
+  const was = NAMES.user[place]; if (was && was.used && !confirm(L('keepSure').replace('{p}', place + 1).replace('{n}', was.name))) return;
   try {
     const f = await usFile(); if (f[0] !== 0x53 || f[1] !== 0x33 || f[2] !== 0x55 || f[3] !== 0x53) throw new Error(L('err')[5]);
     const r = new Uint8Array(80), tk = LV ? LV.t[SND.t] : { cho: 0, dly: 0, rev: 0 };

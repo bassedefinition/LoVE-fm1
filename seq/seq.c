@@ -261,12 +261,12 @@ SEQ_COLD void seq_erase_note(seq_t *s, int trk, int note)
     edit(s, trk, s->t[trk].cur);
     for (int i = p->n - 1; i >= 0; i--) if (p->ev[i].note == note) remove_at(p, i);
 }
-void seq_copy(seq_t *s, int trk, int from, int to)
+int seq_copy(seq_t *s, int trk, int from, int to)
 {
-    if (from == to || from < 0 || to < 0 || from >= SEQ_NPAT || to >= SEQ_NPAT) return;
-    if (!seq_room(s, &s->t[trk].pat[to], s->t[trk].pat[from].n, s->t[trk].pat[from].nlock)) return;   /* (the pool full) */
+    if (from == to || from < 0 || to < 0 || from >= SEQ_NPAT || to >= SEQ_NPAT) return 0;
+    if (!seq_room(s, &s->t[trk].pat[to], s->t[trk].pat[from].n, s->t[trk].pat[from].nlock)) return 0;   /* (the pool full) */
     edit(s, trk, to);
-    seq_pat_assign(s, &s->t[trk].pat[to], &s->t[trk].pat[from]);
+    return seq_pat_assign(s, &s->t[trk].pat[to], &s->t[trk].pat[from]);
 }
 int seq_count(const seq_t *s, int trk) { return s->t[trk].pat[s->t[trk].cur].n; }
 
@@ -470,9 +470,8 @@ void seq_step_cond(seq_t *s, int trk, int step, int cond) { step_set(s, trk, ste
 void seq_step_ratchet(seq_t *s, int trk, int step, int n) { step_set(s, trk, step, -1, n < 1 ? 1 : n > 4 ? 4 : n); }
 void seq_step_reset(seq_t *s, int trk, int step)
 {
-    step_set(s, trk, step, SEQ_ALWAYS, 1);
-    seq_pat *p = cur(s, trk);
-    locks_drop(p, step);
+    if (seq_step_has(s, trk, step, -1)) step_set(s, trk, step, SEQ_ALWAYS, 1); else edit(s, trk, s->t[trk].cur);   /* (undoable: its locks alone too) */
+    locks_drop(cur(s, trk), step);
 }
 SEQ_COLD void seq_cells_get(const seq_t *s, int trk, int first, int note, seq_cells *c)
 {
@@ -568,15 +567,16 @@ SEQ_COLD void seq_shift_at(seq_t *s, int trk, int pat, int dir)
     edit(s, trk, pat);
     int32_t len = (int32_t)p->steps * SEQ_TPS, d = dir > 0 ? SEQ_TPS : -SEQ_TPS;
     for (int i = 0; i < p->n; i++) if (p->ev[i].tick < len) p->ev[i].tick = (uint16_t)(((int32_t)p->ev[i].tick + d + len) % len);
-    for (int i = 0; i < p->nlock; i++) p->lk[i].step = (uint8_t)(((int)p->lk[i].step + (dir > 0 ? 1 : -1) + p->steps) % p->steps);
+    for (int i = 0; i < p->nlock; i++) if (p->lk[i].step < p->steps) p->lk[i].step = (uint8_t)(((int)p->lk[i].step + (dir > 0 ? 1 : -1) + p->steps) % p->steps);   /* (past the end: kept there, as the notes) */
     sort_ev(p);
 }
-SEQ_COLD void seq_resize_at(seq_t *s, int trk, int pat, int dir)
+SEQ_COLD int seq_resize_at(seq_t *s, int trk, int pat, int dir)
 {
+    int all = 1;
     pat = at(s, trk, pat);
     seq_pat *p = &s->t[trk].pat[pat];
     if (dir > 0) {
-        if (p->steps * 2 > SEQ_MAXSTEPS) return;
+        if (p->steps * 2 > SEQ_MAXSTEPS) return 1;
         edit(s, trk, pat);
         int n = p->n, len = p->steps * SEQ_TPS;
         /* 3.1.8: a second half kept by a halving is found again as it was; only an empty one takes the copy. (Until
@@ -587,17 +587,18 @@ SEQ_COLD void seq_resize_at(seq_t *s, int trk, int pat, int dir)
         for (int i = 0; i < p->nlock; i++) if (p->lk[i].step >= p->steps && p->lk[i].step < 2 * p->steps) kept = 1;
         if (!kept) {
             seq_room(s, p, 2 * n < SEQ_PATEV ? 2 * n : SEQ_PATEV, 2 * p->nlock < SEQ_LOCKS ? 2 * p->nlock : SEQ_LOCKS);
-            for (int i = 0; i < n && p->n < p->ecap; i++) if (p->ev[i].tick < len) { seq_ev e = p->ev[i]; e.tick = (uint16_t)(e.tick + len); p->ev[p->n++] = e; }
+            for (int i = 0; i < n; i++) if (p->ev[i].tick < len) { if (p->n >= p->ecap) { all = 0; break; } seq_ev e = p->ev[i]; e.tick = (uint16_t)(e.tick + len); p->ev[p->n++] = e; }
             int nl = p->nlock;
-            for (int i = 0; i < nl && p->nlock < p->lcap; i++) if (p->lk[i].step < p->steps) { seq_lock l = p->lk[i]; l.step = (uint8_t)(l.step + p->steps); p->lk[p->nlock++] = l; }
+            for (int i = 0; i < nl; i++) if (p->lk[i].step < p->steps) { if (p->nlock >= p->lcap) { all = 0; break; } seq_lock l = p->lk[i]; l.step = (uint8_t)(l.step + p->steps); p->lk[p->nlock++] = l; }
             sort_ev(p);
         }
         p->steps = (uint16_t)(p->steps * 2);
     } else {
-        if (p->steps < 2) return;
+        if (p->steps < 2) return 1;
         edit(s, trk, pat);
         p->steps = (uint16_t)(p->steps / 2);                 /* the second half stays, past the end: x2 finds it */
     }
+    return all;
 }
 SEQ_COLD void seq_transpose_at(seq_t *s, int trk, int pat, int semis)
 {
@@ -652,7 +653,7 @@ static void all_off(seq_t *s, int trk)
 void seq_play(seq_t *s, int on)
 {
     for (int t = 0; t < SEQ_NTRK; t++) all_off(s, t);
-    s->pos = 0; s->tick = 0; s->fill_bar = 0;
+    s->pos = 0; s->tick = 0; s->fill_bar = on && s->fill_bar == 1u;   /* (asked for while stopped: the first bar's) */
     for (int t = 0; t < SEQ_NTRK; t++) {
         seq_track *k = &s->t[t];
         if (k->next != SEQ_NONE) { k->cur = k->next; k->next = SEQ_NONE; }

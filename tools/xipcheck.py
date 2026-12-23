@@ -9,7 +9,7 @@ import re, subprocess, sys
 
 elf, tc = sys.argv[1], sys.argv[2]
 ROOTS = ["render_block", "job_voices", "store_step", "flash_busy", "flash_wait_idle", "panel_step", "usb_midi_poll",
-         "time_wait_us", "cpu1_main", "isr_tick", "irq_tick", "usb_tick", "tick", "panel_tick", "trs_midi_poll",
+         "time_wait_us", "cpu1_main", "isr_tick", "irq_tick", "usb_tick", "tick", "panel_tick",
          "sq_on", "sq_off", "sq_locks",            # (the sequencer's calls into fw/main.c, through pointers)
          "flash_read", "flash_erase_start", "flash_program_start"]   # (the store's steps call these through SF: 3.1.1)
 ALLOWED = {("midi_poll", "midi_in")}          # (midi_poll returns before parsing while the window is off)

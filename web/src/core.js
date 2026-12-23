@@ -16,21 +16,23 @@ words({
   found: 'Connected: LoVE ', proto: ', protocol ', oldfw: 'This FM-1 runs an older firmware (protocol 1): install LoVE for LIVE, the sequencer, the song and the settings.',
   err: ['', 'bad request', 'busy (a save under way): again in a moment', 'nothing there', 'check failed', 'not a LoVE file', 'flash error', 'no room that long in the sample memory'],
   bad: 'Refused: ', timeout: 'no answer', viewAll: 'view: everything', viewSimple: 'view: essentials', full: 'full screen', fullOff: 'exit full screen',
-  track: 'Track ', tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', empty: 'empty', none: '-', save: 'Save', load: 'Load', open: 'Open', yes: 'yes', no: 'no',
+  tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', open: 'Open', yes: 'yes', no: 'no',
   unlock: 'Locked: hold to unlock', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Sound', tab_seq: 'Sequencer', tab_mixer: 'Mixer', tab_song: 'Song', tab_library: 'Library', tab_samples: 'Samples',
   tab_kits: 'Drum kit', tab_fm6: 'FM6 bank', tab_projects: 'Projects', tab_settings: 'Settings',
-  learnHint: 'MIDI learn: tap a control of the page, then move a knob or press a pad on your controller. Right-click a control: forget it.', learned: 'Learned: ', learnWait: 'now move a knob or press a pad on the controller…'
+  learnHint: 'MIDI learn: tap a control of the page, then move a knob or press a pad on your controller. Right-click a control: forget it.', learned: 'Learned: ', learnWait: 'now move a knob or press a pad on the controller…',
+  midiInOff: 'MIDI IN is OFF on the FM-1: the pads and the ▶ of this page play nothing there (Settings, MIDI IN).'
 }, {
   editor: 'éditeur', connect: 'Connecter', connected: 'Connecté', fw: 'LoVE', noport: 'Pas de port MIDI de la FM-1 (« FM-1 LoVE »). Ports vus : ', nomidi: 'Ce navigateur n\'a pas le Web MIDI : prends Chrome, Edge ou Opera sur un ordinateur (pas Safari, pas d\'iPhone ni d\'iPad).',
   found: 'Connecté : LoVE ', proto: ', protocole ', oldfw: 'Ce FM-1 a un firmware plus ancien (protocole 1) : installe LoVE pour le LIVE, le séquenceur, la song et les réglages.',
   err: ['', 'requête invalide', 'occupé (une sauvegarde) : réessaie dans un instant', 'rien à cet endroit', 'vérification ratée', 'pas un fichier LoVE', 'erreur de flash', 'pas assez de place d\'un seul tenant dans la mémoire des échantillons'],
   bad: 'Refusé : ', timeout: 'pas de réponse', viewAll: 'vue : tout', viewSimple: 'vue : l\'essentiel', full: 'plein écran', fullOff: 'quitter le plein écran',
-  track: 'Piste ', tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', empty: 'vide', none: '-', save: 'Enregistrer', load: 'Charger', open: 'Ouvrir', yes: 'oui', no: 'non',
+  tnames: ['DUST', 'HALO', 'ACID'], drums: 'PULSE', pat: 'pattern ', open: 'Ouvrir', yes: 'oui', no: 'non',
   unlock: 'Verrouillé : maintiens pour déverrouiller', off: 'OFF', on: 'ON',
   tab_live: 'LIVE', tab_sound: 'Son', tab_seq: 'Séquenceur', tab_mixer: 'Mixage', tab_song: 'Song', tab_library: 'Bibliothèque', tab_samples: 'Échantillons',
   tab_kits: 'Kit batterie', tab_fm6: 'Banque FM6', tab_projects: 'Projets', tab_settings: 'Réglages',
-  learnHint: 'MIDI learn : touche un contrôle de la page, puis bouge un knob ou frappe un pad de ton contrôleur. Clic droit sur un contrôle : l\'oublier.', learned: 'Appris : ', learnWait: 'bouge maintenant un knob ou frappe un pad du contrôleur…'
+  learnHint: 'MIDI learn : touche un contrôle de la page, puis bouge un knob ou frappe un pad de ton contrôleur. Clic droit sur un contrôle : l\'oublier.', learned: 'Appris : ', learnWait: 'bouge maintenant un knob ou frappe un pad du contrôleur…',
+  midiInOff: 'MIDI IN est sur OFF sur le FM-1 : les pads et les ▶ de cette page n\'y jouent rien (Réglages, MIDI IN).'
 });
 /* ---------------------------------------------------------------- frames and requests */
 function frame(cmd, raw) {
@@ -41,7 +43,8 @@ function frame(cmd, raw) {
 function unpack(d) { const o = []; let acc = 0, bits = 0; for (const b of d) { acc |= (b & 127) << bits; bits += 7; if (bits >= 8) { o.push(acc & 255); acc >>= 8; bits -= 8; } } return o; }
 const u16 = (a, i) => a[i] | a[i + 1] << 8, i16 = (a, i) => (u16(a, i) << 16) >> 16, u32 = (a, i) => (a[i] | a[i + 1] << 8 | a[i + 2] << 16 | a[i + 3] << 24) >>> 0;
 const w16 = v => [v & 255, v >> 8 & 255], w32 = v => [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24];
-const str = (a, i, n) => { let s = ''; for (let k = 0; k < n && a[i + k]; k++) s += String.fromCharCode(a[i + k]); return s; };
+/* the text at i, n bytes at most, up to a 0: UTF-8, as the firmware's words are ("·"); a character cut at the end left out */
+const utf8 = new TextDecoder(), str = (a, i, n) => { let k = 0; while (k < n && a[i + k]) k++; return utf8.decode(Uint8Array.from(a.slice(i, i + k))).replace(/\uFFFD+$/, ''); };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function crc32(d) { let c = 0xFFFFFFFF; for (const b of d) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; } return (c ^ 0xFFFFFFFF) >>> 0; }
 const ED = { INFO: 1, SOUND: 2, SET: 3, DESC: 4, READ: 5, WBEGIN: 6, WDATA: 7, WEND: 8, LOAD: 9, PATTERN: 10, THEME: 11, NOTES: 12, SAMPLE: 13, BANK: 14,
@@ -116,10 +119,11 @@ const turn = (e, d) => act(3, e, d & 255);
 async function press(b, ms = 60) { await live(1, b, 1); await sleep(ms); await live(1, b, 0); }
 async function layerKey(b, k) { await live(1, b, 1); await sleep(40); await live(2, k, 1); await sleep(50); await live(2, k, 0); await sleep(30); await live(1, b, 0); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-/* notes to the FM-1 as MIDI: the synths on channels 1-4 (as shown), the drums on 10 (GM) */
+/* notes to the FM-1 as MIDI: the synths on channels 1-4 (as shown), the drums on 10, by its DRUM MAP (setting 36: GM, or
+ * PADS, 36 and up in the pads' order) */
 function noteOut(t, n, vel, on) {
   if (!out) return; const ch = t === DRUM_T ? 9 : SHOWN.indexOf(t);
-  const k = t === DRUM_T ? GM_PAD[n & 15] : n;
+  const k = t !== DRUM_T ? n : HOME.r && HOME.r[32 + 4] === 1 ? 36 + (n & 15) : GM_PAD[n & 15];
   out.send(on ? [0x90 | ch, k & 127, clamp(vel, 1, 127)] : [0x80 | ch, k & 127, 0]);
 }
 function allNotesOff() { if (!out) return; for (let c = 0; c < 16; c++) out.send([0xB0 | c, 123, 0]); }
@@ -160,7 +164,7 @@ function knob(o) {
   let dragging = false, y0 = 0, v0 = 0;
   el.addEventListener('pointerdown', ev => { if (learnMode) return; dragging = true; y0 = ev.clientY; v0 = v; el.setPointerCapture(ev.pointerId); });
   el.addEventListener('pointermove', ev => { if (!dragging) return; const d = (y0 - ev.clientY) * span / (ev.shiftKey ? 600 : 150); setV(v0 + d, true); });
-  el.addEventListener('pointerup', () => { dragging = false; if (o.onRelease) o.onRelease(v); });
+  for (const e of ['pointerup', 'pointercancel']) el.addEventListener(e, () => { dragging = false; if (o.onRelease) o.onRelease(v); });
   el.addEventListener('wheel', ev => { ev.preventDefault(); setV(v + (ev.deltaY < 0 ? 1 : -1) * Math.max(1, Math.round(span / 64)), true); }, { passive: false });
   el.addEventListener('dblclick', () => { if (o.def !== undefined) setV(o.def, true); });
   const mid = min + span / 2;                          /* (a bipolar knob: CC 64 its centre) */
@@ -178,7 +182,7 @@ function fader(o) {
   let y0 = 0, v0 = 0;
   el.addEventListener('pointerdown', ev => { if (learnMode) return; dragging = true; y0 = ev.clientY; v0 = v; el.setPointerCapture(ev.pointerId); });
   el.addEventListener('pointermove', ev => { if (dragging) setV(v0 + (y0 - ev.clientY) * max / (ev.shiftKey ? 500 : 136), true); });
-  el.addEventListener('pointerup', () => { dragging = false; });
+  for (const e of ['pointerup', 'pointercancel']) el.addEventListener(e, () => { dragging = false; });
   el.addEventListener('dblclick', () => { if (o.def !== undefined) setV(o.def, true); });
   if (o.tip) el.title = o.tip;
   if (o.id) learnReg(o.id, el, x => setV(x * max / 127, true));
@@ -241,6 +245,8 @@ async function readNames() {
     if (key === 'presets') for (const p of list) p.hidden = /^X-(BUD|BLOOM)/.test(p.name) || p.eng === ENGINES.indexOf('SAMPLE') || /^(KIT 16|LOOP 16|LOOP REV)$/.test(p.name);   /* (LoVE 2026-12-20: DUST's factory samples gone; their sounds only DUST's modes' starting points) */   /* (project 24: one PULSE kit; the LXR's others hidden) */
     NAMES[key] = list;
   }
+  /* (your sounds' engines: not in the list, read in their file: the Sound page shows each track its own) */
+  if (NAMES.user.some(u => u.used)) try { const f = await usFile(); for (const u of NAMES.user) u.eng = f[8 + 80 * u.i + 1]; } catch (e) { /* all shown */ }
 }
 /* ---------------------------------------------------------------- the device's files and patterns */
 async function fileRead(kind, slot, onPart) {             /* kind 0 a project's place, 1 your sounds, 2 the project now */

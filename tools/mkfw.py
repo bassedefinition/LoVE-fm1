@@ -21,7 +21,7 @@ def record(data_crc, address, length, attr, name, index=0):
     body = struct.pack("<HIIBBH", data_crc, address, length, attr, 0, index) + name.encode().ljust(16, b"\0")
     return struct.pack("<H", crc16(body)) + body
 
-BANK_AT = int(re.search(r'#define SMP_BANK_AT (0x[0-9A-Fa-f]+)u', open('fw/main.c').read()).group(1), 16)   # (fw/main.c SMP_BANK_AT, the bank's end near AREA_END; 0x5E000 until 2026-12-04, 0x60000 until 2026-12-03)
+BANK_AT = int(re.search(r'#define SMP_BANK_AT (0x[0-9A-Fa-f]+)u', open('fw/main.c').read()).group(1), 16)   # (fw/main.c SMP_BANK_AT: the bank, empty, ends at the area's end)
 AREA_END = 0x74000                                 # (flash 0x78000: SLOOP 3's FM6 bank and SYN kits, never reached)
 def main():
     app = open(sys.argv[1], "rb").read()

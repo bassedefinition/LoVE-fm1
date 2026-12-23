@@ -2,28 +2,28 @@
  * (LoVE) PROJECTS: the FM-1 keeps one project; the others live here, in this browser's library (IndexedDB), each
  * with its name, its date and what is in it (read from its bytes: app/project.c's format 18). From the FM-1 to the
  * library in one click, from the library to the FM-1 in one (the one there kept first, by itself, so nothing is lost),
- * files in and out (.s3p, several at once, dropped on the page), and a whole backup: the project, your sounds and your
- * samples (.s3b; the samples: SAMPLE READ, protocol of fw/main.c). */
+ * files in and out (.s3p, several at once, dropped on the page), and a whole backup: the project, your sounds, your DX7
+ * banks and your samples (.s3b; the samples: SAMPLE READ, protocol of fw/main.c). */
 words({
-  pjTitle: 'Projects', pjHelp: 'The FM-1 keeps one project. Keep as many as you like here, in this browser: ★ KEEP takes the one on the FM-1 (as it is now), → FM-1 puts one back on it (the one there is kept here first, so nothing is lost). Drop .s3p files anywhere on the page to add them. A backup (.s3b) holds everything: the project, your sounds and your samples.',
+  pjTitle: 'Projects', pjHelp: 'The FM-1 keeps one project. Keep as many as you like here, in this browser: ★ KEEP takes the one on the FM-1 (as it is now), → FM-1 puts one back on it (the one there is kept here first, so nothing is lost). Drop .s3p files anywhere on the page to add them. A backup (.s3b) holds everything: the project as it is now, your sounds, your DX7 banks and your samples; RESTORE writes back what it holds and leaves the rest.',
   pjOnFm1: 'On the FM-1', pjKeep: '★ Keep in my library', pjKeepName: 'its name', pjRead: 'Read', pjReading: 'reading the FM-1…', pjNothing: 'nothing saved on the FM-1 yet',
   pjLib: 'My library', pjSearch: 'search…', pjSort: ['newest first', 'by name', 'by tempo'], pjEmpty: 'Nothing here yet: ★ KEEP the FM-1\'s project, or drop .s3p files here.',
   pjSend: '→ FM-1', pjDup: 'duplicate', pjDel: 'delete', pjFile: '⇩ .s3p', pjImport: '⇧ Add files…', pjAll: '⇩ All as ZIP',
   pjSure: 'Put "{n}" on the FM-1? Its project now is kept first in your library ({a}).', pjSent: 'On the FM-1: {n}', pjKept: 'Kept: {n}', pjAuto: 'BEFORE {n}',
   pjDelSure: 'Delete "{n}" from this library? (the FM-1 is not touched)', pjDeleted: 'Deleted: {n}', pjUndo: 'undo', pjAdded: '{k} project(s) added', pjBad: 'Not a project: {f}',
   pjSame: 'on the FM-1', pjPats: 'patterns', pjNotes: 'notes', pjBars: 'bars of song', pjNoDb: 'This browser keeps nothing between visits here (private window?): save your projects as files.',
-  pjBackup: 'Backup everything (.s3b)', pjRestore: 'Restore a backup…', pjBkWhat: '{p} · {s} sounds · {k} samples', pjSmp: 'sample ',
-  pjRename: 'click to rename'
+  pjBackup: 'Backup everything (.s3b)', pjRestore: 'Restore a backup…', pjBkWhat: '{p} · {s} sounds · {b} DX7 banks · {k} samples', pjSmp: 'sample ', pjBank: 'DX7 bank ',
+  pjRename: 'click to rename', pjNoKeep: 'Nothing written: the project now on the FM-1 could not be read, so it could not be kept first. Try again.', pjMissing: 'NOT in this backup (could not be read): ', pjFull: 'This browser has no room left: save projects as files.'
 }, {
-  pjTitle: 'Projets', pjHelp: 'La FM-1 garde un projet. Garde-en autant que tu veux ici, dans ce navigateur : ★ GARDER prend celui de la FM-1 (tel qu\'il est maintenant), → FM-1 en remet un dessus (celui qui y était est d\'abord gardé ici, rien ne se perd). Dépose des fichiers .s3p n\'importe où sur la page pour les ajouter. Une sauvegarde (.s3b) garde tout : le projet, tes sons et tes échantillons.',
+  pjTitle: 'Projets', pjHelp: 'La FM-1 garde un projet. Garde-en autant que tu veux ici, dans ce navigateur : ★ GARDER prend celui de la FM-1 (tel qu\'il est maintenant), → FM-1 en remet un dessus (celui qui y était est d\'abord gardé ici, rien ne se perd). Dépose des fichiers .s3p n\'importe où sur la page pour les ajouter. Une sauvegarde (.s3b) garde tout : le projet tel qu\'il est maintenant, tes sons, tes banques DX7 et tes échantillons ; RESTAURER réécrit ce qu\'elle contient et laisse le reste.',
   pjOnFm1: 'Sur la FM-1', pjKeep: '★ Garder dans ma bibliothèque', pjKeepName: 'son nom', pjRead: 'Lire', pjReading: 'lecture de la FM-1…', pjNothing: 'rien de sauvé sur la FM-1 pour l\'instant',
   pjLib: 'Ma bibliothèque', pjSearch: 'chercher…', pjSort: ['les plus récents', 'par nom', 'par tempo'], pjEmpty: 'Rien encore : ★ GARDE le projet de la FM-1, ou dépose des fichiers .s3p ici.',
   pjSend: '→ FM-1', pjDup: 'dupliquer', pjDel: 'supprimer', pjFile: '⇩ .s3p', pjImport: '⇧ Ajouter des fichiers…', pjAll: '⇩ Tout en ZIP',
   pjSure: 'Mettre « {n} » sur la FM-1 ? Son projet actuel est d\'abord gardé dans ta bibliothèque ({a}).', pjSent: 'Sur la FM-1 : {n}', pjKept: 'Gardé : {n}', pjAuto: 'AVANT {n}',
   pjDelSure: 'Supprimer « {n} » de cette bibliothèque ? (la FM-1 n\'est pas touchée)', pjDeleted: 'Supprimé : {n}', pjUndo: 'annuler', pjAdded: '{k} projet(s) ajouté(s)', pjBad: 'Pas un projet : {f}',
   pjSame: 'sur la FM-1', pjPats: 'patterns', pjNotes: 'notes', pjBars: 'mesures de song', pjNoDb: 'Ce navigateur ne garde rien d\'une visite à l\'autre ici (fenêtre privée ?) : enregistre tes projets en fichiers.',
-  pjBackup: 'Tout sauvegarder (.s3b)', pjRestore: 'Restaurer une sauvegarde…', pjBkWhat: '{p} · {s} sons · {k} échantillons', pjSmp: 'échantillon ',
-  pjRename: 'clique pour renommer'
+  pjBackup: 'Tout sauvegarder (.s3b)', pjRestore: 'Restaurer une sauvegarde…', pjBkWhat: '{p} · {s} sons · {b} banques DX7 · {k} échantillons', pjSmp: 'échantillon ', pjBank: 'banque DX7 ',
+  pjRename: 'clique pour renommer', pjNoKeep: 'Rien d\'écrit : le projet actuel de la FM-1 n\'a pas pu être lu, donc pas gardé d\'abord. Réessaie.', pjMissing: 'PAS dans cette sauvegarde (illisible) : ', pjFull: 'Ce navigateur n\'a plus de place : enregistre tes projets en fichiers.'
 });
 /* ---------------------------------------------------------------- what a project holds (its bytes) */
 const PJ_TRK = 4;                                         /* (seq.h SEQ_NTRK; the file has room for 8) */
@@ -63,7 +63,7 @@ function pjTx(mode, fn) {
     if (!db) { res(fn(null)); return; }
     const tx = db.transaction('p', mode), st = tx.objectStore('p'); let out; const q = fn(st);
     if (q) q.onsuccess = () => { out = q.result; };
-    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error);
+    tx.oncomplete = () => res(out); tx.onerror = tx.onabort = () => rej(tx.error && tx.error.name === 'QuotaExceededError' ? new Error(L('pjFull')) : tx.error || new Error('IndexedDB'));   /* (no room left: it ends by abort) */
   }));
 }
 async function pjAll() {
@@ -84,6 +84,11 @@ async function pjReadNow() {                              /* the project as it i
   try { const b = await retryBusy(() => fileRead(2, 0), 80); PJ.now = b; PJ.nowCrc = crc32(b); PJ.nowAt = Date.now(); } catch (e) { if (e.message !== L('err')[3]) fail(e); }
   return PJ.now;
 }
+/* the FM-1's project kept in the library before another is written over it (not twice the same): if it can't be, nothing is written */
+async function pjKeepFirst(name) {
+  const cur = await pjReadNow(); if (!cur) throw new Error(L('pjNoKeep'));
+  if (!(await pjAll()).some(x => x.crc === crc32(cur))) await pjPut({ name, bytes: cur });
+}
 const pjStamp = t => { const d = new Date(t), p = v => String(v).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
 async function pjKeep(name) {
   const b = await pjReadNow(); if (!b) { log(L('pjNothing'), 'bad'); return; }
@@ -95,8 +100,7 @@ async function pjSend(p) {
   if (!confirm(L('pjSure').replace('{n}', p.name).replace('{a}', auto))) return;
   liveBusy++;
   try {
-    const cur = await pjReadNow();                        /* (the one there first: nothing lost; not twice the same) */
-    if (cur && !PJ.list.some(x => x.crc === crc32(cur))) await pjPut({ name: auto, bytes: cur });
+    await pjKeepFirst(auto);                              /* (the one there first: nothing lost) */
     await fileWrite(0, 0, p.bytes); await retryBusy(() => refreshInfo(), 80);
     PJ.now = p.bytes; PJ.nowCrc = crc32(p.bytes);
     log(L('pjSent').replace('{n}', p.name), 'ok');
@@ -197,32 +201,39 @@ async function drawProjects() {
   c.appendChild(bk);
   if (!P.dataset.drop) {                                   /* files dropped anywhere on the page */
     P.dataset.drop = 1;
-    P.addEventListener('dragover', e => { e.preventDefault(); P.style.outline = '2px dashed var(--acc)'; });
+    P.addEventListener('dragover', e => { e.preventDefault(); P.style.outline = '2px dashed var(--acc)'; });   /* (elsewhere on the page: main.js) */
     P.addEventListener('dragleave', e => { if (e.target === P) P.style.outline = ''; });
     P.addEventListener('drop', e => { e.preventDefault(); P.style.outline = ''; if (e.dataTransfer.files.length) pjAddFiles([...e.dataTransfer.files]); });
   }
   if (info && !PJ.now && !PJ.reading) { PJ.reading = true; pjReadNow().then(() => { PJ.reading = false; if (PJ.now) drawProjects(); }); }
 }
 /* ---------------------------------------------------------------- a backup: "S3BK", 1, its count; then each: kind (0
- * the project, 1 your sounds, 2 a sample slot (LoVE): its header and data), place, length (u32), the bytes */
+ * the project, 1 your sounds, 2 a sample slot (LoVE): its header and data, 3 a DX7 bank of yours), place, length (u32),
+ * the bytes */
 async function smpRead(k) {
   let off = 0, total = 1; const parts = [];
   while (off < total) { const b = await retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(off), ...w16(384)]), 80); total = u32(b, 6); const d = b.slice(10); if (!d.length) break; parts.push(d); off += d.length; }
   const out = new Uint8Array(off); let o = 0; for (const d of parts) { out.set(d, o); o += d.length; } return out;
 }
 async function backupAll() {
+  if (!info) return;
   liveBusy++;
   try {
-    const parts = [];
-    if (info.used & 1) { log(L('oneP') + '…'); parts.push([0, 0, await retryBusy(() => fileRead(0, 0), 80)]); }
-    try { parts.push([1, 0, await fileRead(1, 0)]); } catch (e) { /* no sounds of yours yet */ }
-    await readPool();
-    if (POOL.ok && !POOL.old) for (let k = 0; k < POOL.slots.length; k++) if (POOL.slots[k].nz) { log(L('pjSmp') + slotLabel(k) + '…'); parts.push([2, k, await smpRead(k)]); }
+    const parts = [], miss = [];                          /* (what is there and could not be read: said, never passed over) */
+    const part = async (k, s, name, read) => { log(name + '…'); try { parts.push([k, s, await retryBusy(read, 80)]); } catch (e) { if (e.message !== L('err')[3]) miss.push(name); } };   /* ("nothing there": nothing to keep) */
+    await part(0, 0, L('oneP'), () => fileRead(2, 0));     /* (the project as it is now, saved or not) */
+    await part(1, 0, L('libTitle'), () => fileRead(1, 0));
+    try { const i = await retryBusy(() => ask(14, [0]), 80);   /* (the banks as the FM-1 lists them: banks.js fRead) */
+      for (let b = 0; b < (i[7] || 1) && 8 + 16 * b + 16 <= i.length; b++) if (b ? i[8 + 16 * b + 4] : i[1] === 2) await part(3, b, L('pjBank') + (b + 1), () => bankRead(b));
+    } catch (e) { miss.push(L('tab_fm6')); }
+    await readPool(); if (!POOL.ok) miss.push(L('tab_samples'));
+    if (POOL.ok && !POOL.old) for (let k = 0; k < POOL.slots.length; k++) if (POOL.slots[k].nz) await part(2, k, L('pjSmp') + slotLabel(k), () => smpRead(k));
     let n = 8; for (const p of parts) n += 6 + p[2].length;
     const f = new Uint8Array(n); f.set([0x53, 0x33, 0x42, 0x4B, 1, parts.length, 0, 0]); let o = 8;
     for (const [k, s, d] of parts) { f.set([k, s, ...w32(d.length)], o); f.set(d, o + 6); o += 6 + d.length; }
     const name = 'love-backup-' + new Date().toISOString().slice(0, 10) + '.s3b'; save(f, name);
-    log(L('bkDone') + name + ' (' + L('pjBkWhat').replace('{p}', parts.some(p => !p[0]) ? L('oneP') : '—').replace('{s}', parts.some(p => p[0] === 1) ? '✓' : '—').replace('{k}', parts.filter(p => p[0] === 2).length) + ')', 'ok');
+    log(L('bkDone') + name + ' (' + L('pjBkWhat').replace('{p}', parts.some(p => !p[0]) ? L('oneP') : '—').replace('{s}', parts.some(p => p[0] === 1) ? '✓' : '—').replace('{b}', parts.filter(p => p[0] === 3).length).replace('{k}', parts.filter(p => p[0] === 2).length) + ')', 'ok');
+    if (miss.length) log(L('pjMissing') + miss.join(', '), 'bad');
   } catch (e) { fail(e); } finally { liveBusy--; }
 }
 async function restoreAll(f) {
@@ -238,9 +249,10 @@ async function restoreAll(f) {
   if (!confirm(L('sureBk'))) return;
   liveBusy++;
   try {
-    const cur = await pjReadNow(); if (cur && !PJ.list.some(x => x.crc === crc32(cur))) await pjPut({ name: L('pjAuto').replace('{n}', 'BACKUP'), bytes: cur });
+    if (parts.some(p => p[0] === 0)) await pjKeepFirst(L('pjAuto').replace('{n}', 'BACKUP'));
     for (const [k, s, d] of parts) {
       if (k === 2) { if (d.length > 512) { await sendSlot(s, d.slice(0, 480), d.slice(512)); log(L('restored') + L('pjSmp') + 'U' + (s + 1), 'ok'); } continue; }
+      if (k === 3) { if (d.length === XB.FM6) { await retryBusy(() => bankWrite(s, d), 80); log(L('restored') + L('pjBank') + (s + 1), 'ok'); } continue; }
       if (k > 1) continue;
       await fileWrite(k, k ? s : 0, d); log(L('restored') + (k ? L('libTitle') : L('oneP')), 'ok');
     }

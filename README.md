@@ -5,9 +5,9 @@
 
 | Piste | Instrument | Couleur |
 |---|---|---|
-| 1 · **DUST** | sampler : SAMPLE (jeux de samples) ou SLICE (découpe façon MPC) | bleu #3D8CFF |
+| 1 · **DUST** | sampler de tes sons (24 cases, depuis l'éditeur web) : SAMPLE (un son joué au clavier), SLICE (une boucle découpée, façon MPC) ou KIT (un son par touche) | bleu #3D8CFF |
 | 2 · **HALO** | nappes FM6, banques DX7 (PADS HISTO, LIBRES, HOMMAGES, KEYS) | violet #7E5CFF |
-| 3 · **ACID** | basse 303 (filtre PUR / ANALOG / ANALOG+, ENV MOD, accent, slide) | magenta #F046F0 |
+| 3 · **ACID** | basse 303 (filtre DIODE / PURE / ANALOG, ENV MOD, accent, slide) | magenta #F046F0 |
 | 4 · **PULSE** | batterie LXR-02 | pêche #FF9A8C |
 
 Séquenceur pas à pas avec piano roll, punch-ins sur tout le mix, master avec DUCK, GLUE et COLOUR, éditeur web.
@@ -50,7 +50,7 @@ LoVE n'est ni fait, ni approuvé, ni soutenu par M-VAVE, ni par le projet SLOOP.
 - [m-bootloader](https://github.com/jvitkauskas/m-bootloader), [M-Flasher](https://github.com/jvitkauskas/m-flasher)
   et la [chaîne pi32v2 LLVM](https://github.com/jvitkauskas/pi32v2-llvm) sont de Julius Vitkauskas (MIT). LoVE n'inclut
   rien de leur code : la page d'installation parle le protocole MIDI MODE de m-bootloader d'après sa spécification.
-- Les samples d'usine de DUST (SUB KEYS CHORD PAD VOX, le KIT de SLICE) : synthétisés pour LoVE par
+- Le firmware ne contient aucun sample. Ceux des tests (`assets/samples.bin`) sont synthétisés pour LoVE par
   `tools/mklovebank.py` (aucun enregistrement).
 - Les polices de l'écran : [Barlow Condensed](https://github.com/jpt/barlow) Bold, SIL Open Font License 1.1
   ([assets/fonts/OFL-BarlowCondensed.txt](assets/fonts/OFL-BarlowCondensed.txt)), et sa flèche de

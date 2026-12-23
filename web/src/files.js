@@ -1,41 +1,39 @@
 /* Samples: audio files into the pool's 24 slots (LoVE: pool.js; SLOOP's "FSMP" layout, IMA ADPCM at 22.05 kHz),
  * heard, trimmed, looped first. Projects: the one project of the FM-1 (3.3.5), file out and in; it and your sounds in one backup. */
 words({
-  onTitle: 'On your FM-1', onMine: 'Your samples (in the sample memory: they take room, you can delete them)', onNone: 'none', onKit: 'KIT', onKitOld: 'KIT or SLICE', onInst: 'SAMPLE', onSounds: ' sounds', onKB: ' KB', rootBig: 'ROOT NOTE (the note this sound plays: any note is fine, the FM-1 tunes it on every key)', detect: 'DETECT', detected: 'Root note found: {n} ({c} cents)', noPitch: 'No clear note in this sound: set it by ear.', onTabs: ['SAMPLE · instruments', 'KIT · a sound a key', 'SLICE · a break in slices'], onEdit: 'EDIT', onOpened: '{n} opened: change it, then SEND puts it back in U{k}.', onOld: ' (old kit: KIT or SLICE)', onFree: '{f} KB free', onNew: '+ NEW', onNoneHere: 'none of this kind on the FM-1',
+  onTitle: 'On your FM-1', onSounds: ' sounds', onKB: ' KB', rootBig: 'ROOT NOTE (the note this sound plays: any note is fine, the FM-1 tunes it on every key)', detect: 'DETECT', detected: 'Root note found: {n} ({c} cents)', noPitch: 'No clear note in this sound: set it by ear.', onTabs: ['SAMPLE · instruments', 'KIT · a sound a key', 'SLICE · a break in slices'], onEdit: 'EDIT', onOpened: '{n} opened: change it, then SEND puts it back in U{k}.', onOld: ' (old kit: KIT or SLICE)', onFree: '{f} KB free', onNew: '+ NEW', onNoneHere: 'none of this kind on the FM-1',
   onPlay: 'PLAY ON DUST', onRen: 'RENAME', onRenAsk: 'New name for U{k} (8 letters at most, shown on the FM-1):', onRenDone: 'U{k} renamed {n}.', onDel: 'DELETE', onSureDel: 'Delete {n} from the FM-1? It is gone for good (keep a backup first if you want it).', onPlayed: 'DUST now plays {n}.', kitWhere: 'On the FM-1: DUST, EDIT, MODE (KNOB 1) on KIT: DUST plays your kit (SOURCE, KNOB 2, goes from one kit of yours to the next); the white keys = cells 1 to 16. Or here: KIT tab, PLAY ON DUST.', kitPlayed: 'DUST plays {n} as its KIT: white keys = cells 1 to 16 (on the FM-1: EDIT, MODE KIT, SOURCE {n}).',
   onFactory: 'No factory sounds: DUST plays only your samples, all in this list.',
-  smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent, on the track you choose: a synth track plays it with SLICE (its SRC this slot; slice 1 on the lowest key), the break as the pattern playing, the tempo of the break. (PULSE is all synthesis: a kit of samples goes to DUST, as a KIT.)\n● RECORD takes the computer\'s audio input.',
-  smpChoose: 'Choose audio files…', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['SAMPLE (an instrument)', 'KIT (a sound a key)', 'SLICE (a break in slices)'], kitHelp: 'KIT: a sound in each of the 16 cells (cell 1 = the lowest white key on DUST). Click an empty cell (or drop a file on it) to fill it; ▶ hears it, ✕ empties it. Each cell keeps its NAME (shown on the FM-1, 6 letters) and how it plays, as on the FM-1\'s KIT pages: PLAY ONE the whole sound, GATE while the key is held, LOOP looped while held, TOGGLE a tap starts the loop, the next stops it; VOLUME; PITCH in semitones; DECAY shortens the sound (OFF: all of it).', kitCols: ['NAME', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ a file', kitOn: 'Once sent, DUST plays it as its KIT', loop: 'loop', loops: ['no loop', 'loop'],
+  smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 372 KB, each as long as it needs: one may take up to 288 KB, about 26 s at 22 kHz, 36 s at 16 kHz, 52 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent: DUST plays it with SLICE (its SOURCE this slot; slice 1 on the lowest key), the break as its pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
+  smpChoose: 'Choose audio files…', smpNone: 'Nothing to send yet: choose a file, record, or EDIT one of the FM-1\'s.', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['SAMPLE (an instrument)', 'KIT (a sound a key)', 'SLICE (a break in slices)'], kitHelp: 'KIT: a sound in each of the 16 cells (cell 1 = the lowest white key on DUST). Click an empty cell (or drop a file on it) to fill it; ▶ hears it, ✕ empties it. Each cell keeps its NAME (shown on the FM-1, 6 letters) and how it plays, as on the FM-1\'s KIT pages: PLAY ONE the whole sound, GATE while the key is held, LOOP looped while held, TOGGLE a tap starts the loop, the next stops it; VOLUME; PITCH in semitones; DECAY shortens the sound (OFF: all of it).', kitCols: ['NAME', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ a file', kitOn: 'Once sent, DUST plays it as its KIT', loop: 'loop', loops: ['no loop', 'loop'],
   quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', rev: 'REVERSE', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
-  after: 'Once sent:', onTrk: 'put it on', slcTag: ' · SLICE', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
+  after: 'Once sent:', onTrk: 'DUST plays it (SLICE)', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
   root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot U{k} on the FM-1?', smpDone: 'Sample sent: U', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ hear', stopIt: '■', files: ' file(s)', noAudio: 'This file could not be read as audio: ',
-  projTitle: 'Your project', projHelp: 'The FM-1 keeps one project, at its fullest (16 clips of up to 128 steps on every track, 4096 notes in all, each clip its own sound). Keep the others here, as files.\n⇩ FILE: the project saved on the FM-1. ⇧ FILE: a file in its place (what was there is replaced), then opened. OPEN: the saved one again (what is not saved is lost).\nTHE PROJECT NOW: as it is, even unsaved. BACKUP: the project and your sounds in one file; RESTORE writes them back.',
-  cur: 'saved', used: 'saved', emptyP: 'nothing saved yet', dl: '⇩ file', up: '⇧ file', openP: 'OPEN', now: '⇩ THE PROJECT NOW', backup: 'BACKUP ALL', restore: 'RESTORE…',
-  sureP: 'Replace the project on the FM-1 by this file? Keep it first as a file (⇩) if you want it again.', got: 'Saved: ', wrote: 'Sent: the FM-1 saved it and opened it.', opened: 'Opened: the saved project', bkDone: 'Backup: ', bkBad: 'Not a LoVE backup (.s3b).',
+  cur: 'saved', used: 'saved', now: '⇩ THE PROJECT NOW',
+  got: 'Saved: ', bkDone: 'Backup: ', bkBad: 'Not a LoVE backup (.s3b).',
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ',
   oldBk: 'A backup of before 3.3.5, with {n} projects: {list}. The FM-1 keeps one now. Which one goes on it? (the others stay in the file)', oneP: 'PROJECT'
 }, {
-  onTitle: 'Sur ta FM-1', onMine: 'Tes échantillons (dans la mémoire des échantillons : ils prennent de la place, tu peux les supprimer)', onNone: 'aucun', onKit: 'KIT', onKitOld: 'KIT ou SLICE', onInst: 'SAMPLE', onSounds: ' sons', onKB: ' Ko', rootBig: 'NOTE DE BASE (la note que joue ce son : pas besoin d\'être en do, la FM-1 l\'accorde sur chaque touche)', detect: 'DÉTECTER', detected: 'Note de base trouvée : {n} ({c} cents)', noPitch: 'Pas de note nette dans ce son : règle-la à l\'oreille.', onTabs: ['SAMPLE · instruments', 'KIT · un son par touche', 'SLICE · un break en tranches'], onEdit: 'MODIFIER', onOpened: '{n} ouvert : modifie-le, puis ENVOYER le remet dans U{k}.', onOld: ' (ancien kit : KIT ou SLICE)', onFree: '{f} Ko libres', onNew: '+ NOUVEAU', onNoneHere: 'aucun de ce genre sur la FM-1',
+  onTitle: 'Sur ta FM-1', onSounds: ' sons', onKB: ' Ko', rootBig: 'NOTE DE BASE (la note que joue ce son : pas besoin d\'être en do, la FM-1 l\'accorde sur chaque touche)', detect: 'DÉTECTER', detected: 'Note de base trouvée : {n} ({c} cents)', noPitch: 'Pas de note nette dans ce son : règle-la à l\'oreille.', onTabs: ['SAMPLE · instruments', 'KIT · un son par touche', 'SLICE · un break en tranches'], onEdit: 'MODIFIER', onOpened: '{n} ouvert : modifie-le, puis ENVOYER le remet dans U{k}.', onOld: ' (ancien kit : KIT ou SLICE)', onFree: '{f} Ko libres', onNew: '+ NOUVEAU', onNoneHere: 'aucun de ce genre sur la FM-1',
   onPlay: 'JOUER SUR DUST', onRen: 'RENOMMER', onRenAsk: 'Nouveau nom de U{k} (8 lettres au plus, affiché sur la FM-1) :', onRenDone: 'U{k} renommée {n}.', onDel: 'SUPPRIMER', onSureDel: 'Supprimer {n} de la FM-1 ? C\'est définitif (fais d\'abord une sauvegarde si tu veux le garder).', onPlayed: 'DUST joue maintenant {n}.', kitWhere: 'Sur la FM-1 : DUST, EDIT, MODE (KNOB 1) sur KIT : DUST joue ton kit (SOURCE, KNOB 2, passe d\'un de tes kits à l\'autre) ; les touches blanches = les cases 1 à 16. Ou ici : onglet KIT, JOUER SUR DUST.', kitPlayed: 'DUST joue {n} en KIT : touches blanches = cases 1 à 16 (sur la FM-1 : EDIT, MODE KIT, SOURCE {n}).',
   onFactory: 'Pas de sons d\'usine : DUST joue seulement tes échantillons, tous dans cette liste.',
-  smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé, sur la piste que tu choisis : une piste de synthé le joue avec SLICE (son SRC cette case ; la tranche 1 sur la touche la plus grave), le break comme pattern en cours, le tempo du break. (PULSE est tout en synthèse : un kit d\'échantillons va sur DUST, en KIT.)\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
-  smpChoose: 'Choisir des fichiers audio…', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['SAMPLE (un instrument)', 'KIT (un son par touche)', 'SLICE (un break en tranches)'], kitHelp: 'KIT : un son dans chacune des 16 cases (case 1 = la touche blanche la plus grave sur DUST). Clique une case vide (ou dépose-y un fichier) pour la remplir ; ▶ l\'écoute, ✕ la vide. Chaque case garde son NOM (affiché sur la FM-1, 6 lettres) et sa façon de jouer, comme sur les pages KIT de la FM-1 : PLAY ONE le son en entier, GATE tant que la touche est tenue, LOOP en boucle tant qu\'elle est tenue, TOGGLE un appui lance la boucle, le suivant l\'arrête ; VOLUME ; PITCH en demi-tons ; DECAY raccourcit le son (OFF : en entier).', kitCols: ['NOM', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ un fichier', kitOn: 'Une fois envoyé, DUST le joue en KIT', loop: 'boucle', loops: ['sans boucle', 'en boucle'],
+  smpTitle: 'Tes échantillons (24 cases)', smpHelp: 'Un instrument (un son sur toutes les touches, sa note de base), un kit (jusqu\'à 16 fichiers, un par pad, dans l\'ordre des pads) ou un BREAK coupé en tranches pour SLICE. La FM-1 garde 24 échantillons dans 372 Ko, chacun aussi long qu\'il faut : un seul peut prendre jusqu\'à 288 Ko, environ 26 s à 22 kHz, 36 s à 16 kHz, 52 s à 11 kHz (QUALITÉ AUTO : la meilleure qui tient dans la place libre).\nInstrument : glisse START et END (et LOOP) sur le son ; ▶ fait entendre la partie gardée.\nBREAK : START et END autour des mesures, puis AUTO (une tranche par coup), GRILLE (des tranches égales) ou à la main : double-clic ajoute une coupe ou l\'enlève, glisse-la pour la déplacer, clique une tranche (ou son numéro) pour l\'entendre ; CALER met les coupes sur les doubles-croches des mesures. Jusqu\'à 16 tranches. Une fois envoyé : DUST le joue avec SLICE (sa SOURCE cette case ; la tranche 1 sur la touche la plus grave), le break comme son pattern en cours, le tempo du break.\n● ENREGISTRER prend l\'entrée audio de l\'ordinateur.',
+  smpChoose: 'Choisir des fichiers audio…', smpNone: 'Rien à envoyer : choisis un fichier, enregistre, ou MODIFIER un son de la FM-1.', smpSend: 'Envoyer au FM-1', smpErase: 'Vider la case', slot: 'case', mode: 'en', modes: ['SAMPLE (un instrument)', 'KIT (un son par touche)', 'SLICE (un break en tranches)'], kitHelp: 'KIT : un son dans chacune des 16 cases (case 1 = la touche blanche la plus grave sur DUST). Clique une case vide (ou dépose-y un fichier) pour la remplir ; ▶ l\'écoute, ✕ la vide. Chaque case garde son NOM (affiché sur la FM-1, 6 lettres) et sa façon de jouer, comme sur les pages KIT de la FM-1 : PLAY ONE le son en entier, GATE tant que la touche est tenue, LOOP en boucle tant qu\'elle est tenue, TOGGLE un appui lance la boucle, le suivant l\'arrête ; VOLUME ; PITCH en demi-tons ; DECAY raccourcit le son (OFF : en entier).', kitCols: ['NOM', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ un fichier', kitOn: 'Une fois envoyé, DUST le joue en KIT', loop: 'boucle', loops: ['sans boucle', 'en boucle'],
   quality: 'qualité', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● ENREGISTRER', smpRecStop: '■ STOP', noMic: 'Pas d\'entrée audio : ', rev: 'INVERSER', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'jusqu\'à', brkGrid: 'GRILLE', brkSnap: 'CALER 1/16', brkClear: 'EFFACER', bars: 'mesures', slicesN: ' tranches', max16: '16 tranches au plus.',
-  after: 'Une fois envoyé :', onTrk: 'le mettre sur', slcTag: ' · SLICE', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
+  after: 'Une fois envoyé :', onTrk: 'DUST le joue (SLICE)', patOn: 'le break comme pattern', tempoOn: 'son tempo', surePat: 'Et remplacer les notes du pattern en cours sur {t} ?', brkDone: 'Prêt : {t} joue le break ({how}, U{k}) : appuie sur PLAY.',
   root: 'note de base', sname: 'nom', norm: 'normaliser', smpSure: 'Remplacer la case U{k} de la FM-1 ?', smpDone: 'Échantillon envoyé : U', tooLong: 'Trop long : coupé à ', sec: ' s', emptySlot: 'vide',
   zones: ' zone(s)', start: 'START', end: 'END', lstart: 'LOOP', hearIt: '▶ écouter', stopIt: '■', files: ' fichier(s)', noAudio: 'Ce fichier n\'a pas pu être lu comme de l\'audio : ',
-  projTitle: 'Ton projet', projHelp: 'Le FM-1 garde un projet, au plus plein (16 clips jusqu\'à 128 pas sur chaque piste, 4096 notes en tout, chacun avec son son). Garde les autres ici, en fichiers.\n⇩ FICHIER : le projet sauvé sur le FM-1. ⇧ FICHIER : un fichier à sa place (ce qui y était est remplacé), puis ouvert. OUVRIR : le projet sauvé à nouveau (ce qui n\'est pas sauvé est perdu).\nLE PROJET MAINTENANT : tel qu\'il est, même non sauvé. SAUVEGARDE : le projet et tes sons dans un fichier ; RESTAURER les réécrit.',
-  cur: 'sauvé', used: 'sauvé', emptyP: 'rien de sauvé encore', dl: '⇩ fichier', up: '⇧ fichier', openP: 'OUVRIR', now: '⇩ LE PROJET MAINTENANT', backup: 'TOUT SAUVEGARDER', restore: 'RESTAURER…',
-  sureP: 'Remplacer le projet du FM-1 par ce fichier ? Garde-le d\'abord en fichier (⇩) si tu le veux encore.', got: 'Enregistré : ', wrote: 'Envoyé : le FM-1 l\'a sauvé et ouvert.', opened: 'Ouvert : le projet sauvé', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde LoVE (.s3b).',
+  cur: 'sauvé', used: 'sauvé', now: '⇩ LE PROJET MAINTENANT',
+  got: 'Enregistré : ', bkDone: 'Sauvegarde : ', bkBad: 'Pas une sauvegarde LoVE (.s3b).',
   sureBk: 'Écrire cette sauvegarde sur le FM-1 : son projet et tes sons ? Ce qui y est maintenant est remplacé.', restored: 'Restauré : ',
   oldBk: 'Une sauvegarde d\'avant 3.3.5, avec {n} projets : {list}. Le FM-1 n\'en garde plus qu\'un. Lequel y va ? (les autres restent dans le fichier)', oneP: 'PROJET'
 });
 /* ---------------------------------------------------------------- samples */
 const SM = { kit: Array(16).fill(null), doKit: true, slots: null, slot: 0, mode: 0, loop: 0, root: 60, name: 'SAMPLE', norm: true, files: [], x: null, a: 0, b: 0, ls: 0, src: null,
-  cuts: [], bars: 1, auto: 16, grid: 16, quality: 0, tgt: 0, doTrack: true, doPat: true, doTempo: true, playing: -1, ctx: null, rec: null };
+  cuts: [], bars: 1, auto: 16, grid: 16, quality: 0, fileNm: '', doTrack: true, doPat: true, doTempo: true, playing: -1, ctx: null, rec: null };
 async function readSlots(first) { await readPool(); if (!POOL.ok) return; SM.slots = POOL.slots; if (first) SM.slot = firstEmpty(SM.slot); drawSlots(); showInfo(); }
 function drawSlots() {                                     /* (LoVE) the pool's map, then its 24 slots */
   const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
@@ -112,7 +110,7 @@ async function openSlot(k) {
       parts.forEach((p, i) => { if (i >= 16) return; const q = 10 * i, nm = sh ? String.fromCharCode(...sh.slice(q, q + 6)).replace(/\0.*$/, '').trim() : '';
         if (p.x.length <= 600 && !p.x.some(v => Math.abs(v) > 1e-3)) return;   /* (an empty cell: sent silent) */
         SM.kit[i] = { x: p.x, name: nm || 'SON' + (i + 1), vol: sh ? sh[q + 6] : 100, pit: sh ? (sh[q + 7] << 24 >> 24) : 0, dec: sh ? sh[q + 8] || 127 : 127, ply: sh ? sh[q + 9] || 1 : 1 }; });
-      SM.x = (SM.kit.find(c => c) || parts[0]).x;
+      SM.x = (SM.kit.find(c => c) || parts[0]).x; wholeSound();
     } else {
       SM.mode = 2; let tot = 0; for (const p of parts) tot += p.x.length; const x = new Float32Array(tot); SM.cuts = []; let o = 0;
       parts.forEach((p, i) => { x.set(p.x, o); o += p.x.length; if (i + 1 < parts.length) SM.cuts.push(o); });
@@ -143,6 +141,10 @@ async function instOnDust(k) {                          /* an instrument: DUST i
   const p = NAMES.presets.find(p => p.name === 'SOFT KEYS');
   if (p) await retryBusy(() => live(10, 0, p.i & 255, p.i >> 8), 80);
   await retryBusy(() => ask(ED.SET, [0, 0, ...w16(5 + k)]), 80);
+}
+async function slotOnDust(k) {                          /* a slot as what it was made for: one sound or zones over key ranges, a kit (its sheet, "KCEL"), a break */
+  const b = POOL.slots[k].nz > 1 ? await retryBusy(() => ask(ED.SAMPLE, [5, k, ...w32(0), ...w16(60)]), 80) : null;
+  if (!b || b[69] > b[68]) await instOnDust(k); else if (str(b, 34, 4) === 'KCEL') await kitOnDust(k); else await sliceOnDust(k);
 }
 const STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
 const IDX = [-1, -1, -1, -1, 2, 4, 6, 8];
@@ -226,7 +228,8 @@ function drawSamples() {
   const r = el('div', 'tools');
   const lp = select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); });
   const nm = el('input', 'txt'); SM.nmEl = nm; nm.maxLength = 8; nm.value = SM.name; nm.style.width = '100px'; nm.oninput = () => SM.name = nm.value;
-  const nl = el('label', 'dim'); const nc = el('input'); nc.type = 'checkbox'; nc.checked = SM.norm; nc.onchange = () => { SM.norm = nc.checked; if (SM.files.length) loadFiles(SM.files); }; nl.append(nc, ' ' + L('norm'));
+  const nl = el('label', 'dim'); const nc = el('input'); nc.type = 'checkbox'; nc.checked = SM.norm; nc.onchange = async () => { SM.norm = nc.checked; if (SM.mode === 1 || !SM.files.length) return;   /* (a kit: the files that come after) */
+    const { a, b, ls, cuts, bars } = SM; await loadFiles(SM.files); if (SM.x && b <= SM.x.length) { Object.assign(SM, { a, b, ls, cuts, bars }); drawSamples(); } }; nl.append(nc, ' ' + L('norm'));
   const q = select(L('quals').map((t, i) => [i, t]), SM.quality, v => { SM.quality = +v; showInfo(); });
   const rb = button(SM.rec ? L('smpRecStop') : L('smpRec'), () => recSample(rb), SM.rec ? 'red on' : 'red');
   r.append(button(L('smpChoose'), () => { const f = $('files'); f.value = ''; f.onchange = () => loadFiles([...f.files]); f.click(); }, 'pri'), rb);   /* (the mode: the tabs above) */
@@ -265,22 +268,21 @@ function drawSamples() {
   }
   if (SM.mode === 2) {                                    /* once sent */
     const r3 = el('div', 'tools'); const ck = (k, t) => { const l = el('label', 'dim'), i = el('input'); i.type = 'checkbox'; i.checked = SM[k]; i.onchange = () => SM[k] = i.checked; l.append(i, ' ' + t); return l; };
-    if (SM.tgt === DRUM_T) SM.tgt = 0;
-    const ts = select(SHOWN.filter(t => t !== DRUM_T).map(t => [t, trkName(t) + L('slcTag')]), SM.tgt, v => SM.tgt = +v);   /* (a synth track: SLICE; 5.51: no longer the drums, PULSE is all synthesis) */
-    r3.append(el('span', 'dim', L('after')), ck('doTrack', L('onTrk')), ts, ck('doPat', L('patOn')), ck('doTempo', L('tempoOn')));
+    r3.append(el('span', 'dim', L('after')), ck('doTrack', L('onTrk')), ck('doPat', L('patOn')), ck('doTempo', L('tempoOn')));
     c.appendChild(r3);
   }
   if (info) readSlots(!SM.slots); redraw();
 }
+function wholeSound() { SM.a = 0; SM.b = SM.x.length; SM.ls = Math.floor(SM.b * 0.1); SM.cuts = []; }   /* (START and END around all of it) */
 async function kitFill(k, f) {                            /* (5.37) a cell of the KIT: its file, its sound, its name */
-  try { const x = await decodeTo(f, 22050, SM.norm); const o = SM.kit[k]; SM.kit[k] = { x, name: kitNm((f.name || '').replace(/\.[^.]*$/, '')), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.x = SM.x || x; }
+  try { const x = await decodeTo(f, 22050, SM.norm); const o = SM.kit[k]; if (!SM.x) { SM.x = x; wholeSound(); } SM.kit[k] = { x, name: kitNm((f.name || '').replace(/\.[^.]*$/, '')), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; }
   catch (e) { log(L('noAudio') + (f.name || ''), 'bad'); }
 }
 async function loadFiles(files) {
   if (SM.mode === 1) { let k = 0; for (const f of files) { while (k < 16 && SM.kit[k]) k++; if (k >= 16) break; await kitFill(k++, f); } drawSamples(); return; }
   SM.files = files; SM.x = null; SM.cuts = []; if (!files.length) return;
-  try { SM.x = await decodeTo(files[0], 22050, SM.norm); SM.a = 0; SM.b = SM.x.length; SM.ls = Math.floor(SM.x.length * 0.1);
-    if (SM.name === 'SAMPLE' || !SM.name) SM.name = (files[0].name || 'SAMPLE').replace(/\.[^.]*$/, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8) || 'SAMPLE';
+  try { SM.x = await decodeTo(files[0], 22050, SM.norm); wholeSound();
+    if (DEF_NM.test(SM.name) || SM.name === SM.fileNm) SM.name = SM.fileNm = (files[0].name || '').replace(/\.[^.]*$/, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8).trim() || defName(SM.mode, SM.slot);   /* (a name not typed: the file's) */
     SM.bars = barsFor(partDur()); if (SM.mode === 2) autoCuts(SM.auto);
     drawSamples();
   } catch (e) { log(L('noAudio') + (files[0].name || ''), 'bad'); }
@@ -315,7 +317,7 @@ function waveEvents(cv) {
     else { const lo = which ? SM.cuts[which - 1] : SM.a, hi = which + 1 < SM.cuts.length ? SM.cuts[which + 1] : SM.b; SM.cuts[which] = clamp(i, lo + CUTMIN, hi - CUTMIN); }
     SM.ls = clamp(SM.ls, SM.a, SM.b - 32); drawWave(); showInfo(); };
   cv.addEventListener('pointermove', move);
-  cv.addEventListener('pointerup', () => { if (which === 'a' || which === 'b') { normCuts(); redraw(); } which = null; });
+  for (const e of ['pointerup', 'pointercancel']) cv.addEventListener(e, () => { if (which === 'a' || which === 'b') { normCuts(); redraw(); } which = null; });
   cv.addEventListener('dblclick', ev => { if (!SM.x || SM.mode !== 2) return; const p = at(ev);   /* double-click: a cut added there, or the one there taken out */
     const k = SM.cuts.findIndex(c => Math.abs(p.pxOf(c) - p.x) <= 8);
     if (k >= 0) SM.cuts.splice(k, 1); else if (SM.cuts.length < 15) { SM.cuts.push(p.i); normCuts(); } else log(L('max16'), 'bad');
@@ -392,9 +394,9 @@ async function resample(x, r) {
 }
 async function uploadSamples() {
   const k = SM.slot, mode = SM.mode, lp = SM.loop, root = SM.root;
-  if (mode === 1 ? !SM.kit.some(c => c) : !SM.files.length || !SM.x) return;
+  if (mode === 1 ? !SM.kit.some(c => c) : !SM.x) { log(L('smpNone'), 'bad'); return; }
   if (!confirm(L('smpSure').replace('{k}', k + 1))) return;
-  if (mode === 2 && SM.doPat && !confirm(L('surePat').replace('{t}', trkName(SM.tgt)))) return;
+  if (mode === 2 && SM.doPat && !confirm(L('surePat').replace('{t}', trkName(0)))) return;
   const MAX = Math.floor((smax() + 64) / 2) - (mode === 1 ? 160 : 0), zones = [], blob = []; let used = 0; liveBusy++;
   try {
     /* what goes: each sound at 22.05 kHz first, then all at the rate that fits */
@@ -433,16 +435,11 @@ async function uploadSamples() {
     if (mode === 1 && SM.doKit) { await kitOnDust(k); log(L('kitPlayed').replace(/\{n\}/g, SM.name), 'ok'); }
   } catch (e) { SM.prog.textContent = ''; fail(e); } finally { liveBusy--; }
 }
-/* the break sent: on a synth track, SLICE (USR SLICE, its SRC this slot). Its tempo, its pattern (slice k where it was:
- * key k). (5.51: PULSE is all synthesis, no break on it) */
+/* the break sent: DUST in SLICE on it (the only track that plays samples). Its tempo, its pattern (slice k where it
+ * was: key k) */
 async function breakOnTrack(k, nz) {
-  const t = SM.tgt === DRUM_T ? 0 : SM.tgt, bpm = bpmOf();
-  if (SM.doTrack) {
-    if (!NAMES.presets.length) await retryBusy(() => readNames(), 80);
-    const p = NAMES.presets.find(p => p.name === 'USR SLICE') || NAMES.presets.find(p => p.eng === ENGINES.indexOf('SLICE'));
-    if (p) await retryBusy(() => live(10, t, p.i & 255, p.i >> 8), 80);
-    await retryBusy(() => ask(ED.SET, [t, 0, ...w16(k + 1)]), 80);
-  }
+  const t = 0, bpm = bpmOf();
+  if (SM.doTrack) await sliceOnDust(k);
   if (SM.doTempo) { const bp = Math.round(bpm * 10); if (bp >= 300 && bp <= 3000) await retryBusy(() => live(13, bp & 255, bp >> 8, 255), 80); }
   if (SM.doPat) {
     const bd = bounds().slice(0, nz + 1), steps = Math.min(128, SM.bars * 16), tps = steps * 96 / (SM.b - SM.a), notes = [];
@@ -458,7 +455,7 @@ async function kitOnDust(k) {                           /* (5.37) DUST in KIT, i
   if (p) await retryBusy(() => live(10, 0, p.i & 255, p.i >> 8), 80);
   await retryBusy(() => ask(ED.SET, [0, 0, ...w16(k + 1)]), 80);
 }
-async function eraseSlot() { const k = SM.slot; if (!confirm(L('smpSure').replace('{k}', k + 1))) return; try { await ask(ED.SAMPLE, [4, k]); readSlots(); } catch (e) { fail(e); } }
+async function eraseSlot() { const k = SM.slot; if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await ask(ED.SAMPLE, [4, k]); readSlots(); } catch (e) { fail(e); } }
 /* ---------------------------------------------------------------- projects */
 async function refreshInfo() {
   const b = await ask(ED.INFO);

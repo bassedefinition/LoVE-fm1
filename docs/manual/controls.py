@@ -31,8 +31,8 @@ EDIT_ENGINE = [   # EDIT pages 1 and 2: the engine's own
 
 BUTTONS = [
     dict(key="HOME", count=True, pages=[
-        ("TRACKS", ["LEVEL", "PAN", "LO CUT", "HI CUT"], "les quatre pistes ; LO CUT coupe les basses, HI CUT les aigus (un seul à la fois : le filtre de la piste) ; SELECT : le tempo ; les touches jouent ; tapé encore : reste sur TRACKS",
-         "the four tracks; LO CUT cuts the lows, HI CUT the highs (one at a time: the track's filter); SELECT: the tempo; the keys play; tapped again: stays on TRACKS", None)],
+        ("TRACKS", ["LEVEL", "PAN", "LO CUT", "HI CUT"], "les quatre pistes ; LO CUT coupe les basses, HI CUT les aigus (deux filtres à part, ensemble si tu veux) ; SELECT : le tempo ; les touches jouent ; tapé encore : reste sur TRACKS",
+         "the four tracks; LO CUT cuts the lows, HI CUT the highs (two filters of their own, both at once if you like); SELECT: the tempo; the keys play; tapped again: stays on TRACKS", None)],
          hold=("MENU", "0,7 s : le menu. SELECT : PANEL (LIGHTS KEYS NOTES KNOB ACCEL), AUDIO, REC (TRACK START DRUM PREVIEW), MIDI, MIDI 2 (… LEARN CLEAR), SYNC (SYNC, CLOCK OUT), LOAD (charge par piste et par cœur ; KNOB 1 : 2ND CORE), SYSTEM (VERSION, CALIBRATION) ; KNOB 1–4 : leurs réglages ; HOME le ferme. "
                        "Une couche tenue + HOME tapé : LOCK",
                "0.7 s: the menu. SELECT: PANEL (LIGHTS KEYS NOTES KNOB ACCEL), AUDIO, REC (TRACK START DRUM PREVIEW), MIDI, MIDI 2 (… LEARN CLEAR), SYNC (SYNC, CLOCK OUT), LOAD (load per track and per core; KNOB 1: 2ND CORE), SYSTEM (VERSION, CALIBRATION); KNOB 1–4: their settings; HOME closes it. "
@@ -63,8 +63,8 @@ BUTTONS = [
 ],
          drums=("GRID → PATTERN → SWING", "sur PULSE : la grille (LEVEL : OFF puis 7 crans GHOST LIGHT SOFT MEDIUM NORM STRONG HARD), puis PATTERN, puis le swing de chaque son",
                 "on PULSE: the grid (LEVEL: OFF then 7 notches GHOST LIGHT SOFT MEDIUM NORM STRONG HARD), then PATTERN, then each sound's swing"),
-         hold=("STEPS", "une touche par pas ; SELECT les blocs de 16 pas (1–16, 17–32, 33–48, 49–64, selon la longueur ; aussi OCT− OCT+) ; KNOB NOTE QUANT GATE STEPS, comme SEQ tapé (DIV et SWING : sur PATTERN) ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
-               "one key a step; SELECT the blocks of 16 steps (1–16, 17–32, 33–48, 49–64, up to the length; also OCT− OCT+); KNOB NOTE QUANT GATE STEPS, as SEQ tapped (DIV and SWING: on PATTERN); a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
+         hold=("STEPS", "une touche par pas ; SELECT les blocs de 16 pas (1–16, 17–32… jusqu'à 113–128, selon la longueur ; aussi OCT− OCT+, et sur un synthé les 8 premières touches noires) ; KNOB NOTE QUANT GATE STEPS, comme SEQ tapé (DIV et SWING : sur PATTERN) ; un pas tenu : KNOB note, vélocité, ratchet, nudge ; PRESETS un lock",
+               "one key a step; SELECT the blocks of 16 steps (1–16, 17–32… up to 113–128, as long as the clip; also OCT− OCT+, and on a synth the first 8 black keys); KNOB NOTE QUANT GATE STEPS, as SEQ tapped (DIV and SWING: on PATTERN); a step held: KNOB note, velocity, ratchet, nudge; PRESETS a lock")),
     dict(key="FX", count=True, pages=[
         ("PUNCH", ["FILTER", "", "", ""], "les 27 punch-ins sur les touches, sans tenir FX (FX tapé encore : la page suivante) : une touche tenue, son effet sur tout le mix ; OCT− REV THROW, OCT+ ECHO THROW ; KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-haut ; le filtre, le vinyle et le ducking du master : GLO > MASTER)",
          "the 27 punch-ins on the keys, FX not held (FX tapped again: the next page): a key held, its effect on the whole mix; OCT− REV THROW, OCT+ ECHO THROW; KNOB 1 the track's filter (left low-pass, right high-pass; the master's filter, vinyl and ducking: GLO > MASTER)", None),
@@ -130,13 +130,13 @@ OTHERS = {
            ("PRESETS", "tourné : le son de la piste ; ouvre SOUNDS (la seule porte) ; un KNOB tourné : SOUNDS reste ; les touches jouent toujours ; sur DUST, tes cases U1-U24 rangées en KITS (jouées en KIT), SLICES (en SLICE) et SAMPLES (un son, en SAMPLE) ; sur PULSE, la liste des 9 kits (INIT 606 707 808 909 KIT 1-4)"),
            ("SELECT", "tourné : la page précédente ou suivante du bouton ouvert (un bouton tapé encore : sa page suivante, en boucle ; SAVE : toujours LAUNCH) ; sur un écran d'une seule page ou une couche tenue : le tempo (SEQ tenu : les blocs de 16 pas)"),
            ("KNOB 1–4", "les quatre valeurs affichées en haut de l'écran ; celle qui bouge, en grand au milieu"),
-           ("PLAY", "lecture, arrêt"), ("REC", "enregistrement ; tenu 2 s : la piste effacée"),
+           ("PLAY", "lecture, arrêt"), ("REC", "enregistrement ; tenu 2 s : le clip de la piste effacé"),
            ("OCT− OCT+", "l'octave ; PULSE : tenus, frappe douce ou forte")],
     "en": [("ALGORITHM", "turned: the track (1 DUST, 2 HALO, 3 ACID, 4 PULSE), stops at the ends"),
            ("PRESETS", "turned: the track's sound; opens SOUNDS (the only way in); a KNOB turned: SOUNDS stays; the keys always play; on DUST, your slots U1-U24 sorted as KITS (played as KIT), SLICES (as SLICE) and SAMPLES (one sound, as SAMPLE); on PULSE, the list of the 9 kits (INIT 606 707 808 909 KIT 1-4)"),
            ("SELECT", "turned: the open button's previous or next page (a button tapped again: its next page, round; SAVE: always LAUNCH); on a one-page screen or with a layer held: the tempo (SEQ held: the blocks of 16 steps)"),
            ("KNOB 1–4", "the four values along the top of the screen; the one moving, large in the middle"),
-           ("PLAY", "play, stop"), ("REC", "record; held 2 s: the track erased"),
+           ("PLAY", "play, stop"), ("REC", "record; held 2 s: the track's clip erased"),
            ("OCT− OCT+", "the octave; PULSE: held, soft or hard hits")],
 }
 

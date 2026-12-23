@@ -530,7 +530,7 @@ static void sc_record(void)                   /* REC: notes played go in; SEQ st
         press(B_REC); wait_ms(1200);
         EXPECT(!Q.recording && !recording_armed && said_since(m, "HOLD REC"), "REC held: recording started before the erase (%d %d)", Q.recording, recording_armed);
         wait_ms(1300); release(B_REC); wait_ms(200);
-        EXPECT(seq_count(&Q, trk) == 0 && !Q.recording && !recording_armed && said_since(m, "TRACK ERASED"), "REC held 2.5 s: %d events left, recording %d, armed %d", seq_count(&Q, trk), Q.recording, recording_armed);
+        EXPECT(seq_count(&Q, trk) == 0 && !Q.recording && !recording_armed && said_since(m, "CLIP ERASED"), "REC held 2.5 s: %d events left, recording %d, armed %d", seq_count(&Q, trk), Q.recording, recording_armed);
         press(B_EDIT); tap(B_OCTD); release(B_EDIT); wait_ms(300);   /* (undone: the take back) */
         EXPECT(seq_count(&Q, trk) == n3, "the erase not undone (%d of %d)", seq_count(&Q, trk), n3);
         tap(B_PLAY); wait_ms(300);
@@ -1160,11 +1160,11 @@ static void sc_midi2(void)
         midi_send((uint8_t)(0xB0 | c), 64, 0); wait_ms(300);
         int still = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state == V_ON && S.v[v].track == t) still = 1;
         /* a program change: the synths a sound, the drums a kit */
-        int p0 = preset_of[t], k0 = (int)(k->patch.p[SP_E0] * 255.0f + 0.5f);
+        int p0 = preset_of[t], k0 = pkit;
         int pg = 3;                                  /* (program 3, unless it is the track's sound already) */
         if (!is_drum(t) && midi_nth_preset(t, pg, 0) == p0) pg = 2;   /* (LoVE: the track's own sounds) */
         midi_send((uint8_t)(0xC0 | c), (uint8_t)pg, 0); wait_ms(200);
-        int pc = is_drum(t) ? (int)(k->patch.p[SP_E0] * 255.0f + 0.5f) != k0 || k0 == 3 : preset_of[t] != p0;
+        int pc = is_drum(t) ? pkit == kit_at(pg) && pkit != k0 : preset_of[t] != p0;   /* (PULSE: the kits as PRESETS lists them) */
         printf("[%8.3f]    channel %2d, track %d: CC7 %.2f, CC11 %.2f, pan %.2f, sends %.2f %.2f, bend %d, sustain %d/%d, program %d\n", tw_s(), c + 1, t + 1, l7, l11, pan, rev, dly, pb, held, !still, pc);
         EXPECT(fabsf(l7 - 20 / 127.0f) < 0.01f && fabsf(l11 - 100 / 127.0f) < 0.01f, "channel %d: CC 7 / CC 11 not the level (%.2f %.2f)", c + 1, l7, l11);
         EXPECT(pan < 0.01f && rev > 0.99f && fabsf(dly - 64 / 127.0f) < 0.01f, "channel %d: pan or sends not set", c + 1);
@@ -3153,6 +3153,10 @@ static void sc_clipknobs(void)
     EXPECT(!pat_used(a, 2) && !Q.t[a].pat[2].made && Q.t[a].cur == 0 && Q.t[a].next != 2, "clip held + KNOB 1: not erased (%d notes) or launched (next %d)", Q.t[a].pat[2].n, Q.t[a].next);
     press(B_EDIT); wait_ms(100); tap(B_OCTD); wait_ms(100); release(B_EDIT); wait_ms(200);
     EXPECT(Q.t[a].pat[2].n == 1 && Q.t[a].pat[2].ev[0].note == 50 && Q.t[a].pat[2].steps == st, "EDIT + OCT-: the hold not undone in one (%d notes, note %d, %d steps)", Q.t[a].pat[2].n, Q.t[a].pat[2].n ? Q.t[a].pat[2].ev[0].note : -1, Q.t[a].pat[2].steps);
+    for (int i = 0; i < 80; i++) seq_add(&Q, a, (i % st) * SEQ_TPS, SEQ_TPS, 50 + i / st, 100);   /* (clip 1: 81 notes, x2 = 162) */
+    uint32_t m = msg_mark(); ck = clip_key(a, 0);
+    keydown(ck); wait_ms(200); turn(ENC_KNOB2, 1); wait_ms(100); keyup(ck); wait_ms(200);
+    EXPECT(said_since(m, "CLIP MEMORY FULL") && Q.t[a].pat[0].n == SEQ_PATEV && Q.t[a].pat[0].steps == 2 * st, "SIZE x2 on 81 notes: %d copied out of sight, nothing said", Q.t[a].pat[0].n);
 }
 /* (LoVE, Loup: as in Live) a clip keeps its changes when left for another; held + the F# on the right: back as it was
  * when launched or last saved, its sound too */
@@ -3999,7 +4003,87 @@ static void sc_minilab(void)
     EXPECT(ml3_has(b, n, m, (uint32_t)mn), "pad 1 not lit in PULSE's colour");
     { extern int tw_usb_on; tw_usb_on = 0; wait_ms(100); EXPECT(!ml3_on, "still connected, the cable out"); tw_usb_on = 1; }
 }
+/* a project a newer firmware wrote (an older beta flashed to compare): not read, never lost: nothing is saved over
+ * it by itself, a save asked for says how, SAVE held asks twice */
+static void sc_keptproj(void)
+{
+    boot_wait(); new_project(0); wait_ms(200);
+    seq_step_toggle(&Q, 3, 0, 0, 100); save_project(1); wait_ms(3000);
+    typedef struct { uint32_t magic, seq, len, dcrc; uint8_t slot, pad[3]; uint32_t hcrc; } H; H h;   /* (app/store.c's header, 256 bytes before) */
+    static uint8_t img[STORE_PMAX]; uint32_t at, n, c;
+    EXPECT(store_proj_find(&at, &n, &c) == 0, "no project saved");
+    memcpy(img, tw_flash + at, n); img[4]++;              /* its version one more, its sums right */
+    memcpy(&h, tw_flash + at - 256, sizeof h); h.dcrc = crc32_ieee(0, img, n); h.hcrc = crc32_ieee(0, &h, 20);
+    memcpy(tw_flash + at, img, n); memcpy(tw_flash + at - 256, &h, sizeof h);
+    uint32_t m = msg_mark(); load_project(0); wait_ms(300); shot("keptproj");
+    EXPECT(said_since(m, "PROJECT NOT READ: KEPT") && safe_hold, "an unread project opened as if there were none");
+    sm_set(&S.trk[0].level, 0.7f); wait_ms(26000);        /* (longer than the autosave waits) */
+    store_proj_find(&at, &n, &c); EXPECT(tw_flash[at + 4] == img[4], "the autosave went over the project not read");
+    m = msg_mark(); save_project(1); wait_ms(200); EXPECT(said_since(m, "NOT SAVED: HOLD SAVE"), "a save refused without the way to do it");
+    load_project(0); wait_ms(3500); EXPECT(fabsf(S.trk[0].level.tgt - 0.7f) < 0.01f, "OPEN, still not read, lost what was made since");
+    press(B_SAVE); wait_ms(1300); release(B_SAVE); wait_ms(300); store_proj_find(&at, &n, &c); EXPECT(tw_flash[at + 4] == img[4], "SAVE held once went over it");
+    press(B_SAVE); wait_ms(1300); release(B_SAVE); wait_ms(3000); store_proj_find(&at, &n, &c);
+    EXPECT(tw_flash[at + 4] == img[4] - 1 && !safe_hold, "SAVE held twice did not save");
+}
+/* every note started ends: ARP turned on under held keys, KBD HOLD past its 16 notes, ALL NOTES OFF on what HOLD keeps */
+static void sc_allend(void)
+{
+    boot_wait(); new_project(0); wait_ms(200);
+    while (trk != 1) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
+    keydown(0); keydown(4); keydown(7); wait_ms(300); arpc[1].mode = 1; wait_ms(100);
+    keyup(0); keyup(4); keyup(7); arpc[1].mode = 0; wait_ms(9000);
+    EXPECT(!snd_voices(&S), "ARP turned on under three keys: %d voices left", snd_voices(&S)); snd_all_off(&S);
+    arpc[1].hold = 1; harm[1].chord = CH_OFF + 1; wait_ms(100);
+    for (int k = 0; k < 24; k++) if (white_of[k] >= 0) keydown(k);
+    wait_ms(100); for (int k = 0; k < 24; k++) keyup(k);
+    wait_ms(100); EXPECT(kh_n == 16, "KBD HOLD kept %d notes", kh_n);
+    arpc[1].hold = 0; harm[1].chord = CH_OFF; keydown(26); wait_ms(100); keyup(26); wait_ms(9000);
+    EXPECT(!snd_voices(&S), "KBD HOLD, 5 notes a key: %d voices left", snd_voices(&S)); snd_all_off(&S);
+    for (int arp = 0; arp < 2; arp++) {
+        arpc[1].mode = (uint8_t)arp; arpc[1].hold = 1; wait_ms(50); keydown(0); keydown(4); wait_ms(200); keyup(0); keyup(4); wait_ms(700);
+        midi_send(0xB1, 123, 0); wait_ms(9000);
+        EXPECT(!snd_voices(&S), "ALL NOTES OFF, %s: %d voices left", arp ? "the arpeggiator latched" : "KBD HOLD", snd_voices(&S));
+    }
+}
+/* what belongs to one project, one track or one take stays there */
+static void sc_ownthings(void)
+{
+    boot_wait(); new_project(0); wait_ms(200);
+    int t = 1; sm_set(&S.trk[t].level, 0.9f); seq_add(&Q, t, 0, 12 * SEQ_TPS, 60, 100);   /* NEW while a LEVEL lock plays */
+    for (int st = 0; st < 16; st++) seq_lock_set(&Q, t, st, SEQ_LK_LEVEL, 60);
+    tap(B_PLAY); wait_ms(700); new_project(0); wait_ms(100);
+    seq_add(&Q, t, 0, SEQ_TPS, 60, 100); if (!Q.playing) tap(B_PLAY); wait_ms(800); tap(B_PLAY); wait_ms(200);
+    EXPECT(S.trk[t].level.tgt < 0.5f, "the old project's level back in the new one (%.2f)", S.trk[t].level.tgt);
+    /* your sounds, HALO's and ACID's: PRESETS on each goes through its own, never stops at the other's */
+    trk = 1; user_save(0, 0); wait_ms(1500); trk = 2; user_save(1, 0); wait_ms(1500); trk = 1; user_save(2, 0); wait_ms(1500);
+    for (t = 1; t <= 2; t++) {
+        trk = t; tap(B_HOME); wait_ms(200); tap(B_EDIT); wait_ms(200); apply_preset(t, midi_nth_preset(t, 0, 0)); sb_cat = SB_FAV; wait_ms(100);
+        int seen = 0; for (int i = 0; i < 60; i++) { turn(ENC_PRESETS, 1); wait_ms(40); int f = preset_of[t]; if (f >= US_BASE && f < US_BASE + 32) seen |= 1 << (f - US_BASE); }
+        EXPECT(seen == (t == 1 ? 5 : 2), "PRESETS on track %d: your places %x reached", t + 1, seen);
+    }
+    /* MOTION REC: the knobs of a take, one undo with it */
+    new_project(0); wait_ms(200); trk = 1; seq_step_toggle(&Q, 1, 0, 60, 100); tap(B_EDIT); wait_ms(200);
+    tap(B_REC); wait_ms(100); if (!Q.playing) tap(B_PLAY); wait_ms(200);
+    for (int i = 0; i < 12; i++) { turn(ENC_KNOB1 + (i & 1), i % 5 < 3 ? 1 : -1); wait_ms(160); }
+    const seq_pat *p = &Q.t[1].pat[Q.t[1].cur]; int nl = p->nlock; tap(B_PLAY); wait_ms(200); seq_undo(&Q);
+    EXPECT(nl > 2 && !p->nlock && p->n == 1, "MOTION REC undone: %d locks of %d left, %d notes (1)", p->nlock, nl, p->n);
+}
+/* the delay in time with the tempo, even past its memory (0.74 s: 1/4 below 81 BPM), and after ECHO */
+static void sc_dlytime(void)
+{
+    boot_wait(); new_project(0); wait_ms(200);
+    for (int bpm = 60; bpm <= 140; bpm += 10) for (int d = 0; d < NDIV; d++) {
+        seq_set_bpm(&Q, (float)bpm); dly_div = d; wait_ms(60);
+        float want = rate_hz * 60.0f / Q.bpm * (float)DIV[d].b24 / 24.0f, r = want / S.dly_time.tgt;
+        EXPECT(S.dly_time.tgt < 32767.0f && (fabsf(r - 1.0f) < 0.001f || fabsf(r - 2.0f) < 0.001f || fabsf(r - 4.0f) < 0.001f), "%d BPM, %s: %.0f frames, %.0f wanted", bpm, DIV[d].name, S.dly_time.tgt, want);
+    }
+    dly_div = 4; seq_set_bpm(&Q, 120.0f); wait_ms(100); snd_punch(&S, PK_ECHO); wait_ms(300); float e = S.dly_time.tgt;
+    seq_set_bpm(&Q, 90.0f); wait_ms(300); EXPECT(S.dly_time.tgt == e, "ECHO held: its time changed (%.0f, %.0f)", e, S.dly_time.tgt);
+    snd_punch(&S, -1); wait_ms(300); float want = rate_hz * 60.0f / 90.0f * 0.5f;
+    EXPECT(fabsf(S.dly_time.tgt - want) < 2.0f, "ECHO let go: %.0f frames, %.0f wanted", S.dly_time.tgt, want);
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
+    { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "minilab", sc_minilab },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },

@@ -43,6 +43,25 @@ TWIN_ERASE_MS=300 run oversave oversave -   # 3.4.1: CPU OVERLOAD during a slow 
 run recsave recsave -                    # 3.4.1 (the monkey, seed 6): REC armed, SAVE > PROJECT still saves
 run selwalk selwalk -                    # 4.0.8: every button's pages, SELECT right and left
 run saveproj saveproj -                  # 4.0.4: SAVE > PROJECT (SAVE, NEW)
+run keptproj keptproj -                  # LoVE: a project this firmware cannot read (a newer one's): never saved over by itself
+run allend allend -                      # LoVE: every note ends: ARP turned on under held keys, KBD HOLD past 16 notes, ALL NOTES OFF
+run ownthings ownthings -                # LoVE: NEW during a mix lock, your sounds on their own track, MOTION REC in one undo
+run dlytime dlytime -                    # LoVE: the delay in time at every tempo, ECHO let go
+run minilab minilab -                    # LoVE: the MiniLab 3: found, its screen, its pads' colours
+run clipknobs clipknobs -                # LoVE: LAUNCH, a clip held + a knob: ERASE SIZE PITCH SHIFT, one undo a hold
+run scenes scenes -                      # LoVE: the scenes, their names and colours from the editor, kept with the project
+run patlen patlen -                      # LoVE: a clip's length from the pages
+run seqblocks seqblocks -                # LoVE: SEQ held: the blocks of 16 steps
+run dswing dswing -                      # LoVE: PULSE: a swing and seven levels a sound
+run dsample dsample -                    # LoVE: PULSE: each cell's MODEL and its name
+run kitsheet kitsheet -                  # LoVE: a KIT of yours and its cells' sheet
+run dustmodes dustmodes -                # LoVE: DUST's SAMPLE SLICE KIT kept as chosen
+run instpages instpages -                # LoVE: each track's sound pages, drawn
+run quantrec quantrec -                  # LoVE: REC's grid, the take kept as played
+run charge charge -                      # LoVE: the battery's level on the charger and off it
+run load load -                          # LoVE: MENU > LOAD
+run crumb crumb -                        # 3.3.2: the restart report
+run nan nan -                            # 3.3.2: a value gone wrong in the effects: a block silent, the sound back
 run sections sections -                  # 4.0: SLOOP 2.8's sections: a pattern changes only when saved
 TWIN_BYTE_NS=500 TWIN_HALF_US=3000 TWIN_DRAW_US=1500 run patswitch patswitch -   # LoVE (the Electribe 2's hole at a change): 8 switches on the bar, each its own sound: heard at once, no half late
 run duck duck -                          # LoVE (the audit): GLO > DUCK, each synth track's depth and LEN, kept, heard

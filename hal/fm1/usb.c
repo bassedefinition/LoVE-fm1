@@ -130,6 +130,7 @@ static struct {
 #define TXN 64u
 static uint8_t rxq[RXN][4] __attribute__((section(".lowbss"))), txq[TXN][4] __attribute__((section(".lowbss")));   /* (written before read) */
 static uint32_t rx_w, rx_r, tx_w, tx_r;
+#define BARRIER() __asm__ volatile("" ::: "memory")                /* the compiler keeps what is before it before it */
 
 static void pause_(void) { for (int i = 0; i < 40; i++) __asm__ volatile("nop" ::: "memory"); }
 static void sie_wr(uint32_t r, uint32_t v)
@@ -453,6 +454,7 @@ int usb_midi_take(uint8_t pk[4])
     if (rx_r == rx_w) return 0;
     const uint8_t *q = rxq[rx_r % RXN];
     pk[0] = q[0]; pk[1] = q[1]; pk[2] = q[2]; pk[3] = q[3];
+    BARRIER();                                                     /* (read before its place is given back to the interrupt) */
     rx_r++;
     return 1;
 }
@@ -462,6 +464,7 @@ int usb_midi_put(const uint8_t pk[4])
     if (tx_w - tx_r >= TXN) return 0;
     uint8_t *q = txq[tx_w % TXN];
     q[0] = pk[0]; q[1] = pk[1]; q[2] = pk[2]; q[3] = pk[3];
+    BARRIER();                                                     /* (whole before it counts: the tick's interrupt sends it) */
     tx_w++;
     return 1;
 }

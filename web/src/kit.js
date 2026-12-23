@@ -32,7 +32,9 @@ const KN = PADS;   /* (LoVE: the pads' names as the FM-1 shows them, core.js) */
 const KKEY = ['F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
 const KR = 22050, KFADE = Math.round(KR * 0.004), KGMIN = -24;
 const KD = { name: 'KIT', dest: 0, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
-const kroom = () => (POOL.ok ? slotRoom(KD.dest) : 0x14000) - 512 - 64;   /* (bytes of sound the chosen slot takes) */
+/* bytes of sound the chosen slot takes, for the pads there are: its room less its header (512), the cells' sheet (160), each empty
+ * pad before the last one (a silence of 256) and the byte that may round a pad up */
+const kroom = () => { const last = KD.pads.reduce((m, p, l) => (p ? l : m), -1); let r = (POOL.ok ? slotRoom(KD.dest) : 0x14000) - 512 - 160; for (let l = 0; l <= last; l++) r -= KD.pads[l] ? 1 : 256; return r; };
 const kDest = (d = KD.dest) => 'U' + (d + 1);
 const kRate = p => Math.pow(2, (p.tune || 0) / 12);
 /* the samples a pad keeps after its pitch and its cut (len: samples after the pitch, 0 all) */
@@ -141,7 +143,7 @@ async function kAdd(list, lane = -1) {
 }
 async function kOpenZip(b, name) {
   try {
-    const fs = (await zipIn(b)).filter(x => /\.(wav|aif|aiff|mp3|flac|ogg)$/i.test(x.name));
+    const fs = (await zipIn(b)).filter(x => /\.(wav|aif|aiff|mp3|flac|ogg)$/i.test(x.name) && !/(^|\/)(__MACOSX\/|\._)/.test(x.name));   /* (a Mac's ZIP: its "._" twins are no sounds) */
     KD.pads = Array(16).fill(null);
     await kAdd(fs.map(x => new File([x.data], x.name.split('/').pop())));
     const base = String(name || '').replace(/\.zip$/i, '').replace(/-drumkit$/i, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8); if (base) KD.name = base;
@@ -266,7 +268,7 @@ function drawMkKit() {
   c.appendChild(el('h3', '', L('mkStep2')));
   const pick = d => { KD.dest = d; drawMkKit(); };
   c.append(poolMap(KD.dest, pick), slotGrid(KD.dest, pick));
-  const rep = [KD.slots && KD.slots[KD.dest]].filter(x => x && x.nz).map(x => x.name);
+  const rep = [POOL.ok && POOL.slots[KD.dest]].filter(x => x && x.nz).map(x => x.name);
   if (rep.length) c.appendChild(el('div', 'warn', L('mkReplaces').replace('{x}', [...new Set(rep)].join(' + '))));
   const r3 = el('div', 'tools'), nm = el('input', 'txt'); nm.maxLength = 8; nm.value = KD.name; nm.style.width = '110px';
   nm.oninput = () => { const v = nm.value.toUpperCase().replace(/[^A-Z0-9 .+-]/g, '').slice(0, 8); if (v !== nm.value) nm.value = v; KD.name = v; };

@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * The sequencer (seq.c): 5 tracks (SLOOP 3's; a project file keeps room for 8), 16 patterns each of 1 to 128 steps, events kept to the tick (96 ticks a step:
+ * The sequencer (seq.c): 4 tracks (a project file keeps room for 8), 16 patterns each of 1 to 128 steps, events kept to the tick (96 ticks a step:
  * 1/384 of a whole note), so a live take keeps its timing exactly; the grid pull (quantize) is applied when
  * playing, not written: 0 % plays it as played, 100 % on the grid, and it can be changed afterwards.
  *   - each track loops on its own length (polymeter);
  *   - a pattern change waits for the next bar (or happens now): all tracks, or one track alone;
  *   - mutes belong to the performance, not to the patterns: a pattern change keeps them;
- *   - undo / redo of every edit (a take, a step, a clear, a length), 16 deep;
+ *   - undo / redo of every edit (a take, a step, a clear, a length), SEQ_UNDO deep;
  *   - live recording: a note is written where it was heard (the output's delay taken off), its length when the
  *     key is released; recording over a loop adds to it (overdub), a note played again where it already is
  *     takes its place (3.3.7)
@@ -18,7 +18,7 @@
 #pragma once
 #include <stdint.h>
 
-#define SEQ_NTRK 4                       /* (RAM: each track is 18 KB of patterns) */
+#define SEQ_NTRK 4                       /* (their patterns' events and locks share a pool, below) */
 #define SEQ_NPAT 16                      /* (LoVE, Loup 2026-12-21) 16 scenes on LAUNCH (3.0B9.1 had 8: each pattern then kept
                                             its 128 events; now their events share a pool, below) */
 #define SEQ_MAXSTEPS 128
@@ -141,7 +141,7 @@ int seq_step_has(const seq_t *s, int trk, int step, int note);         /* note <
 void seq_clear(seq_t *s, int trk);                       /* the current pattern emptied (undoable) */
 void seq_erase_note(seq_t *s, int trk, int note);        /* every event of that note (undoable) */
 void seq_events_put(seq_t *s, int trk, const seq_ev *ev, int n);   /* (LoVE) the events replaced, locks kept (undoable) */
-void seq_copy(seq_t *s, int trk, int from, int to);      /* a pattern copied (undoable) */
+int seq_copy(seq_t *s, int trk, int from, int to);       /* a pattern copied (undoable); 0: not (the pool full) */
 int seq_add(seq_t *s, int trk, uint32_t tick, uint32_t len, int note, int vel);   /* an event, as played (undoable); 0 if full */
 int seq_count(const seq_t *s, int trk);                  /* events in the current pattern */
 /* live */
@@ -187,7 +187,7 @@ void seq_set_swing(seq_t *s, int trk, int swing);             /* trk < 0: the gl
 void seq_set_nswing(seq_t *s, int n, int v);                   /* (LoVE) drum sound n's: -1 as the track, 0..100 its own */
 /* (LoVE) the _at forms: any pattern (pat < 0: the current one), LAUNCH's clip held + a knob */
 void seq_shift_at(seq_t *s, int trk, int pat, int dir);       /* every step one later (dir > 0) / earlier */
-void seq_resize_at(seq_t *s, int trk, int pat, int dir);      /* x2 (a copy after itself) / half */
+int  seq_resize_at(seq_t *s, int trk, int pat, int dir);      /* x2 (a copy after itself; 0: no room for all of it) / half */
 void seq_transpose_at(seq_t *s, int trk, int pat, int semis);
 int seq_pat_erase(seq_t *s, int trk, int pat);                /* notes, locks, made: an empty cell (1: there was a clip) */
 #define seq_shift(s, t, d) seq_shift_at(s, t, -1, d)
