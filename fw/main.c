@@ -3365,8 +3365,13 @@ COLD static void midi_fx(int note, int on)
  * (another one: seen anew, its first message only tells the place); mix_at: the value, in 1/256 */
 static uint8_t mix_was[128], surf_pid, surf_on = 1;       /* surf_on: the TRS jack's channel 1 plays the track chosen (surf_keys) */
 static uint16_t mix_at[128];
+static uint8_t mix_t[128];                                /* (when, in half seconds) */
 COLD static int soft_take(int c, int v, int now)
 {
+    /* (Loup, 5.81: HALO's filter found shut) after a rest, a value far from the last one is no hand's: the controller changed it
+     * itself (its power, another program and back): seen anew, nothing moves */
+    uint8_t t = (uint8_t)(time_ticks() >> 25); int rest = (uint8_t)(t - mix_t[c]) >= 2; mix_t[c] = t;
+    if (mix_was[c] && rest && (v - mix_was[c] + 1 > 16 || mix_was[c] - 1 - v > 16)) mix_was[c] = 0;
     int w = mix_was[c] ? mix_was[c] - 1 : v, at = mix_at[c], d = now * 256 - at;
     if (d > 768 || d < -768 || !mix_was[c]) at = now * 256;   /* (moved since by another hand; within 3: rounded there) */
     if (v > w) at += (127 * 256 - at) * (v - w) / (127 - w); else if (v < w) at -= at * (w - v) / w;
@@ -3430,6 +3435,7 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
     gb_track *k = &S.trk[t]; gb_smooth *s = 0; const char *nm = 0; int kp = -1, e = k->patch.engine;
     char pre = soft == cc ? 0 : TRK_NAME[t][0];              /* (MAIN's LO, HI: the track's letter) */
     midi_cc_dest d = midi_cc(cc);
+    if (soft && d.what == CC_BRIGHT && (is_drum(t) || gb_edesc[e].cut < 0)) { cc = 19; d.what = CC_NONE; }   /* (no cutoff of its own: HI CUT, as HOME's) */
     switch (d.what) {
     case CC_PARAM:                                   /* a value of the sound, over its range (SLOOP's map) */
         if (cc == 1 && !is_drum(t)) { mw[t] = (uint8_t)val; k->wheel = x; return; }   /* (LoVE, Loup) the mod wheel: how much of the LFO (its page's
@@ -3664,7 +3670,8 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     switch (m->st & 0xF0) {
     case 0x90: midi_note(ch, t, m->d1, m->d2); break;
     case 0x80: midi_note(ch, t, m->d1, 0); break;
-    case 0xB0: midi_control(ch, t, m->d1, m->d2, 0); break;
+    /* (the filter from the keyboard played, the MiniLab's factory program: softly and on screen, never shut unseen) */
+    case 0xB0: midi_control(ch, t, m->d1, m->d2, keys && m->src == MIDI_FROM_TRS && (m->d1 == 74 || m->d1 == 14 || m->d1 == 19) ? m->d1 : 0); break;
     case 0xE0:
         if (bend_t[ch] && bend_t[ch] != t + 1) S.trk[bend_t[ch] - 1].bend = 0.0f;   /* (the track changed under the strip) */
         bend_t[ch] = m->d1 || m->d2 != 64 ? (uint8_t)(t + 1) : 0;

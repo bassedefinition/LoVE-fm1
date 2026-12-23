@@ -4355,6 +4355,23 @@ static void sc_surfsafe(void)
     tap(B_REC); wait_ms(100); EXPECT(recording_armed, "REC not armed"); trs3(0x9E, 34, 100); trs3(0x8E, 34, 0); EXPECT(Q.t[2].cur == 2, "REC armed: no new clip"); tap(B_REC); wait_ms(100); KEPT("the end");
     check_project_roundtrip("the pads"); KEPT("saved, loaded");
 }
+/* (Loup: "c'était le filtre") nothing of a controller closes HALO's filter unseen: a knob whose value the controller itself
+ * changed (its program, its power), the factory program's knob 1 (CC 74, channel 1) */
+static void sc_filtshut(void)
+{
+    boot_wait(); wait_ms(1500); new_project(0); wait_ms(300); if (trk != 1) turn(ENC_ALGORITHM, 1);
+    for (int v = 90; v <= 100; v++) trs3(0xBB, 19, (uint8_t)v);
+    wait_ms(2500); trs3(0xBB, 19, 1); wait_ms(50);
+    EXPECT(S.trk[1].filt.tgt > -0.05f, "HI CUT: the controller's own jump closed the filter (%.2f)", S.trk[1].filt.tgt);
+    for (int v = 30; v >= 0; v--) { trs3(0xBB, 19, (uint8_t)v); wait_ms(8); }
+    EXPECT(S.trk[1].filt.tgt < -0.9f, "HI CUT turned down: %.2f", S.trk[1].filt.tgt);
+    for (int v = 0; v < 128; v++) { trs3(0xBB, 19, (uint8_t)v); wait_ms(4); }
+    EXPECT(S.trk[1].filt.tgt == 0.0f, "HI CUT turned up: %.2f", S.trk[1].filt.tgt);
+    wait_ms(2500); trs3(0xB0, 74, 3); wait_ms(50);
+    EXPECT(S.trk[1].filt.tgt > -0.05f, "CC 74 on the keys' channel: one step closed the filter (%.2f)", S.trk[1].filt.tgt);
+    trs3(0xB0, 74, 2); wait_ms(50);
+    EXPECT(S.trk[1].filt.tgt < 0.0f && sv_live(time_ticks()), "CC 74 turned: %.2f, on screen %d", S.trk[1].filt.tgt, sv_live(time_ticks()));
+}
 /* its listening tests: a file a thing */
 static void sc_omnihear(void)
 {
@@ -4391,7 +4408,7 @@ static void sc_omnihear(void)
     printf("LATE %u\n", tw_underruns - u);
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "omni", sc_omni }, { "halomute", sc_halomute }, { "omnihear", sc_omnihear },
+    { "omni", sc_omni }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "omnihear", sc_omnihear },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
