@@ -47,7 +47,6 @@ run keptproj keptproj -                  # LoVE: a project this firmware cannot 
 run allend allend -                      # LoVE: every note ends: ARP turned on under held keys, KBD HOLD past 16 notes, ALL NOTES OFF
 run ownthings ownthings -                # LoVE: NEW during a mix lock, your sounds on their own track, MOTION REC in one undo
 run dlytime dlytime -                    # LoVE: the delay in time at every tempo, ECHO let go
-run minilab minilab -                    # LoVE: the MiniLab 3: found, its screen, its pads' colours
 run clipknobs clipknobs -                # LoVE: LAUNCH, a clip held + a knob: ERASE SIZE PITCH SHIFT, one undo a hold
 run scenes scenes -                      # LoVE: the scenes, their names and colours from the editor, kept with the project
 run patlen patlen -                      # LoVE: a clip's length from the pages
