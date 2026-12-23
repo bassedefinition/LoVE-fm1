@@ -86,9 +86,9 @@ def ccmap(lang):
              ["11 · 12 · 13 · 14", "DUST · HALO · ACID · PULSE", F("pour un contrôleur que l’on a en main : la FM-1 passe sur la piste, le réglage part de sa valeur en place et suit le potard dès le premier cran, l’écran montre jusqu’à 4 réglages à la fois",
                                                                     "for a controller in your hands: the FM-1 goes to the track, a value starts from where it stands and follows the knob from the first step, the screen shows up to 4 settings at a time")],
              ["15", F("les pads", "the pads"), F("punch-ins, clips, scènes, accords", "punch-ins, clips, scenes, chords")]])
-         + '<div class="tip"><p>' + F('<b>Clavier</b> : laissez-le sur le canal 1. Dès qu’un contrôle des canaux 11 à 15 (ou CC 20 à 31) a été touché, il joue la piste choisie. '
+         + '<div class="tip"><p>' + F('<b>Clavier</b> : laissez-le sur le canal 1 : il joue la piste choisie. (Un séquenceur qui joue aussi les canaux 2 à 4 : le canal 1 est alors DUST.) '
                                      'Cela vaut pour un contrôleur branché sur l’entrée MIDI TRS.',
-                                     '<b>Keyboard</b>: leave it on channel 1. As soon as a control on channels 11 to 15 (or CC 20 to 31) has been touched, it plays the chosen track. '
+                                     '<b>Keyboard</b>: leave it on channel 1: it plays the chosen track. (A sequencer that plays channels 2 to 4 too: channel 1 is then DUST.) '
                                      'This holds for a controller plugged into the TRS MIDI in.') + '</p></div>'
          + F("<h2>Les CC communs à toutes les pistes</h2>", "<h2>CCs shared by every track</h2>")
          + table(["CC", F("Réglage", "Setting"), F("À savoir", "Good to know")], [
@@ -134,14 +134,14 @@ def ccmap(lang):
     to = F("à", "to")
     b = (table(["Notes", F("Effet", "Effect")], [[f"0 {to} 15", F("clips 1 à 16 de DUST", "DUST’s clips 1 to 16")], [f"16 {to} 31", F("clips 1 à 16 de HALO", "HALO’s clips 1 to 16")],
                                                  [f"32 {to} 47", F("clips 1 à 16 d’ACID", "ACID’s clips 1 to 16")], [f"80 {to} 95", F("clips 1 à 16 de PULSE", "PULSE’s clips 1 to 16")],
-                                                 [f"96 {to} 111", F("scènes 1 à 16", "scenes 1 to 16")],
+                                                 [f"96 {to} 111", F("scènes 1 à 16 (une scène vide n’est pas lancée)", "scenes 1 to 16 (an empty scene is not launched)")],
                                                  [f"112 {to} 119", F("les 8 accords de la gamme de HALO, du 1er degré à l’octave (gamme et type d’accord : bouton SEL)", "the 8 chords of HALO’s scale, from the 1st degree to the octave (scale and chord type: SEL button)")],
                                                  ["120 · 121", F("OMNI · SPLIT, les claviers partagés de HALO ; le même pad encore : éteint", "OMNI · SPLIT, HALO’s split keyboards; the same pad again: off")],
                                                  ["122", F("HOLD : l’accord ou la main gauche continue", "HOLD: the chord or the left hand goes on")],
                                                  ["123 · 124", F("OMNI : MINOR · 7TH, tant que le pad est tenu ; SPLIT : DROP · EPIC", "OMNI: MINOR · 7TH, while the pad is held; SPLIT: DROP · EPIC")],
                                                  ["125", F("OMNI : STRING (RING, FOLLOW) ; SPLIT : FOLLOW (OFF, SNAP, WHITE, HARP)", "OMNI: STRING (RING, FOLLOW); SPLIT: FOLLOW (OFF, SNAP, WHITE, HARP)")],
                                                  ["126 · 127", F("ARP de HALO · ACID suit l’accord", "HALO’s ARP · ACID follows the chord")],
-                                                 [f"53 {to} 79", F("punch-ins, tant que le pad est tenu", "punch-ins, while the pad is held")]])
+                                                 [f"53 {to} 79", F("punch-ins, tant que le pad est tenu ; la force de frappe dose LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG et PAN, les autres sont toujours entiers", "punch-ins, while the pad is held; how hard it is hit doses LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG and PAN, the others are always whole")]])
          + F("<h2>Les punch-ins, note par note</h2>", "<h2>The punch-ins, note by note</h2>") + '<div class="punch">' + "".join(f"<span>{n} · {p}</span>" for n, p in pk) + "</div>")
     out.append(("ch-love", F("Les pads, canal 15", "The pads, channel 15"), b))
     return [(c, t, f'<div class="ccmap">{h}</div>') for c, t, h in out]
@@ -149,12 +149,12 @@ def ccmap(lang):
 
 # ---- the MiniLab 3's programs: knobs (2 rows of 4), faders, pads A, pads B
 def progs():
-    clip, scene, cell, chord = F("CLIP", "CLIP"), F("SCÈNE", "SCENE"), F("CASE", "CELL"), F("ACCORD", "CHORD")
+    clip, cell, chord = F("CLIP", "CLIP"), F("CASE", "CELL"), F("ACCORD", "CHORD")
     row = lambda w, a: [f"{w} {i}" for i in range(a, a + 8)]
     return {
-        "MAIN": (F("Mixer les quatre pistes, lancer les scènes", "Mix the four tracks, launch the scenes"),
+        "MAIN": (F("Mixer les quatre pistes, jouer les punch-ins", "Mix the four tracks, play the punch-ins"),
                  ["DUST LO CUT", "HALO LO CUT", "ACID RES", "PULSE LO CUT", "DUST HI CUT", "HALO HI CUT", "ACID CUT", "PULSE HI CUT"],
-                 ["DUST", "HALO", "ACID", "PULSE"], "STUT REV STOP LP HP GATE ECHO FREEZ".split(), row(scene, 1)),
+                 ["DUST", "HALO", "ACID", "PULSE"], "STUT REV STOP LP HP GATE ECHO FREEZ".split(), "1/4 1/8 1/16 1/32 HALF -LOW CRUSH FLANG".split()),
         "DUST": (F("Sampler : les faders suivent le MODE", "Sampler: the faders follow the MODE"), ["BITS", "RATE", "LPF", "INSERT MIX", "DST", "CHORUS", "DELAY", "REVERB"],
                  ["ATK<br>PITCH<br>VOL", "DEC<br>DECAY<br>PITCH", "SUS<br>TONE<br>DECAY", "REL<br>START<br>TONE"], row(cell, 1), row(cell, 9)),
         "HALO": (F("Nappes : un accord par pad", "Pads: a chord on each pad"), ["BRIGHT", "MOTION", "WIDTH", "LFO RATE", "HI CUT", "CHORUS", "DELAY", "REVERB"],

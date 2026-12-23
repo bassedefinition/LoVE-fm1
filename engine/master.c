@@ -111,7 +111,8 @@ states:
     tfx_reset();
 }
 
-void snd_punch(gb_sound *s, int fx) { s->pk.want = (int8_t)(fx >= 0 && fx < PK_N ? fx : -1); }
+void snd_punch_hit(gb_sound *s, int fx, float force) { if (fx >= 0) s->pk.force = force; s->pk.want = (int8_t)(fx >= 0 && fx < PK_N ? fx : -1); }
+void snd_punch(gb_sound *s, int fx) { snd_punch_hit(s, fx, 1.0f); }
 
 /* ---------------------------------------------------------------- the chorus: two taps swaying ~0.6 Hz around
  * 13 ms, left and right a quarter turn apart (a send: what goes in comes out wet only) */
@@ -196,7 +197,7 @@ static void pk_begin(gb_sound *s, int fx)
     float b = beat_of(s);
     memset(p->st, 0, sizeof p->st);
     p->fx = (int8_t)fx; p->stage = 0; p->t = 0; p->w = 0; p->k = 0; p->r = 0.0f; p->g = 1.0f; p->ph = 0.0f;
-    p->hold[0] = p->hold[1] = 0.0f; p->mix = 0.0f; p->wait = 0; p->len = 0;
+    p->amt = p->force; p->hold[0] = p->hold[1] = 0.0f; p->mix = 0.0f; p->wait = 0; p->len = 0;
     static const float FRAC[PK_N] = { [PK_LOOP4] = 1.0f, [PK_LOOP8] = 0.5f, [PK_LOOP16] = 0.25f, [PK_LOOP32] = 0.125f,
                                       [PK_STUTTER] = 1.0f / 6.0f, [PK_LOOP8T] = 1.0f / 3.0f, [PK_REVERSE] = 0.5f };
     if (capture_fx(fx)) {
@@ -368,8 +369,8 @@ static void fx_simple(gb_sound *s, float *wl, float *wr)
     gb_punch *p = &s->pk; float *st = p->st, b = beat_of(s);
     float t0 = (float)p->t, bar = gb_minf((t0 + GB_BLOCK) / (4.0f * b), 1.0f);
     switch (p->fx) {
-    case PK_LPSWEEP: gb_svf_dj(wl, wr, -(0.1f + 0.75f * bar), st, 1.3f); break;
-    case PK_HPSWEEP: gb_svf_dj(wl, wr, 0.1f + 0.62f * bar, st, 1.3f); break;
+    case PK_LPSWEEP: gb_svf_dj(wl, wr, -(0.1f + 0.75f * bar * p->amt), st, 1.3f); break;
+    case PK_HPSWEEP: gb_svf_dj(wl, wr, 0.1f + 0.62f * bar * p->amt, st, 1.3f); break;
     case PK_KILLLOW: case PK_KILLHIGH: case PK_KILLMID: {
         svfc lo = svf_c(250.0f, 1.4142f), hi = svf_c(2500.0f, 1.4142f);
         for (int n = 0; n < GB_BLOCK; n++) {
@@ -447,9 +448,11 @@ static void punch_block(gb_sound *s, float *ml, float *mr, const float *dry_l, c
     /* heard as much as the fade says: up while held (once there is something to hear), down once let go */
     float inc = 1.0f / (132.0f + (float)(s->pk_fade > 15 ? 15 : s->pk_fade) * 1087.0f);
     int up = p->want == p->fx;
-    float mix = p->mix;
+    if (up) p->amt += (p->force - p->amt) * 0.05f;             /* (hit again before it had gone) */
+    static const uint32_t SOFT = 1u << PK_PHONE | 1u << PK_CRUSH | 1u << PK_ALIAS | 1u << PK_ECHO | 1u << PK_WOBBLE | 1u << PK_OCTUP | 1u << PK_FLANGER | 1u << PK_AUTOPAN;
+    float mix = p->mix, top = (SOFT >> p->fx) & 1u ? p->amt : 1.0f;
     for (int n = 0; n < GB_BLOCK; n++) {
-        if (up) { if (ready) mix = gb_minf(mix + inc, 1.0f); } else mix = gb_maxf(mix - inc, 0.0f);
+        if (up) { if (ready) mix = gb_minf(mix + inc, top); } else mix = gb_maxf(mix - inc, 0.0f);
         ml[n] += (wl[n] - ml[n]) * mix; mr[n] += (wr[n] - mr[n]) * mix;
     }
     p->mix = mix; p->t += GB_BLOCK;

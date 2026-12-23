@@ -267,6 +267,7 @@ typedef struct {
     float st[16];                           /* filters */
     float g, hold[2], ph;
     float saved_time;                       /* (ECHO: the delay's time before it) */
+    float force, amt;                       /* how hard it was hit, 0..1 (a pad's; the keys: 1), and that as it is followed */
 } gb_punch;
 
 /* ---- the whole sound */
@@ -364,6 +365,9 @@ GB_INLINE void dl_read(const int16_t *m, uint32_t i, float *l, float *r)
 }
 /* the punch-ins: fx < 0 lets go of the one held */
 void snd_punch(gb_sound *s, int fx);
+/* hit by a pad, force 0..1: how far LP and HP sweep, how much of PHONE CRUSH ALIAS ECHO WOBBLE OCT+ FLANGER PAN is heard;
+ * the loops and all that plays with time or cuts (stutters, REV, STOP, GATE, FREEZE, the kills...) whole, however hit (Loup) */
+void snd_punch_hit(gb_sound *s, int fx, float force);
 /* events, from the sequencer, the keys, MIDI: the owner rules (G5) */
 void snd_note_on(gb_sound *s, gb_owner o, int track, int note, float vel);
 void snd_note_off(gb_sound *s, gb_owner o, int track, int note);
