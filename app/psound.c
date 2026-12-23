@@ -74,16 +74,15 @@ int ps_write(const psounds *ps, int t, int pat, uint8_t *o)
     }
     return n;
 }
-int ps_read(psounds *ps, int t, int pat, const uint8_t *in, uint32_t len, int old)
+int ps_read(psounds *ps, int t, int pat, const uint8_t *in, uint32_t len)
 {
-    uint32_t need = (old ? PS_BYTES12 : PS_BYTES) + (t == PS_DRUM ? PS_DRUM_BYTES : 0);
+    uint32_t need = PS_BYTES + (t == PS_DRUM ? PS_DRUM_BYTES : 0);
     if (len < need) return 0;
     psound *s = &ps->s[t][pat];
     int n = 0;
     s->engine = in[n] < (uint8_t)gb_nengines ? in[n] : 0; n++;
     s->poly = in[n++]; s->unison = in[n++]; s->protect = in[n++];
-    if (old) { s->preset = (int8_t)in[n++]; if (s->preset > 127 || s->preset < -129) s->preset = -1; }
-    else { s->preset = (int16_t)(in[n] | in[n + 1] << 8); n += 2; }
+    s->preset = (int16_t)(in[n] | in[n + 1] << 8); n += 2;
     s->gain = (uint16_t)(in[n] | in[n + 1] << 8); n += 2;
     if (!s->unison || s->unison > 4) s->unison = 1;
     for (int i = 0; i < GB_NPARAM; i++) s->p[i] = in[n++];
@@ -96,13 +95,4 @@ int ps_read(psounds *ps, int t, int pat, const uint8_t *in, uint32_t len, int ol
         d->dmute = (uint16_t)(in[n] | in[n + 1] << 8); n += 2;
     }
     return n;
-}
-/* (project 25) an older file's ACID sounds: their extras as the 303 played them (engine.h gb_acid_def) */
-void ps_acid_old(psounds *ps, int only)
-{
-    for (int t = 0; t < SEQ_NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
-        psound *s = &ps->s[t][i];
-        if (s->engine != ENG_ACID) continue;
-        for (int k = 0; k < SP_N; k++) { int v = gb_acid_def(k); if (v >= 0 && (only < 0 || k == only)) s->p[k] = q8(gb_nv(v, gb_sp[k].min, gb_sp[k].max)); }
-    }
 }
