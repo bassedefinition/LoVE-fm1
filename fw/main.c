@@ -3225,10 +3225,11 @@ COLD static void om_strings(void)                             /* OMNI, STRING FO
         play_on((gb_owner)o, 1, n[0], (float)mh[i].vel * (1.0f / 127.0f)); if (Q.recording && Q.rec_trk == 1) seq_key(&Q, n[0], mh[i].vel, 1, lat);
     }
 }
+static uint8_t om_kc[128];                                   /* the low part's MIDI notes held: their channel + 1 */
 COLD static void midi_note(int ch, int t, int n, int vel)
 {
     int key = n, omk = om_keys(t) && ch < 16; uint32_t lat = latency_frames();
-    if (t == 1 && ch < 16 && !vel) om_low_off(OM_SRC_MIDI + n);
+    if (!vel && om_kc[n] == ch + 1) { om_kc[n] = 0; om_low_off(OM_SRC_MIDI + n); }   /* (whatever track is chosen by now) */
     for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].ch == ch && mh[i].key == key) {
         if (!vel) { if ((sus_on >> ch) & 1u) mh[i].sus = 1; else if (om_rings(t) && omk) mh[i].end = om_end_at(); else mh_end(i, lat); continue; }   /* (the pedal down: on) */
         mh_end(i, lat);                                                  /* struck again: the old one ends */
@@ -3245,7 +3246,7 @@ COLD static void midi_note(int ch, int t, int n, int vel)
         else if (!rec_count) { record_now(t); lat = 0; }
     }
     if (omk) {
-        if (om_is_low(n, OMV_XPOINT)) { om_low_on(OM_SRC_MIDI + n, n, on, nn, vel, lat); return; }
+        if (om_is_low(n, OMV_XPOINT)) { om_kc[n] = (uint8_t)(ch + 1); om_low_on(OM_SRC_MIDI + n, n, on, nn, vel, lat); return; }
         for (int i = 1; i < nn; i++) om_midi_extra(ch, key, on[i], vel, lat);   /* (EPIC's fifth, octave) */
         n = on[0]; om_ring_room();
     }
@@ -3345,19 +3346,23 @@ COLD static void remote_cc(int k, int val)
     else if (rm_held & b) { rm_held &= ~b; rm_rel |= b; }
 }
 /* the FX channel: its notes F3 .. G5 are the 27 keys with FX held, a note on holds its punch-in, its note off lets go */
-static int mfx_key = -1;
+static int mfx_key = -1; static uint32_t mfx_held; static uint8_t mfx_vel[27];
+COLD static void mfx_hit(int k) { float a = 0.25f + 0.0075f * (float)mfx_vel[k]; snd_punch_hit(&S, punch_of_key(k), a > 1.0f ? 1.0f : a); }   /* (velocity 100 and up: whole) */
 COLD static void midi_fx(int note, int on)
 {
     if (note < 53 || note > 79) return;
     int k = note - 53;
-    if (on) { mfx_key = k; snd_punch(&S, punch_of_key(k)); }
-    else if (mfx_key == k) { mfx_key = -1; if (punch_key < 0) snd_punch(&S, -1); }
+    if (on) { mfx_held |= 1u << k; mfx_vel[k] = (uint8_t)on; mfx_key = k; mfx_hit(k); return; }
+    mfx_held &= ~(1u << k);
+    if (mfx_key != k) return;
+    mfx_key = -1; for (int j = 0; j < 27; j++) if ((mfx_held >> j) & 1u) mfx_key = j;   /* (another pad still held: its own again) */
+    if (mfx_key >= 0) mfx_hit(mfx_key); else if (punch_key < 0) snd_punch(&S, -1);
 }
 /* (LoVE, Loup) a controller's knob or fader c, now at v, on a value at now: what it makes it. No jump and no dead knob ("knob 5
  * et 6 ne font rien": they waited to meet a value at 0): the value moves with the hand at once, over the way left on its
  * side, and the two meet at the end of the travel at the latest. mix_was: the hand's last place + 1, of the program played
  * (another one: seen anew, its first message only tells the place); mix_at: the value, in 1/256 */
-static uint8_t mix_was[128], surf_pid, surf_on;           /* surf_on: a program came by the TRS jack */
+static uint8_t mix_was[128], surf_pid, surf_on = 1;       /* surf_on: the TRS jack's channel 1 plays the track chosen (surf_keys) */
 static uint16_t mix_at[128];
 COLD static int soft_take(int c, int v, int now)
 {
@@ -3367,10 +3372,17 @@ COLD static int soft_take(int c, int v, int now)
     mix_was[c] = (uint8_t)(v + 1); mix_at[c] = (uint16_t)at;
     return (at + 128) >> 8;
 }
+/* the TRS jack's channel 1: a controller's keys, on the track chosen (from the start: nothing to touch first), or, once notes
+ * came there on channels 2-4, a sequencer's DUST, till a controller's program is played. What it holds ends first */
+COLD static void surf_keys(int on)
+{
+    if (surf_on == on) return;
+    midi_all_off(on ? 0 : 8); surf_on = (uint8_t)on;
+}
 /* a LoVE program of the controller is played (t: its track, -1 MAIN): the track follows */
 COLD static void surf(int src, int t)
 {
-    if (src == MIDI_FROM_TRS) surf_on = 1;
+    if (src == MIDI_FROM_TRS) surf_keys(1);
     if (surf_pid != t + 2) { surf_pid = (uint8_t)(t + 2); memset(mix_was, 0, sizeof mix_was); }
     if (t < 0 || t == trk) return;
     uint8_t rk = rec_keep; rec_keep = 1; select_track(t); rec_keep = rk;   /* (REC on: the take goes on, on the program's track) */
@@ -3408,6 +3420,7 @@ COLD static void drum_cc(int t, int cc, int val, int soft)
     int f = g < 32 ? GB_DK_DECAY : GB_DK_TONE;
     dk_turn(p, n, f, val * drum_knob_max(p, n, f) / 127 - drum_knob_get(p, n, f));
 }
+static uint8_t mw[NTRK] = { 127, 127, 127, 127 }, bend_t[16];   /* the mod wheel's place; the track + 1 a channel's bend is on (0: none) */
 static uint8_t ch_bank[16];                              /* Bank Select (CC 0) latched for the next Program Change */
 /* soft: taken softly, the control's own number (soft_take); 0: at once */
 COLD static void midi_control(int ch, int t, int cc, int val, int soft)
@@ -3418,7 +3431,7 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
     midi_cc_dest d = midi_cc(cc);
     switch (d.what) {
     case CC_PARAM:                                   /* a value of the sound, over its range (SLOOP's map) */
-        if (cc == 1 && !is_drum(t)) { k->wheel = x; return; }   /* (LoVE, Loup) the mod wheel: how much of the LFO (its page's
+        if (cc == 1 && !is_drum(t)) { mw[t] = (uint8_t)val; k->wheel = x; return; }   /* (LoVE, Loup) the mod wheel: how much of the LFO (its page's
                                                       * RATE, WAVE, depths to PITCH / AMP...) is heard, none (down) .. all (up) */
         kp = d.param; break;
     case CC_BRIGHT: case CC_RES:                     /* the engine's cutoff (else the track's filter), its resonance */
@@ -3442,7 +3455,7 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
         if (t == 1) om_stop();
         return;
     case CC_RESET:
-        k->bend = 0.0f; sus_on &= (uint16_t)~(1u << ch);
+        k->bend = 0.0f; bend_t[ch] = 0; sus_on &= (uint16_t)~(1u << ch);
         for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].sus && mh[i].ch == ch) mh_end(i, 0);
         return;
     default:
@@ -3505,11 +3518,12 @@ COLD static int mix_cc(int c, int v, int src)
     return 1;
 }
 /* (LoVE, Loup) the pads' channel: notes 53-79 the punch-ins (as FX CH), 0-47 the clips 1-16 of DUST HALO ACID, 80-95 PULSE's,
- * 96-111 the scenes, 112-119 the 8 chords of HALO's key and scale (SEL; no chord chosen there: triads), 120-127 its split keyboard (om_pad_fn) */
+ * 96-111 the scenes (an empty place: not launched, Loup: "ça a supprimé tout le contenu des clips"; REC on, a clip's pad makes
+ * it), 112-119 the 8 chords of HALO's key and scale (SEL; no chord chosen there: triads), 120-127 its split keyboard (om_pad_fn) */
 COLD static void surf_note(int src, int n, int vel)
 {
     static uint8_t chn[8][5];
-    if (n >= 53 && n < 80) { midi_fx(n, vel); return; }
+    if (n >= 53 && n < 80) { if (vel) surf(src, -1); midi_fx(n, vel); return; }
     if (n >= 120) { if (vel) surf(src, 1); om_pad_fn(n - 120, vel); return; }
     if (n >= 112) {
         static const uint8_t K[8] = { 7, 9, 11, 12, 14, 16, 18, 19 };   /* (the white keys from C4) */
@@ -3527,8 +3541,11 @@ COLD static void surf_note(int src, int n, int vel)
     }
     if (!vel || (n >= 48 && n < 80)) return;
     int t = n >= 96 ? -1 : n >= 80 ? 3 : n >> 4;
-    if (t >= 0) surf(src, t);
-    pat_go(n & 15, 0, t);
+    surf(src, t);
+    int w = n & 15, some = 0;
+    for (int i = 0; i < NTRK; i++) if (t < 0 || i == t) some |= pat_used(i, w) || (t >= 0 && (Q.t[i].pat[w].made || Q.t[i].cur == w || Q.recording || recording_armed));
+    if (!some) { char b[24], *p = put_u(t < 0 ? put_s(b, "SCENE ") : put_s(put_s(b, TRK_NAME[t]), " "), (uint32_t)w + 1u); *put_s(p, ": EMPTY") = 0; say_bad(b); return; }
+    pat_go(w, 0, t);
 }
 static void apply_preset(int t, int np);
 COLD static void ed_apply(int a, int k)               /* a track's sound from the editor: a preset, a bank's, a pad, yours, a kit */
@@ -3603,25 +3620,30 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     if (m->st >= 0xF0) return;
     int ch = m->st & 15, ty = m->st & 0xF0;
     if (ty <= 0xB0) midi_last = (uint16_t)((ch + 1) << 8 | m->d1);
-    if (m_rmch && ch == m_rmch - 1 && ty == 0xB0 && m->d1 >= 102 && m->d1 < 116) { remote_cc(m->d1 - 102, m->d2); return; }
-    if (m_fxch && ch == m_fxch - 1 && (ty == 0x90 || ty == 0x80)) { midi_fx(m->d1, ty == 0x90 && m->d2); return; }
-    if (ty == 0xB0 && m->d1 == 0) { ch_bank[ch] = m->d2; return; }
     int note = ty == 0x90 || ty == 0x80, vel = ty == 0x90 ? m->d2 : 0;
+    if (m_rmch && ch == m_rmch - 1 && ty == 0xB0 && m->d1 >= 102 && m->d1 < 116) { remote_cc(m->d1 - 102, m->d2); return; }
+    if (m_fxch && ch == m_fxch - 1 && (ty == 0x90 || ty == 0x80)) { midi_fx(m->d1, vel); return; }
+    if (ty == 0xB0 && m->d1 == 0) { ch_bank[ch] = m->d2; return; }
+    if (ch == MIDI_CH_PADS && MC.in != MIDI_IN_OFF && ty >= 0xC0) return;   /* (the pads' pressure...: no track's) */
     if (MC.in != MIDI_IN_OFF && ch >= MIDI_CH_SURF && ch <= MIDI_CH_PADS && (note || ty == 0xB0) && !(ty == 0xB0 && ch == MIDI_CH_PADS)) {   /* (LoVE) a controller's LoVE programs */
         int st = ch - MIDI_CH_SURF;
         if (ch == MIDI_CH_PADS) { surf_note(m->src, m->d1, vel); return; }
+        if (!note && ml_on && ml_pick) { say_bad("CC CAN'T BE LEARNT"); return; }   /* (a program's: its own already) */
         if (!note || vel) surf(m->src, st);
         if (note) midi_note(ch, st, m->d1, vel); else midi_control(ch, st, m->d1, m->d2, m->d1);
         return;
     }
     int keys = ch == 0;
+    if (vel && ch >= 1 && ch < NTRK && m->src == MIDI_FROM_TRS) surf_keys(0);
     if (ch == 0 && surf_on && m->src == MIDI_FROM_TRS && MC.in == MIDI_IN_TRACKS) ch = 8;   /* (its keys, on channel 1 as they come: the track the program chose) */
     if (ty == 0xB0 && MC.in != MIDI_IN_OFF && (ml_cc(m->d1, m->d2) || mix_cc(m->d1, m->d2, m->src))) return;   /* (a learned CC: the player's, any channel; the mixer's) */
     /* (LoVE, Loup: "shift + play stop record du minilab") the controller's transport, on its keys' channel: CC 106 STOP, 107 PLAY,
      * 108 REC as the buttons tapped, 109 TAP; 105 (LOOP) nothing. On the press; no sound takes them from there */
     if (keys && ty == 0xB0 && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && m->d1 >= 105 && m->d1 < 110) {
+        static uint8_t was[5]; uint8_t *w = &was[m->d1 - 105]; int press = m->d2 >= 64 && (!*w || (*w == 127 && m->d2 == 127));   /* (a button's: from
+                                                      * nothing; not a fader's sweep that has this CC, its channel not set) */
         int run = Q.playing || ft_on || countin;
-        if (!m->d2) return;
+        *w = m->d2; if (!press) return;
         if (m->d1 == 109) tap_tempo();
         else if (m->d1 == 108 || (m->d1 == 107 && !run) || (m->d1 == 106 && run)) { uint32_t b = 1u << (m->d1 == 108 ? BTN_REC : BTN_PLAY); rm_pr |= b; rm_rel |= b; }
         return;
@@ -3637,13 +3659,18 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     }
     int t = midi_track_of(&MC, ch, trk, NTRK);
     if (t < 0) return;
+    if (ch >= MIDI_CH_SURF && ch < MIDI_CH_PADS) t = ch - MIDI_CH_SURF;   /* (a program's bend, pressure, program change: its track's) */
     switch (m->st & 0xF0) {
     case 0x90: midi_note(ch, t, m->d1, m->d2); break;
     case 0x80: midi_note(ch, t, m->d1, 0); break;
     case 0xB0: midi_control(ch, t, m->d1, m->d2, 0); break;
-    case 0xE0: S.trk[t].bend = (float)((int)(m->d2 << 7 | m->d1) - 8192) * ((float)m_bend / 8192.0f); break;
+    case 0xE0:
+        if (bend_t[ch] && bend_t[ch] != t + 1) S.trk[bend_t[ch] - 1].bend = 0.0f;   /* (the track changed under the strip) */
+        bend_t[ch] = m->d1 || m->d2 != 64 ? (uint8_t)(t + 1) : 0;
+        S.trk[t].bend = (float)((int)(m->d2 << 7 | m->d1) - 8192) * ((float)m_bend / 8192.0f); break;
     case 0xC0: midi_program(t, m->d1, ch_bank[ch]); break;
-    case 0xD0: if (!ml_on && !ml_cc(1, m->d1)) midi_control(ch, t, 1, m->d1, 0); break;   /* (3.4.2, #12) the keys' pressure: as the mod wheel */
+    case 0xD0: if (!ml_on && !ml_cc(1, m->d1) && !is_drum(t)) S.trk[t].wheel = (float)(m->d1 > mw[t] ? m->d1 : mw[t]) * (1.0f / 127.0f); break;   /* (3.4.2, #12) the
+                                                      * keys' pressure: over the mod wheel's place, back there once let go */
     default: break;
     }
 }

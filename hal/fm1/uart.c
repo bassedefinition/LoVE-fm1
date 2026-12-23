@@ -21,9 +21,9 @@
 #define UM_IOMAP2   REG32(0x51024u)          /* bits 8-13: the source of input channel 1 (49 = PH8) */
 #define UM_IOMAP3   REG32(0x51028u)          /* bit 7: UART1 on its fixed pins; bits 4-6 its RX (5 = input channel 1) */
 
-#define RING 128u
+#define RING 512u                             /* (0.16 s of the wire full: a sector erased, during a save, reads nothing meanwhile) */
 #define EMPTY 0xFDu
-static volatile uint8_t ring[RING] __attribute__((aligned(16)));
+static volatile uint8_t ring[RING] __attribute__((aligned(32)));
 static uint32_t rd, open_;
 
 void trs_midi_open(void)
