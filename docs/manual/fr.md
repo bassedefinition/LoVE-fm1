@@ -27,7 +27,7 @@ Le moteur de batterie LXR-02 : 16 sons, chacun avec sa forme.
 
 ## Lire ce manuel
 
-Les quatre pistes s'appellent **DUST**, **HALO**, **ACID** et **PULSE**, comme sur l'écran de la FM-1 et dans l'éditeur web (avant la version 0.9, SAMPLE, PAD, BASS et DRUMS). Chaque piste a sa couleur, et ce manuel la reprend : le bleu pour DUST, le violet pour HALO, le magenta pour ACID, le pêche pour PULSE. Le rose LoVE marque ce qui touche tout le morceau.
+Les quatre pistes s'appellent **DUST**, **HALO**, **ACID** et **PULSE**, comme sur l'écran de la FM-1 et dans l'éditeur web (avant la version 0.9, SAMPLE, PAD, BASS et DRUMS). Chaque piste a sa couleur, et ce manuel la reprend : le bleu pour DUST, le violet pour HALO, le magenta pour ACID, l'ambre pour PULSE. Le rose LoVE marque ce qui touche tout le morceau.
 
 Les boutons de la FM-1 sont écrits comme ceci : <kbd>PLAY</kbd>, <kbd>EDIT</kbd>. Un bouton **tapé** est pressé puis relâché ; un bouton **tenu** reste pressé pendant le geste.
 
@@ -159,10 +159,10 @@ L'écran de la FM-1 (240 × 240 pixels) suit la **charte LoVE** : fond noir, une
 ## Une couleur par piste, cinq nuances
 
 <div class="swatches" markdown="1">
-<div class="sw sample"><b>DUST</b><i>Bleu · #3D8CFF</i></div>
-<div class="sw pad"><b>HALO</b><i>Violet · #7E5CFF</i></div>
-<div class="sw bass"><b>ACID</b><i>Magenta · #F046F0</i></div>
-<div class="sw drums"><b>PULSE</b><i>Pêche · #FF9A8C</i></div>
+<div class="sw sample"><b>DUST</b><i>Bleu · #33A0FF</i></div>
+<div class="sw pad"><b>HALO</b><i>Violet · #9152FF</i></div>
+<div class="sw bass"><b>ACID</b><i>Magenta · #F05CFF</i></div>
+<div class="sw drums"><b>PULSE</b><i>Ambre · #FFA24A</i></div>
 <div class="sw love"><b>LoVE</b><i>Rose LoVE · #FF4FB0</i></div>
 <div class="sw rec"><b>REC</b><i>Rouge · #FF2A3D</i></div>
 </div>
@@ -219,7 +219,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 **Sur PULSE**, chaque bouton a son domaine, sans doublon : <kbd>EDIT</kbd> le son choisi (SOUND → SOURCE → HIT → MIX), <kbd>SEL</kbd> le kit (KIT → KIT 2 : TUNE et DEC de tout le kit), <kbd>LFO</kbd> son filtre (FILTER), <kbd>ARP</kbd> le **ROLL**, <kbd>ENV</kbd> son enveloppe (AMP), <kbd>SEQ</kbd> les notes (GRID → PATTERN → SWING). Les mutes : <kbd>GLO</kbd> tenu, ou <kbd>GLO</kbd> > **MUTE**. Un potard qu'une voix n'a pas affiche **--**.
 </div>
 
-## Je veux… : 34 chemins
+## Je veux… : 35 chemins
 
 Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (le bouton tapé encore y ramène). Fiez-vous au repère, dans la colonne de droite (en bas à droite de l'écran, ou le titre d'une couche).
 
@@ -243,8 +243,9 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Faire pomper sous le kick | <kbd>GLO</kbd>, <kbd>SELECT</kbd> six crans : KNOB 1–3 DUST HALO ACID | **DUCK 7/9** |
 | Souder le mix | <kbd>GLO</kbd>, <kbd>SELECT</kbd> quatre crans : KNOB 1 GLUE | **GLUE 5/9** |
 | Colorer le master | <kbd>GLO</kbd>, <kbd>SELECT</kbd> cinq crans : TILT, LOW, DRIVE | **COLOUR 6/9** |
-| Choisir la gamme et la tonalité | <kbd>SEL</kbd> : KNOB 1 ROOT, 2 SCALE | **SEL 1/2** |
+| Choisir la gamme et la tonalité | <kbd>SEL</kbd> : KNOB 1 ROOT, 2 SCALE | **SEL 1/2** (HALO : 1/4) |
 | Jouer des accords d'une touche | <kbd>SEL</kbd> tenu : un accord par touche blanche | **KEY** |
+| Jouer HALO comme un Omnichord | piste HALO, <kbd>SEL</kbd> tenu + <kbd>OCT+</kbd> ; ses réglages : <kbd>SEL</kbd>, <kbd>SELECT</kbd> deux crans | **OMNI 3/4** |
 | Lancer un arpège | <kbd>ARP</kbd> : KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Écrire des notes | <kbd>SEQ</kbd> : le piano roll | **NOTES 1/2** |
 | Changer la longueur du pattern | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 LEN | **PATTERN 2/2** |
@@ -335,10 +336,9 @@ Dans l'éditeur web, onglet **Samples** > **KIT**, chaque case d'un kit se nomme
 
 ## Vos samples : 24 cases <b class="st ok">DISPONIBLE</b>
 
-Le nouveau sampler de LoVE (inspiré de MASIF) remplace les 4 cases de SLOOP par **24 cases de taille libre**, qui se partagent **372 Ko** de mémoire. Chaque sample prend juste la place dont il a besoin : jusqu'à environ 26 s à 22 kHz pour un seul. Un kit de batterie entier tient dans une case.
+Le nouveau sampler de LoVE (inspiré de MASIF) a **24 cases de taille libre**, qui se partagent **420 Ko** de mémoire. Chaque sample prend juste la place dont il a besoin : jusqu'à environ 36 s à 22 kHz pour un seul. Un kit de batterie entier tient dans une case.
 
 - Sur la FM-1, chaque case porte **le nom de son sample**.
-- Vos 4 anciens samples sont repris tels quels.
 - L'éditeur web montre une **carte de la mémoire** avec la place libre, en Ko et en secondes.
 
 ## Envoyer un sample ou un break (éditeur web)
@@ -347,7 +347,7 @@ Onglet **Samples**, trois onglets comme les trois modes : **SAMPLE**, **KIT**, *
 
 - coupez-le en **AUTO** (une tranche par frappe, jusqu'à 8, 12 ou 16), en **GRID** (4, 8 ou 16 tranches égales) ou à la main (double-clic ajoute ou retire une coupe ; **SNAP 1/16** cale les coupes sur les doubles-croches) ;
 - dites combien de mesures il dure : le tempo s'affiche ;
-- **Send to the FM-1** : le break part dans la case et, si vous laissez les cases cochées, sur la piste DUST (mode SLICE) ou sur **PULSE** comme kit (tranche 1 sur le premier pad, jusqu'à 16), avec le pattern qui le rejoue et son tempo.
+- **Send to the FM-1** : le break part dans la case et, si vous laissez les cases cochées, sur la piste DUST (mode SLICE), avec le pattern qui le rejoue et son tempo.
 
 # Piste 2 · HALO, la FM {: .ch-pad }
 
@@ -357,7 +357,7 @@ La piste HALO est une **FM à six opérateurs** (le moteur FM6), compatible avec
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>PRESETS</kbd> tourné : <b>SOUNDS</b> <i>la seule porte</i></p>
 
-<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. <kbd>PRESETS</kbd> choisit et fait défiler ; les touches **jouent** toujours le son choisi pour l'essayer, elles ne changent jamais de son ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris. Sur HALO et ACID, les sons d'usine sont réunis dans **une seule catégorie FACTORY**, rangés par type (basses, claviers, orgues, nappes, plucks, stabs…). **Sur DUST**, SOUNDS liste **vos cases** U1–U24 en trois catégories, **KITS**, **SLICES** et **SAMPLES** (une catégorie vide n'apparaît pas) ; en choisir une met DUST dans le bon MODE. **Sur PULSE**, SOUNDS liste les **9 kits** (INIT, KIT 606… KIT 909, KIT 1… KIT 4).
+<kbd>PRESETS</kbd> ouvre **SOUNDS**, une liste façon iPod classic dans la couleur de la piste : 7 lignes visibles sur les 16 de la page, numérotées dans la catégorie, qui suivent le son courant. Le son courant est sur une bande ombrée avec un **>**, un favori porte un point rose, une barre de défilement court à droite, une place vide affiche **--**. <kbd>PRESETS</kbd> choisit et fait défiler ; les touches **jouent** toujours le son choisi pour l'essayer, elles ne changent jamais de son ; un KNOB tourné garde la liste ouverte ; KNOB 1 **CAT** la catégorie, 2 **PAGE**, 3 **MOVE** (pour ranger vos FAVS), 4 **FAV** ajoute ou retire le son des favoris. Sur HALO et ACID, les sons d'usine sont réunis dans **une seule catégorie FACTORY**, rangés par type (basses, claviers, orgues, nappes, plucks, stabs…). **Sur DUST**, SOUNDS liste **vos cases** U1–U24 en trois catégories, **KITS**, **SLICES** et **SAMPLES** (une catégorie vide n'apparaît pas) ; en choisir une met DUST dans le bon MODE. **Sur PULSE**, SOUNDS liste les **10 kits** (INIT, KIT 606… KIT 909, BREAK, KIT 1… KIT 4).
 
 Les nappes sont rangées en trois catégories de 32 :
 
@@ -396,30 +396,47 @@ L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils n
 
 ## Vos propres voix DX7
 
-<b class="st ok">DISPONIBLE</b> Vous avez **8 banques** de 32 voix (un fichier DX7 entier), chacune avec son nom. Dans l'éditeur web, onglet **FM6 bank** : choisissez la banque (1 à 8), donnez-lui un nom (10 lettres), puis **Load DX7 voices (.syx)**. Si la banque est vide, les 32 voix vont d'elles-mêmes en B1–B32. **Save the bank to the FM-1** : chaque banque apparaît dans SOUNDS comme une catégorie à son nom (sans nom : **DX7**, **DX7 2**…), ses voix par leur nom. La banque 1 est votre ancienne banque ; chaque banque enregistrée prend 8 Ko de la place des samples. PTCH B1–B27 joue les cases de la banque d'où vient le son de la piste (B28–B32 se choisissent dans SOUNDS). Changer de son garde les envois CHO DLY REV du mixer. **HALO factory bank** remplit la banque choisie avec 32 voix nouvelles (basses, cuivres, leads, cloches, cordes pincées, vents ; aucune parmi les 128 de la FM-1, volumes égalisés), à enregistrer ensuite sur la FM-1 : elle apparaît dans SOUNDS sous le nom **HALO**. La molette MOD d’un clavier (CC 1) dose le LFO de la piste (page LFO : RATE, WAVE ; LFO DEST : PITCH pour le vibrato, AMP pour le trémolo, ou les deux) : en bas, aucun LFO ; en haut, tout.
+<b class="st ok">DISPONIBLE</b> Vous avez **8 banques** de 32 voix (un fichier DX7 entier), chacune avec son nom. Dans l'éditeur web, onglet **FM6 bank** : choisissez la banque (1 à 8), donnez-lui un nom (10 lettres), puis **Load DX7 voices (.syx)**. Si la banque est vide, les 32 voix vont d'elles-mêmes en B1–B32. **Save the bank to the FM-1** : chaque banque apparaît dans SOUNDS comme une catégorie à son nom (sans nom : **DX7**, **DX7 2**…), ses voix par leur nom. La banque 1 est votre ancienne banque ; chaque banque enregistrée prend 8 Ko ; les banques ont leur propre place et ne prennent celle des samples que quand elle est pleine. PTCH B1–B27 joue les cases de la banque d'où vient le son de la piste (B28–B32 se choisissent dans SOUNDS). Changer de son garde les envois CHO DLY REV du mixer. **HALO factory bank** remplit la banque choisie avec 32 voix nouvelles (basses, cuivres, leads, cloches, cordes pincées, vents ; aucune parmi les 128 de la FM-1, volumes égalisés), à enregistrer ensuite sur la FM-1 : elle apparaît dans SOUNDS sous le nom **HALO**. La molette MOD d’un clavier (CC 1) dose le LFO de la piste (page LFO : RATE, WAVE ; LFO DEST : PITCH pour le vibrato, AMP pour le trémolo, ou les deux) : en bas, aucun LFO ; en haut, tout.
 
 ## Accords, gamme et arpège <b class="st ok">DISPONIBLE</b>
 
 @@PATH SEL|SEL@@
 
-- <kbd>SEL</kbd> tapé, page **SEL** 1/2 : la tonalité (ROOT), la gamme (SCALE : CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** 2/2 : **PITCH** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **SMOOTH** (conduite des voix : l'accord suivant bouge le moins possible).
+- <kbd>SEL</kbd> tapé, page **SEL** (1/2, ou 1/4 sur HALO) : la tonalité (ROOT), la gamme (SCALE : CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES…), **KEYS** (KNOB 3) (OFF, SNAP : les fausses notes ramenées dans la gamme, WHITE : les blanches jouent la gamme) et **CHORD** (une touche joue un accord). Page **SEL 2** : **PITCH** (transposition), **STRUM** (les notes de l'accord l'une après l'autre, jusqu'à 120 ms ; en dessous de 0, du haut vers le bas) et **SMOOTH** (conduite des voix : l'accord suivant bouge le moins possible).
 - <kbd>SEL</kbd> tenu : les accords sur les touches blanches, les **CHORD+** (7e, sus4, 9e, renversement…) sur les noires.
 - <kbd>ARP</kbd> tapé, page **ARP** 1/2 : 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE de 1/4 à 32T, OCT, GATE ; page **ARP 2** 2/2 : SWING, PROB, HOLD, ORDER. Sur PULSE, <kbd>ARP</kbd> ouvre le ROLL, <kbd>SEL</kbd> ouvre le KIT (chapitre PULSE).
 
-## Le mode OMNI <b class="st plan">PRÉVU</b>
+## Le clavier partagé : SPLIT et OMNI <b class="st ok">DISPONIBLE</b>
 
-La piste HALO jouée **comme un Omnichord**. OMNI se met en marche d'un bouton.
+Le clavier se coupe en deux : une main tient l'accord ou la basse, l'autre joue par-dessus. <kbd>SEL</kbd> **tenu** + <kbd>OCT+</kbd> l'allume et l'éteint. Ses réglages : <kbd>SEL</kbd>, pages **OMNI** (3/4) et **OMNI 2** (4/4). KNOB 1 **MODE** : OFF, SPLIT ou OMNI. Tout se joue aussi depuis un clavier MIDI, et s'enregistre dans le clip comme des notes ordinaires.
 
-| Zone | Rôle |
+### OMNI, comme un Omnichord
+
+| Touches | Ce qu'elles jouent |
 |---|---|
-| **Gauche** (split réglable, F3–C4 par défaut) | les **boutons d'accord** : les blanches sont les degrés I à VII de la gamme, les noires les modificateurs CHORD+ |
-| **Droite** | la **harpe** : chaque touche est une corde, les notes de l'accord en montant sur 2 à 3 octaves |
+| **les 11 noires** | les accords, de gauche à droite : F, C, G, Dm, Am, Em, G7, E7, D7, Bb, A7 |
+| **les blanches** | les cordes : les notes de l'accord, de plus en plus haut. Glissez le doigt pour la harpe |
 
-- **CHORD HOLD** : l'accord tient en nappe sous la harpe jusqu'au suivant.
-- **CORDES** : RING (la corde garde sa note) ou FOLLOW (elle passe au nouvel accord).
-- **STRUM AUTO** : un changement d'accord joue un arpège calé sur le tempo.
-- **DISPOSITION** : SPLIT (par défaut) ou FOMNI (noires = accords, blanches = harpe).
-- Le même split depuis un contrôleur, et la ACID peut **suivre la fondamentale** de l'accord en direct.
+- <kbd>ENV</kbd> tenu + une noire : l'accord **mineur**. <kbd>LFO</kbd> tenu : la **7e**. Les deux : la 7e mineure.
+- **HOLD** : l'accord continue sous la harpe jusqu'au suivant.
+- **SUS** : combien de temps une corde résonne, de 0,3 à 3 s.
+- **STRING** : **RING** (la corde garde sa note) ou **FOLLOW** (elle passe au nouvel accord).
+- **OMNI 2** : **ROOT** et **TYPE** changent l'accord du dernier bouton joué, **LEVEL** règle le niveau des accords.
+
+### SPLIT, basse à gauche, mélodie à droite
+
+- **POINT** : la première touche de la main droite. Ou <kbd>SEL</kbd> tenu + une touche ; la FM-1 et le clavier MIDI ont chacun le leur.
+- **HOLD** : la main gauche continue après le lâcher.
+- **FOLLOW**, la mélodie : **OFF** (telle que jouée), **SNAP** (ramenée dans la gamme), **WHITE** (la gamme sur les blanches), **HARP** (les blanches égrènent l'accord tenu à gauche).
+- **OMNI 2** : **DROP** descend la main gauche de 0 à 3 octaves ; **EPIC** joue fondamentale, quinte et octave d'une seule touche ; **LEVEL** règle le niveau de la main gauche.
+
+### ACID suit l'accord
+
+**OMNI 2**, KNOB 4 **ACID** sur **FOLLOW** : le clip d'ACID se transpose sur la fondamentale de l'accord joué. Sur **FREE**, il reste tel qu'écrit.
+
+### Depuis les pads d'un contrôleur
+
+Canal 15, notes 120 à 127 : OMNI, SPLIT, HOLD, mineur, 7e… sous la main (annexe C). L'écran nomme ce que le pad vient de changer.
 
 # Piste 3 · ACID, la 303 {: .ch-bass }
 
@@ -487,23 +504,24 @@ Un son par touche blanche, dans cet ordre :
 <span>13 RIDE</span><span>14 SHAKER</span><span>15 CONGA</span><span>16 COWBELL</span>
 </div>
 
-Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur LXR jouent une frappe à la fois (comme un vrai charley).
+Un charley fermé ou pédale coupe le charley ouvert. Les sons d'un même moteur LXR jouent une frappe à la fois (comme un vrai charley). CRASH et RIDE ont chacun leur voix : ils sonnent ensemble.
 
 ## Les kits
 
-Comme un Drum Rack, PULSE a **neuf kits** : **INIT**, quatre kits d'usine **606**, **707**, **808**, **909**, et vos **KIT 1 à KIT 4**. Page **KIT** (<kbd>SEL</kbd>), KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, KIT 1… KIT 4) ; **PRESETS** tourné ouvre depuis n'importe quelle page de PULSE la même liste **SOUNDS** que les autres pistes, avec les 9 kits. PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
+Comme un Drum Rack, PULSE a **dix kits** : **INIT**, cinq kits d'usine **606**, **707**, **808**, **909**, **BREAK**, et vos **KIT 1 à KIT 4**. Page **KIT** (<kbd>SEL</kbd>), KNOB 1 passe de l'un à l'autre (INIT, 606, 707, 808, 909, BREAK, KIT 1… KIT 4) ; **PRESETS** tourné ouvre depuis n'importe quelle page de PULSE la même liste **SOUNDS** que les autres pistes, avec les 10 kits. PULSE est **tout en synthèse** (les moteurs LXR) : un kit de **samples** se joue sur DUST, en mode **KIT** (chapitre DUST).
 
 | Kit | |
 |---|---|
 | **INIT** | le kit de base de LoVE (ses 16 moteurs LXR). Il ne change jamais : c'est toujours le même point de départ |
 | **606 707 808 909** | le caractère des boîtes à rythmes classiques avec les moteurs de PULSE, réglé son par son : **808** kick long qui gronde, toms chantants, rimshot, maracas, cowbell ; **909** kick qui cogne, caisse claire bruitée, clap brillant, longue crash ; **606** petit kit sec ; **707** serré, kick qui claque, gros clap, tambourin. Depuis la 0.9 B5.54, leurs charleys et cymbales sonnent plus près des machines, et la 808 a son propre clap (quatre mains rapprochées puis une petite salle) et un rimshot qui sonne au lieu de cliquer ; depuis la 0.9 B5.55, les rimshots 707 et 909 sont accordés (un toc, plus un clic) et le clap 909 descend vers 1,5 kHz. Ils ne changent jamais non plus |
+| **BREAK** | une batterie acoustique pour les breaks joués, tout en synthèse : réglée sur des mesures de vraies batteries, sans aucun sample. **SNARE 2** est la même caisse claire frappée doucement, pour les notes fantômes. La vélocité change le niveau, à peine le timbre |
 | **KIT 1 à KIT 4** | vos kits, chacun une copie de l'INIT que vous sculptez case par case |
 
 **Sculpter sans perdre l'INIT** : si vous touchez une case alors que l'INIT ou un kit d'usine joue, LoVE le copie dans le premier KIT encore vierge, y fait la modification et passe dessus ; l'écran affiche **KIT 2 · FROM INIT** ou **KIT 2 · FROM 808** (par exemple). Les quatre déjà pris : **INIT EDITED: 4 KITS USED**, rien ne change. Sur un KIT, chaque réglage est gardé dans ce kit.
 
-Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau projet repart sur l'INIT, vos kits restent là). Un projet d'avant la 0.9 B5.20 dont la batterie avait été modifiée s'ouvre sur **KIT 1**, qui reprend ses sons. Le **PAN**, le **CHOKE** et la **VELO** de chaque son, le niveau, la reverb et le pan de la batterie restent liés à la piste : changer de kit ne les touche pas.
+Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau projet repart sur l'INIT, vos kits restent là). Le **PAN**, le **CHOKE** et la **VELO** de chaque son, le niveau, la reverb et le pan de la batterie restent liés à la piste : changer de kit ne les touche pas.
 
-**Et vos samples ?** Depuis la 0.9 B5.51, PULSE ne joue plus de samples : le modèle SAMPLE et les kits USR sont partis, pour que chaque case reste un vrai moteur. Un kit de samples (un kick gabber, vos frappes) va sur **DUST**, mode **KIT** : un sample par touche, chacun avec VOLUME, PITCH, PLAY et DECAY. Dans l'éditeur web, onglet **Créer un kit**, **DANS DUST** l'y met d'un coup. Un ancien projet s'ouvre sans perte de piste : une case SAMPLE reprend le son de sa touche, une batterie sur un kit USR repart sur PULSE.
+**Et vos samples ?** Depuis la 0.9 B5.51, PULSE ne joue plus de samples : le modèle SAMPLE et les kits USR sont partis, pour que chaque case reste un vrai moteur. Un kit de samples (un kick gabber, vos frappes) va sur **DUST**, mode **KIT** : un sample par touche, chacun avec VOLUME, PITCH, PLAY et DECAY. Dans l'éditeur web, onglet **Créer un kit**, **DANS DUST** l'y met d'un coup.
 
 ## Les pages de la batterie <b class="st ok">DISPONIBLE</b>
 
@@ -514,14 +532,14 @@ Les kits sont **gardés avec le projet** ; **NEW** les garde aussi (un nouveau p
 | Page | Ce qu'elle règle |
 |---|---|
 | **GRID** (la grille) | les **touches noires** choisissent le son, les **blanches** sont les 16 pas de la page pour ce son. KNOB 1 SOUND, 2 STEP, 3 **LEVEL** (OFF : pas de frappe, puis 7 crans GHOST, LIGHT, SOFT, MEDIUM, NORM, STRONG, HARD), 4 **PROB** par crans (100, 90, 70, 50, 30, 10 %, 1 OF 2, 2 OF 2 : une boucle sur deux) ; <kbd>OCT-</kbd> / <kbd>OCT+</kbd> la page ; <kbd>OCT+</kbd> tenu : la fiche de la frappe (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE) |
-| **KIT** (<kbd>SEL</kbd>) | KNOB 1 **KIT** le kit (**INIT**, **606**, **707**, **808**, **909**, **KIT 1** à **KIT 4**), 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
+| **KIT** (<kbd>SEL</kbd>) | KNOB 1 **KIT** le kit (**INIT**, **606**, **707**, **808**, **909**, **BREAK**, **KIT 1** à **KIT 4**), 2 **LEVEL** le niveau de la batterie, 3 **REVERB** son envoi, 4 **PAN** |
 | **KIT 2** (<kbd>SEL</kbd>, 2/2) | **TUNE** et **DEC** de tout le kit : les 16 sons plus aigus ou plus graves, plus courts ou plus longs d'un seul geste |
 | **SOUND** | KNOB 1 le son, 2 son TUNE, 3 son **LOFI**, 4 son LEVEL (de −12 à +6 dB) |
-| **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP (le clap de LoVE : du bruit filtré, plusieurs frappes rapprochées puis la salle ; il a sa propre voix et sonne en même temps que la caisse claire), HAT, OPEN HAT, CYMBAL, BELL (la cloche de LoVE, une cowbell : deux carrés, une frappe puis la résonance) (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou **METAL** (charleys, cymbale) |
+| **SOURCE** | KNOB 1 **MODEL** le modèle du son : DRUM, SNARE, CLAP (le clap de LoVE : du bruit filtré, plusieurs frappes rapprochées puis la salle ; il a sa propre voix et sonne en même temps que la caisse claire), HAT, OPEN HAT, CYMBAL, BELL (la cloche de LoVE, une cowbell : deux carrés, une frappe puis la résonance) (changer de modèle repart de ses valeurs à lui) ; 2 **PITCH** ; 3 **WAVE** l'onde : SINE, TRI, SAW, SQUARE, NOISE, PWM ; en plus, **METAL** (les six carrés des boîtes analogiques) et **BRONZE** (une vraie cymbale) sur les charleys, **METAL**, **CRASH** et **RIDE** sur CYMBAL ; 4 **RATIO**, qui s'affiche **FM RAT** (DRUM), **COLOUR** (SNARE, CLAP) ou, sur les charleys et la cymbale, **SPREAD** (l'écart des notes du métal), **BODY** avec BRONZE, CRASH et RIDE (le corps grave contre le brillant) |
 | **FILTER** (<kbd>LFO</kbd>) | sa courbe dessinée ; **TONE** (la coupure), **RESO**, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** |
 | **HIT** | l'attaque : **PUNCH** (l'enveloppe de hauteur), **SWEEP** (la durée de sa descente), **SNAP** (le clic d'attaque), **CLICK** (SNAP, OFFSET ou un transitoire T1, T2…) |
 | **AMP** (<kbd>ENV</kbd>) | son enveloppe dessinée ; **ATTACK**, **DECAY** (sa durée par rapport au kit, de X0.06 à X15 ; X1.0 : celle du kit ; 8 crans de plus la doublent, 8 de moins la divisent par deux), **CURVE** (la forme de la chute, de linéaire à exponentielle), **BEND** |
-| **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou **RING** (charleys, cymbale) |
+| **MIX** | **PAN**, **VELO** (la sensibilité à la vélocité), **CHOKE** (KIT : les charleys comme avant ; A, B, C : les sons d'un même groupe se coupent), **GRIT**, qui s'affiche **FM** (DRUM), **NOISE** (SNARE, CLAP) ou, sur les charleys et la cymbale, **RING**, **WASH** avec BRONZE, CRASH et RIDE (le souffle sous le métal) |
 
 Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son filtre, ou son enveloppe (montée, descente, courbure), en un trait net. Le bas de l'écran nomme la piste et le son (**PULSE SNARE**). Une case garde le nom de son pad (KICK, SNARE…) tant qu'elle joue son modèle d'origine ; changée de MODEL, elle prend le nom de ce qu'elle joue (par exemple **CYMBAL**), au pied de l'écran, sur les pads et au potard SOUND. <kbd>ARP</kbd> ouvre le **ROLL** (<kbd>ARP</kbd> tenu + une touche répète le son ; sa vitesse : <kbd>GLO</kbd> > **MASTER**). Depuis la 0.9 B5.55, la durée du son (**DECAY**) est sur AMP avec son enveloppe, et **LOFI** sur SOUND ; FILTER et AMP suivent le son choisi (KNOB 1 de SOUND ou une touche noire). Un potard dont le modèle n'a pas l'usage affiche **--**.
 
@@ -531,7 +549,7 @@ Sur **FILTER** et **AMP**, l'écran dessine le son choisi : la courbe de son fil
 
 ## En MIDI
 
-Canal 4 ou 10. **Menu > MIDI 2**, réglage des notes de batterie : **GM** (36 kick, 38 snare, 42 charley…) ou **PADS** (notes 36 à 51 : les 16 sons dans l'ordre, pratique pour des pads).
+Canal 4 ou 10. Un **Program Change** choisit le kit : 0 INIT, 1 à 4 606 707 808 909, 5 BREAK, 6 à 9 KIT 1 à KIT 4. **Menu > MIDI 2**, réglage des notes de batterie : **GM** (36 kick, 38 snare, 42 charley…) ou **PADS** (notes 36 à 51 : les 16 sons dans l'ordre, pratique pour des pads).
 
 # Le séquenceur {: .ch-love }
 
@@ -603,41 +621,41 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 
 <div class="diagram">
 <svg viewBox="0 0 640 236" role="img" aria-label="Le clavier de la FM-1 sur l'écran de lancement : 4 touches blanches par piste, ses 4 scènes ; les 4 premières noires, les scènes entières">
-<text x="94" y="24" text-anchor="middle" class="d-t" style="fill:#3D8CFF;font-size:15px">DUST</text>
-<text x="246" y="24" text-anchor="middle" class="d-t" style="fill:#7E5CFF;font-size:15px">HALO</text>
-<text x="398" y="24" text-anchor="middle" class="d-t" style="fill:#F046F0;font-size:15px">ACID</text>
-<text x="550" y="24" text-anchor="middle" class="d-t" style="fill:#FF9A8C;font-size:15px">PULSE</text>
-<rect x="20" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="1"/>
+<text x="94" y="24" text-anchor="middle" class="d-t" style="fill:#33A0FF;font-size:15px">DUST</text>
+<text x="246" y="24" text-anchor="middle" class="d-t" style="fill:#9152FF;font-size:15px">HALO</text>
+<text x="398" y="24" text-anchor="middle" class="d-t" style="fill:#F05CFF;font-size:15px">ACID</text>
+<text x="550" y="24" text-anchor="middle" class="d-t" style="fill:#FFA24A;font-size:15px">PULSE</text>
+<rect x="20" y="34" width="36" height="120" rx="3" fill="#33A0FF" opacity="1"/>
 <text x="38" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
-<rect x="58" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="0.55"/>
+<rect x="58" y="34" width="36" height="120" rx="3" fill="#33A0FF" opacity="0.55"/>
 <text x="76" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
-<rect x="96" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="0.55"/>
+<rect x="96" y="34" width="36" height="120" rx="3" fill="#33A0FF" opacity="0.55"/>
 <text x="114" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
-<rect x="134" y="34" width="36" height="120" rx="3" fill="#3D8CFF" opacity="0.55"/>
+<rect x="134" y="34" width="36" height="120" rx="3" fill="#33A0FF" opacity="0.55"/>
 <text x="152" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
-<rect x="172" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="1"/>
+<rect x="172" y="34" width="36" height="120" rx="3" fill="#9152FF" opacity="1"/>
 <text x="190" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
-<rect x="210" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="0.55"/>
+<rect x="210" y="34" width="36" height="120" rx="3" fill="#9152FF" opacity="0.55"/>
 <text x="228" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
-<rect x="248" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="0.55"/>
+<rect x="248" y="34" width="36" height="120" rx="3" fill="#9152FF" opacity="0.55"/>
 <text x="266" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
-<rect x="286" y="34" width="36" height="120" rx="3" fill="#7E5CFF" opacity="0.55"/>
+<rect x="286" y="34" width="36" height="120" rx="3" fill="#9152FF" opacity="0.55"/>
 <text x="304" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
-<rect x="324" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="1"/>
+<rect x="324" y="34" width="36" height="120" rx="3" fill="#F05CFF" opacity="1"/>
 <text x="342" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
-<rect x="362" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="0.55"/>
+<rect x="362" y="34" width="36" height="120" rx="3" fill="#F05CFF" opacity="0.55"/>
 <text x="380" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
-<rect x="400" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="0.55"/>
+<rect x="400" y="34" width="36" height="120" rx="3" fill="#F05CFF" opacity="0.55"/>
 <text x="418" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
-<rect x="438" y="34" width="36" height="120" rx="3" fill="#F046F0" opacity="0.55"/>
+<rect x="438" y="34" width="36" height="120" rx="3" fill="#F05CFF" opacity="0.55"/>
 <text x="456" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
-<rect x="476" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="1"/>
+<rect x="476" y="34" width="36" height="120" rx="3" fill="#FFA24A" opacity="1"/>
 <text x="494" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">1</text>
-<rect x="514" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="0.55"/>
+<rect x="514" y="34" width="36" height="120" rx="3" fill="#FFA24A" opacity="0.55"/>
 <text x="532" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">2</text>
-<rect x="552" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="0.55"/>
+<rect x="552" y="34" width="36" height="120" rx="3" fill="#FFA24A" opacity="0.55"/>
 <text x="570" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">3</text>
-<rect x="590" y="34" width="36" height="120" rx="3" fill="#FF9A8C" opacity="0.55"/>
+<rect x="590" y="34" width="36" height="120" rx="3" fill="#FFA24A" opacity="0.55"/>
 <text x="608" y="142" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:13px">4</text>
 <rect x="47" y="34" width="20" height="72" rx="2" fill="#FF4FB0" stroke="#0A0A0C" stroke-width="1"/>
 <text x="57" y="98" text-anchor="middle" class="d-t" style="fill:#0A0A0C;font-size:12px">1</text>
@@ -682,41 +700,41 @@ Un clip quitté garde ses changements. **Noms et couleurs** : chaque scène port
 <div class="diagram">
 <svg viewBox="0 0 640 276" role="img" aria-label="La grille Clips de l'éditeur web : une colonne par piste, une ligne par pattern, les scènes à droite, les mutes et STOP en bas">
 <rect x="0" y="0" width="640" height="276" rx="10" fill="#1B1B20"/>
-<text x="99.0" y="28" text-anchor="middle" class="d-t" style="fill:#3D8CFF;font-size:15px">DUST</text>
-<text x="213.0" y="28" text-anchor="middle" class="d-t" style="fill:#7E5CFF;font-size:15px">HALO</text>
-<text x="327.0" y="28" text-anchor="middle" class="d-t" style="fill:#F046F0;font-size:15px">ACID</text>
-<text x="441.0" y="28" text-anchor="middle" class="d-t" style="fill:#FF9A8C;font-size:15px">PULSE</text>
+<text x="99.0" y="28" text-anchor="middle" class="d-t" style="fill:#33A0FF;font-size:15px">DUST</text>
+<text x="213.0" y="28" text-anchor="middle" class="d-t" style="fill:#9152FF;font-size:15px">HALO</text>
+<text x="327.0" y="28" text-anchor="middle" class="d-t" style="fill:#F05CFF;font-size:15px">ACID</text>
+<text x="441.0" y="28" text-anchor="middle" class="d-t" style="fill:#FFA24A;font-size:15px">PULSE</text>
 <text x="552" y="28" text-anchor="middle" class="d-t" style="fill:#FF4FB0;font-size:15px">SCÈNE</text>
 <text x="22" y="63" text-anchor="middle" class="d-s2">1</text>
-<rect x="46" y="40" width="106" height="36" rx="5" fill="#3D8CFF"/>
+<rect x="46" y="40" width="106" height="36" rx="5" fill="#33A0FF"/>
 <rect x="52" y="68" width="56" height="4" rx="2" fill="#fff"/>
 <text x="58" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
-<rect x="160" y="40" width="106" height="36" rx="5" fill="#7E5CFF" opacity=".35"/>
+<rect x="160" y="40" width="106" height="36" rx="5" fill="#9152FF" opacity=".35"/>
 <text x="172" y="63" class="d-l" style="fill:#fff">▶ P1</text>
-<rect x="274" y="40" width="106" height="36" rx="5" fill="#F046F0"/>
+<rect x="274" y="40" width="106" height="36" rx="5" fill="#F05CFF"/>
 <rect x="280" y="68" width="56" height="4" rx="2" fill="#fff"/>
 <text x="286" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
-<rect x="388" y="40" width="106" height="36" rx="5" fill="#FF9A8C"/>
+<rect x="388" y="40" width="106" height="36" rx="5" fill="#FFA24A"/>
 <rect x="394" y="68" width="56" height="4" rx="2" fill="#fff"/>
 <text x="400" y="61" class="d-l" style="fill:#0A0A0C">▶ P1</text>
 <rect x="502" y="40" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="552" y="63" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 1</text>
 <text x="22" y="105" text-anchor="middle" class="d-s2">2</text>
-<rect x="46" y="82" width="106" height="36" rx="5" fill="#3D8CFF" opacity=".35"/>
+<rect x="46" y="82" width="106" height="36" rx="5" fill="#33A0FF" opacity=".35"/>
 <text x="58" y="105" class="d-l" style="fill:#fff">▶ P2</text>
 <rect x="160" y="82" width="106" height="36" rx="5" fill="#34343C" stroke="#FF4FB0" stroke-width="2.5" stroke-dasharray="6 4"/>
 <text x="172" y="105" class="d-l" style="fill:#fff">▶ P2</text>
 <rect x="274" y="82" width="106" height="36" rx="5" fill="#26262C"/>
-<rect x="388" y="82" width="106" height="36" rx="5" fill="#FF9A8C" opacity=".35"/>
+<rect x="388" y="82" width="106" height="36" rx="5" fill="#FFA24A" opacity=".35"/>
 <text x="400" y="105" class="d-l" style="fill:#fff">▶ P2</text>
 <rect x="502" y="82" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="552" y="105" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 2</text>
 <text x="22" y="147" text-anchor="middle" class="d-s2">3</text>
 <rect x="46" y="124" width="106" height="36" rx="5" fill="#26262C"/>
 <rect x="160" y="124" width="106" height="36" rx="5" fill="#26262C"/>
-<rect x="274" y="124" width="106" height="36" rx="5" fill="#F046F0" opacity=".35"/>
+<rect x="274" y="124" width="106" height="36" rx="5" fill="#F05CFF" opacity=".35"/>
 <text x="286" y="147" class="d-l" style="fill:#fff">▶ P3</text>
-<rect x="388" y="124" width="106" height="36" rx="5" fill="#FF9A8C" opacity=".35"/>
+<rect x="388" y="124" width="106" height="36" rx="5" fill="#FFA24A" opacity=".35"/>
 <text x="400" y="147" class="d-l" style="fill:#fff">▶ P3</text>
 <rect x="502" y="124" width="100" height="36" rx="5" fill="none" stroke="#FF4FB0" stroke-width="2"/>
 <text x="552" y="147" text-anchor="middle" class="d-l" style="fill:#FF4FB0">▶ 3</text>
@@ -737,7 +755,7 @@ Un clip quitté garde ses changements. **Noms et couleurs** : chaque scène port
 <text x="441.0" y="231" text-anchor="middle" class="d-l" style="fill:#CFCFD8">■ MUTE</text>
 <rect x="502" y="212" width="100" height="28" rx="5" fill="#CFCFD8"/>
 <text x="552" y="231" text-anchor="middle" class="d-l" style="fill:#0A0A0C">■ STOP</text>
-<rect x="46" y="253" width="14" height="14" rx="3" fill="#3D8CFF"/><text x="66" y="264" class="d-s">joue (la barre : sa boucle)</text>
+<rect x="46" y="253" width="14" height="14" rx="3" fill="#33A0FF"/><text x="66" y="264" class="d-s">joue (la barre : sa boucle)</text>
 <rect x="261" y="253" width="14" height="14" rx="3" fill="#34343C" stroke="#FF4FB0" stroke-width="2" stroke-dasharray="3 2"/><text x="281" y="264" class="d-s">attend la mesure, clignote</text>
 <rect x="486" y="253" width="14" height="14" rx="3" fill="#26262C" stroke="#55555E"/><text x="506" y="264" class="d-s">vide</text>
 </svg>
@@ -844,7 +862,7 @@ Dans la couche : KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-ha
 <p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> deux crans : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Sauvegarder à la main** : <kbd>SAVE</kbd> tenu 1 s, seul (tapé, il reste LAUNCH) ; ou page **PROJECT**, KNOB 1 **SAVE** ; KNOB 2 **NEW** (un projet vide), KNOB 3 **LOAD** (le projet sauvegardé). NEW et LOAD demandent une confirmation si quelque chose serait perdu. Les raccourcis <kbd>HOME</kbd> tenu + touche n'existent plus.
-- **Un projet écrit par un LoVE plus récent** (après un retour à une version d'avant) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version récente pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
+- **Un projet d'un autre format** (écrit par une version plus récente, ou d'avant la 0.9 B5.81) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version qui l'a écrit pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
 
 ## Le gestionnaire de projets (éditeur web) <b class="st ok">DISPONIBLE</b>
 
@@ -878,6 +896,10 @@ Sur n'importe quel canal, douze CC font une table de mixage, elle aussi en repri
 | 20–23 | un fader par piste | le **volume** |
 | 24–27 | un potard par piste | **LO CUT** : à 0 rien, en montant le grave disparaît (ACID : la **résonance** de la 303) |
 | 28–31 | un potard par piste | **HI CUT** : à fond rien, en descendant l'aigu disparaît (ACID : le **cutoff** de la 303) |
+
+## Démarrer, arrêter, enregistrer <b class="st ok">DISPONIBLE</b>
+
+Quatre CC appuient sur les boutons de la FM-1, sur le canal **1** et par l'entrée **TRS** : **106** STOP, **107** PLAY, **108** REC, **109** TAP. PLAY lance et n'arrête jamais ; STOP arrête et ne lance jamais ; REC fait comme le bouton tapé.
 
 ## Les autres façons <b class="st ok">DISPONIBLE</b>
 
@@ -999,7 +1021,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.80** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.81** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 
@@ -1036,7 +1058,6 @@ Si LoVE redémarre tout seul, **menu > SYSTEM** affiche le rapport complet jusqu
 
 - La nappe **SOFT PAD** est presque muette sous un arpège rapide (attaque lente) : prenez une nappe plus nerveuse pour l'arpège.
 - En MIDI, il arrive qu'une voix reste allumée après les note-off : CC 123 (ALL NOTES OFF) ou l'arrêt (<kbd>PLAY</kbd>) la coupe.
-- Un ancien projet qui jouait un son d'usine de DUST (SUB, KEYS, LOOP, kit OPERA…) s'ouvre en silence sur DUST : mettez-y un de vos samples.
 
 # Annexe A · Les voix DX7 de la piste HALO {: .ch-pad .annex }
 
