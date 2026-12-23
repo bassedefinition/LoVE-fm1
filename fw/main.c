@@ -232,7 +232,7 @@ static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", 
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
                     P_AFL[4] = { SP_FTYPE, SP_A_SAT, SP_A_TRACK, SP_A_MUFFLE },                                  /* (LoVE) ACID: its FILTER (DIODE PURE ANALOG), SAT (2026-12-20), Devilfish's TRACK MUFFLER */
-                    P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_A_FM, SP_VOICE }, P_AVO2[4] = { SP_PRIO, -1, -1, -1 },   /* (LoVE, project 25) ACID's VOICE, VOICE 2 (2026-12-20: FM here, NOTE on VOICE 2, for SAT) */
+                    P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_A_FM, SP_VOICE }, P_AVO2[4] = { SP_PRIO, SP_A_DIST, -1, -1 },   /* (LoVE, project 25) ACID's VOICE, VOICE 2 (2026-12-20: FM here, NOTE on VOICE 2, for SAT) */
                     P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },                                               /* (ACID: LFO > AMP is its FM) */
                     P_HALO1[4] = { SP_E7, SP_E2, SP_E1, SP_E6 }, P_HENV[4] = { SP_E4, SP_E5, -1, -1 },   /* (LoVE, Loup: HALO's essentials) SOUND BRIGHT GRIT WIDTH; ENV (5.28): MOTION VELO (ALG, RATIO: off) */
                     P_A303[4] = { SP_E0, SP_E1, SP_E2, SP_E4 }, P_AMORE[4] = { SP_E5, SP_E6, SP_E7, SP_TRIM }, P_AENV[4] = { SP_E3, SP_A_ACCDEC, SP_A_SOFT, SP_A_WIDE },   /* (5.28) ACID: 303 CUT RES ENV ACCENT, MORE, ENV DEC ACCDEC SOFT WIDE */
@@ -303,8 +303,11 @@ COLD static const pdesc *pdesc_of(int engine, int k)
         if (a == 5 && gb_ev(&S.trk[trk].patch, 5) == 1) return &DET;
         if (a >= 0) return &A[a];
     }
+    static const char *const N_DIST[4] = { "OD", "DS", "TURBO", "METAL" };   /* (LoVE, Loup) DRIVE's pedals: after the SD-1, DS-1, DS-2, MT-2 */
+    static const pdesc DIST = { "DIST", PF_LIST, 4, N_DIST };
+    if (engine == ENG_ACID && k == SP_A_DIST) return &DIST;
     if (engine == ENG_ACID && (k == SP_EFLT || k == SP_EPIT
-        || k == SP_LPIT || k == SP_GLIDE || k == SP_GLMODE || k == SP_DETUNE)) return &none;   /* (LoVE) the 303 has its own
+        || k == SP_LPIT || k == SP_GLIDE || k == SP_DETUNE)) return &none;   /* (LoVE) the 303 has its own
                                                             envelopes and pitch (EDIT > 303: ENV DEC; MORE: SLID): these did nothing on it */
     if (engine == ENG_FM6 && (k == SP_ATK || k == SP_DEC || k == SP_SUS || k == SP_REL || k == SP_EFLT || k == SP_ESHP || k == SP_ESYNC)) return &none;   /* (LoVE, Loup: HALO's obscure knobs) FM6 plays its operators' own envelopes: the ADSR and
                                              what it moves did nothing on it (sound.c: ownenv 1); its pitch envelope stays */
@@ -611,7 +614,7 @@ static int arp_on(int t) { return t >= 0 && t < NTRK && !is_drum(t) && arpc[t].m
  * KEYS, the sequencer's, the arpeggiator's and the rolls' with OUT SEQ too; MIDI's own notes are never sent back */
 static midi_cfg MC;
 static int out_seq;                          /* (set while the rolls play: their notes count as the sequencer's) */
-static uint32_t midi_n;                      /* the messages come so far, USB and TRS (the screen) */
+static uint16_t midi_last;                   /* the last note or CC: channel << 8 | number (the screen) */
 static void midi_out(uint8_t a, uint8_t b, uint8_t c, int n)
 {
     if (!usb_midi_ready()) return;
@@ -1222,7 +1225,7 @@ COLD static void param_text(char *b, int engine, int pi, float x)
 {
     const pdesc *d = pdesc_of(engine, pi);
     gb_patch tmp; tmp.engine = (uint8_t)engine;
-    const gb_pd *r = pi < 8 ? &gb_engines[engine < gb_nengines ? engine : 0]->ed[pi] : &gb_sp[pi];
+    const gb_pd *r = gb_pd_of(engine, pi);
     int v = gb_iv(x, r->min, r->max);
     (void)tmp;
     char *p = b;
@@ -2118,7 +2121,7 @@ COLD static void fill_view(ui_view *v)
                 knob(v, 1, "CLOCK OUT", MC.clk_out ? "USB" : "OFF", MC.clk_out * 100, 0); v->knob[2].label = 0; v->knob[3].label = 0;
             } else if (pg == PG_MIDI) {
                 knob(v, 0, "IN", midi_in_name[MC.in], MC.in * 50, 0);
-                *put_u(b, midi_n % 100000u) = 0; knob(v, 1, "GOT", b, -1, 0);   /* (what came in, USB and TRS: a keyboard that reaches us) */
+                p = put_u(b, midi_last >> 8); if (midi_last) { *p++ = ':'; p = put_u(p, midi_last & 127u); } *p = 0; knob(v, 1, "GOT", b, -1, 0);   /* (the last note or CC in, USB and TRS: its channel, its number) */
                 knob(v, 2, "OUT", midi_out_name[MC.out], MC.out * 50, 0);
                 p = put_s(b, "+"); p = put_u(p, (uint32_t)m_bend); p = put_s(p, " ST"); *p = 0; knob(v, 3, "BEND", b, m_bend * 100 / 12, 0);
             } else {
@@ -2867,7 +2870,7 @@ static void ed_err(int code) { ed_raw[0] = (uint8_t)code; ed_send(ED_NONE, 1); }
 static void ed_w16(uint8_t *b, int v) { b[0] = (uint8_t)v; b[1] = (uint8_t)((unsigned)v >> 8); }
 static void ed_w32(uint8_t *b, uint32_t v) { for (int i = 0; i < 4; i++) b[i] = (uint8_t)(v >> (8 * i)); }
 static uint32_t ed_r32(const uint8_t *b) { return b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24; }
-static const gb_pd *ed_pd(int e, int k) { static const gb_pd none = { 0, 0, 0 }; return k < 8 ? &gb_engines[e < gb_nengines ? e : 0]->ed[k] : k < SP_N ? &gb_sp[k] : &none; }
+static const gb_pd *ed_pd(int e, int k) { static const gb_pd none = { 0, 0, 0 }; return k < SP_N ? gb_pd_of(e, k) : &none; }
 /* (LoVE) the editor's GLUE COLOUR DUCK: one set (a which, b its value), or (q) the 9 bytes of the LIVE state
  * (a function of its own: ed_request's frame is on the main stack's worst path) */
 COLD __attribute__((noinline)) static void ed_tone(int a, int b, uint8_t *q)
@@ -3046,21 +3049,27 @@ COLD static void midi_fx(int note, int on)
     if (on) { mfx_key = k; snd_punch(&S, punch_of_key(k)); }
     else if (mfx_key == k) { mfx_key = -1; if (punch_key < 0) snd_punch(&S, -1); }
 }
-/* (LoVE, Loup) the soft takeover of a controller's knob or fader c, now at v: 1 until it meets the value where it stands (now;
- * within 2, or crossed since its last place); mix_was: those places, of the program played (another one: seen anew) */
+/* (LoVE, Loup) a controller's knob or fader c, now at v, on a value at now: what it makes it. No jump and no dead knob ("knob 5
+ * et 6 ne font rien": they waited to meet a value at 0): the value moves with the hand at once, over the way left on its
+ * side, and the two meet at the end of the travel at the latest. mix_was: the hand's last place + 1, of the program played
+ * (another one: seen anew, its first message only tells the place); mix_at: the value, in 1/256 */
 static uint8_t mix_was[128], surf_pid, surf_on;           /* surf_on: a program came by the TRS jack */
-COLD static int soft_wait(int c, int v, int now)
+static uint16_t mix_at[128];
+COLD static int soft_take(int c, int v, int now)
 {
-    int w = mix_was[c] ? mix_was[c] - 1 : v, lo = (w < v ? w : v) - 2, hi = (w > v ? w : v) + 2;
-    mix_was[c] = (uint8_t)(v + 1);
-    return now < lo || now > hi;
+    int w = mix_was[c] ? mix_was[c] - 1 : v, at = mix_at[c], d = now * 256 - at;
+    if (d > 768 || d < -768 || !mix_was[c]) at = now * 256;   /* (moved since by another hand; within 3: rounded there) */
+    if (v > w) at += (127 * 256 - at) * (v - w) / (127 - w); else if (v < w) at -= at * (w - v) / w;
+    mix_was[c] = (uint8_t)(v + 1); mix_at[c] = (uint16_t)at;
+    return (at + 128) >> 8;
 }
-/* a LoVE program of the controller is played (t: its track, -1 MAIN): the track follows (not while recording: REC would stop) */
+/* a LoVE program of the controller is played (t: its track, -1 MAIN): the track follows */
 COLD static void surf(int src, int t)
 {
     if (src == MIDI_FROM_TRS) surf_on = 1;
     if (surf_pid != t + 2) { surf_pid = (uint8_t)(t + 2); memset(mix_was, 0, sizeof mix_was); }
-    if (t >= 0 && !Q.recording) select_track(t);
+    if (t < 0 || t == trk) return;
+    uint8_t rk = rec_keep; rec_keep = 1; select_track(t); rec_keep = rk;   /* (REC on: the take goes on, on the program's track) */
 }
 /* (LoVE, Loup: "si je bouge deux potards en meme temps ?") the controls turned, up to 4 side by side over the page, each in its
  * place while it moves; 1.5 s after the last one, the page again. id: the control; pre: a letter before
@@ -3083,7 +3092,7 @@ COLD static void drum_cc(int t, int cc, int val, int soft)
     static const char *const G[4] = { "KICKS", "SNARES", "CYMB", "OTHER" };
     int r = cc >= 116 && cc < 120 ? 2 : cc >= 33 && cc < 37 ? 1 : cc >= 15 && cc < 19 ? 0 : -1, g = cc - (r == 2 ? 116 : r ? 33 : 15);
     if (r >= 0) {
-        if (soft && soft_wait(soft, val, drum_grp[r][g])) return;
+        if (soft) val = soft_take(soft, val, drum_grp[r][g]);
         drum_grp[r][g] = (uint8_t)val;
         if (soft) surf_say(soft, t, r ? G[g][0] : 0, r == 0 ? G[g] : r == 1 ? "DEC" : "TONE", -1, val);
         return;
@@ -3096,7 +3105,7 @@ COLD static void drum_cc(int t, int cc, int val, int soft)
     dk_turn(p, n, f, val * drum_knob_max(p, n, f) / 127 - drum_knob_get(p, n, f));
 }
 static uint8_t ch_bank[16];                              /* Bank Select (CC 0) latched for the next Program Change */
-/* soft: taken softly, the control's own number (soft_wait); 0: at once */
+/* soft: taken softly, the control's own number (soft_take); 0: at once */
 COLD static void midi_control(int ch, int t, int cc, int val, int soft)
 {
     float x = (float)val * (1.0f / 127.0f);
@@ -3135,7 +3144,7 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
         if (cc == 14) { s = &k->lcut; nm = soft == cc ? "LO CUT" : "LO"; break; }
         if (cc == 19) {                              /* HI CUT: the track's filter, its low-pass side (127 open) */
             float f = k->filt.tgt;
-            if (soft && soft_wait(soft, val, f < 0.0f ? (int)((f + 1.0f) * 127.0f + 0.5f) : 127)) return;
+            if (soft) val = soft_take(soft, val, f < 0.0f ? (int)((f + 1.0f) * 127.0f + 0.5f) : 127);
             sm_set(&k->filt, (float)(((val + 1) >> 1) - 64) * (1.0f / 64.0f));
             if (soft) surf_say(soft, t, pre, pre ? "HI" : "HI CUT", -1, val);
             return;
@@ -3150,7 +3159,7 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
             if (kp < 0) {
                 int c = kit_cell(0, last_notes[0] >= 60 ? last_notes[0] : 60); if (c < 0) return;
                 int now = j == 0 ? kvol[c] * 127 / 100 : j == 1 ? (kpit[c] + 24) * 127 / 48 : kdec[c];
-                if (soft && soft_wait(soft, val, now)) return;
+                if (soft) val = soft_take(soft, val, now);
                 if (!j) kvol[c] = (uint8_t)((val * 100 + 63) / 127); else if (j == 1) kpit[c] = (int8_t)((val * 48 + 63) / 127 - 24); else kdec[c] = (uint8_t)(val ? val : 1);
                 if (soft) surf_say(soft, 0, 0, N[j], -1, val);
                 return;
@@ -3158,19 +3167,22 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
         }
     }
     if (s) {
-        if (soft && soft_wait(soft, val, (int)(s->tgt * 127.0f + 0.5f))) return;
+        if (soft) { val = soft_take(soft, val, (int)(s->tgt * 127.0f + 0.5f)); x = (float)val * (1.0f / 127.0f); }
         sm_set(s, x);
         if (soft) surf_say(soft, t, s == &k->lcut ? pre : 0, nm, -1, val);
         return;
     }
     if (kp < 0 || is_drum(t) || (!t && kp == SP_E0)) return;     /* (DUST's source: its Program Change) */
     int adsr = e == ENG_FM6 ? kp == SP_REL ? 3 : kp >= SP_X0 ? kp - SP_X0 : -1 : -1;   /* HALO's ADSR: 0 is its middle, untouched */
+    if (soft && adsr < 0 && !pdesc_of(e, kp)->name) return;      /* (nothing of that number on this engine) */
     if (soft) {
         int now = (int)(base[t][kp] * 127.0f + 0.5f);
         if (adsr >= 0 && !now) now = 64;
-        if (soft_wait(soft, val, now)) return;
+        val = soft_take(soft, val, now); x = (float)val * (1.0f / 127.0f);
         if (!t && kp >= SP_IA && kp <= SP_IMIX && !gb_pv(base[0], SP_ITYPE)) base[0][SP_ITYPE] = k->patch.p[SP_ITYPE] = gb_nv(5, 0, 8);   /* (DUST's top knobs: its INSERT, CRUSH when it was off) */
     }
+    if (soft && t == 1 && kp == SP_LRATE && !gb_pv(base[1], SP_LAMP) && !gb_pv(base[1], SP_LPIT) && !gb_pv(base[1], SP_LFLT))
+        base[1][SP_LAMP] = k->patch.p[SP_LAMP] = gb_nv(64, 0, 127);   /* (HALO's LFO RATE, no depth set: heard at once, as a tremolo) */
     if (adsr >= 0 && !val) x = 1.0f / 127.0f;
     base[t][kp] = k->patch.p[kp] = x; edited(t);
     static const char *const AD[4] = { "ATK", "DEC", "SUS", "REL" };
@@ -3251,9 +3263,20 @@ COLD static void midi_program(int t, int pc, int bank)
     if (np >= 0) { apply_preset(t, np); return; }
     for (int k = 0, j = n - nf; k < US_N && j >= 0; k++) if (us_here(t, k) && !j--) { apply_user(t, k); return; }
 }
+/* (LoVE, Loup: "ca change pas de piste quand je change de page") a program whose knobs come on the keys' channel all the same:
+ * known by its CC, the one played last first (15-18 are DUST's and PULSE's, 40 41 43 45 108 HALO's and ACID's), its sends the
+ * track chosen; -1 none */
+COLD static int surf_prog(int cc)
+{
+    static const uint8_t C[4][9] = { { 87, 89, 90, 102, 103, 15, 16, 17, 18 }, { 41, 43, 45, 55, 19, 108, 109, 110, 50 },
+                                     { 39, 40, 41, 43, 45, 42, 48, 46, 108 }, { 33, 34, 35, 36, 15, 16, 17, 18, 0 } };
+    if (cc == 91 || cc == 93 || cc == 94) return trk;
+    if (cc >= 116 && cc < 120) return 3;
+    for (int i = 0; i < 5; i++) { int t = i ? i - 1 : trk; for (int k = 0; k < 9; k++) if (cc && C[t][k] == cc) return t; }
+    return -1;
+}
 COLD static void midi_in(const midi_msg *m, uint32_t now)
 {
-    midi_n++;
     if (m->st < 0xF0) t_midi_play = now;            /* (played from outside: no bank prepared meanwhile) */
     if (m->st >= 0xF8) {                             /* the clock and the transport: with SYNC EXT */
         if (MC.sync != MIDI_SYNC_EXT) return;
@@ -3269,6 +3292,7 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     }
     if (m->st >= 0xF0) return;
     int ch = m->st & 15, ty = m->st & 0xF0;
+    if (ty <= 0xB0) midi_last = (uint16_t)((ch + 1) << 8 | m->d1);
     if (m_rmch && ch == m_rmch - 1 && ty == 0xB0 && m->d1 >= 102 && m->d1 < 116) { remote_cc(m->d1 - 102, m->d2); return; }
     if (m_fxch && ch == m_fxch - 1 && (ty == 0x90 || ty == 0x80)) { midi_fx(m->d1, ty == 0x90 && m->d2); return; }
     if (ty == 0xB0 && m->d1 == 0) { ch_bank[ch] = m->d2; return; }
@@ -3280,8 +3304,11 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
         if (note) midi_note(ch, st, m->d1, vel); else midi_control(ch, st, m->d1, m->d2, m->d1);
         return;
     }
+    int keys = ch == 0;
     if (ch == 0 && surf_on && m->src == MIDI_FROM_TRS && MC.in == MIDI_IN_TRACKS) ch = 8;   /* (its keys, on channel 1 as they come: the track the program chose) */
     if (ty == 0xB0 && MC.in != MIDI_IN_OFF && (ml_cc(m->d1, m->d2) || mix_cc(m->d1, m->d2, m->src))) return;   /* (a learned CC: the player's, any channel; the mixer's) */
+    int st1 = keys && surf_on && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && ty == 0xB0 ? surf_prog(m->d1) : -1;
+    if (st1 >= 0) { surf(m->src, st1); midi_control(0, st1, m->d1, m->d2, m->d1); return; }
     /* (LoVE, Loup: "the sampler, an MPC side, on the pads") the pads of a controller (channel 10, notes 36-51: the MiniLab's
      * two banks) play the SAMPLE track's slices, 1-16, while SAMPLE is the track selected and on SLICE; else the drums */
     if (ch == 9 && (ty == 0x90 || ty == 0x80) && m->d1 >= 36 && m->d1 < 52 && MC.in == MIDI_IN_TRACKS) {
@@ -4913,7 +4940,7 @@ COLD __attribute__((noinline)) static void motion_rec(int k)
 COLD static void set_param(int pi, int d)                 /* a sound value turned on its page: a step of its own */
 {
     gb_patch *q = &S.trk[trk].patch;
-    const gb_pd *r = pi < 8 ? &gb_engines[q->engine]->ed[pi] : &gb_sp[pi];
+    const gb_pd *r = gb_pd_of(q->engine, pi);
     int v = gb_iv(base[trk][pi], r->min, r->max) + d;
     if (pi == SP_E0 && q->engine == ENG_SLICE) {           /* (5.40) DUST's SOURCE: only the sounds of its MODE (SLICE: the LOOP, a */
         int k = dust_kit(q), s = v - d, x = s;              /* sound or break of yours; KIT: the KIT, a kit of yours), MODE kept */
@@ -5504,7 +5531,7 @@ COLD static void encoders(void)
             if (pi == -7) { int x = kdec[c] + da; kdec[c] = (uint8_t)(x < 1 ? 1 : x > 127 ? 127 : x); }
             continue; }
         if (pi < 0 || !pdesc_of(S.trk[trk].patch.engine, pi)->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) continue;
-        const gb_pd *r = pi < 8 ? &gb_engines[S.trk[trk].patch.engine]->ed[pi] : &gb_sp[pi];
+        const gb_pd *r = gb_pd_of(S.trk[trk].patch.engine, pi);
         int fm = pdesc_of(S.trk[trk].patch.engine, pi)->fmt, ch = fm == PF_LIST || r->max - r->min < 30;   /* (a short range: a step a click) */
         set_param(pi, fm == PF_LIST8 ? 8 * d : ch ? d : da);
     }

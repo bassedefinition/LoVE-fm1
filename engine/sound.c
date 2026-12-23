@@ -47,10 +47,13 @@ int gb_acid_def(int k)
     default: return -1;
     }
 }
-static const gb_pd *pd_of(const gb_patch *p, int k)
+const gb_pd *gb_pd_of(int engine, int k)
 {
-    return k < 8 && p->engine < gb_nengines ? &gb_engines[p->engine]->ed[k] : &gb_sp[k];
+    static const gb_pd dist = { 0, 3, 0 };
+    if (engine == ENG_ACID && k == SP_A_DIST) return &dist;
+    return k < 8 && engine < gb_nengines ? &gb_engines[engine]->ed[k] : &gb_sp[k];
 }
+#define pd_of(p, k) gb_pd_of((p)->engine, k)
 void gb_patch_set(gb_patch *p, int k, int v)
 {
     if (k < 0 || k >= SP_N) return;
@@ -763,6 +766,7 @@ __attribute__((noinline)) GB_SMALL static void color_block(gb_sound *s, float *l
  * Each result goes through + GB_BIAS - GB_BIAS: what is far below hearing (under ~1e-25) becomes an exact 0, with no
  * operation on a denormal on the way; a send's last trace no longer reaches the reverb's input as one (the twin's
  * monkey, TWIN_DENORM=1: fx.c reverb_block, its input) */
+#define ACID_CHO 1.8f                 /* (LoVE, Loup: CHO barely heard on the bass, whose lows it leaves alone) */
 static void send_lowcut(float *rl, float *rr, float *cl, float *st, int cho)
 {
     float a = st[0], b = st[1], c = st[2];
@@ -912,11 +916,11 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
                 GB_UNROLL4
                 for (int n = 0; n < GB_BLOCK; n++) { rs += dsr; rl[n] += tl[n] * rs; rr[n] += tr[n] * rs; }
             }
-            float cs = k->send_cho.cur;
-            if (cs > 0.0f || sc != 0.0f) {
+            float cg = k->patch.engine == ENG_ACID ? 0.5f * ACID_CHO : 0.5f, cs = k->send_cho.cur * cg, dc = sc * cg;
+            if (cs > 0.0f || dc != 0.0f) {
                 cho_any = 1;
                 GB_UNROLL4
-                for (int n = 0; n < GB_BLOCK; n++) { cs += sc; cl[n] += (tl[n] + tr[n]) * 0.5f * cs; }
+                for (int n = 0; n < GB_BLOCK; n++) { cs += dc; cl[n] += (tl[n] + tr[n]) * cs; }
             }
         } else { for (int i = 0; i < 4; i++) k->filt_st[i] = k->lcut_st[i] = 0.0f; }
         k->meter = gb_flush(k->meter * 0.97f);

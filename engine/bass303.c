@@ -177,10 +177,40 @@ static void morph_advance(bass303_t *b, int samples)
     else b->morph = (float)b->morph_target;
 }
 
+/* DRIVE's four pedals (DIST), after what makes each of Boss's what it is: OD the SD-1 (soft, lopsided, its middle forward), DS
+ * the DS-1 (a hard clipper, the middle hollowed after), TURBO the DS-2 on II (harder, a peak near 1 kHz before and
+ * after), METAL the MT-2 (its 1 kHz pushed into two clippers, then scooped deep). */
+typedef struct { float db, ref, trim, bias, lp, pre_f, pre_db, post_f, post_db, post_a; uint8_t hard; } drv_pedal;
+static const drv_pedal DRV[4] = {   /* the gain at the top (dB); the level kept as loud, its trim (dB); the bias; the pole that takes the fizz; the EQ before, after (its width) */
+    { 32, 0.11f, -1, 0.35f, 0.45f,  720, 3,   750,   4, 0.8f, 0 },
+    { 42, 0.11f, -3, 0.15f, 0.70f, 1500, 3,   500,  -9, 0.9f, 1 },
+    { 44, 0.11f, -5, 0.05f, 0.45f,  900, 8,  1000,   7, 0.6f, 1 },
+    { 46, 0.11f, -2, 0.0f,  0.50f, 1000, 12,  650, -15, 0.9f, 2 },
+};
+#define DRV_LOW 0.028f                                          /* (the split: one pole, ~200 Hz) */
+static inline float shape(int hard, float x)
+{
+    if (!hard) return fm_tanhf(x);
+    x = hard > 1 ? 2.0f * fm_tanhf(x * 0.333333f) : x * 0.666667f;
+    x = fm_clampf(x, -1.0f, 1.0f); return x * (1.5f - 0.5f * x * x);   /* (flat past 1.5, a round knee; 1:1 when small, all three) */
+}
+static inline float bq_run(bass303_bq_t *q, float x)
+{
+    float y = q->b0 * x + q->z1;
+    q->z1 = q->a1 * (x - y) + q->z2;                              /* (a peak: b1 = a1) */
+    q->z2 = q->b2 * x - q->a2 * y;
+    return y;
+}
+/* a peak (or a hollow) of db at f, a: its width (sin w / 2Q over sin w) */
+B303_SMALL static void bq_peak(bass303_bq_t *q, float f, float db, float a)
+{
+    float w = FM_TWO_PI * f / BASS303_SR, A = fm_db2lin(0.5f * db), al = fm_sinf(w) * a, k = 1.0f / (1.0f + al / A);
+    q->b0 = (1.0f + al * A) * k; q->a1 = -2.0f * fm_cosf(w) * k; q->b2 = (1.0f - al * A) * k; q->a2 = (1.0f - al / A) * k;
+}
+
 /* ---- parameters ------------------------------------------------------------------------ */
 
 static const char *const wave_names[] = { "Saw", "Square", "Morph", "Sine", "Reese" };
-static const char *const drv_names[] = { "Off", "Soft", "RAT" };
 
 /* defaults are schwung-303's (every knob at 0.5, Devilfish values stock), except Volume,
  * lowered from 0.8 so the nominal peak is ~0.5 */
@@ -194,7 +224,6 @@ static const x0x_param_t params[BASS303_NPARAMS] = {
     { "Tune", 127, 64, 0 },          /* A4 = 440 + (pot - 64) * 0.625 Hz: 400 .. 479.4 */
     { "Volume", 127, 96, 0 },        /* -60 .. 0 dB; 96 = -14.6 dB: peaks ~0.5 (schwung-303: 102) */
     { "Drive", 127, 0, 0 },          /* 0 = bypass */
-    { "DrvTyp", 2, 1, drv_names },
     { "Slide", 127, 21, 0 },         /* 2 .. 360 ms (Devilfish); 21 = 61 ms, stock is 60 */
     { "AccDec", 127, 7, 0 },         /* 30 .. 3000 ms (Devilfish); 7 = 194 ms, stock is 200 */
     { "Morph", 127, 64, 0 },        /* Sharkfin / Trapezoid / Notch-Trapezoid */
@@ -260,71 +289,6 @@ B303_SMALL static void calc_envmod(bass303_t *b)
     b->env_offset = 0.048292931f * c + 0.294391201f;
 }
 
-/* drive.h set_lowpass / set_low_shelf (TDF-II coefficients, a0-normalised) */
-static void bq_lowpass(bass303_bq_t *q, float fc, float fs)
-{
-    float w = FM_TWO_PI * fc / fs, cs = fm_cosf(w), sn = fm_sinf(w);
-    float alpha = sn * 0.707106781f, a0 = 1.0f + alpha;     /* sn / (2 q), q = 1/sqrt2 */
-    q->b0 = 0.5f * (1.0f - cs) / a0;
-    q->b1 = (1.0f - cs) / a0;
-    q->b2 = q->b0;
-    q->a1 = -2.0f * cs / a0;
-    q->a2 = (1.0f - alpha) / a0;
-}
-
-static void bq_low_shelf(bass303_bq_t *q, float fc, float gain_db, float fs)
-{
-    float A = fm_db2lin(0.5f * gain_db);                       /* 10^(g/40) */
-    float w = FM_TWO_PI * fc / fs, cs = fm_cosf(w), sn = fm_sinf(w);
-    float alpha = sn * 0.707106781f;                           /* S = 1: sn/2 * sqrt(2) */
-    float s2 = 2.0f * fm_sqrtf(A) * alpha;
-    float a0 = (A + 1.0f) + (A - 1.0f) * cs + s2;
-    q->b0 = A * ((A + 1.0f) - (A - 1.0f) * cs + s2) / a0;
-    q->b1 = 2.0f * A * ((A - 1.0f) - (A + 1.0f) * cs) / a0;
-    q->b2 = A * ((A + 1.0f) - (A - 1.0f) * cs - s2) / a0;
-    q->a1 = -2.0f * ((A - 1.0f) + (A + 1.0f) * cs) / a0;
-    q->a2 = ((A + 1.0f) + (A - 1.0f) * cs - s2) / a0;
-}
-
-static inline float bq_run(bass303_bq_t *q, float x)
-{
-    float y = q->b0 * x + q->z1;
-    q->z1 = q->b1 * x - q->a1 * y + q->z2;
-    q->z2 = q->b2 * x - q->a2 * y;
-    return y;
-}
-
-/* RAT op-amp: drive.h rat::State::update_op_amp_coeffs + the correction one-pole cutoff */
-B303_SMALL static void rat_coeffs(bass303_t *b)
-{
-    const float R1 = 100000.0f, C1 = 1e-10f, Z1_B0 = 2.72149e-7f, Z1_B1 = 0.0027354f;
-    const float Z1_A0 = 6.27638e-9f, Z1_A1 = 0.0000069f;
-    const float t = 1.0f / BASS303_SR, s0 = t * 0.5f, s1 = t * t * 0.25f, s2 = t * t * t * 0.125f;
-    float dist = fm_maxf(b->drv_amt, 0.001f);
-    float z2_b0 = fm_maxf(dist * R1, 1.0f), z2_a0 = z2_b0 * C1;
-    float a0 = Z1_B0 * z2_a0, a1 = Z1_B0 + Z1_B1 * z2_a0, a2 = Z1_B1 + z2_a0;
-    float num[4], den[4], nz[4], dz[4], inv;
-    int i;
-    num[0] = a0; num[1] = a1 + Z1_A0 * z2_b0; num[2] = Z1_A1 * z2_b0 + Z1_B1 + z2_a0; num[3] = 1.0f;
-    den[0] = a0; den[1] = a1; den[2] = a2; den[3] = 1.0f;
-    for (i = 0; i < 2; i++) {                                  /* bilinear transform */
-        const float *x = i ? den : num;
-        float *o = i ? dz : nz;
-        float x0 = x[0], x1 = x[1] * s0, x2 = x[2] * s1, x3 = x[3] * s2;
-        o[0] = x0 + x1 + x2 + x3;
-        o[1] = -3.0f * x0 - x1 + x2 + 3.0f * x3;
-        o[2] = 3.0f * x0 - x1 - x2 + 3.0f * x3;
-        o[3] = -x0 + x1 - x2 + x3;
-    }
-    inv = 1.0f / dz[0];
-    for (i = 0; i < 4; i++) {
-        b->r_b[i] = nz[i] * inv;
-        b->r_a[i] = dz[i] * inv;
-    }
-    /* correction cutoff = MAX_GAIN_AT_1HZ / (dist * (MAX_DIST_GAIN - 1) + 1) */
-    b->r_corr_b1 = fm_expf(-FM_TWO_PI / BASS303_SR * 1119360.558f / (dist * 2306.231003f + 1.0f));
-}
-
 /* 303 square = -tanh(F * (2p - 1) + O), F = dB2amp(36.9), O = 4.37 (fillWithSquare303,
  * after its 180 degree circular shift; LoVE: O moved by PW). Mean over a cycle, for the DC the mip-map drops:
  * -(ln cosh(F + O) - ln cosh(F - O)) / 2F; ln cosh(y) = y - ln 2 + ln(1 + e^-2y), y > 0, where e^-2y is below a
@@ -337,6 +301,16 @@ B303_SMALL static void sq_shape(bass303_t *b)
     b->sq_h = O == 4.37f ? b->sq_h0 : 2.0f;
 }
 void bass303_set(bass303_t *b, int i, int v) { bass303_setf(b, i, (float)v); }
+B303_SMALL static void drv_set(bass303_t *b)
+{
+    const drv_pedal *d = &DRV[b->d_type];
+    float n = b->drv_amt, e = fm_minf(1.0f, 3.0f * n);         /* (its EQ all there from a third of the knob) */
+    b->d_gain = fm_db2lin(d->db * n);
+    b->d_out = fm_tanhf(d->ref) / fm_tanhf(d->ref * b->d_gain) * fm_db2lin(d->trim * n * n);   /* as loud all along; 1 at 0 */
+    b->d_lp = 1.0f - (1.0f - d->lp) * n; b->d_bias = d->bias * n;
+    bq_peak(&b->d_pre, d->pre_f, d->pre_db * e, 0.7f); bq_peak(&b->d_post, d->post_f, d->post_db * e, d->post_a);
+}
+void bass303_set_dist(bass303_t *b, int t) { if (b->d_type != t) { b->d_type = t; drv_set(b); } }   /* 0 OD, 1 DS, 2 TURBO, 3 METAL */
 B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
 {
     float n;
@@ -419,20 +393,8 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
         b->slew_c = rc_coeff(0.2f * (2.0f + 358.0f * n), BASS303_SR);
         powers(b->slew_pw, b->slew_c);
         break;
-    case BASS303_DRIVE:
-        b->drv_amt = n;
-        b->s_gain = fm_db2lin(24.0f * n);
-        b->s_inv = 1.0f / b->s_gain;
-        rat_coeffs(b);
-        break;
-    case BASS303_DRVTYPE:
-        if (v != b->drv_type) {                                /* drive.h set_model: fresh state */
-            b->s_pre.z1 = b->s_pre.z2 = b->s_post.z1 = b->s_post.z2 = 0.0f;
-            b->up_lp.z1 = b->up_lp.z2 = b->down_lp.z1 = b->down_lp.z2 = 0.0f;
-            b->r_z[0] = b->r_z[1] = b->r_z[2] = b->r_corr_z = b->r_tone_z = 0.0f;
-            b->dcb_x1 = b->dcb_y1 = 0.0f;
-        }
-        b->drv_type = v;
+    case BASS303_DRIVE:                                        /* (LoVE, Loup: "la disto d'acid c'est vraiment pas bien") */
+        b->drv_amt = n; drv_set(b);
         break;
     }
 }
@@ -454,11 +416,9 @@ static void clear_audio_state(bass303_t *b)
 #endif
     b->ap_x1 = b->ap_y1 = b->hp2_x1 = b->hp2_y1 = 0.0f;
     b->nt.x1 = b->nt.x2 = b->nt.y1 = b->nt.y2 = 0.0f;
-    b->s_pre.z1 = b->s_pre.z2 = b->s_post.z1 = b->s_post.z2 = 0.0f;
-    b->up_lp.z1 = b->up_lp.z2 = b->down_lp.z1 = b->down_lp.z2 = 0.0f;
-    for (i = 0; i < 3; i++)
-        b->r_z[i] = 0.0f;
-    b->r_corr_z = b->r_tone_z = 0.0f;
+    for (i = 0; i < 6; i++)
+        b->d_up[i].x1 = b->d_up[i].y1 = b->d_dn[i].x1 = b->d_dn[i].y1 = 0.0f;
+    b->d_lo = b->d_y = b->d_pre.z1 = b->d_pre.z2 = b->d_post.z1 = b->d_post.z2 = 0.0f;
     b->dcb_x1 = b->dcb_y1 = 0.0f;
     b->amp_y = 0.0f;
 }
@@ -534,15 +494,6 @@ void bass303_init(bass303_t *b)
     b->sub_s = 1.0f;
     b->atk_y = 1.0f;
 
-    /* drive.h prepare() */
-    bq_low_shelf(&b->s_pre, 400.0f, 6.0f, BASS303_SR);
-    bq_low_shelf(&b->s_post, 400.0f, -6.0f, BASS303_SR);
-    bq_lowpass(&b->up_lp, 19000.0f, 2.0f * BASS303_SR);
-    bq_lowpass(&b->down_lp, 19000.0f, 2.0f * BASS303_SR);
-    /* tone fixed at 0.5: 1 / (2 pi (0.5 * 100k + 1.5k) 3.3n) */
-    b->r_tone_b1 = fm_expf(-FM_TWO_PI / BASS303_SR / (FM_TWO_PI * 51500.0f * 3.3e-9f));
-
-    b->drv_type = -1;
     for (i = 0; i < BASS303_NPARAMS; i++)
         bass303_set(b, i, params[i].def);
 
@@ -679,57 +630,26 @@ static void idle_advance(bass303_t *b, int n)
     b->rc2_y = fm_flush(b->rc2_y);
 }
 
+/* (LoVE, Loup 2026-12-23) DRIVE, a pedal made for a bass: the lows (under ~200 Hz) go round it, clean and as loud as they were;
+ * the rest, its peaks and the filter's cry, into one of four pedals (DRV) at twice the rate (the decimator's own
+ * halfbands, there and back: nothing folds), then a pole that takes the fizz. Its level holds (d_out): DRIVE dirties, it
+ * is no volume. The old one (a tanh and its gain undone) gave the peaks away: 8 dB less, hardly dirtier */
 static void drive_block(bass303_t *b, float *out, int n)
 {
-    int i;
-    float y, v, u0, u1, yh;
-    if (b->drv_type == BASS303_DRV_SOFT) {
-        const float g = b->s_gain, ig = b->s_inv;
-        for (i = 0; i < n; i++) {
-            v = bq_run(&b->s_pre, out[i]) * g;
-            u0 = 2.0f * bq_run(&b->up_lp, v);
-            u1 = 2.0f * bq_run(&b->up_lp, 0.0f);
-            bq_run(&b->down_lp, fm_tanhf(u0 + 0.15f) - 0.14888503f);
-            y = bq_run(&b->down_lp, fm_tanhf(u1 + 0.15f) - 0.14888503f);
-            y = bq_run(&b->s_post, y * ig);
-            yh = y - b->dcb_x1 + 0.9996f * b->dcb_y1;
-            b->dcb_x1 = y;
-            b->dcb_y1 = yh;
-            out[i] = yh;
-        }
-    } else {                                           /* RAT */
-        const float *rb = b->r_b, *ra = b->r_a;
-        const float cb1 = b->r_corr_b1, tb1 = b->r_tone_b1;
-        float x, x2;
-        for (i = 0; i < n; i++) {
-            x = out[i];
-            y = x * rb[0] + b->r_z[0];                 /* op-amp, 3rd-order TDF-II */
-            b->r_z[0] = x * rb[1] - y * ra[1] + b->r_z[1];
-            b->r_z[1] = x * rb[2] - y * ra[2] + b->r_z[2];
-            b->r_z[2] = x * rb[3] - y * ra[3];
-            b->r_corr_z = y * (1.0f - cb1) + b->r_corr_z * cb1;
-            v = b->r_corr_z * 1.877f;
-            u0 = 2.0f * bq_run(&b->up_lp, v);
-            u1 = 2.0f * bq_run(&b->up_lp, 0.0f);
-            {   /* x / (1 + x^4)^(1/4) = x s t, s = y^(-1/2), t = s^(-1/2) = y^(1/4): no divide */
-                float s0, s1;
-                x2 = u0 * u0;
-                s0 = fm_rsqrtf(1.0f + x2 * x2);
-                u0 *= s0 * fm_rsqrtf(s0);
-                x2 = u1 * u1;
-                s1 = fm_rsqrtf(1.0f + x2 * x2);
-                u1 *= s1 * fm_rsqrtf(s1);
-            }
-            bq_run(&b->down_lp, u0);
-            y = bq_run(&b->down_lp, u1) * 0.3204805f;
-            b->r_tone_z = y * (1.0f - tb1) + b->r_tone_z * tb1;
-            y = b->r_tone_z;
-            yh = y - b->dcb_x1 + 0.9996f * b->dcb_y1;
-            b->dcb_x1 = y;
-            b->dcb_y1 = yh;
-            out[i] = yh;
-        }
+    const float g = b->d_gain, o = b->d_out, k = b->d_lp, bias = b->d_bias; const int t = DRV[b->d_type].hard;
+    float lo = b->d_lo, y1 = b->d_y, x1 = b->dcb_x1, h = b->dcb_y1;
+    for (int i = 0; i < n; i++) {
+        lo += (out[i] - lo) * DRV_LOW;
+        float v = bq_run(&b->d_pre, out[i] - lo) * g + bias, a = v, c = v;
+        a = hb(&b->d_up[0], 0.068204076f, a); c = hb(&b->d_up[1], 0.240270358f, c);
+        a = hb(&b->d_up[2], 0.448676236f, a); c = hb(&b->d_up[3], 0.641122367f, c);
+        a = hb(&b->d_up[4], 0.799997564f, a); c = hb(&b->d_up[5], 0.934482236f, c);
+        float y = decim_hb1(b->d_dn, shape(t, a), shape(t, c)) * o;
+        y1 += (y - y1) * k;
+        h = y1 - x1 + 0.998f * h; x1 = y1;                     /* (its DC, from the bias) */
+        out[i] = lo + bq_run(&b->d_post, h);
     }
+    b->d_lo = lo; b->d_y = y1; b->dcb_x1 = x1; b->dcb_y1 = h;
 }
 
 static const float recip[5] = { 0.0f, 1.0f, 0.5f, 0.333333343f, 0.25f };
@@ -1021,7 +941,7 @@ void bass303_render(bass303_t *b, float *out, int n)
     }
     run(b, out, n);
 
-    if (b->drv_type != BASS303_DRV_OFF && b->drv_amt > 0.0f)
+    if (b->drv_amt > 0.0f)
         drive_block(b, out, n);
 
     /* states that decay toward zero while the engine still runs (the idle hold-off, where the
@@ -1030,19 +950,12 @@ void bass303_render(bass303_t *b, float *out, int n)
     b->dc.x2 = fm_flush(b->dc.x2);
     b->dc.y1 = fm_flush(b->dc.y1);
     b->dc.y2 = fm_flush(b->dc.y2);
-    b->s_pre.z1 = fm_flush(b->s_pre.z1);
-    b->s_pre.z2 = fm_flush(b->s_pre.z2);
-    b->s_post.z1 = fm_flush(b->s_post.z1);
-    b->s_post.z2 = fm_flush(b->s_post.z2);
-    b->up_lp.z1 = fm_flush(b->up_lp.z1);
-    b->up_lp.z2 = fm_flush(b->up_lp.z2);
-    b->down_lp.z1 = fm_flush(b->down_lp.z1);
-    b->down_lp.z2 = fm_flush(b->down_lp.z2);
-    b->r_z[0] = fm_flush(b->r_z[0]);
-    b->r_z[1] = fm_flush(b->r_z[1]);
-    b->r_z[2] = fm_flush(b->r_z[2]);
-    b->r_corr_z = fm_flush(b->r_corr_z);
-    b->r_tone_z = fm_flush(b->r_tone_z);
+    for (i = 0; i < 6; i++) {
+        b->d_up[i].x1 = fm_flush(b->d_up[i].x1); b->d_up[i].y1 = fm_flush(b->d_up[i].y1);
+        b->d_dn[i].x1 = fm_flush(b->d_dn[i].x1); b->d_dn[i].y1 = fm_flush(b->d_dn[i].y1);
+    }
+    b->d_lo = fm_flush(b->d_lo); b->d_y = fm_flush(b->d_y);
+    b->d_pre.z1 = fm_flush(b->d_pre.z1); b->d_pre.z2 = fm_flush(b->d_pre.z2); b->d_post.z1 = fm_flush(b->d_post.z1); b->d_post.z2 = fm_flush(b->d_post.z2);
     b->dcb_x1 = fm_flush(b->dcb_x1);
     b->dcb_y1 = fm_flush(b->dcb_y1);
 

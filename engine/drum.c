@@ -167,7 +167,11 @@ GB_SMALL static void drum_start(gb_voice *v, const gb_patch *p, int fresh)
     int gr = (int)DRUM_GRP(lane);                           /* (LoVE) its group's level, decay, tone */
     float gv = (float)drum_grp[0][gr] * 0.01f; g *= gv * gv;
     if (drum_grp[1][gr] != 64) dv[1 + LLXR_DEC] = grp_off(dv[1 + LLXR_DEC], drum_grp[1][gr], LLXR_DEC_MAX);
-    if (drum_grp[2][gr] != 64) dv[1 + LLXR_TONE] = grp_off(dv[1 + LLXR_TONE], drum_grp[2][gr], 127);
+    if (drum_grp[2][gr] != 64) {                           /* (the kicks, nearly a sine: nearly twice as far, and up a little DRIVE) */
+        int by = drum_grp[2][gr];
+        dv[1 + LLXR_TONE] = grp_off(dv[1 + LLXR_TONE], gr ? by : by + (by - 64) * 3 / 4, 127);
+        if (!gr && by > 64) dv[1 + LLXR_DRIVE] = grp_off(dv[1 + LLXR_DRIVE], 64 + (by - 64) / 3, 127);
+    }
     if (dv[0] == LLXR_M_CLAP || dv[0] == LLXR_M_BELL) clap_start(v, dv + 1, dv[0] == LLXR_M_BELL, tune, gb_ev(p, 2), dy[GB_DY_PAN], g);
     else lxr_start(v, lane, tune, gb_ev(p, 2), dv, dy[GB_DY_PAN], g);
 }

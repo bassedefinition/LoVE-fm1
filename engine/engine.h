@@ -65,11 +65,13 @@ enum {
 #define SP_A_FM      SP_LAMP        /* FM: the oscillator into the cutoff */
 #define SP_A_SAT     SP_REL         /* (LoVE, project 35) SAT: the filter's squeeze (DIODE, ANALOG), 127 = full, 0 = clean */
 #define SP_A_WIDE    SP_ESYNC       /* DEC WIDE: DEC's range 30 ms .. 3 s (Devilfish) instead of 200 ms .. 2 s */
+#define SP_A_DIST    SP_GLMODE      /* (LoVE, Loup 2026-12-23) DIST: DRIVE's pedal, 0 OD, 1 DS, 2 TURBO, 3 METAL (0 in every older file: a 303 has no GLIDE) */
 int gb_acid_def(int k);             /* an ACID extra's value as before (-1: k is none) */
 #define GB_NPARAM 48                /* SP_N and room */
 _Static_assert(SP_N <= GB_NPARAM, "the sound's parameters fit");
 typedef struct { int16_t min, max, def; } gb_pd;   /* a parameter's range and default, in SLOOP's units */
 extern const gb_pd gb_sp[SP_N];                    /* (sound.c; E0..E7 there: 0..127, the engine's ed[] are used) */
+const gb_pd *gb_pd_of(int engine, int k);   /* a value's range on that engine */
 enum { VM_POLY, VM_MONO, VM_LEGATO, VM_UNISON };
 enum { PR_LAST, PR_LOW, PR_HIGH };
 /* a value in its units, and back */

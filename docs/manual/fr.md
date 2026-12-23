@@ -429,7 +429,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 
 @@PATH EDIT|303@@
 
-<kbd>EDIT</kbd> tapé, pages **303** (1/5 : CUT, RES, ENV, ACCENT), **MORE** (2/5 : WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/5 : FILTER, SAT, TRACK, MUFFLE), **VOICE** (4/5 : SUB, PW, FM, VOICES), **VOICE 2** (5/5 : NOTE). Son enveloppe sous <kbd>ENV</kbd> : DEC, ACCDEC, SOFT, RANGE. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur ENV, l'enveloppe (SOFT, DEC).
+<kbd>EDIT</kbd> tapé, pages **303** (1/5 : CUT, RES, ENV, ACCENT), **MORE** (2/5 : WAVE, DRIVE, SLIDE, TRIM), **FILTER** (3/5 : FILTER, SAT, TRACK, MUFFLE), **VOICE** (4/5 : SUB, PW, FM, VOICES), **VOICE 2** (5/5 : NOTE, DIST). Son enveloppe sous <kbd>ENV</kbd> : DEC, ACCDEC, SOFT, RANGE. Sur 303 et FILTER, l'écran dessine la courbe du filtre (CUT, RES) ; sur ENV, l'enveloppe (SOFT, DEC).
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -439,7 +439,8 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | DEC | la durée de cette enveloppe |
 | ACCENT | la force de l'accent (les pas accentués ouvrent plus et frappent plus fort ; des accents rapprochés montent l'un sur l'autre, le « wow » du 303). Une note jouée à vélocité 127 (clavier, prise, piano roll) est accentuée |
 | WAVE | **SAW** (dents de scie), **REESE** (deux dents de scie désaccordées), **808** (un sinus à longue chute, réglée par DEC) ou **SQR** (carré) |
-| DRIVE | la saturation après le filtre |
+| DRIVE | la dose de disto après le filtre ; les graves restent propres et le volume ne bouge presque pas |
+| DIST (VOICE 2) | la pédale : **OD** (douce, médiums en avant), **DS** (dure, médiums creusés), **TURBO** (dure, bosse vers 1 kHz), **METAL** (la plus forte, très creusée) |
 | SLIDE | le temps du glissé entre deux notes liées, régulier en demi-tons, à la montée comme à la descente |
 | **FILTER** | page 3/5, KNOB 1 : le caractère du filtre. **DIODE** (par défaut) : les diodes de l'échelle tassent les crêtes fortes, la résonance continue de sonner ; **PURE** : le filtre 303 propre ; **ANALOG** : un écrasement fort. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID. **SAT**, à côté : la saturation du filtre, de 100 % (son grain) à 0 (un son propre, quel que soit le filtre) |
 | TRACK | le filtre suit le clavier : plus la note est haute, plus il s'ouvre |
@@ -864,7 +865,7 @@ La FM-1 se joue seule. Un clavier maître, des pads ou des potards MIDI y ajoute
 Si votre contrôleur garde plusieurs programmes, donnez à chacun le canal d'une piste : **11** DUST, **12** HALO, **13** ACID, **14** PULSE, et le canal **15** aux pads de lancement. Il n'y a rien d'autre à régler :
 
 - toucher un contrôle **choisit la piste** sur la FM-1 (sauf pendant un enregistrement), et le clavier branché en TRS sur le canal 1 la joue ;
-- **reprise douce** : un potard n'agit qu'une fois passé par la valeur en place. Rien ne saute en live ;
+- **reprise douce** : le réglage part de sa valeur en place et suit la main dès le premier cran. Rien ne saute en live ;
 - **l'écran nomme ce que vous tournez** : jusqu'à 4 réglages côte à côte, nom et valeur, chacun dans la couleur de sa piste. La page revient 1,5 s après le dernier geste ;
 - les **pads** du canal 15 lancent les punch-ins, les clips, les scènes et les accords de HALO.
 
@@ -1006,7 +1007,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>HOME</kbd> <b>tenu 0,7 s</b>, <kbd>SELECT</kbd> jusqu'à <b>MIDI</b></p>
 
-Trois sections du menu : **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, LEARN CLEAR), **SYNC** (SYNC, CLOCK OUT). La charge du processeur est dans **LOAD**.
+Trois sections du menu : **MIDI** (IN, GOT, OUT, BEND), **MIDI 2** (FX CH, DR MAP, REMOTE, LEARN CLEAR), **SYNC** (SYNC, CLOCK OUT). La charge du processeur est dans **LOAD**. **GOT** montre la dernière note ou le dernier CC reçu, canal puis numéro : `13:45` = canal 13, CC 45.
 
 | Réglage | Où | Choix |
 |---|---|---|
