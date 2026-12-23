@@ -185,6 +185,14 @@ GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
         E->ok = 1;
     }
 }
+static uint8_t slow_pc(int r, int slow) { int x = (99 - r) * 100 / (99 - slow); return (uint8_t)(x > 100 ? 100 : x); }
+GB_SMALL void fm6_adsr(int t, uint8_t a[4])
+{
+    const eff_t *E = &EF[t]; const fm6_op *o = 0;
+    for (int k = 0; k < 6; k++) if (((ALGS[E->alg].car >> k) & 1u) && (!o || E->p.op[k].ol > o->ol)) o = &E->p.op[k];
+    a[0] = slow_pc(o->r[0], ATK_SLOW); a[1] = slow_pc(o->l[1] < o->l[2] + 3 || o->l[1] < 60 ? o->r[1] : o->r[2], DEC_SLOW);
+    a[2] = o->l[2]; a[3] = slow_pc(o->r[3], REL_SLOW);
+}
 GB_SMALL static void fm6_block(const gb_patch *gp, int t, float beat)
 {
     (void)beat;

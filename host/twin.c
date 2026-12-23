@@ -2172,12 +2172,31 @@ static void dumpv(const char *tag)
     if (tv.page == UI_LAYER || tv.page == UI_PUNCH || tv.page == UI_MENU) { printf(" tiles:"); for (int i = 0; i < 16; i++) if (tv.tile[i].text[0]) printf(" %d:%s", i + 1, tv.tile[i].text); }
     printf("  [page %d sticky %d]\n", tv.page, sticky);
 }
+/* (LoVE, Loup) HALO's ADSR on the FM-1: ENV again; 0 is the sound's own; heard, kept with the project; the other tracks have no such page */
+/* (the tail 0.7 s after the key, as a share of the note held) */
+static double halo_tail(void) { keydown(5); wait_ms(1200); double h = peak_over(200); keyup(5); wait_ms(700); double p = peak_over(200); wait_ms(2500); printf("[%8.3f]    held %.5f, 0.7 s after the key %.5f\n", tw_s(), h, p); return h > 0 ? p / h : 0; }
+static void sc_haloadsr(void)
+{
+    boot_wait(); new_project(0); wait_ms(300); trk = 1; wait_ms(100); gb_patch_set(&S.trk[1].patch, SP_E7, 3); base_of_track(1); wait_ms(100);
+    tap(B_HOME); wait_ms(200); tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV && !strcmp(V.knob[0].label, "MOTION") && !strcmp(V.knob[1].label, "VELO"), "ENV: not MOTION VELO"); shot("halo-env");
+    tap(B_ENV); wait_ms(200); static const char *const N[4] = { "ATK", "DEC", "SUS", "REL" };
+    EXPECT(sticky == PG_HADSR, "ENV again: page %d", sticky);
+    for (int i = 0; i < 4; i++) EXPECT(V.knob[i].label && !strcmp(V.knob[i].label, N[i]) && !strcmp(V.knob[i].value, "0"), "knob %d: %s %s", i + 1, V.knob[i].label ? V.knob[i].label : "-", V.knob[i].value);
+    shot("halo-adsr"); double a = halo_tail();
+    turn(ENC_KNOB1 + 3, 1); wait_ms(100); EXPECT(!strcmp(V.knob[3].value, "+1"), "REL a click: %s", V.knob[3].value); turn(ENC_KNOB1 + 3, -1); wait_ms(100); EXPECT(!strcmp(V.knob[3].value, "0"), "REL back: %s", V.knob[3].value);
+    turn(ENC_KNOB1 + 3, 45); wait_ms(1500); double b = halo_tail(); turn(ENC_KNOB1, 25); wait_ms(1500); shot("halo-adsr-long");
+    EXPECT(b > 2 * a, "REL not heard: %.3f of the note, %.3f before", b, a);
+    for (int i = 0; i < 4; i++) turn(ENC_KNOB1 + i, -200); wait_ms(200); EXPECT(!strcmp(V.knob[3].value, "-59") && !strcmp(V.knob[0].value, "-63"), "their low ends: %s %s", V.knob[0].value, V.knob[3].value);
+    check_project_roundtrip("HALO's ADSR");
+    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENVDEST, "ENV a third time: page %d", sticky); tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV, "ENV round: page %d", sticky);
+    for (int t = 0; t < NTRK; t += 2) { tap(B_HOME); trk = t; wait_ms(100); for (int i = 0; i < 4; i++) { tap(B_ENV); wait_ms(150); EXPECT(sticky != PG_HADSR, "track %d has HALO's ADSR", t); } }
+}
 static void sc_tour(void)
 {
     boot_wait(); wait_ms(1500);
     set_sound(0, "SUB BASS"); trk = 0; wait_ms(300); tap(B_PLAY); wait_ms(1500); shot("home"); tap(B_PLAY); wait_ms(300);
     gb_patch_set(&S.trk[0].patch, SP_SLCR, 1); gb_patch_set(&S.trk[0].patch, SP_SLPAT, 3); base_of_track(0);
-    static const struct { int b, n; const char *nm; } G[] = { { B_EDIT, 7, "EDIT" }, { B_FX, 8, "FX" }, { B_LFO, 4, "LFO" }, { B_ENV, 3, "ENV" },
+    static const struct { int b, n; const char *nm; } G[] = { { B_EDIT, 7, "EDIT" }, { B_FX, 8, "FX" }, { B_LFO, 4, "LFO" }, { B_ENV, 4, "ENV" },
         { B_SEL, 3, "SEL" }, { B_ARP, 3, "ARP" }, { B_GLO, 12, "GLO" }, { B_SAVE, 5, "SAVE" }, { B_SEQ, 4, "SEQ" } };
     for (int pass = 0; pass < 4; pass++) {   /* (audit 5.48) DUST, PULSE (as before), then HALO and ACID: the map of the 4 tracks */
         if (pass == 1) { for (int t = 0; t < NTRK; t++) if (is_drum(t)) trk = t; printf("@@ ---- the drum track (%d)\n", trk); }
@@ -4408,7 +4427,7 @@ static void sc_omnihear(void)
     printf("LATE %u\n", tw_underruns - u);
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "omni", sc_omni }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "omnihear", sc_omnihear },
+    { "omni", sc_omni }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },

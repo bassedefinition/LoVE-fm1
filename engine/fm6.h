@@ -20,6 +20,8 @@ typedef struct {
 #define FM6_NBANK 27                        /* B1..B27: SLOOP's FM6 bank (its object 8), read in place */
 #define FM6_NPADS 128                       /* (LoVE) then the 128 DX7 voices (app/love_pads.c: 96 pads, 32 keys), PTCH 35..162 */
 #define FM6_NPTCH (FM6_NFACTORY + FM6_NBANK + FM6_NPADS)
+/* (LoVE) track t's envelope as heard, ADSR knobs in: its loudest carrier's attack, decay, sustain, release, 0..100 */
+void fm6_adsr(int t, uint8_t a[4]);
 extern const fm6_patch fm6_init_voice, fm6_factory[FM6_NFACTORY];
 /* a bank voice for track t (the main loop: fm6_user_set; the sound: from its next block). PTCH 8.. plays it once
  * fm6_user_id[t] says it holds that slot, else the init voice */
