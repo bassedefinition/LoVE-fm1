@@ -74,7 +74,7 @@ In LoVE, **the MIDI channel is the track**. That is all you need to remember to 
 
 | Channel | Track | Note |
 |---|---|---|
-| 1 | DUST | |
+| 1 | DUST | from the TRS in: the chosen track, as long as nothing plays channels 2 to 4 |
 | 2 | HALO | |
 | 3 | ACID | |
 | 4, 10 | PULSE | notes play the 16 sounds |
@@ -231,7 +231,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 | Change the ACID filter's character | ACID track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **FILTER 3/4** |
 | Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/3** |
 | Cut a break into slices | DUST track, <kbd>EDIT</kbd>, KNOB 1 MODE to SLICE, KNOB 4 SLICES | **SLICE 1/4** |
-| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO: MOTION, VELO; on ACID: DEC, ACCDEC, SOFT, RANGE) | **ENV** |
+| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO: MOTION, VELO, then <kbd>ENV</kbd> again for the ADSR; on ACID: DEC, ACCDEC, SOFT, RANGE) | **ENV** |
 | Modulate with the LFO | <kbd>LFO</kbd>: its speed; <kbd>SELECT</kbd> two notches: its depths | **LFO 1/3 · LFO DEST 3/3** |
 | Send the track to reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REV (or <kbd>GLO</kbd> > MIX) | **FX 2/7** |
 | Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 DST; an insert: three notches, KNOB 1 TYPE | **FX 2/7 · INSERT 4/7** |
@@ -377,7 +377,7 @@ Every pad was played and measured: a chord held 4 s, then released. Each has its
 
 @@PATH EDIT|PAD@@
 
-HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD** (1/3: SOUND, BRIGHT, GRIT, WIDTH); its envelope under <kbd>ENV</kbd> (MOTION, VELO):
+HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD** (1/3: SOUND, BRIGHT, GRIT, WIDTH); its envelope under <kbd>ENV</kbd> (MOTION, VELO, then the **ADSR** page):
 
 | Setting | What it does |
 |---|---|
@@ -392,7 +392,20 @@ The algorithm and the operators' ratios come from the chosen voice; they are no 
 
 <kbd>SELECT</kbd> turned, as on DUST: **VOICE** (VOICES: POLY / MONO / LEGATO, GLIDE, TYPE, NOTE), **VOICE 2** (TRIM, DETUNE; pan is on <kbd>HOME</kbd>, mute on <kbd>GLO</kbd>). The LFO is under <kbd>LFO</kbd>.
 
-**No dead knobs**: HALO plays its operators' envelopes, so on HALO <kbd>ENV</kbd> opens its **ENV** page: **MOTION** (slower or quicker) and **VELO**; **ENV DEST** keeps PITCH only, and the LFO to volume (AMP) is hidden.
+### Its envelope: ENV, then ADSR
+
+<kbd>ENV</kbd> tapped opens **ENV**: **MOTION** (all the sound's envelopes, slower or quicker) and **VELO**. <kbd>ENV</kbd> again opens **ADSR**: four settings that add to the DX7 sound's own envelope. The screen draws the sound's real envelope. At **0**, the sound stays as it is.
+
+| ADSR | Turned up | Turned down |
+|---|---|---|
+| ATK | the sound comes in more slowly, up to about 3 s (more if the sound is already slower) | it comes in quicker |
+| DEC | it falls more slowly after the attack | quicker |
+| SUS | the held note stays louder | softer |
+| REL | the note dies away more slowly after you let go, always down to silence | quicker |
+
+HALO has **6 voices**. When a new chord needs more, the quietest of the notes dying away give up their place, fading out. A note played again while it dies away goes on from its level.
+
+The third page, **ENV DEST**, keeps PITCH only.
 
 ## Your own DX7 voices
 
@@ -427,7 +440,7 @@ The keyboard splits in two: one hand holds the chord or the bass, the other play
 
 - **POINT**: the right hand's first key. Or <kbd>SEL</kbd> held + a key; the FM-1 and the MIDI keyboard each have their own.
 - **HOLD**: the left hand goes on after you let go.
-- **FOLLOW**, the melody: **OFF** (as played), **SNAP** (brought into the scale), **WHITE** (the scale on the white keys), **HARP** (the white keys strum the chord held on the left).
+- **FOLLOW**, the melody: **OFF** (as played), **SNAP** (brought into the scale), **WHITE** (the scale on the white keys), **HARP** (the white keys strum the chord held on the left; until the left hand has played, the root and its fifth).
 - **OMNI 2**: **DROP** takes the left hand 0 to 3 octaves down; **EPIC** plays root, fifth and octave from one key; **LEVEL** sets the left hand's level.
 
 ### ACID follows the chord
@@ -773,7 +786,7 @@ A clip left keeps its changes. **Names and colours**: each scene has a number, a
 | **pick a clip's sound** | **right-click** > **Clip sound…**: a preset for that clip (its name shows in the slot) |
 | **pick the track on the FM-1** | click the track's name |
 
-Copy, paste and duplicate carry the sound along with the notes. A PULSE clip only pastes onto PULSE. From a controller, pads on channel 15 launch clips and scenes (appendix C).
+Copy, paste and duplicate carry the sound along with the notes. A PULSE clip only pastes onto PULSE. From a controller, pads on channel 15 launch clips and scenes; an empty slot or scene is never launched (appendix C).
 
 ### The song
 
@@ -826,7 +839,7 @@ The master bus is under <kbd>GLO</kbd> > **MASTER** 4/9, and only there: VINYL, 
 
 <p class="path"><span class="pl">GET THERE</span><kbd>FX</kbd> <b>tapped</b>: <b>PUNCH</b> <i>then a key; or FX held + a key</i></p>
 
-<kbd>FX</kbd> tapped opens **PUNCH**: a key held plays its effect on the whole mix, hands free. <kbd>FX</kbd> held + a key does the same from any page.
+<kbd>FX</kbd> tapped opens **PUNCH**: a key held plays its effect on the whole mix, hands free. <kbd>FX</kbd> held + a key does the same from any page. From a controller's pads (channel 15), **how hard you hit** doses LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG and PAN; loops, repeats and cuts are always whole.
 
 <div class="punch">
 <span>1/4</span><span>1/8</span><span>1/16</span><span>1/32</span><span>STUT</span><span>REV</span><span>STOP</span><span>HALF</span><span>LP</span><span>HP</span><span>PHONE</span><span>CRUSH</span><span>ALIAS</span><span>GATE</span><span>ECHO</span><span>WOBBL</span><span>-LOW</span><span>-MID</span><span>-HIGH</span><span>RWND</span><span>OCT+</span><span>FLANG</span><span>PAN</span><span>FREEZ</span><span>8T</span><span>MONO</span><span>FADE</span>
@@ -876,16 +889,17 @@ The FM-1 plays on its own. A MIDI keyboard, pads or knobs add controls at hand, 
 
 1. Plug the controller's MIDI out into the FM-1's **TRS MIDI** in (type A), or go through a computer over USB.
 2. Leave MIDI IN on **TRACKS** (menu > **MIDI**), the original setting.
-3. A keyboard on channel **1**, **2** or **3** plays DUST, HALO or ACID; on channel **4** or **10**, PULSE's 16 sounds.
+3. A keyboard plugged into TRS on channel **1** plays the **chosen track**, from power-on. A note received on channels 2 to 4 (a sequencer) gives channel 1 back to DUST.
+4. On channels **2** and **3**, HALO and ACID; on channel **4** or **10**, PULSE's 16 sounds. Over USB, channel 1 plays DUST.
 
 ## One program per track <b class="st ok">AVAILABLE</b>
 
 If your controller keeps several programs, give each one a track's channel: **11** DUST, **12** HALO, **13** ACID, **14** PULSE, and channel **15** to the launch pads. There is nothing else to set:
 
 - touching a control **picks the track** on the FM-1 (except while recording), and a keyboard plugged into TRS on channel 1 plays it;
-- **soft takeover**: a value starts from where it stands and follows the hand from the first step. Nothing jumps live;
+- **soft takeover**: a value starts from where it stands and follows the hand from the first step. Nothing jumps live, even if the controller changed its value by itself (switched off, or gone through another program);
 - **the screen names what you turn**: up to 4 settings side by side, name and value, each in its track's colour. The page comes back 1.5 s after the last move;
-- the **pads** on channel 15 launch the punch-ins, the clips, the scenes and HALO's chords.
+- the **pads** on channel 15 launch the punch-ins, the clips, the scenes and HALO's chords. A pad never launches an **empty** clip or scene; while recording (REC), an empty clip's pad makes one.
 
 ## Mixing the four tracks <b class="st ok">AVAILABLE</b>
 
@@ -1021,7 +1035,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.81**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.82**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 
@@ -1056,7 +1070,7 @@ If LoVE ever restarts by itself, **menu > SYSTEM** shows the full report until p
 
 ## Known issues
 
-- The **SOFT PAD** sound is almost silent under a fast arpeggio (slow attack): use a snappier pad for arpeggios.
+- The **SOFT PAD** sound has a slow attack: under a fast arpeggio, turn **ATK** down (<kbd>ENV</kbd>, **ADSR** page) or use a snappier pad.
 - In MIDI, one voice may stay on after the note-offs: CC 123 (ALL NOTES OFF) or stopping (<kbd>PLAY</kbd>) ends it.
 
 # Appendix A · The HALO track's DX7 voices {: .ch-pad .annex }

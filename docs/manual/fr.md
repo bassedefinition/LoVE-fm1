@@ -74,7 +74,7 @@ Dans LoVE, **le canal MIDI est la piste**. C'est tout ce qu'il faut retenir pour
 
 | Canal | Piste | Remarque |
 |---|---|---|
-| 1 | DUST | |
+| 1 | DUST | par l'entrée TRS : la piste choisie, tant que rien ne joue les canaux 2 à 4 |
 | 2 | HALO | |
 | 3 | ACID | |
 | 4, 10 | PULSE | les notes jouent les 16 sons |
@@ -231,7 +231,7 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Changer le caractère du filtre ACID | piste ACID, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> deux crans, KNOB 1 | **FILTER 3/4** |
 | Choisir une nappe HALO par son numéro | piste HALO, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/3** |
 | Couper un break en tranches | piste DUST, <kbd>EDIT</kbd>, KNOB 1 MODE sur SLICE, KNOB 4 SLICES | **SLICE 1/4** |
-| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL (sur HALO : MOTION, VELO ; sur ACID : DEC, ACCDEC, SOFT, RANGE) | **ENV** |
+| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL (sur HALO : MOTION, VELO, puis <kbd>ENV</kbd> encore pour l'ADSR ; sur ACID : DEC, ACCDEC, SOFT, RANGE) | **ENV** |
 | Moduler avec le LFO | <kbd>LFO</kbd> : sa vitesse ; <kbd>SELECT</kbd> deux crans : ses profondeurs | **LFO 1/3 · LFO DEST 3/3** |
 | Envoyer la piste en reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 4 REV (ou <kbd>GLO</kbd> > MIX) | **FX 2/7** |
 | Ajouter une saturation à la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 DST ; un insert : trois crans, KNOB 1 TYPE | **FX 2/7 · INSERT 4/7** |
@@ -377,7 +377,7 @@ Toutes les nappes ont été jouées et mesurées : un accord tenu 4 s, puis rel�
 
 @@PATH EDIT|PAD@@
 
-Les réglages de HALO portent le nom de ce qu'ils font. <kbd>EDIT</kbd> tapé, page **PAD** (1/3 : SOUND, BRIGHT, GRIT, WIDTH) ; son enveloppe sous <kbd>ENV</kbd> (MOTION, VELO) :
+Les réglages de HALO portent le nom de ce qu'ils font. <kbd>EDIT</kbd> tapé, page **PAD** (1/3 : SOUND, BRIGHT, GRIT, WIDTH) ; son enveloppe sous <kbd>ENV</kbd> (MOTION, VELO, puis la page **ADSR**) :
 
 | Réglage | Ce qu'il fait |
 |---|---|
@@ -392,7 +392,20 @@ L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils n
 
 <kbd>SELECT</kbd> tourné, comme sur DUST : **VOICE** (VOICES : POLY / MONO / LEGATO, GLIDE, TYPE, NOTE), **VOICE 2** (TRIM, DETUNE ; le pan est sur <kbd>HOME</kbd>, le mute sur <kbd>GLO</kbd>). Le LFO est sous <kbd>LFO</kbd>.
 
-**Pas de potard mort** : HALO joue les enveloppes de ses opérateurs, donc sur HALO <kbd>ENV</kbd> ouvre sa page **ENV** : **MOTION** (plus lentes ou plus vives) et **VELO** ; **ENV DEST** ne garde que PITCH, et le LFO vers le volume (AMP) est masqué.
+### Son enveloppe : ENV, puis ADSR
+
+<kbd>ENV</kbd> tapé ouvre **ENV** : **MOTION** (toutes les enveloppes du son, plus lentes ou plus vives) et **VELO**. <kbd>ENV</kbd> encore ouvre **ADSR** : quatre réglages qui s'ajoutent à l'enveloppe du son DX7. L'écran dessine la vraie enveloppe du son. À **0**, le son reste tel quel.
+
+| ADSR | En montant | En descendant |
+|---|---|---|
+| ATK | le son arrive plus lentement, jusqu'à 3 s environ (plus si le son est déjà plus lent) | il arrive plus vite |
+| DEC | il baisse plus lentement après l'attaque | plus vite |
+| SUS | la note tenue reste plus forte | plus faible |
+| REL | la note s'éteint plus lentement après le lâcher, toujours jusqu'au silence | plus vite |
+
+HALO a **6 voix**. Quand un nouvel accord en demande plus, les notes qui s'éteignent les plus faibles laissent leur place, en fondu. Une note rejouée pendant qu'elle s'éteint repart de son niveau.
+
+La troisième page, **ENV DEST**, ne garde que PITCH.
 
 ## Vos propres voix DX7
 
@@ -427,7 +440,7 @@ Le clavier se coupe en deux : une main tient l'accord ou la basse, l'autre joue 
 
 - **POINT** : la première touche de la main droite. Ou <kbd>SEL</kbd> tenu + une touche ; la FM-1 et le clavier MIDI ont chacun le leur.
 - **HOLD** : la main gauche continue après le lâcher.
-- **FOLLOW**, la mélodie : **OFF** (telle que jouée), **SNAP** (ramenée dans la gamme), **WHITE** (la gamme sur les blanches), **HARP** (les blanches égrènent l'accord tenu à gauche).
+- **FOLLOW**, la mélodie : **OFF** (telle que jouée), **SNAP** (ramenée dans la gamme), **WHITE** (la gamme sur les blanches), **HARP** (les blanches égrènent l'accord tenu à gauche ; tant que la main gauche n'a rien joué, la fondamentale et sa quinte).
 - **OMNI 2** : **DROP** descend la main gauche de 0 à 3 octaves ; **EPIC** joue fondamentale, quinte et octave d'une seule touche ; **LEVEL** règle le niveau de la main gauche.
 
 ### ACID suit l'accord
@@ -773,7 +786,7 @@ Un clip quitté garde ses changements. **Noms et couleurs** : chaque scène port
 | **choisir le son d'un clip** | **clic droit** > **Son du clip…** : un preset pour ce clip (son nom s'affiche dans la case) |
 | **choisir la piste sur la FM-1** | clic sur le nom de la piste |
 
-Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne se colle que sur PULSE. Depuis un contrôleur, les pads du canal 15 lancent clips et scènes (annexe C).
+Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne se colle que sur PULSE. Depuis un contrôleur, les pads du canal 15 lancent clips et scènes ; une case ou une scène vide n'est jamais lancée (annexe C).
 
 ### Le morceau
 
@@ -826,7 +839,7 @@ Le bus master est sous <kbd>GLO</kbd> > **MASTER** 4/9, et seulement là : VINYL
 
 <p class="path"><span class="pl">Y ALLER</span><kbd>FX</kbd> <b>tapé</b> : <b>PUNCH</b> <i>puis une touche ; ou FX tenu + une touche</i></p>
 
-<kbd>FX</kbd> tapé ouvre **PUNCH** : une touche tenue joue son effet sur tout le mix, les mains libres. <kbd>FX</kbd> tenu + une touche fait de même depuis n'importe quelle page.
+<kbd>FX</kbd> tapé ouvre **PUNCH** : une touche tenue joue son effet sur tout le mix, les mains libres. <kbd>FX</kbd> tenu + une touche fait de même depuis n'importe quelle page. Depuis les pads d'un contrôleur (canal 15), la **force de frappe** dose LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG et PAN ; les boucles, répétitions et coupures sont toujours entières.
 
 <div class="punch">
 <span>1/4</span><span>1/8</span><span>1/16</span><span>1/32</span><span>STUT</span><span>REV</span><span>STOP</span><span>HALF</span><span>LP</span><span>HP</span><span>PHONE</span><span>CRUSH</span><span>ALIAS</span><span>GATE</span><span>ECHO</span><span>WOBBL</span><span>-LOW</span><span>-MID</span><span>-HIGH</span><span>RWND</span><span>OCT+</span><span>FLANG</span><span>PAN</span><span>FREEZ</span><span>8T</span><span>MONO</span><span>FADE</span>
@@ -876,16 +889,17 @@ La FM-1 se joue seule. Un clavier maître, des pads ou des potards MIDI y ajoute
 
 1. Branchez la sortie MIDI du contrôleur à l'entrée **MIDI TRS** de la FM-1 (type A), ou passez par un ordinateur en USB.
 2. Laissez MIDI IN sur **TRACKS** (menu > **MIDI**), le réglage d'origine.
-3. Un clavier sur le canal **1**, **2** ou **3** joue DUST, HALO ou ACID ; sur le canal **4** ou **10**, les 16 sons de PULSE.
+3. Un clavier branché en TRS sur le canal **1** joue la **piste choisie**, dès l'allumage. Une note reçue sur les canaux 2 à 4 (un séquenceur) rend le canal 1 à DUST.
+4. Sur les canaux **2** et **3**, HALO et ACID ; sur le canal **4** ou **10**, les 16 sons de PULSE. En USB, le canal 1 joue DUST.
 
 ## Un programme par piste <b class="st ok">DISPONIBLE</b>
 
 Si votre contrôleur garde plusieurs programmes, donnez à chacun le canal d'une piste : **11** DUST, **12** HALO, **13** ACID, **14** PULSE, et le canal **15** aux pads de lancement. Il n'y a rien d'autre à régler :
 
 - toucher un contrôle **choisit la piste** sur la FM-1 (sauf pendant un enregistrement), et le clavier branché en TRS sur le canal 1 la joue ;
-- **reprise douce** : le réglage part de sa valeur en place et suit la main dès le premier cran. Rien ne saute en live ;
+- **reprise douce** : le réglage part de sa valeur en place et suit la main dès le premier cran. Rien ne saute en live, même si le contrôleur a changé de valeur tout seul (éteint, ou passé par un autre programme) ;
 - **l'écran nomme ce que vous tournez** : jusqu'à 4 réglages côte à côte, nom et valeur, chacun dans la couleur de sa piste. La page revient 1,5 s après le dernier geste ;
-- les **pads** du canal 15 lancent les punch-ins, les clips, les scènes et les accords de HALO.
+- les **pads** du canal 15 lancent les punch-ins, les clips, les scènes et les accords de HALO. Un pad ne lance jamais un clip ou une scène **vide** ; pendant un enregistrement (REC), le pad d'un clip vide en crée un.
 
 ## Mixer les quatre pistes <b class="st ok">DISPONIBLE</b>
 
@@ -1021,7 +1035,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.81** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.82** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 
@@ -1056,7 +1070,7 @@ Si LoVE redémarre tout seul, **menu > SYSTEM** affiche le rapport complet jusqu
 
 ## Problèmes connus
 
-- La nappe **SOFT PAD** est presque muette sous un arpège rapide (attaque lente) : prenez une nappe plus nerveuse pour l'arpège.
+- La nappe **SOFT PAD** attaque lentement : sous un arpège rapide, baissez **ATK** (<kbd>ENV</kbd>, page **ADSR**) ou prenez une nappe plus nerveuse.
 - En MIDI, il arrive qu'une voix reste allumée après les note-off : CC 123 (ALL NOTES OFF) ou l'arrêt (<kbd>PLAY</kbd>) la coupe.
 
 # Annexe A · Les voix DX7 de la piste HALO {: .ch-pad .annex }
