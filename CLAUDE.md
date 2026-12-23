@@ -10,6 +10,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - `seq/` sequencer, `core/` shared DSP, `hal/fm1/` hardware (USB name "FM-1 LoVE").
 - `host/twin.c` + `host/twin.sh` PC twin: scenario screenshots of the real UI.
 - `web/` editor + installer (`web/src/*.js`, built by `tools/mkeditor.py`); `web/fwpkg.js` package format.
+- `tools/pedals/pedals.py` ACID DRIVE measured against its four simulated Boss circuits (retune `DRV` in engine/bass303.c with it).
 - `tools/mkfwsc.js` .fwsc for M-Flasher; `tools/mkimage.py` restore image; `tools/mkfont.py` fonts.
 - `docs/manual/controls.py` = button→page→knob map (source of truth for the manual).
 - `docs/manual/midi.py` = CC map + MiniLab 3 sheet: the manual's annexes C, D and PDFs of their own (keep in step with `app/midi.c`).
@@ -21,7 +22,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash is tight (0.3 KB free on 2026-12-23, linker ICF + string tail merge in; 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
+- Flash is tight (0.07 KB free on 2026-12-23, linker ICF + string tail merge in; 0x60F00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - RAM (2026-12-23, the delay in 12 bits: engine.h `dl_write`): slot 32 KB free, low 0.9 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
 - MIDI in: channels 11-14 = a controller's LoVE programs (track follows, taken softly from the first step: `soft_take`, values on screen: `surf_say`), 15 = pads

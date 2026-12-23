@@ -440,7 +440,7 @@ La piste ACID est **une 303** écrite pour LoVE : monophonique, une note tenue g
 | ACCENT | la force de l'accent (les pas accentués ouvrent plus et frappent plus fort ; des accents rapprochés montent l'un sur l'autre, le « wow » du 303). Une note jouée à vélocité 127 (clavier, prise, piano roll) est accentuée |
 | WAVE | **SAW** (dents de scie), **REESE** (deux dents de scie désaccordées), **808** (un sinus à longue chute, réglée par DEC) ou **SQR** (carré) |
 | DRIVE | la dose de disto après le filtre ; les graves restent propres et le volume ne bouge presque pas |
-| DIST (VOICE 2) | la pédale : **OD** (douce, médiums en avant), **DS** (dure, médiums creusés), **TURBO** (dure, bosse vers 1 kHz), **METAL** (la plus forte, très creusée) |
+| DIST (VOICE 2) | la pédale : **OD** (façon SD-1 : douce, médiums en avant), **DS** (façon DS-1 : dure, brillante, médiums creusés), **TURBO** (façon DS-2 en mode II : bosse à 900 Hz), **METAL** (façon MT-2 : très saturée, crête à 5 kHz) |
 | SLIDE | le temps du glissé entre deux notes liées, régulier en demi-tons, à la montée comme à la descente |
 | **FILTER** | page 3/5, KNOB 1 : le caractère du filtre. **DIODE** (par défaut) : les diodes de l'échelle tassent les crêtes fortes, la résonance continue de sonner ; **PURE** : le filtre 303 propre ; **ANALOG** : un écrasement fort. Gardé avec le son ; dans l'éditeur web, le knob FILTER du son ACID. **SAT**, à côté : la saturation du filtre, de 100 % (son grain) à 0 (un son propre, quel que soit le filtre) |
 | TRACK | le filtre suit le clavier : plus la note est haute, plus il s'ouvre |

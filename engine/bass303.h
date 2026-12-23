@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* X0X TB-303 bass engine: a C99 / float / no-libm port of Open303 (Robin Schmidt, MIT) with
- * the Devilfish ranges and the Soft / RAT drive of schwung-303 (GPL-3.0; the RAT model is
- * from davemollen/dm-Rat, GPL-3.0).
+ * the Devilfish ranges of schwung-303 (GPL-3.0). DRIVE is LoVE's own: four pedals (tools/pedals).
  *
  * What is the same as schwung-303's engine: the signal path and every constant of Open303's
  * getSample() - pitch slew, the decay envelope with its two RC followers, the measured
@@ -146,8 +145,8 @@ typedef struct bass303 {
 
     /* (LoVE) drive: up and down between the two rates, the lows round it, its gain, level, tone, bias */
     bass303_ap_t d_up[6], d_dn[6];
-    bass303_bq_t d_pre, d_post;
-    float d_lo, d_y, d_gain, d_out, d_lp, d_bias; int d_type;
+    bass303_bq_t d_pre, d_post, d_post2;
+    float d_lo, d_y, d_gain, d_out, d_lp, d_bias, d_low, d_dc, d_mean, d_x, d_f; int d_type;
     float dcb_x1, dcb_y1;
     /* Runtime Morph state; persistent sound allocation stays at 16 bytes. */
     float morph;             /* slewed 0..127; 0 shark, 64 trap, 127 notch-trap */

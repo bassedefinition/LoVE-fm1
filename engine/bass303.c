@@ -5,7 +5,7 @@
  * slideToNote, calculateEnvModScalerAndOffset), rosic_TeeBeeFilter.h (TB_303 mode),
  * rosic_AnalogEnvelope / DecayEnvelope / LeakyIntegrator / OnePoleFilter / BiquadFilter,
  * rosic_MipMappedWaveTable.cpp (fillWithSaw303 / fillWithSquare303), src/dsp/plugin.cpp
- * (pot ranges) and src/dsp/drive.h (Soft / RAT). */
+ * (pot ranges). */
 #include "bass303.h"
 #include "fastmath.h"
 #if defined(__clang__)
@@ -177,22 +177,26 @@ static void morph_advance(bass303_t *b, int samples)
     else b->morph = (float)b->morph_target;
 }
 
-/* DRIVE's four pedals (DIST), after what makes each of Boss's what it is: OD the SD-1 (soft, lopsided, its middle forward), DS
- * the DS-1 (a hard clipper, the middle hollowed after), TURBO the DS-2 on II (harder, a peak near 1 kHz before and
- * after), METAL the MT-2 (its 1 kHz pushed into two clippers, then scooped deep). */
-typedef struct { float db, ref, trim, bias, lp, pre_f, pre_db, post_f, post_db, post_a; uint8_t hard; } drv_pedal;
-static const drv_pedal DRV[4] = {   /* the gain at the top (dB); the level kept as loud, its trim (dB); the bias; the pole that takes the fizz; the EQ before, after (its width) */
-    { 32, 0.11f, -1, 0.35f, 0.45f,  720, 3,   750,   4, 0.8f, 0 },
-    { 42, 0.11f, -3, 0.15f, 0.70f, 1500, 3,   500,  -9, 0.9f, 1 },
-    { 44, 0.11f, -5, 0.05f, 0.45f,  900, 8,  1000,   7, 0.6f, 1 },
-    { 46, 0.11f, -2, 0.0f,  0.50f, 1000, 12,  650, -15, 0.9f, 2 },
+/* DRIVE's four pedals (DIST), fitted (tools/pedals) on their circuits as published, simulated part by part: OD the SD-1
+ * (lopsided, its middle forward), DS the DS-1 (its transistor then two diodes, the middle hollowed after), TURBO the DS-2
+ * on II (a peak at 900 Hz, a hollow at 2.5 kHz), METAL the MT-2 (its 1 kHz pushed into the diodes, then 4.9 kHz) */
+typedef struct { float db, ref, trim, bias, lp, low; float pre[3], post[2][3]; } drv_pedal;
+static const drv_pedal DRV[4] = {   /* the gain at the top (dB); the level kept as loud, its trim (dB); how lopsided; the pole that takes the fizz; the split; peaks before and after: Hz, dB, width */
+    { 34, 0.11f,  1,    0.08f, 0.29f, 0.022f, { 1040,  9, 1.20f }, { {  440,  3, 0.20f }, { 8000, -6, 0.78f } } },
+    { 52, 0.11f, -3.5f, 0.19f, 0.87f, 0.020f, {  730,  2, 1.20f }, { {  680, -6, 0.42f }, { 7400,  3, 1.20f } } },
+    { 50, 0.11f, -1,    0.14f, 0.52f, 0.020f, {  330,  4, 1.20f }, { {  875, 12, 0.46f }, { 2430, -9, 0.25f } } },
+    { 34, 0.11f,  0,    0.0f,  0.28f, 0.020f, {  656, 16, 1.17f }, { { 2000, -3, 0.67f }, { 5000, 11, 0.15f } } },
 };
-#define DRV_LOW 0.028f                                          /* (the split: one pole, ~200 Hz) */
-static inline float shape(int hard, float x)
+/* the clipper: 1.5 x - 0.5 x^3, flat past 1. What it gives is its mean between two samples (its integral's step over theirs), so
+ * its corners don't fold back over the notes */
+static inline float clip_int(float x) { float a = fm_fabsf(x); return a >= 1.0f ? a - 0.375f : x * x * (0.75f - 0.125f * x * x); }
+static inline float shape(bass303_t *b, float x)
 {
-    if (!hard) return fm_tanhf(x);
-    x = hard > 1 ? 2.0f * fm_tanhf(x * 0.333333f) : x * 0.666667f;
-    x = fm_clampf(x, -1.0f, 1.0f); return x * (1.5f - 0.5f * x * x);   /* (flat past 1.5, a round knee; 1:1 when small, all three) */
+    float F = clip_int(x), d = x - b->d_x, y;
+    if (fm_fabsf(d) > 1e-2f) y = (F - b->d_f) / d;
+    else { y = fm_clampf(x - 0.5f * d, -1.0f, 1.0f); y *= 1.5f - 0.5f * y * y; }
+    b->d_x = x; b->d_f = F;
+    return y;
 }
 static inline float bq_run(bass303_bq_t *q, float x)
 {
@@ -201,10 +205,10 @@ static inline float bq_run(bass303_bq_t *q, float x)
     q->z2 = q->b2 * x - q->a2 * y;
     return y;
 }
-/* a peak (or a hollow) of db at f, a: its width (sin w / 2Q over sin w) */
-B303_SMALL static void bq_peak(bass303_bq_t *q, float f, float db, float a)
+/* a peak (or a hollow), p: Hz, dB, width (1 / 2Q); e: how much of it */
+B303_SMALL static void bq_peak(bass303_bq_t *q, const float *p, float e)
 {
-    float w = FM_TWO_PI * f / BASS303_SR, A = fm_db2lin(0.5f * db), al = fm_sinf(w) * a, k = 1.0f / (1.0f + al / A);
+    float w = FM_TWO_PI * p[0] / BASS303_SR, A = fm_db2lin(0.5f * e * p[1]), al = fm_sinf(w) * p[2], k = 1.0f / (1.0f + al / A);
     q->b0 = (1.0f + al * A) * k; q->a1 = -2.0f * fm_cosf(w) * k; q->b2 = (1.0f - al * A) * k; q->a2 = (1.0f - al / A) * k;
 }
 
@@ -305,10 +309,10 @@ B303_SMALL static void drv_set(bass303_t *b)
 {
     const drv_pedal *d = &DRV[b->d_type];
     float n = b->drv_amt, e = fm_minf(1.0f, 3.0f * n);         /* (its EQ all there from a third of the knob) */
-    b->d_gain = fm_db2lin(d->db * n);
-    b->d_out = fm_tanhf(d->ref) / fm_tanhf(d->ref * b->d_gain) * fm_db2lin(d->trim * n * n);   /* as loud all along; 1 at 0 */
-    b->d_lp = 1.0f - (1.0f - d->lp) * n; b->d_bias = d->bias * n;
-    bq_peak(&b->d_pre, d->pre_f, d->pre_db * e, 0.7f); bq_peak(&b->d_post, d->post_f, d->post_db * e, d->post_a);
+    b->d_gain = fm_db2lin(d->db * fm_sqrtf(n));
+    b->d_out = fm_tanhf(d->ref) / fm_tanhf(d->ref * b->d_gain) * fm_db2lin(d->trim * n);   /* as loud all along; 1 at 0 */
+    b->d_gain *= 0.666667f; b->d_lp = 1.0f - (1.0f - d->lp) * n; b->d_bias = d->bias * e; b->d_low = d->low; b->d_dc = 0.998f - 0.008f * n;
+    bq_peak(&b->d_pre, d->pre, e); bq_peak(&b->d_post, d->post[0], e); bq_peak(&b->d_post2, d->post[1], e);
 }
 void bass303_set_dist(bass303_t *b, int t) { if (b->d_type != t) { b->d_type = t; drv_set(b); } }   /* 0 OD, 1 DS, 2 TURBO, 3 METAL */
 B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
@@ -636,19 +640,23 @@ static void idle_advance(bass303_t *b, int n)
  * is no volume. The old one (a tanh and its gain undone) gave the peaks away: 8 dB less, hardly dirtier */
 static void drive_block(bass303_t *b, float *out, int n)
 {
-    const float g = b->d_gain, o = b->d_out, k = b->d_lp, bias = b->d_bias; const int t = DRV[b->d_type].hard;
-    float lo = b->d_lo, y1 = b->d_y, x1 = b->dcb_x1, h = b->dcb_y1;
+    const float g = b->d_gain, o = b->d_out, k = b->d_lp, bias = b->d_bias, low = b->d_low, r = b->d_dc;
+    float lo = b->d_lo, y1 = b->d_y, x1 = b->dcb_x1, h = b->dcb_y1, m = b->d_mean;
     for (int i = 0; i < n; i++) {
-        lo += (out[i] - lo) * DRV_LOW;
-        float v = bq_run(&b->d_pre, out[i] - lo) * g + bias, a = v, c = v;
+        lo += (out[i] - lo) * low;
+        float v = bq_run(&b->d_pre, out[i] - lo), a, c;
+        m += (fm_fabsf(v) - m) * 0.002f;                       /* (lopsided as the sound is loud: a coupling capacitor charged) */
+        a = c = (v + m * bias) * g;
         a = hb(&b->d_up[0], 0.068204076f, a); c = hb(&b->d_up[1], 0.240270358f, c);
         a = hb(&b->d_up[2], 0.448676236f, a); c = hb(&b->d_up[3], 0.641122367f, c);
         a = hb(&b->d_up[4], 0.799997564f, a); c = hb(&b->d_up[5], 0.934482236f, c);
-        float y = decim_hb1(b->d_dn, shape(t, a), shape(t, c)) * o;
+        a = shape(b, a); c = shape(b, c);
+        float y = decim_hb1(b->d_dn, a, c) * o;
         y1 += (y - y1) * k;
-        h = y1 - x1 + 0.998f * h; x1 = y1;                     /* (its DC, from the bias) */
-        out[i] = lo + bq_run(&b->d_post, h);
+        h = y1 - x1 + r * h; x1 = y1;                     /* (its DC, from the lopsidedness) */
+        out[i] = lo + bq_run(&b->d_post2, bq_run(&b->d_post, h));
     }
+    b->d_mean = m;
     b->d_lo = lo; b->d_y = y1; b->dcb_x1 = x1; b->dcb_y1 = h;
 }
 
