@@ -445,7 +445,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         sm_set(&k->filt, 0.0f); sm_set(&k->lcut, 0.0f);
         uint32_t mu = r8(&r), qu = r8(&r), cu = r8(&r);
         if (t >= SEQ_NTRK) continue;                  /* (a track this firmware does not have) */
-        q->t[t].mute = (uint8_t)(mu != 0);
+        q->t[t].mute = (uint8_t)(mu & (SEQ_MUTED | SEQ_STOPPED));
         q->t[t].quant = (uint8_t)(qu > 100 ? 100 : qu); q->t[t].qgrid = 0;
         q->t[t].cur = (uint8_t)(cu < SEQ_NPAT ? cu : 0); q->t[t].next = SEQ_NONE;
         for (int i = 0; i < SEQ_NPAT; i++) { q->t[t].pat[i].n = 0; q->t[t].pat[i].nlock = 0; q->t[t].pat[i].steps = 16; q->t[t].pat[i].made = 0; }

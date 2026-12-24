@@ -70,7 +70,7 @@ static gb_sound S __attribute__((section(".lowbss")));   /* (snd_init clears it)
 static gb_bus busA __attribute__((section(".bootbss"))), busB __attribute__((section(".bootbss")));
 static int32_t abuf[2 * HALF_FRAMES * 2] __attribute__((aligned(32), section(".bootbss")));
 static seq_t Q __attribute__((section(".lowbss")));
-static seq_hist HIST __attribute__((section(".lowbss")));         /* (seq_init clears what is read) */
+static seq_hist HIST;
 static int16_t pmem[GB_PUNCH_MEM] __attribute__((section(".lowbss")));   /* the master bus's lines (master_init clears) */
 static float base[NTRK][GB_NPARAM];          /* each sound's own values (a step's locks change the live ones) */
 static int sg_cur;                          /* SONG 2/2: the entry the knobs edit */
@@ -122,7 +122,7 @@ static int proj, flash_ok, saving, saving_shown, save_said, saving_snd, save_soo
 static int save_nocommit;                       /* (4.0) the next save writes the patterns as they are (SAVE + another key) */
 static uint8_t save_at_stop;                    /* (3.4.3) a save waiting for the stop (1 the autosave's, 2 asked for) */
 static int pat_arm = -1; static uint32_t t_pat_arm;      /* (LoVE: row * 5 + track + 1, 0 for the scene) */
-static int ln_top;                               /* (LoVE, Loup) LAUNCH: the first of the four scenes on the keys (ALGORITHM scrolls) */
+static int ln_top;                               /* (LoVE, Loup) LAUNCH: the first of the four scenes on the keys (SELECT scrolls) */
 static int8_t ln_hk, ln_srow, ln_sone; static uint8_t ln_used;   /* LAUNCH: the key held + 1 (0 none: in .bss), its clip; something copied meanwhile */
 #define ln_hold (ln_hk - 1)
 static int sp_sel;                                       /* (4.0) SAVE > PATTERNS: the pattern KNOB 1 picked */
@@ -388,6 +388,29 @@ static const struct { uint8_t b24; const char *name; } DIV[] = { { 3, "1/32" }, 
     { 12, "1/8" }, { 16, "1/4T" }, { 18, "1/8." }, { 24, "1/4" }, { 36, "1/4." } };
 #define NDIV ((int)(sizeof DIV / sizeof DIV[0]))
 static int dly_div = 6;                     /* a dotted eighth */
+/* the delay's memory: 0.74 s. A time past it is played half as long (or a quarter), still in time: that is what the screen
+ * says, and KNOB 1 passes over the times that do not fit at this tempo */
+static float rate_hz;
+#define DLY_MAX 32766.0f
+static float dly_frames(int b24) { return rate_hz * 60.0f / Q.bpm * (float)b24 * (1.0f / 24.0f); }
+COLD static int dly_real(void)              /* the time played, in DIV; -1: 1/32., under 31 BPM */
+{
+    int x = DIV[dly_div].b24, i = 0;
+    while (dly_frames(x) > DLY_MAX) { if (x & 1) return -1; x >>= 1; }
+    while (DIV[i].b24 != x) i++;
+    return i;
+}
+COLD static void dly_turn(int d)            /* the times, then the same ones in PING-PONG */
+{
+    int r = dly_real(), t = (r < 0 ? 0 : r) + NDIV * S.dly_pp, to = t;
+    for (int n = d < 0 ? -d : d; n > 0; n--) {
+        int u = to;
+        do u += d < 0 ? -1 : 1; while (u >= 0 && u < 2 * NDIV && dly_frames(DIV[u % NDIV].b24) > DLY_MAX);
+        if (u < 0 || u >= 2 * NDIV) break;
+        to = u;
+    }
+    if (to != t) { S.dly_pp = (uint8_t)(to >= NDIV); dly_div = to % NDIV; }
+}
 /* the delay's COLR and MIX, the reverb's DAMP, the chorus's rate: SLOOP's 0..127 (GLO > DLY, REV/CHO) */
 static uint8_t fxv[4] = { 70, 90, 60, 40 };
 static void fxv_apply(void)
@@ -397,7 +420,6 @@ static void fxv_apply(void)
 }
 /* each track's factory sound (presets.c); -1 none; -2 - k: preset k, since edited */
 static int preset_origin(int p) { return p >= 0 ? p : p <= -2 ? -p - 2 : -1; }
-static float rate_hz;
 static uint32_t lsb = 60;
 
 static char *put_u(char *p, uint32_t v) { char t[12]; int n = 0; do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v); while (n) *p++ = t[--n]; return p; }
@@ -2144,7 +2166,8 @@ COLD static void fill_view(ui_view *v)
             v->knob[2].label = 0; v->knob[3].label = 0;
         } else if (pg == PG_FX2) {
             v->page = UI_FX;
-            knob(v, 0, S.dly_pp ? "PING" : "TIME", DIV[dly_div].name, (dly_div + NDIV * S.dly_pp) * 100 / (2 * NDIV - 1), 0);   /* past 1/4.: the same times, PING-PONG */
+            int dr = dly_real();
+            knob(v, 0, S.dly_pp ? "PING" : "TIME", dr < 0 ? "1/32." : DIV[dr].name, ((dr < 0 ? 0 : dr) + NDIV * S.dly_pp) * 100 / (2 * NDIV - 1), 0);   /* past 1/4.: the same times, PING-PONG */
             knob_n(v, 1, "FDBK", v->dly_fb, v->dly_fb);
             knob_n(v, 2, "TONE", fxv[0] * 100 / 127, fxv[0] * 100 / 127); knob_n(v, 3, "MIX", fxv[1] * 100 / 127, fxv[1] * 100 / 127);
         } else if (pg == PG_FX3) {                                /* the reverb's SIZE and DAMP, the chorus's rate and depth */
@@ -3610,7 +3633,7 @@ COLD static int ml_cc(int cc, int val)                  /* a CC: learned now, or
 static uint32_t rm_held, rm_pr, rm_rel;
 /* (LoVE, Loup: "quand on bouge un paramètre on voit le paramètre bouger sur la page associée") a value set from the
  * web editor: its track chosen, the sound's page that has it shown, its knob turned (the big value a moment) */
-static uint8_t grp_last[16]; COLD static void select_track(int t); COLD static void pat_go(int w, int held, int one);
+static uint8_t grp_last[16]; COLD static void select_track(int t); COLD static void pat_go(int w, int held, int one); COLD static void clip_back(int one);
 COLD __attribute__((noinline)) static void ed_follow(int t, int k)
 {
     static const uint8_t L[] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2, PG_ENV, PG_HADSR, PG_ENVDEST, PG_LFO, PG_LFO3, PG_LFODEST,
@@ -4486,7 +4509,7 @@ COLD static void ed_request(void)
                 else if (b == 8 && !is_drum(a)) { gb_patch_set(&k->patch, SP_DIST, c); base[a][SP_DIST] = k->patch.p[SP_DIST]; }
             } break;
         case 5: if (a < 2) transport(a); else transport(!Q.playing); break;                              /* PLAY */
-        case 6: if (b < SEQ_NPAT) seq_queue(&Q, a < NTRK ? a : -1, b); break;                            /* a pattern, next */
+        case 6: if (b < SEQ_NPAT) { int one = a < NTRK ? a : -1; seq_queue(&Q, one, b); clip_back(one); } break;   /* a pattern, next */
         case 7: if (a < 27) { mfx_key = a; snd_punch(&S, punch_of_key(a)); } else { mfx_key = -1; if (punch_key < 0) snd_punch(&S, -1); } break;
         case 8: ed_mst = a < 127 ? a : -1; break;                                                         /* the master */
         case 9: if (a < NTRK && a != trk) select_track(a); break;
@@ -4536,7 +4559,7 @@ COLD static void ed_request(void)
         uint8_t *q = o + 45;
         for (int t = 0; t < NTRK; t++, q += 22) {
             const gb_track *k = &S.trk[t]; const seq_track *st = &Q.t[t];
-            q[0] = st->cur; q[1] = st->next; q[2] = st->mute; q[3] = solo[t];
+            q[0] = st->cur; q[1] = st->next; q[2] = st->mute != 0; q[3] = solo[t];
             q[4] = (uint8_t)(k->level.tgt * 127.0f + 0.5f); q[5] = (uint8_t)(k->pan.tgt * 127.0f + 0.5f);
             q[6] = (uint8_t)(k->send_cho.tgt * 127.0f + 0.5f); q[7] = (uint8_t)(k->send_dly.tgt * 127.0f + 0.5f); q[8] = (uint8_t)(k->send_rev.tgt * 127.0f + 0.5f);
             q[9] = (uint8_t)(k->filt.tgt * 63.0f + 64.5f); q[10] = k->patch.engine; ed_w16(q + 11, preset_of[t] < -1 ? 0x8000 | preset_origin(preset_of[t]) : preset_of[t] < 0 ? 0xFFFF : preset_of[t]);
@@ -4769,6 +4792,17 @@ COLD static void erase_pass(void)
 static const char NO_ROOM[] = "CLIP MEMORY FULL";      /* (a clip: 128 notes; the 64 share 4096, and 1024 locks) */
 /* LAUNCH: scene w (0..15), or track one's clip w, at the next bar, as it was left (an empty one: a new pattern, no notes,
  * the sound playing); held (PATTERNS' KNOB 4): what plays copied into it, notes and sound, then the project written */
+/* (LoVE, Loup) launched: a stopped clip back on the bar. A scene leaves the tracks muted by hand (GLO > MUTE) silent; a
+ * clip launched alone brings its track back */
+COLD static void clip_back(int one)
+{
+    for (int t = 0; t < NTRK; t++) {
+        seq_track *q = &Q.t[t];
+        if ((one >= 0 && t != one) || !q->mute) continue;
+        if (one >= 0) q->mute = SEQ_STOPPED;
+        if (!Q.playing) q->mute &= (uint8_t)~SEQ_STOPPED; else if (q->mute & SEQ_STOPPED) q->cue = 2;
+    }
+}
 COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, -1 every track: the scene) */
 {
     int from = Q.t[one >= 0 ? one : trk].cur, empty = 1, into = 0;
@@ -4793,7 +4827,7 @@ COLD static void pat_go(int w, int held, int one)    /* (one: that track alone, 
         if (pat_used(t, w)) empty = 0;
     }
     seq_queue(&Q, one, w);
-    for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && Q.t[t].mute) { if (Q.playing) Q.t[t].cue = 2; else seq_mute(&Q, t, 0); }   /* (a stopped clip: back on the bar) */
+    clip_back(one);
     if (w != from) { if (empty) p = put_s(p, ": NEW"); p = put_s(p, Q.playing ? " ON THE BAR" : ""); }
     *p = 0; say(b);
 }
@@ -4831,18 +4865,33 @@ static int ln_key(int k, int *row, int *one)
 /* (LoVE, Loup) LAUNCH, a clip (or a scene) held + a knob: KNOB 1 ERASE (an empty cell again), KNOB 2 LENGTH x2 / half,
  * KNOB 3 PITCH (semitones, not the drums), KNOB 4 SHIFT (a step later / earlier); a clip's hold: one undo (EDIT + OCT-) */
 static int8_t ln_acc[2];                             /* (PITCH, SHIFT: the hold's sums, shown) */
+static int8_t ln_er;                                 /* a scene's ERASE asked once: its row + 1 */
+/* what the last ERASE took beside the notes: its gesture (seq_hist.g), the clips' names, the tracks it stopped (bits) */
+static struct { uint16_t g; uint8_t row, stop; char nm[NTRK][PRJ_CLN]; } er;
 COLD static void ln_knob(int kn, int d)
 {
     int row = ln_srow, one = ln_sone, any = 0, full = 0;
     if (kn == 2 && one >= 0 && is_drum(one)) return;
     ln_used = 1;
-    if (one >= 0 && !Q.batch) { Q.batch = 1; Q.batch_done = 0; }
+    if (kn == 0 && one < 0) {                         /* (a whole scene: asked again; a turn that goes on is not the answer) */
+        static uint32_t t_er; uint32_t now = time_ticks(), dt = now - t_er; int has = 0;
+        for (int t = 0; t < NTRK; t++) { const seq_pat *q = &Q.t[t].pat[row]; has |= q->n | q->nlock | q->made; }
+        if (!has) return;
+        t_er = now;
+        if (ln_er != row + 1 || dt < 300000u * lsb || dt > 3000000u * lsb) {
+            ln_er = (int8_t)(row + 1); char b[32]; *put_u(put_s(b, "AGAIN: ERASE SCENE "), (uint32_t)row + 1u) = 0; say_imp(b); return;
+        }
+        ln_er = 0;
+    }
+    if (!Q.batch) { Q.batch = 1; Q.batch_done = 0; }
     for (int t = 0; t < NTRK; t++) {
         if (one >= 0 && t != one) continue;
         if (kn == 0) {
-            if (seq_pat_erase(&Q, t, row)) any = 1;
-            memset(cln[t][row], 0, PRJ_CLN);   /* (its name too) */
-            if (Q.t[t].cur == row && Q.playing) seq_mute(&Q, t, 1);   /* (the clip playing: stopped, as in Live) */
+            if (!seq_pat_erase(&Q, t, row)) continue;
+            if (!any) er.stop = 0;
+            any = 1; er.g = HIST.g; er.row = (uint8_t)row;
+            memcpy(er.nm[t], cln[t][row], PRJ_CLN); memset(cln[t][row], 0, PRJ_CLN);   /* (its name too) */
+            if (Q.t[t].cur == row && Q.playing && !(Q.t[t].mute & SEQ_STOPPED)) { Q.t[t].mute |= SEQ_STOPPED; er.stop |= (uint8_t)(1u << t); }   /* (the clip playing: stopped, as in Live) */
         }
         if (kn == 1 && !seq_resize_at(&Q, t, row, d)) full = 1;
         if (kn == 2 && !is_drum(t)) seq_transpose_at(&Q, t, row, d);
@@ -4858,6 +4907,25 @@ COLD static void ln_knob(int kn, int d)
     else { p = put_s(p, kn == 2 ? " · PITCH " : " · SHIFT "); *p++ = *ac < 0 ? '-' : '+'; p = put_u(p, (uint32_t)(*ac < 0 ? -*ac : *ac)); }
     *p = 0; say(b);
 }
+/* EDIT + OCT- / OCT+: the last gesture undone / redone, whole; what it touched said (HALO 3, SCENE 3); an ERASE's names
+ * and stops with it */
+COLD static void undo_redo(int redo)
+{
+    int a = HIST.n_undo;
+    if (!(redo ? seq_redo(&Q) : seq_undo(&Q))) { say_bad(redo ? "NOTHING TO REDO" : "NOTHING TO UNDO"); return; }
+    int z = HIST.n_undo; if (z < a) { int x = a; a = z; z = x; }
+    const seq_snap *h = &HIST.h[a]; int many = 0;
+    for (int i = a; i < z; i++) {
+        int t = HIST.h[i].trk; many |= t != h->trk;
+        if (h->g != er.g || HIST.h[i].pat != er.row) continue;
+        for (int c = 0; c < PRJ_CLN; c++) { char x = cln[t][er.row][c]; cln[t][er.row][c] = er.nm[t][c]; er.nm[t][c] = x; }
+        if (!((er.stop >> t) & 1u) || Q.t[t].cur != er.row) continue;
+        if (redo) Q.t[t].mute |= SEQ_STOPPED; else if (Q.playing) Q.t[t].cue = 2; else Q.t[t].mute &= (uint8_t)~SEQ_STOPPED;
+    }
+    Q.batch_done = 0;                                 /* (an edit in the same hold: a gesture of its own) */
+    char b[40], *p = put_s(b, redo ? "REDONE: " : "UNDONE: ");
+    p = put_s(p, many ? "SCENE" : TRK_NAME[h->trk]); *p++ = ' '; p = put_u(p, (uint32_t)h->pat + 1u); *p = 0; say(b);
+}
 /* the clip (or scene) held copied into this one, notes and sound (over a written one: the key again within 3 s) */
 COLD static void ln_copy(int row, int one)
 {
@@ -4868,6 +4936,7 @@ COLD static void ln_copy(int row, int one)
     for (int t = 0; t < NTRK; t++) if ((one < 0 || t == one) && (pat_used(t, row) || row == Q.t[t].cur)) over = 1;
     if (over && pat_arm != arm) { pat_arm = arm; t_pat_arm = time_ticks(); char b[32], *p = put_s(b, "AGAIN: OVER "); p = put_u(p, (uint32_t)row + 1u); *p = 0; say_imp(b); return; }
     pat_arm = -1;
+    Q.batch = 1; Q.batch_done = 0;                    /* (a scene copied: one undo) */
     for (int t = 0; t < NTRK; t++) {
         if (one >= 0 && t != one) continue;
         int cur = Q.t[t].cur;
@@ -4876,6 +4945,7 @@ COLD static void ln_copy(int row, int one)
         if (src == cur) ps_take(&PS, t, row, &S.trk[t].patch, base[t], preset_of[t]); else ps_copy(&PS, t, src, row);
         if (row == cur) { ps_give(&PS, t, row, &S.trk[t].patch, base[t], &preset_of[t]); commit_trk(t); }   /* (into the one playing: it plays so now) */
     }
+    Q.batch_done = 0;
     save_nocommit = 1; save_soon = 1; t_save_soon = time_ticks() - 1600001u * lsb; save_key = one >= 0 ? 4 * one + ((row - ln_top) & 3) : -1; saved_kind = 0;
     char b[40], *p = one >= 0 ? put_s(put_s(b, TRK_NAME[one]), " ") : put_s(b, "SCENE "); p = put_u(p, (uint32_t)src + 1u);
     p = put_s(p, " → "); p = put_u(p, (uint32_t)row + 1u); *p = 0; say(b);
@@ -4967,7 +5037,7 @@ COLD static void keys(void)
                     q->cue = q->cue == 1 ? 0 : 1;
                     char b[32], *p = put_s(b, TRK_NAME[ln_sone]); p = put_s(p, q->cue ? " STOPS ON THE BAR" : " PLAYS ON"); *p = 0; say(b);
                 } else if (q && ln_srow == q->cur && q->mute && q->next == SEQ_NONE) {   /* stopped: back, from its start, on the bar */
-                    if (Q.playing) q->cue = 2; else seq_mute(&Q, ln_sone, 0);
+                    clip_back(ln_sone);
                 } else pat_go(ln_srow, 0, ln_sone);
             }
         }
@@ -5036,7 +5106,7 @@ COLD static void keys(void)
             }
             if (!ln_key(k, &row, &one)) continue;
             if (ln_hold >= 0) { if (k != ln_hold) { ln_used = 1; ln_copy(row, one); } continue; }
-            ln_hk = (int8_t)(k + 1); ln_used = 0; ln_acc[0] = ln_acc[1] = 0; ln_srow = (int8_t)row; ln_sone = (int8_t)one;
+            ln_hk = (int8_t)(k + 1); ln_used = 0; ln_er = 0; ln_acc[0] = ln_acc[1] = 0; ln_srow = (int8_t)row; ln_sone = (int8_t)one;
             continue;
         }
         if (L & (1u << BTN_SEL)) {                           /* KEY: any key sets the key of the song */
@@ -5197,7 +5267,7 @@ COLD static void buttons(void)
         case BTN_OCT_DOWN:
             if (punch_on()) layer_used = 1;                  /* (FX: the reverb throw, above) */
             else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(OM_SPLIT); }   /* (LoVE) HALO: SPLIT on, off (SEL + OCT+: OMNI) */
-            else if (lay_on(BTN_EDIT)) { layer_used = 1; if (seq_undo(&Q)) say("UNDONE"); else say_bad("NOTHING TO UNDO"); }
+            else if (lay_on(BTN_EDIT)) { layer_used = 1; undo_redo(0); }
             else if (hold_step >= 0) {
                 for (int si = -1; si < 16; si++) { int st = si < 0 ? hold_step : ((hold_more >> si) & 1u) ? hold_page * 16 + si : -1; if (st < 0) continue; seq_step_reset(&Q, trk, st); seq_step_nudge(&Q, trk, st, 0); }
                 hold_erase = 0;
@@ -5214,7 +5284,7 @@ COLD static void buttons(void)
             if (punch_on()) layer_used = 1;                  /* (FX: the echo throw) */
             else if (lay_on(BTN_GLO)) { layer_used = 1; ml_on = (uint8_t)!ml_on; ml_pick = 0; say(ml_on ? "MIDI LEARN: TURN A KNOB" : "MIDI LEARN DONE"); }   /* (5.44: was GLO + F#3) */
             else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(OM_OMNI); }   /* (LoVE) HALO: OMNI on, off (SEL + OCT-: SPLIT) */
-            else if (lay_on(BTN_EDIT)) { layer_used = 1; if (seq_redo(&Q)) say("REDONE"); else say_bad("NOTHING TO REDO"); }
+            else if (lay_on(BTN_EDIT)) { layer_used = 1; undo_redo(1); }
             else if (hold_step >= 0) {                       /* the step's condition, the next one */
                 hold_erase = 0;
                 int c; seq_step_info(&Q, trk, hold_step, &c, 0);
@@ -5638,7 +5708,7 @@ COLD __attribute__((noinline)) static void motion_rec(int k)
     else { int m = k - SEQ_LK_LEVEL; float x = mix_of(trk, m)->tgt; if ((mix_held[trk] >> m) & 1u) mix_own[trk][m] = x; v = (int)((m == 5 ? (x + 1.0f) * 0.5f : x) * 255.0f + 0.5f); }
     const seq_pat *p = &Q.t[trk].pat[Q.t[trk].cur];
     if (seq_lock_get(&Q, trk, st, k) < 0 && p->nlock >= SEQ_LOCKS) { if (mo_said != 2) say_bad("MOTION: LOCKS FULL"); mo_said = 2; return; }
-    uint8_t b = Q.batch, bd = Q.batch_done; Q.batch = Q.batch_done = 1;   /* (the take's own undo, seq_record: not one a lock, which emptied the three kept) */
+    uint8_t b = Q.batch, bd = Q.batch_done; Q.batch = 1; Q.batch_done = 0xFF;   /* (the take's own undo, seq_record: not one a lock, which emptied the three kept) */
     seq_lock_set(&Q, trk, st, k, v);
     Q.batch = b; Q.batch_done = bd;
     if (!mo_said) { say("MOTION REC"); mo_said = 1; }
@@ -5764,8 +5834,12 @@ COLD static void encoders(void)
             }
             continue;
         }
-        if (e == ENC_ALGORITHM && ((L & (1u << BTN_SAVE)) || (!L && sticky == PG_SONG))) {   /* (LoVE, Loup) LAUNCH: the grid scrolled */
+        if (e == ENC_SELECT && ((L & (1u << BTN_SAVE)) || (!L && sticky == PG_SONG))) {   /* (LoVE, Loup 2026-12-24) LAUNCH: SELECT scrolls the scenes */
             ln_top = ln_top + d < 0 ? 0 : ln_top + d > SEQ_NPAT - 4 ? SEQ_NPAT - 4 : ln_top + d; if (L) layer_used = 1; continue;
+        }
+        if (e == ENC_ALGORITHM && ((L & (1u << BTN_SAVE)) || (!L && sticky == PG_SONG))) {   /* what SELECT did there: right, the SONG screen; SAVE held, the tempo */
+            if (L) { layer_used = 1; tempo(Q.bpm + (float)d); } else if (d > 0 && ln_hold < 0) sticky = PG_SONG2;
+            continue;
         }
         if (e == ENC_ALGORITHM) {
             /* (3.3.8) it stops at the first and the last track (two testers: going round made track 4 hard to reach live) */
@@ -5935,7 +6009,6 @@ COLD static void encoders(void)
         if ((L & (1u << BTN_SAVE)) || (!L && sticky == PG_SONG)) {  /* SONG: KNOB 1 the track's sound to all its patterns */
             if (L) layer_used = 1;
             if (kn >= 0 && ln_hold >= 0) { ln_knob(kn, d); continue; }   /* (LoVE, Loup) a clip held + a knob */
-            if (e == ENC_SELECT) { if (!L && d > 0) sticky = PG_SONG2; else tempo(Q.bpm + (float)d); }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
@@ -6112,7 +6185,7 @@ COLD static void encoders(void)
         }
         if (pg == PG_FX2 || pg == PG_FX3) {
             int fk = -1;
-            if (pg == PG_FX2 && kn == 0) { int t = dly_div + NDIV * S.dly_pp + d; t = t < 0 ? 0 : t > 2 * NDIV - 1 ? 2 * NDIV - 1 : t; S.dly_pp = (uint8_t)(t >= NDIV); dly_div = t % NDIV; }
+            if (pg == PG_FX2 && kn == 0) dly_turn(d);
             if (pg == PG_FX2 && kn == 1) { float f = S.dly_fb + 0.01f * (float)da; S.dly_fb = f < 0.0f ? 0.0f : f > 0.95f ? 0.95f : f; }
             if (pg == PG_FX3 && kn == 0) { float f = S.rev_fb + 0.01f * (float)da; S.rev_fb = f < 0.3f ? 0.3f : f > 0.97f ? 0.97f : f; }
             if (pg == PG_FX3 && kn == 3) S.cho_depth = clamp01(S.cho_depth + 0.01f * (float)da);
@@ -6314,8 +6387,8 @@ COLD __attribute__((noinline)) static void ui_round(void)
     }
     {                                               /* the delay's time follows the tempo */
         static float dly_want;
-        float want = rate_hz * 60.0f / Q.bpm * (float)DIV[dly_div].b24 * (1.0f / 24.0f);
-        while (want > 32766.0f) want *= 0.5f;       /* (past the delay's memory, 0.74 s: half as long, still in time) */
+        float want = dly_frames(DIV[dly_div].b24);
+        while (want > DLY_MAX) want *= 0.5f;        /* (dly_real says it) */
         if (S.pk.fx == PK_ECHO) dly_want = 0.0f;    /* (ECHO held: its own time; the tempo's again once let go) */
         else if (want != dly_want) { dly_want = want; sm_set(&S.dly_time, want); }
     }

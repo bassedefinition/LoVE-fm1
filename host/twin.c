@@ -291,12 +291,12 @@ static void open_menu(int sec)              /* (LoVE 5.28) HOME held: the menu; 
 }
 static void proj_key(int w)                 /* (LoVE 5.27) HOME's OPEN NEW SAVE keys gone: SAVE > PROJECT's knobs */
 {
-    if (sticky != PG_PROJ) { tap(B_SAVE); wait_ms(80); turn(ENC_SELECT, 2); wait_ms(80); }
+    if (sticky != PG_PROJ) { tap(B_SAVE); wait_ms(80); turn(ENC_ALGORITHM, 1); wait_ms(60); turn(ENC_SELECT, 1); wait_ms(80); }
     turn(w == HK_SAVE ? ENC_KNOB1 : w == HK_NEW ? ENC_KNOB2 : ENC_KNOB3, 1);
 }
 static void proj_save_keys(void)
 {
-    if (sticky != PG_PROJ) { tap(B_SAVE); wait_ms(80); turn(ENC_SELECT, 1); wait_ms(60); turn(ENC_SELECT, 1); wait_ms(80); }   /* (LoVE 5.27: SAVE = LAUNCH; SELECT: SONG, PROJECT) */
+    if (sticky != PG_PROJ) { tap(B_SAVE); wait_ms(80); turn(ENC_ALGORITHM, 1); wait_ms(60); turn(ENC_SELECT, 1); wait_ms(80); }   /* (LoVE 5.27: SAVE = LAUNCH; SELECT: SONG, PROJECT) */
     turn(ENC_KNOB1, 1);
 }
 static void save_and_wait(void)
@@ -1468,13 +1468,14 @@ static void sc_fx(void)
         base_from_sound(); wait_ms(700);
     }
     EXPECT(!tw_wild, "the effects went beyond full scale");
-    /* (LoVE) DLY: TIME past 1/4. turns PING-PONG on (PING), back down off; the time kept */
+    /* (LoVE) DLY: TIME past 1/4. turns PING-PONG on (PING), back down off; the longest time that fits */
+    int dl = NDIV - 1; while (dly_frames(DIV[dl].b24) > DLY_MAX) dl--;
     open_pg(B_FX, PG_FX2);
     EXPECT(sticky == PG_FX2 && !S.dly_pp, "DLY: page %d, ping-pong %d", sticky, S.dly_pp);
     turn(ENC_KNOB1, 30); wait_ms(1500); shot("dly-ping");
-    EXPECT(S.dly_pp && dly_div == NDIV - 1 && !tw_wild, "DLY: ping-pong %d, time %d", S.dly_pp, dly_div);
-    turn(ENC_KNOB1, -NDIV);
-    EXPECT(!S.dly_pp && dly_div == NDIV - 1, "DLY: ping-pong %d, time %d", S.dly_pp, dly_div);
+    EXPECT(S.dly_pp && dly_div == dl && !tw_wild, "DLY: ping-pong %d, time %d", S.dly_pp, dly_div);
+    turn(ENC_KNOB1, -dl - 1);
+    EXPECT(!S.dly_pp && dly_div == dl, "DLY: ping-pong %d, time %d", S.dly_pp, dly_div);
     tap(B_PLAY);
 }
 /* protocol 2 (3.1.5): the editor's LIVE page, its sequencer (cond, ratchet, locks), the song, the settings, the lists */
@@ -1534,7 +1535,7 @@ static void sc_vis(void)
     /* SAVE on the SONG pages (3.1.6): tapped, the song saved and the page kept, as SLOOP 2.8.5's SONG screen */
     /* (LoVE PR #107) SAVE tapped on TRACKS: LAUNCH; SAVE on it: PROJECT */
     tap(B_SAVE); wait_ms(700); EXPECT(sticky == PG_SONG, "SAVE tapped: not LAUNCH (%d)", sticky);
-    turn(ENC_SELECT, 2); wait_ms(300); EXPECT(sticky == PG_PROJ, "LAUNCH, SELECT right x 2: not PROJECT (page %d)", sticky);   /* (LoVE 5.27) */
+    turn(ENC_ALGORITHM, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(300); EXPECT(sticky == PG_PROJ, "LAUNCH, ALGORITHM then SELECT right: not PROJECT (page %d)", sticky);   /* (LoVE 5.27) */
     m = msg_mark(); turn(ENC_KNOB1, 1); EXPECT(wait_msg(m, "SAVED", 4000) && sticky == PG_PROJ, "PROJECT > SAVE: not saved (page %d)", sticky); wait_saved(3000);
     tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS, "HOME from the SONG pages: not TRACKS");
 }
@@ -1845,7 +1846,7 @@ static void sc_scenes(void)
     note(0, 0, 60, 100, 1); note(3, 0, 36, 100, 1); tap(B_PLAY); wait_ms(600);
     tap(B_SAVE); wait_ms(400); EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky); shot("scenes");
     check_project_roundtrip("scenes");
-    turn(ENC_ALGORITHM, 1); wait_ms(300); shot("scenes2");
+    turn(ENC_SELECT, 1); wait_ms(300); shot("scenes2");
     tap(B_PLAY);
 }
 /* (4.0.4, Sam) SAVE > PROJECT, the 3rd SAVE page: SAVE (KNOB 4) writes the project; NEW (KNOB 2) asks, then does it */
@@ -1854,7 +1855,7 @@ static void sc_saveproj(void)
     boot_wait(); wait_ms(800);
     tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE on TRACKS: not LAUNCH (%d)", sticky); shot("launch");
     tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE again: not LAUNCH, its first page (%d)", sticky);   /* (LoVE 5.27, Loup) */
-    turn(ENC_SELECT, 1); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "LAUNCH, SELECT right x 2: not PROJECT (%d)", sticky); shot("project");
+    turn(ENC_ALGORITHM, 1); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "LAUNCH, ALGORITHM then SELECT right: not PROJECT (%d)", sticky); shot("project");
     turn(ENC_KNOB1, 1); for (int i = 0; i < 400 && !(proj_used && !saving); i++) wait_ms(10); wait_ms(300);
     EXPECT(proj_used && !saving, "PROJECT > SAVE: nothing saved (used %d, saving %d)", proj_used, saving);
     tempo(130.0f); wait_ms(100);
@@ -1862,10 +1863,10 @@ static void sc_saveproj(void)
     wait_ms(500); turn(ENC_KNOB2, 1); wait_ms(400);
     EXPECT(Q.bpm < 125.0f, "PROJECT > NEW asked again: not a new project (%.0f BPM)", Q.bpm);
     tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE on PROJECT: not LAUNCH again (%d)", sticky);
-    turn(ENC_SELECT, 2); wait_ms(200); EXPECT(sticky == PG_PROJ, "SELECT: not PROJECT (%d)", sticky);
+    turn(ENC_ALGORITHM, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "SELECT: not PROJECT (%d)", sticky);
     turn(ENC_SELECT, -1); wait_ms(200); EXPECT(sticky == PG_SONG2, "PROJECT, SELECT left: not SONG 2/3 (%d)", sticky);
     turn(ENC_SELECT, -1); wait_ms(200); EXPECT(sticky == PG_SONG, "SONG 2/3, SELECT left: not SONG 1/3 (%d)", sticky);
-    turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_SONG2, "SONG 1/3, SELECT right: not SONG 2/3 (%d)", sticky);
+    turn(ENC_ALGORITHM, 1); wait_ms(200); EXPECT(sticky == PG_SONG2, "SONG 1/3, ALGORITHM right: not SONG 2/3 (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_PROJ, "SONG 2/3, SELECT right: not PROJECT (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_USER, "PROJECT, SELECT right: not USER (%d)", sticky);
     tap(B_EDIT); wait_ms(200); for (int i = 0; i < 4; i++) { tap(B_SAVE); wait_ms(200); EXPECT(sticky == PG_SONG, "SAVE taps: not LAUNCH (%d)", sticky); }
@@ -3223,6 +3224,7 @@ static void ft_play(double step_ms, double rec_ms, int bars, int *bad, int *n_ev
 /* 3.3.8: a save while it plays: the flash window off for an erase silences what is read from the flash (samples,
  * kits): a stutter. The next save's bank erased beforehand (stopped, untouched): a save then writes pages only */
 /* (LoVE, Loup) LAUNCH, a clip held + a knob: KNOB 1 ERASE, KNOB 2 LENGTH, KNOB 3 PITCH, KNOB 4 SHIFT; undo EDIT + OCT- */
+#define SAID(t) EXPECT(info_live && !strcmp(info, t), "the screen says '%s', not '%s'", info, t)
 static void sc_clipknobs(void)
 {
     boot_wait();
@@ -3246,6 +3248,27 @@ static void sc_clipknobs(void)
     uint32_t m = msg_mark(); ck = clip_key(a, 0);
     keydown(ck); wait_ms(200); turn(ENC_KNOB2, 1); wait_ms(100); keyup(ck); wait_ms(200);
     EXPECT(said_since(m, "CLIP MEMORY FULL") && Q.t[a].pat[0].n == SEQ_PATEV && Q.t[a].pat[0].steps == 2 * st, "SIZE x2 on 81 notes: %d copied out of sight, nothing said", Q.t[a].pat[0].n);
+    /* (2026-12-24) a whole scene: one click asks, a second one erases; one undo gives its 4 clips, their names and what
+     * played back, and says so */
+    new_project(0); wait_ms(200);
+    for (int t = 0; t < NTRK; t++) { seq_add(&Q, t, 0, SEQ_TPS, 48 + t, 100); cln[t][0][0] = (char)('A' + t); }
+    seq_mute(&Q, POS[1], 1); tap(B_PLAY); wait_ms(200); tap(B_SAVE); wait_ms(300); ck = scene_key(0); keydown(ck); wait_ms(200);
+    m = msg_mark(); turn(ENC_KNOB1, 1); wait_ms(60); turn(ENC_KNOB1, 1); wait_ms(60); turn(ENC_KNOB1, 1); wait_ms(100);
+    EXPECT(Q.t[0].pat[0].n == 1 && said_since(m, "AGAIN: ERASE SCENE 1"), "a scene held + KNOB 1, a quick turn: erased unasked (%d notes)", Q.t[0].pat[0].n); shot("clipknobs-scene-again");
+    wait_ms(500); turn(ENC_KNOB1, 1); wait_ms(100); keyup(ck); wait_ms(200);
+    for (int t = 0; t < NTRK; t++) EXPECT(!pat_used(t, 0) && !cln[t][0][0] && (Q.t[t].mute & SEQ_STOPPED), "scene erased: track %d has %d notes, mute %d", t, Q.t[t].pat[0].n, Q.t[t].mute);
+    press(B_EDIT); wait_ms(100); tap(B_OCTD); wait_ms(100); wait_ms(100); SAID("UNDONE: SCENE 1"); release(B_EDIT); wait_ms(2600);
+    for (int t = 0; t < NTRK; t++) EXPECT(Q.t[t].pat[0].n == 1 && Q.t[t].pat[0].ev[0].note == 48 + t && cln[t][0][0] == 'A' + t && Q.t[t].mute == (t == POS[1] ? SEQ_MUTED : 0),
+                                          "scene's erase undone: track %d has %d notes, name %c, mute %d", t, Q.t[t].pat[0].n, cln[t][0][0] ? cln[t][0][0] : '-', Q.t[t].mute);
+    /* a scene launched: what is muted by hand stays so, a stopped clip comes back; that clip launched alone: its track back */
+    seq_step_toggle(&Q, 0, 4, 60, 100); seq_copy(&Q, 0, 0, 1); tap(B_SAVE); wait_ms(200);
+    for (int t = 0; t < NTRK; t++) if (t != POS[1]) Q.t[t].mute = SEQ_STOPPED;
+    tapkey(scene_key(1)); for (int i = 0; i < 500 && Q.t[0].cur != 1; i++) wait_ms(10); wait_ms(50);
+    for (int t = 0; t < NTRK; t++) EXPECT(Q.t[t].cur == 1 && Q.t[t].mute == (t == POS[1] ? SEQ_MUTED : 0), "scene 2 launched: track %d on %d, mute %d", t, Q.t[t].cur + 1, Q.t[t].mute);
+    tapkey(clip_key(POS[1], 1)); for (int i = 0; i < 500 && Q.t[POS[1]].mute; i++) wait_ms(10);
+    EXPECT(!Q.t[POS[1]].mute, "HALO's clip launched alone: its track still muted");
+    /* SAVE held: ALGORITHM the tempo, SELECT the scenes */
+    { float b0 = Q.bpm; press(B_SAVE); wait_ms(150); turn(ENC_ALGORITHM, 2); turn(ENC_SELECT, 1); wait_ms(100); EXPECT(Q.bpm == b0 + 2.0f && ln_top == 1, "SAVE held: tempo %.0f (%.0f + 2), scenes from %d", Q.bpm, b0, ln_top + 1); release(B_SAVE); wait_ms(100); }
 }
 /* (LoVE, Loup: as in Live) a clip keeps its changes when left for another; held + the F# on the right: back as it was
  * when launched or last saved, its sound too */
@@ -3295,9 +3318,9 @@ static void sc_sections(void)
     tapkey(scene_key(0)); wait_ms(200); keyup(sk2); wait_ms(100); release(B_SAVE); wait_saved(5000);
     EXPECT(Q.t[t].pat[0].n == 2 && Q.t[t].pat[0].ev[0].note == 67 && Q.t[t].pat[0].ev[1].note == 69,
            "the key again: pattern 1 is not what played (%d notes, %d)", Q.t[t].pat[0].n, Q.t[t].pat[0].ev[0].note);
-    /* LAUNCH, SELECT right: the SONG screen */
-    tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(200); turn(ENC_SELECT, 1); wait_ms(200);
-    EXPECT(sticky == PG_SONG2, "LAUNCH, SELECT right: not the SONG screen (%d)", sticky);
+    /* LAUNCH, ALGORITHM right: the SONG screen */
+    tap(B_HOME); wait_ms(200); tap(B_SAVE); wait_ms(200); turn(ENC_ALGORITHM, 1); wait_ms(200);
+    EXPECT(sticky == PG_SONG2, "LAUNCH, ALGORITHM right: not the SONG screen (%d)", sticky);
     tapkey(white_key[1]); wait_ms(200); EXPECT(Q.song_rec, "SONG screen, key 2: no SONG REC"); tapkey(white_key[1]); wait_ms(200);
     tap(B_HOME); wait_ms(200);
     /* (LoVE, Loup) LAUNCH, hands free: SAVE tapped on TRACKS; a press, the scene on the bar; 15 CLIPS; 9 COPY */
@@ -3308,15 +3331,15 @@ static void sc_sections(void)
     EXPECT(Q.t[t].next == 3 || Q.t[t].cur == 3, "LAUNCH, scene 4: not queued (next %d)", Q.t[t].next);
     { int c3 = Q.t[POS[2]].cur; tapkey(clip_key(POS[2], 2)); wait_ms(300);
       EXPECT((Q.t[POS[2]].next == 2 || Q.t[POS[2]].cur == 2) && (Q.t[t].next == 3 || Q.t[t].cur == 3), "LAUNCH, ACID's clip 3: not queued alone (ACID %d, was %d)", Q.t[POS[2]].next, c3); }
-    { int t0 = trk; turn(ENC_ALGORITHM, 2); wait_ms(200); EXPECT(ln_top == 2 && trk == t0 && sticky == PG_SONG && V.page == UI_LAUNCH, "LAUNCH, ALGORITHM: not scrolled (%d)", ln_top);
-      shot("launch-scroll"); turn(ENC_ALGORITHM, -2); wait_ms(200); }
-    {   /* (LoVE, Loup 2026-12-21) 16 scenes: ALGORITHM to the last four, scene 16 launched, a clip copied there */
-      int d = POS[3]; turn(ENC_ALGORITHM, 20); wait_ms(200);
+    { int t0 = trk; turn(ENC_SELECT, 2); wait_ms(200); EXPECT(ln_top == 2 && trk == t0 && sticky == PG_SONG && V.page == UI_LAUNCH, "LAUNCH, SELECT: not scrolled (%d)", ln_top);
+      shot("launch-scroll"); turn(ENC_SELECT, -2); wait_ms(200); }
+    {   /* (LoVE, Loup 2026-12-21) 16 scenes: SELECT to the last four, scene 16 launched, a clip copied there */
+      int d = POS[3]; turn(ENC_SELECT, 20); wait_ms(200);
       EXPECT(ln_top == SEQ_NPAT - 4, "LAUNCH: the last scenes not reached (%d)", ln_top); shot("launch-16");
       int c = Q.t[d].cur;
       seq_copy(&Q, d, c, 15); tapkey(scene_key(15)); wait_ms(300);
       EXPECT(Q.t[d].pat[15].n == Q.t[d].pat[c].n && (Q.t[d].next == 15 || Q.t[d].cur == 15), "LAUNCH, scene 16: not queued (next %d, %d notes)", Q.t[d].next, Q.t[d].pat[15].n);
-      shot("launch-16-on"); turn(ENC_ALGORITHM, -20); wait_ms(200);
+      shot("launch-16-on"); turn(ENC_SELECT, -20); wait_ms(200);
       EXPECT(ln_top == 0, "LAUNCH: back to the first scenes (%d)", ln_top); tapkey(scene_key(3)); wait_ms(300); }
     { int d = POS[3], c = Q.t[d].cur, sk = scene_key(c); keydown(sk); wait_ms(300); EXPECT(ln_hold == sk, "LAUNCH, a scene held: not held"); shot("launch-copy");
       tapkey(scene_key(5)); wait_ms(200); keyup(sk); wait_ms(300);
@@ -4284,6 +4307,10 @@ static void sc_dlytime(void)
         float want = rate_hz * 60.0f / Q.bpm * (float)DIV[d].b24 / 24.0f, r = want / S.dly_time.tgt;
         EXPECT(S.dly_time.tgt < 32767.0f && (fabsf(r - 1.0f) < 0.001f || fabsf(r - 2.0f) < 0.001f || fabsf(r - 4.0f) < 0.001f), "%d BPM, %s: %.0f frames, %.0f wanted", bpm, DIV[d].name, S.dly_time.tgt, want);
     }
+    /* (2026-12-24) the time shown is the one played; KNOB 1 passes over the times that do not fit, and past them PING */
+    seq_set_bpm(&Q, 120.0f); dly_div = 8; S.dly_pp = 0; EXPECT(dly_real() == 6, "120 BPM, 1/4.: %d shown, 1/8. played", dly_real());
+    dly_turn(1); EXPECT(!S.dly_pp && dly_div == 7, "past 1/8.: %d %d", S.dly_pp, dly_div); dly_turn(1); EXPECT(S.dly_pp == 1 && dly_div == 0, "past 1/4, 1/4. too long: %d %d", S.dly_pp, dly_div); dly_turn(-1); EXPECT(!S.dly_pp && dly_div == 7, "back: %d %d", S.dly_pp, dly_div);
+    seq_set_bpm(&Q, 30.0f); dly_div = 8; EXPECT(dly_real() == -1, "30 BPM, 1/4.: %d", dly_real()); dly_turn(9); EXPECT(dly_frames(DIV[dly_div].b24) <= DLY_MAX, "30 BPM: %s", DIV[dly_div].name); S.dly_pp = 0;
     dly_div = 4; seq_set_bpm(&Q, 120.0f); wait_ms(100); snd_punch(&S, PK_ECHO); wait_ms(300); float e = S.dly_time.tgt;
     seq_set_bpm(&Q, 90.0f); wait_ms(300); EXPECT(S.dly_time.tgt == e, "ECHO held: its time changed (%.0f, %.0f)", e, S.dly_time.tgt);
     snd_punch(&S, -1); wait_ms(300); float want = rate_hz * 60.0f / 90.0f * 0.5f;
@@ -4296,7 +4323,6 @@ static int om_heard(void) { int n = held_on(1); for (int k = 0; k < 27; k++) n +
 static int low_voices(void) { int n = 0; for (int i = 0; i < GB_NVOICE; i++) n += S.v[i].state == V_ON && S.v[i].track == 1 && S.v[i].owner == GB_OWN_LOW; return n; }   /* the low part's voices that sound */
 static int to_page(int pg) { for (int i = 0; i < 9 && sticky != pg; i++) { tap(B_SEL); wait_ms(120); } return sticky == pg; }
 static void sel_oct(int up) { press(B_SEL); wait_ms(100); tap(up ? B_OCTU : B_OCTD); release(B_SEL); wait_ms(200); }
-#define SAID(t) EXPECT(info_live && !strcmp(info, t), "the screen says '%s', not '%s'", info, t)
 #define PADN(n) do { trs3(0x9E, (uint8_t)(n), 100); trs3(0x8E, (uint8_t)(n), 0); } while (0)
 static void sc_omni(void)
 {

@@ -162,6 +162,29 @@ static void edit_test(void)
     CHECK(seq_count(&S, 2) == 1 && seq_step_has(&S, 2, 0, 50), "undo after a new edit: %d events", seq_count(&S, 2));
 }
 
+/* (LoVE) PROB on a chord: all of it or nothing, its notes nudged too; the drums: a draw a sound; a scene erased: one undo */
+static void chance_test(void)
+{
+    printf("PROB: one draw a chord; a gesture on several tracks undone whole\n");
+    reset(120.0f); S.nsw_trk = 3;
+    for (int k = 0; k < 4; k++) { seq_add(&S, 1, 0, 40, 60 + k, 100); seq_add(&S, 1, 4 * SEQ_TPS + (uint32_t)k * 11, 40, 70 + k, 100); seq_add(&S, 3, 0, 40, k, 100); }
+    seq_step_cond(&S, 1, 0, SEQ_CHANCE + 5); seq_step_cond(&S, 1, 4, SEQ_CHANCE + 5); seq_step_cond(&S, 3, 0, SEQ_CHANCE + 5);
+    int part = 0, all = 0, apart = 0, two = 0; seq_play(&S, 1);
+    for (int b = 0; b < 40; b++) {
+        int a0 = ons(1, 60), b0 = ons(1, 70), d0 = ons(3, 0), a[4], c[4], d[4];
+        for (int k = 0; k < 4; k++) { a[k] = ons(1, 60 + k); c[k] = ons(1, 70 + k); d[k] = ons(3, k); }
+        run_to((uint32_t)(b + 1) * SEQ_BAR - 5);
+        int x = ons(1, 60) - a0, y = ons(1, 70) - b0, z = ons(3, 0) - d0; all += x; two += x != y;
+        for (int k = 1; k < 4; k++) { part += ons(1, 60 + k) - a[k] != x || ons(1, 70 + k) - c[k] != y; apart += ons(3, k) - d[k] != z; }
+    }
+    CHECK(!part, "a chord played in part, %d times", part);
+    CHECK(all > 10 && all < 30 && two > 5 && apart > 20, "50 %%: %d of 40; the two chords apart %d times, the drums %d", all, two, apart);
+    seq_play(&S, 0); reset(120.0f);
+    for (int t = 0; t < 4; t++) seq_add(&S, t, 0, 40, 60 + t, 100);
+    S.batch = 1; S.batch_done = 0; for (int t = 0; t < 4; t++) seq_pat_erase(&S, t, 0); S.batch = 0;
+    CHECK(seq_undo(&S) && seq_count(&S, 0) == 1 && seq_count(&S, 1) == 1 && seq_count(&S, 2) == 1 && seq_count(&S, 3) == 1, "4 clips erased: not all back in one undo");
+    CHECK(seq_redo(&S) && !seq_count(&S, 0) && !seq_count(&S, 3), "redone: not all erased");
+}
 static void step_test(void)
 {
     printf("per step: conditions, fills, ratchets, locks\n");
@@ -632,7 +655,7 @@ static void kept_test(void)
 int main(void)
 {
     cells_test(); add_test(); kept_test(); div_test(); swing_switch_test();
-    timing_test(); polymeter_test(); switch_test(); record_test(); edit_test(); step_test(); song_test(); song_hand_test(); move_test(); lenmax_test(); put_test(); legacy_test(); accent_slide_test(); loop_stack_test();
+    timing_test(); polymeter_test(); switch_test(); record_test(); edit_test(); step_test(); chance_test(); song_test(); song_hand_test(); move_test(); lenmax_test(); put_test(); legacy_test(); accent_slide_test(); loop_stack_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
