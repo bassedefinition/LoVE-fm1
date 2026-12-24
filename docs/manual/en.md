@@ -406,7 +406,7 @@ The algorithm and the operators' ratios come from the chosen voice; they are no 
 
 <kbd>ENV</kbd> again opens **MOTION**: **MOTION** (all the sound's envelopes, slower or quicker) and **VELO**.
 
-HALO plays **10 notes** at once. When a new chord needs more, the quietest of the notes dying away give up their place, fading out. A note played again while it dies away goes on from its level.
+HALO plays **12 notes** at once. When a new chord needs more, the quietest of the notes dying away give up their place, fading out. A note played again while it dies away goes on from its level.
 
 The third page, **ENV DEST**, keeps PITCH only.
 
@@ -1062,7 +1062,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.84**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.85**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 

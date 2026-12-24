@@ -406,7 +406,7 @@ L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils n
 
 <kbd>ENV</kbd> encore ouvre **MOTION** : **MOTION** (toutes les enveloppes du son, plus lentes ou plus vives) et **VELO**.
 
-HALO joue **10 notes** à la fois. Quand un nouvel accord en demande plus, les notes qui s'éteignent les plus faibles laissent leur place, en fondu. Une note rejouée pendant qu'elle s'éteint repart de son niveau.
+HALO joue **12 notes** à la fois. Quand un nouvel accord en demande plus, les notes qui s'éteignent les plus faibles laissent leur place, en fondu. Une note rejouée pendant qu'elle s'éteint repart de son niveau.
 
 La troisième page, **ENV DEST**, ne garde que PITCH.
 
@@ -1062,7 +1062,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.84** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.85** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 
