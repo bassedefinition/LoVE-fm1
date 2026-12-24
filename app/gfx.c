@@ -118,7 +118,7 @@ static unsigned px_of(const uint8_t *b, unsigned i, unsigned bpp, unsigned mask)
     return (w >> (16u - bpp - (q & 7u))) & mask;
 }
 /* ---------------------------------------------------------------- text */
-static int glyph_of(const char **ps)
+static int code_of(const char **ps)
 {
     const uint8_t *s = (const uint8_t *)*ps;
     int c = *s++;
@@ -133,12 +133,17 @@ static int glyph_of(const char **ps)
     if (c >= 0x80) { while ((*s & 0xC0) == 0x80) s++; *ps = (const char *)s; return '?' - 32; }
     *ps = (const char *)s;
     switch (c) {                                         /* the few small letters the font has (chord names) */
-    case 'm': return 71; case 'b': return 72; case 'd': return 73; case 'i': return 74; case 's': return 75; case 'u': return 76; case 'o': return 77;   /* (LoVE: o, the big font's only: the wordmark) */
+    case 'm': return 71; case 'b': return 72; case 'd': return 73; case 'i': return 74; case 's': return 75; case 'u': return 76; case 'o': return 77; case 'a': return 78;   /* (LoVE: o, the wordmark's) */
     default: break;
     }
     if (c >= 'a' && c <= 'z') c -= 32;
     if (c < 32 || c > 95) c = '?';
     return c - 32;
+}
+static int glyph_of(const gfx_font *f, const char **ps)  /* (a small letter this size does not have: its capital, never a hole) */
+{
+    int k = code_of(ps);
+    return k > 70 && !f->g[k].w ? "MBDISUOA"[k - 71] - 32 : k;
 }
 static int SP;                                           /* extra space between letters (fitting) */
 static int CX = 100;                                     /* the letters' width, in % (fitting: condensed) */
@@ -146,7 +151,7 @@ static int cx(int v) { return CX == 100 ? v : (v * CX + 50) / 100; }
 int gfx_text_w(const gfx_font *f, const char *s)
 {
     int w = 0, gap = 0;
-    while (*s) { int k = glyph_of(&s); w += gap + cx(f->g[k].adv); gap = k == 0 && SP < 0 ? 0 : SP; }   /* (a space keeps its width: words stay apart when squeezed) */
+    while (*s) { int k = glyph_of(f, &s); w += gap + cx(f->g[k].adv); gap = k == 0 && SP < 0 ? 0 : SP; }   /* (a space keeps its width: words stay apart when squeezed) */
     return w;
 }
 void gfx_spacing(int sp) { SP = sp; }
@@ -157,7 +162,7 @@ int gfx_text(const gfx_font *f, int x, int y, const char *s, uint16_t c)
     if (!(top - 8 < TY + TH && top + f->height + 8 > TY)) return x + gfx_text_w(f, s);   /* (accents rise above) */
     const unsigned bpp = f->bpp, mask = (1u << bpp) - 1u, scale = (512u + mask / 2u) / mask;   /* to 0..32 (x 16) */
     while (*s) {
-        int k = glyph_of(&s);
+        int k = glyph_of(f, &s);
         const gfx_glyph *g = &f->g[k];
         int gx = x + cx(g->x), gy = top + g->y, gw = cx(g->w);
         if (g->w && gfx_visible(gx, gy, gw, g->h)) {

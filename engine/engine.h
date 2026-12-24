@@ -18,6 +18,8 @@
 enum { OWN_NONE, OWN_KEY, OWN_SEQ, OWN_MIDI, OWN_ARP, OWN_HOLD, OWN_PREVIEW };
 typedef uint16_t gb_owner;          /* kind << 8 | sub (the MIDI channel, the sequencer's track, ...) */
 #define GB_OWNER(kind, sub) ((gb_owner)(((kind) << 8) | ((sub) & 0xFF)))
+#define GB_OWN_LOW GB_OWNER(OWN_KEY, 1)                 /* (LoVE) HALO's split keyboards: the chord, the left hand: its voices are the last taken */
+#define GB_FM6_POLY 10                                  /* (LoVE, Loup: "rajouter des voies de polyphonie") HALO's notes at once: OMNI's chord (4) and 6 more */
 
 /* ---- a smoothed parameter (G3): moves to its target with a time constant, linearly inside each block */
 typedef struct { float cur, tgt, k; } gb_smooth;
@@ -181,7 +183,7 @@ typedef struct {
 typedef struct {
     const char *name;
     const gb_pd *ed;                    /* E0..E7: range and default, in SLOOP's units */
-    uint8_t poly;                       /* the voices it allows a track (POLY, UNISON); 0 = 8 */
+    uint8_t poly;                       /* the voices it allows a track (POLY, UNISON); 0 = 8. FM6: UNISON's, a chord has GB_FM6_POLY */
     uint8_t ownenv;                     /* 1: its own envelopes (render's return ends the voice; no ADSR); 2: the ADSR, but a
                                          * note played again starts from silence (a sample: the old one in a tail) */
     void (*start)(gb_voice *v, const gb_patch *p, int fresh);
@@ -196,15 +198,18 @@ extern uint32_t gb_blocks;                          /* blocks rendered (sound.c)
 enum { ENG_FM6, ENG_DRUM, ENG_SAMPLE, ENG_SLICE, ENG_ACID, ENG_N };   /* (LoVE: FM6, the drums, the samples, the 303) */
 GB_INLINE int gb_ev(const gb_patch *p, int k) { const gb_pd *d = &gb_engines[p->engine]->ed[k]; return gb_iv(p->p[k], d->min, d->max); }
 extern int16_t gb_sine[1025];                       /* one turn, +-32767, and its first value again */
-extern float gb_sinf2[1024][2];                     /* (LoVE) the same turn as floats, each with its step to the next (-1..1)
+extern float gb_sinf[1024], gb_sind[1024];           /* (LoVE) the same turn as floats (-1..1), and each one's step to the next
                                                      * over 65536 (the fraction's scale, in the table: one product less, the
                                                      * same values): gb_sin_u32 with no conversions but the fraction's (FM6:
-                                                     * 6 a sample a voice) */
+                                                     * 6 a sample a voice). Two tables: the phase's top bits index both as they are */
 void gb_tables_init(void);
 GB_INLINE float gb_sin_u32(uint32_t ph)             /* a sine from a 32-bit phase: the table, interpolated */
 {
     uint32_t i = ph >> 22; float f = (float)((ph >> 6) & 0xFFFFu);
-    const float *t = gb_sinf2[i]; return t[0] + t[1] * f;
+#ifdef __PI32V2__
+    __asm__("" : "+r"(i));                          /* (the index kept as it is: one shift, two loads, no mask) */
+#endif
+    return gb_sinf[i] + gb_sind[i] * f;
 }
 GB_INLINE uint32_t gb_inc_u32(float hz) { float x = hz * GB_ISR; x = x < 0.0f ? 0.0f : x > 0.49f ? 0.49f : x; return (uint32_t)(x * 4294967296.0f); }
 GB_INLINE int gb_choice(float p, int n) { int i = (int)(p * (float)n * 0.9999f); return i < 0 ? 0 : i >= n ? n - 1 : i; }

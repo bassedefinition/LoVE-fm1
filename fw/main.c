@@ -176,7 +176,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
        PG_MIX,                                            /* (LoVE 5.46, Loup) GLO 1: the 4 tracks side by side, a KNOB a track, SELECT the row */
        PG_ROLL,                                           /* (LoVE 5.48, the controls map) PULSE: ARP 1, ROLL's RATE (ARP held + a key: it repeats) */
        PG_GROOVE,                                         /* (LoVE, Loup) PULSE: SEQ 3, each sound's own SWING (seq nsw) */
-       PG_OMNI, PG_OMNI2,                                  /* (LoVE, Loup) HALO: SEL 3, 4, its split keyboards (app/harmony.h OMNI) */
+       PG_OMNI, PG_OMNI2, PG_OMNI3, PG_SPLIT, PG_SPLIT2,   /* (LoVE, Loup) HALO: SEL, its two split keyboards (app/harmony.h), each its own pages */
        PG_HADSR,                                          /* (LoVE, Loup) HALO: ENV, an ADSR over the sound's own envelope */
        PG_NPG };
 /* (4.0) each button's pages, in SLOOP 2.8.5's order: tapped again, the next; SELECT, the previous / next (it stops at
@@ -187,7 +187,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
 static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2 },
                      GRP_FX[7] = { PG_PUNCH, PG_FX, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },   /* (audit 5.48, Loup: FILT gone, the track filter is PUNCH's KNOB 1) */   /* (5.47, Loup: the sends and FILTER back, as in 5.35; also on GLO's MIX) */
                      GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[3] = { PG_HADSR, PG_ENV, PG_ENVDEST },   /* (LoVE, Loup 2026-12-24: HALO's ADSR first, then its MOTION VELO) */
-                     GRP_SEL[4] = { PG_SEL, PG_SEL2, PG_OMNI, PG_OMNI2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
+                     GRP_SEL[7] = { PG_SEL, PG_SEL2, PG_OMNI, PG_OMNI2, PG_OMNI3, PG_SPLIT, PG_SPLIT2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
                      GRP_GLO[9] = { PG_MIX, PG_MUTE, PG_GLOBAL, PG_MASTER, PG_GLUE, PG_COLOR, PG_DUCK, PG_TEX1, PG_TEX2 },   /* (5.48, the controls map: DUCK TEXTURE from the MENU) */   /* (5.46, Loup: HOME's view kept as it was; the 4-track mix live on GLO; the mutes: GLO held) */
                      GRP_SAVE[5] = { PG_SONG, PG_PROJ, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (LoVE 5.27) LAUNCH first, from anywhere */
                      GRP_SEQ[2] = { PG_NOTES, PG_PAT },                              /* a synth track */
@@ -229,7 +229,7 @@ static int dpg(int pg) { for (int i = 0; i < DPG_N; i++) if (GRP_DSEQ[i] == pg) 
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "TEMPO", "SONG",
     "LFO", "SEL", "ARP", "LFO DEST", "MASTER", "PLUS", "ARP 2", "DLY", "SOUND", "SEL 2", "MIDI", "MIDI 2", "NOTES",
     "LFO 2", "INSERT", "DRIVE", "TRANCE GATE", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
-    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYNC", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SOURCE", "DUCK", "GLUE", "COLOUR", "HIT", "MIX", "FILTER", "AMP", "MIXER", "FILTERS", "ENVELOPES", "MUTE", "PUNCH", "MIX", "ROLL", "SWING", "OMNI", "OMNI 2", "ADSR" };
+    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYNC", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SOURCE", "DUCK", "GLUE", "COLOUR", "HIT", "MIX", "FILTER", "AMP", "MIXER", "FILTERS", "ENVELOPES", "MUTE", "PUNCH", "MIX", "ROLL", "SWING", "OMNI", "OMNI 2", "OMNI 3", "SPLIT", "SPLIT 2", "ADSR" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
@@ -359,11 +359,16 @@ static const char *const PK_NAME[PK_N] = { "1/4", "1/8", "1/16", "1/32", "STUT",
 static harm_cfg harm[NTRK];
 static int8_t strum[NTRK]; static uint8_t vlead[NTRK];    /* SEL 2/2: a chord's notes one after the other (0..100: up to 120 ms); the
                                                chords voiced near the one before (0/1) */
-/* (LoVE, Loup) HALO's split keyboards (app/harmony.h OMNI): the settings (OMV_*), the root and the chord type now, how far
+/* (LoVE, Loup) HALO's split keyboards (app/harmony.h): the settings (OMV_*, SPV_*), the root and the chord type now, how far
  * ACID's sequence moves with the root (a step a pitch class: read in the audio block) */
-static uint8_t om[OMNI_BYTES], om_root, om_type, om_btn, om_last = OM_OMNI;
+static uint8_t om[OMNI_BYTES], om_root, om_type, om_btn;
 static int8_t om_sh[12], om_moved[128];
-static int om_keys(int t); COLD static void om_view(ui_view *v, int two); COLD static int notes_for_key(int k, uint8_t *out); static void led_(int id, int on);
+static struct { uint8_t on, pos, ahead; uint32_t at, t; } au;   /* OMNI's AUTO: on (2: the transport stopped, 3: started, 4: HALO's clip has the chords), its place (omni_step), the tick of its next chord, when it last changed */
+static struct { uint32_t tick; uint16_t up; uint8_t bass, seen, got, on; } cq;   /* OMNI: the chord HALO's clip strikes on this tick, its bass and the notes over it; read (om_clip); the white keys to follow; the clip leads */
+/* (called by the audio block, in the flash: only while its window is on, tools/xipcheck.py ALLOWED) */
+__attribute__((noinline)) COLD static void om_clip(void); __attribute__((noinline)) COLD static void om_auto(uint32_t now); __attribute__((noinline)) COLD static void om_auto_ahead(void);
+static int om_struck(void) { return cq.bass && cq.up && !cq.seen && flash_xip_on(); }
+static int om_keys(int t); COLD static void om_view(ui_view *v, int pg); COLD static int notes_for_key(int k, uint8_t *out); static void led_(int id, int on);
 static int roll_rate = 1;                   /* 1/8, 1/16, 1/32, 32T, 1/64 */
 RAMCONST static const uint16_t ROLL_TICKS[5] = { 192, 96, 48, 32, 24 };
 static const char *const ROLL_NAME[5] = { "1/8", "1/16", "1/32", "32T", "1/64" };
@@ -375,7 +380,7 @@ static int click_mode;                      /* 0 OFF, 1 REC (while a track recor
  * set), BARS (the track's loop: 1, 2 or 4 bars), START (NOTE: the first note starts it; COUNT-IN: PLAY, a bar of
  * clicks, then it records), QUANT (the track's grid pull: ON, or OFF: as played). Kept as the MIDI settings are */
 static uint8_t rec_mode, rec_bars = 1, rec_count, rec_keep;   /* rec_bars: 1, 2, 4; rec_keep (3.3.6, GLO REC 6/6): a track changed while recording, the take goes on there (else REC stops) */
-static int countin, cin_trk; static uint32_t cin_ticks;     /* the count-in under way, its track, its ticks so far */
+static int countin, cin_trk; static uint32_t cin_ticks, idle_ticks;   /* the count-in under way, its track, its ticks so far; stopped: this block's ticks */
 static int project_empty(void);
 static const char *const CLICK_NAME[3] = { "OFF", "REC", "ON" };
 /* the delay's time, in 1/24 of a beat, following the tempo */
@@ -750,6 +755,12 @@ static void sq_on(seq_t *s, int t, int n, int v)
     if (t < NTRK && solo_any() && !solo[t]) return;                    /* a solo: the others are not heard */
     if (S.trk[t].patch.engine == ENG_DRUM && (((S.trk[t].patch.dmute | dm_live) >> (n & 15)) & 1u)) return;   /* a drum sound muted */
     sq_mark(t, n, 1);
+    if (t == 1 && om[OMV_MODE] == OM_OMNI) {                             /* (OMNI: the chords of HALO's own clip, for the white keys and ACID: om_clip) */
+        int x = n - harm[1].transpose;
+        if (cq.tick != Q.tick) { cq.tick = Q.tick; cq.bass = 0; cq.up = 0; cq.seen = 0; }
+        if (x >= 36 && x < 48) cq.bass = (uint8_t)x; else if (x >= 54 && x < 66) cq.up |= (uint16_t)(1u << (x % 12));
+    }
+    if (t == 2 && om_struck()) om_clip();                                /* (on the chord's own beat already) */
     if (t == 2) { int m = n + om_sh[n % 12]; m = m < 0 || m > 127 ? n : m; if (om_moved[n]) play_off(GB_OWNER(OWN_SEQ, t), t, n + om_moved[n]); om_moved[n] = (int8_t)(m - n); n = m; }   /* (OMNI's BASS: ACID over the chord's root) */
     float vel = (v & SEQ_ON_ACC) ? 1.25f : (float)(v & 127) * (1.0f / 127.0f);   /* ACCENT: harder than 127 */
     snd_slide(&S, t, (v & SEQ_ON_SLID) != 0);                             /* after a SLIDE: a glide to it (SLOOP's) */
@@ -928,11 +939,16 @@ __attribute__((noinline)) static void render_block(int32_t *out)
 {
     crumb.fx = (uint32_t)(S.pk.fx + 1); crumb.blocks = gb_blocks; crumb_at(W_SEQ);
     gb_flash_ok = (uint8_t)flash_xip_on();               /* (a save has the window off: the sample bank is not read) */
+    if (!Q.playing) {                                    /* stopped: the arp's, the rolls', AUTO's and the count-in's own clock, at the tempo (a block is a tick or so: what is left over is kept) */
+        static float left; left += Q.bpm * 4.0f * (float)SEQ_TPS / 60.0f / rate_hz * (float)GB_BLOCK;
+        idle_ticks = (uint32_t)left; left -= (float)idle_ticks;
+    }
     if (countin) {                                       /* the count-in: a bar of clicks at the tempo, then REC */
-        cin_ticks += (uint32_t)(Q.bpm * 4.0f * (float)SEQ_TPS / 60.0f / rate_hz * (float)GB_BLOCK + 0.5f);
+        cin_ticks += idle_ticks;
         if (cin_ticks >= SEQ_BAR) { countin = 0; record_now(cin_trk); }
     }
     ps_follow();                                         /* (3.4.2, #24: a song's start, PLAY: the sound before the notes) */
+    if (au.on == 1 && !au.ahead && om[OMV_ACID] && Q.playing && (int32_t)(Q.tick + 4u - au.at) >= 0 && flash_xip_on()) om_auto_ahead();
     if (Q.playing && ext_on(blk_t)) {
         /* at most twice the tempo (from the pulses' interval once known): a lag caught up, never a jump */
         uint64_t cap = MK.iv ? (uint64_t)blk_ticks * 2u * 65536u / MK.iv
@@ -993,7 +1009,7 @@ __attribute__((noinline)) static void render_block(int32_t *out)
  * patterns (with_loop: the first loop, to hear something at once) */
 static void preload(void);
 COLD static void preset_extras(int t, int np);
-COLD static void om_stop(void); COLD static void om_changed(void);
+COLD static void om_stop(void); COLD static void om_fresh(void);
 static uint8_t dm_mode;                                    /* (3.3.8) EDIT's white keys mute the drum sounds (EDIT + a black key) */
 COLD static void new_project(int with_loop)
 {
@@ -1026,7 +1042,7 @@ COLD static void new_project(int with_loop)
     for (int t = 0; t < GB_NTRACK; t++) { sm_set(&S.trk[t].filt, 0.0f); sm_set(&S.trk[t].lcut, 0.0f); }
     for (int t = 0; t < NTRK; t++) { harm[t].root = 0; harm[t].scale = 0; harm[t].keys = KEYS_OFF; harm[t].chord = CH_OFF; harm[t].transpose = 0; }
     if (!ukit_ok) { for (int k = 0; k < UKIT_N; k++) kit_clear(k); ukit_ok = 1; }   /* (your kits: NEW keeps them) */
-    pkit = 0; kcell_reset(); om_stop(); omni_default(om); om_changed(); memset(scn, 0, sizeof scn); memset(cln, 0, sizeof cln);
+    pkit = 0; kcell_reset(); om_stop(); omni_default(om); om_fresh(); memset(scn, 0, sizeof scn); memset(cln, 0, sizeof cln);
     base_from_sound(); ps_all(); keep_all();
     if (with_loop) preload();
     quiet_end();
@@ -1064,7 +1080,7 @@ static volatile uint32_t lit_on, lit_hit;
 static volatile uint8_t lit_t[27];
 static void sq_mark(int t, int n, int on)
 {
-    if (t != trk) return;
+    if (t != trk || (t == 1 && om[OMV_MODE])) return;    /* (HALO split: its keys do not play the notes they are) */
     int k = S.trk[t].patch.engine == ENG_DRUM ? white_key[n & 15] : n - 53 - 12 * oct;
     if (S.trk[t].patch.engine == ENG_SLICE) { int w = n - 60 - 16 * oct; k = w >= 0 && w < 16 ? white_key[w] : -1; }   /* (LoVE: a slice a white key) */
     if (k < 0 || k > 26) return;
@@ -1171,6 +1187,7 @@ static uint32_t lay(void)
     return l;
 }
 static int lay_on(int b) { return (int)((lay() >> b) & 1u); }
+static int pg_now(void) { return trk != 1 && sticky >= PG_OMNI && sticky <= PG_SPLIT2 ? PG_SEL : sticky; }   /* (LoVE) the page shown: on another track, OMNI's and SPLIT's (HALO's) are its own SEL */
 static int punch_on(void) { return lay_on(BTN_FX) || (!lay() && sticky == PG_PUNCH); }   /* (5.29, Loup) FX held, or its PUNCH page */
 static int shown_after(void)
 {
@@ -1180,7 +1197,10 @@ static int shown_after(void)
 }
 COLD static int pg_shown(int pg)                 /* (4.0) a page this track has (ANALOG's FILTER only on ANALOG) */
 {
-    if ((pg == PG_OMNI || pg == PG_OMNI2) && trk != 1) return 0;   /* (HALO's) */
+    if (pg >= PG_OMNI && pg <= PG_SPLIT2) {      /* (HALO's; one of the two on: its pages, the other's away) */
+        int m = om[OMV_MODE];
+        return trk == 1 && (pg == PG_OMNI ? m != OM_SPLIT : pg == PG_SPLIT ? m != OM_OMNI : m == (pg == PG_SPLIT2 ? OM_SPLIT : OM_OMNI));
+    }
     if ((pg == PG_ROLL || pg == PG_GROOVE) && !is_drum(trk)) return 0;   /* (5.48: PULSE's ARP; its SWING) */
     if (is_drum(trk) && (pg == PG_ENVDEST || pg == PG_LFO || pg == PG_LFO3 || pg == PG_LFODEST || pg == PG_SEL || pg == PG_SEL2)) return 0;   /* (PULSE: none) */
     int en = S.trk[trk].patch.engine;
@@ -1767,7 +1787,7 @@ COLD static void fill_view(ui_view *v)
                 (L & (1u << BTN_GLO)) ? BTN_GLO : (L & (1u << BTN_SAVE)) ? BTN_SAVE : (L & (1u << BTN_HOME)) ? BTN_HOME :
                 (L & (1u << BTN_EDIT)) ? BTN_EDIT : (L & (1u << BTN_SEL)) ? BTN_SEL : (L & (1u << BTN_ARP)) ? BTN_ARP :
                 (L & (1u << BTN_FX)) ? BTN_FX : -1;
-    int pg = sticky, sel_page = 0;
+    int pg = pg_now(), sel_page = 0;
     /* REC armed: its screen, on the page it was armed on (3.4.1: SAVE, EDIT... opened then show their own page, and
      * the knobs are theirs: SAVE > PROJECT > KNOB 1 changed the loop's length and saved nothing) */
     int rec_screen = (recording_armed || countin) && !Q.playing && !ft_on && layer < 0 && sticky == armed_page;
@@ -2186,8 +2206,8 @@ COLD static void fill_view(ui_view *v)
             knob(v, 1, "SCALE", harm_scale_name[h->scale], h->scale * 100 / (SCALE_N - 1), 0);
             knob(v, 2, "KEYS", harm_keys_name[h->keys], h->keys * 50, 0);
             knob(v, 3, "CHORD", harm_chord_name[h->chord], h->chord * 20, 0);
-        } else if (pg == PG_OMNI || pg == PG_OMNI2) {          /* (LoVE, Loup) HALO's split keyboard: what each side does, its chord */
-            om_view(v, pg == PG_OMNI2);
+        } else if (pg >= PG_OMNI && pg <= PG_SPLIT2) {         /* (LoVE, Loup) HALO's split keyboards: OMNI its chords, SPLIT its two sides */
+            om_view(v, pg);
         } else if (pg == PG_SEL2 && !is_drum(trk)) {                             /* SEL 2/2: STRUM, VLEAD */
             v->page = UI_GENERIC;
             if (is_drum(trk)) for (int i = 0; i < 4; i++) v->knob[i].label = 0;
@@ -2582,7 +2602,7 @@ COLD static void load_project(int w)
 COLD static void load_after(project_extra *xp)
 {
     project_extra x = *xp;
-    om_changed(); pkit = x.pkit; ukit_ok = 1; memcpy(kvol, x.kvol, sizeof kvol); ktog = 0;                             /* (28: the kit played; the file's kits read into ukit) */
+    om_fresh(); pkit = x.pkit; ukit_ok = 1; memcpy(kvol, x.kvol, sizeof kvol); ktog = 0;                             /* (28: the kit played; the file's kits read into ukit) */
     {
         base_from_sound(); recording_armed = 0;
         for (int t = 0; t < NTRK; t++) solo[t] = 0;
@@ -2827,7 +2847,7 @@ static void strum_step(void)
     st_clock += GB_BLOCK;
     for (int i = 0; i < 8; i++) if (st_q[i].on && (int32_t)(st_clock - st_q[i].at) >= 0) {
         st_q[i].on = 0;
-        play_on(GB_OWNER(OWN_KEY, 0), st_q[i].trk, st_q[i].note, (float)st_q[i].vel * (1.0f / 127.0f));
+        play_on(st_q[i].key < 27 ? GB_OWNER(OWN_KEY, 0) : GB_OWN_LOW, st_q[i].trk, st_q[i].note, (float)st_q[i].vel * (1.0f / 127.0f));   /* (past the keys: the split's low part, ST_LOW) */
         if (Q.recording && st_q[i].trk == Q.rec_trk) seq_key(&Q, st_q[i].note, st_q[i].vel, 1, 0);
     }
 }
@@ -2892,7 +2912,7 @@ static void key_on(int k, int t, const uint8_t *n, int nn, float vel, uint32_t l
  * while stopped), recorded as it sounds */
 static void roll_step(void)
 {
-    if (!Q.playing) roll_clock += (uint32_t)(Q.bpm * 4.0f * (float)SEQ_TPS / 60.0f / rate_hz * (float)GB_BLOCK + 0.5f);
+    if (!Q.playing) roll_clock += idle_ticks;
     uint32_t now = Q.playing ? Q.tick : roll_clock, iv = ROLL_TICKS[roll_rate];
     /* 3.3: PLAY or STOP while a roll or the arp runs: their clock changes (the sequencer's, or their own): they go on
      * from now on the new one (they waited, silent, for the old one's time to come round on the new) */
@@ -2901,7 +2921,10 @@ static void roll_step(void)
         clk_play = (uint8_t)Q.playing;
         for (int k = 0; k < 27; k++) if (roll[k].on) roll[k].next = now;
         if (A.n || A.nsnd) { A.grid = now; A.at = now; A.off_at = now; }
+        if (au.on) au.on = Q.playing ? 3 : 2;
     }
+    if (au.on && om_struck()) om_clip();
+    if (au.on && (au.on > 1 || (int32_t)(now - au.at) > 0) && flash_xip_on()) om_auto(now);   /* OMNI's AUTO: its next chord, once the clips have played that tick (before the arp's step on it) */
     for (int k = 0; k < 27; k++) {
         if (!roll[k].on || !key_nn[k]) continue;
         if ((int32_t)(now - roll[k].next) < 0) continue;
@@ -3037,59 +3060,103 @@ COLD static void midi_all_off(int ch)                     /* ch < 0: every chann
     for (int c = 0; c < 16; c++) if (ch < 0 || c == ch) snd_owner_off(&S, GB_OWNER(OWN_MIDI, c));
     if (ch < 0) sus_on = 0; else sus_on &= (uint16_t)~(1u << ch);
 }
-/* ---------------------------------------------------------------- (LoVE, Loup) HALO's split keyboards (app/harmony.h OMNI)
- * The low part, the left hand's notes (SPLIT) or the chord (OMNI), sounds here whatever plays it: the FM-1's keys, a MIDI
- * keyboard, a controller's chord pads; through the arpeggiator when it is on. The right hand's notes, the strings, are
- * the keys' and the MIDI notes' own, never arpeggiated; a string let go rings for SUS */
-enum { OM_SRC_PADS = 32, OM_SRC_MIDI = 64 };                  /* what holds a low note: a key 0..26, a chord pad, a MIDI note */
+/* ---------------------------------------------------------------- (LoVE, Loup) HALO's split keyboards (app/harmony.h)
+ * Loup, 5.82: "c'est deux modes bien spécifiques". SPLIT and OMNI share this code and nothing the player sees: each its own
+ * settings (SPV_*, OMV_*), its own pages, its own gesture; one on, the other's are away.
+ * The low part, SPLIT's left hand or OMNI's chord, sounds here whatever plays it: the FM-1's keys, a MIDI keyboard, a
+ * controller's chord pads, AUTO; through the arpeggiator when it is on. The right hand's notes, the white keys, are the
+ * keys' and the MIDI notes' own, never arpeggiated; in OMNI one let go rings for SUS */
+enum { OM_SRC_PADS = 32, OM_SRC_MIDI = 64, OM_SRC_AUTO = 255 };   /* what holds a low note: a key 0..26, a chord pad, a MIDI note */
 #define OM_NLOW 6
-#define OM_NRING 8                                            /* the strings let go that may ring at once (the CPU) */
+#define OM_NRING (GB_FM6_POLY - 4)                            /* OMNI: the white notes let go that may ring at once, beside the chord */
+#define ST_LOW 99                                             /* (STRUM: a note of the low part waiting, in st_q) */
 static struct { int16_t src; uint8_t down, nn, arp, n[5]; } lo[OM_NLOW];
-static uint8_t lo_n, om_cur, om_has, low_last[OM_NLOW * 5], low_lastn;   /* om_cur: the chord button last pressed; om_has: a root is known; low_last: the low part last heard */
+static uint8_t lo_n, om_cur, om_rel, om_vel = 100, om_has, low_last[OM_NLOW * 5], low_lastn;   /* om_cur: OMNI's chord button last played, om_rel its root from the key's; om_has: a root is known; low_last: the low part last heard */
 static uint8_t om_mod;                                        /* the pads MINOR (1) and 7TH (2) held (surf_note) */
-static const char *const OM_FN[OF_N] = { "OFF", "SNAP", "WHITE", "HARP" };
+static uint8_t om_key[3];                                     /* HALO's key, scale and pitch as last played */
+static const char *const OM_FN[OF_N] = { "OFF", "SNAP", "WHITE" };
+static const char *const OM_AN[OA_N] = { "OFF", "1/2", "1BAR", "2BAR", "4BAR" };
 static uint32_t om_down;                                      /* OMNI: the chord buttons down (the keys' 0..10, MIDI's, the pads') */
-static const uint8_t OM_BLACK[OMNI_BTN] = { 54, 56, 58, 61, 63, 66, 68, 70, 73, 75, 78 };
-COLD static int om_black_note(int j) { return OM_BLACK[j]; }
-COLD static int om_is_low(int n, int pt) { return om[OMV_MODE] == OM_OMNI ? omni_button(n) >= 0 : n < om[pt]; }
-COLD static int om_rings(int t) { return t == 1 && om[OMV_MODE] == OM_OMNI && om[OMV_SUS]; }
+static uint16_t om_marks;                                     /* OMNI: the white keys to land on (om_changed), lit a third */
+static const uint8_t OM_BLACK[OMNI_BTN] = { 1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25 };   /* each button's black key */
+static uint8_t grp_last[16];
+COLD static int om_omni(void) { return om[OMV_MODE] == OM_OMNI; }
+COLD static int om_page(int pg) { return pg >= PG_OMNI && pg <= PG_SPLIT2; }
+COLD static int om_held(void) { return !om_omni() ? om[SPV_HOLD] : om[OMV_AUTO] ? au.on : om[OMV_HOLD]; }   /* the low part goes on, let go (AUTO: while it runs) */
+COLD static int om_lvl(int vel) { int v = vel * om[om_omni() ? OMV_LEVEL : SPV_LEVEL] / 100; return v < 1 ? 1 : v; }
+COLD static int om_first(int pt) { return pt == SPV_POINT ? OMNI_FM1 : OMNI_MIDI; }   /* (pt: whose keyboard, by its POINT) */
+COLD static int om_is_low(int n, int pt) { return om_omni() ? omni_button(n, om_first(pt)) >= 0 : n < om[pt]; }
+COLD static int om_rings(int t) { return t == 1 && om_omni() && om[OMV_SUS]; }
 COLD static uint32_t om_end_at(void) { return (time_ticks() + (300000u + 27000u * om[OMV_SUS]) * lsb) | 1u; }
-COLD static void om_pad(int b, int *root, int *type)          /* a chord button's chord; ENV held the minor, LFO the 7th, both the m7 */
+COLD static int om_tonic(void) { return omni_tonic(om[OMV_BANK], harm[1].scale, harm[1].root); }
+COLD static int om_minor(void) { int m = omni_minor(harm[1].scale); return m >= 0 ? m : om_omni() && omni_bank_minor(om[OMV_BANK]); }
+COLD static int om_out(int pc) { return (pc + harm[1].transpose + 120) % 12; }   /* a pitch class as it is heard */
+/* a chord pad's button: a bank's two progressions, four chords each; CLASSIC its first eight, as in 5.82 */
+COLD static int om_pad_btn(int j) { return om[OMV_BANK] && j > 3 ? j + 1 : j; }
+COLD static int om_btn_of(int src) { return src >= OM_SRC_MIDI ? omni_button(src - OM_SRC_MIDI, OMNI_MIDI) : src >= OM_SRC_PADS ? om_pad_btn(src - OM_SRC_PADS) : omni_button(53 + src, OMNI_FM1); }
+COLD static uint32_t om_bit(int src)                          /* (its place among those down: a pad's own, whatever the bank by then) */
 {
-    int m = trk == 1 ? (int)((held_btn >> BTN_ENV) & 1u) | (int)((held_btn >> BTN_LFO) & 1u) << 1 : 0;
-    m |= om_mod;
-    *root = om[OMV_PADS + b] & 15; *type = m == 1 ? 1 : m == 2 ? 2 : m == 3 ? 4 : om[OMV_PADS + b] >> 4;
+    int b = src >= OM_SRC_PADS && src < OM_SRC_MIDI ? src - OM_SRC_PADS : om_btn_of(src);
+    return b < 0 ? 0u : 1u << (b + (src >= OM_SRC_MIDI ? 11 : src >= OM_SRC_PADS ? 22 : 0));
 }
-COLD static int om_notes(int n, int ot, int pt, uint8_t *out)   /* what the key n plays (pt: whose POINT; ot: octaves) */
+COLD static void om_chord(int b, int *rel, int *type)         /* a button's chord; ENV held the minor, LFO the 7th, both the m7 */
 {
-    int x[4], m = 0, k = 0;
-    if (om[OMV_MODE] == OM_OMNI) {
-        int b = omni_button(n), r, ty; uint8_t c[4];
-        if (b >= 0) { om_pad(b, &r, &ty); m = omni_chord(r, ty, c); for (int i = 0; i < m; i++) x[i] = c[i]; }
-        else x[m++] = omni_string(om_root, om_type, n, ot);
-    } else {
-        int low = n < om[pt], f = low ? OF_OFF : om[OMV_FOLLOW], sc = harm[1].scale, q = n + 12 * (low ? ot - om[OMV_DROP] : ot);
-        if (q < 0 || q > 127) return 0;
-        uint8_t open5[2] = { om_root, (uint8_t)(om_root + 7) };   /* (HARP with no left hand yet: the root and its fifth, not silence) */
-        x[m++] = f == OF_HARP ? omni_harp(low_lastn ? low_last : open5, low_lastn ? low_lastn : 2, om_root, om[pt] + 12 * ot, q) : omni_follow(f, sc, om_root, om[pt] + 12 * ot, q);
-        if (om[OMV_EPIC] && x[0] >= 0 && f != OF_HARP) { x[1] = omni_fifth(f ? sc : -1, om_root, x[0]); x[2] = x[0] + 12; m = 3; }
-    }
+    int m = (trk == 1 ? (int)((held_btn >> BTN_ENV) & 1u) | (int)((held_btn >> BTN_LFO) & 1u) << 1 : 0) | om_mod;
+    *rel = om[OMV_PADS + b] % 12; *type = m == 1 ? OC_MIN : m == 2 ? OC_7 : m == 3 ? OC_MIN7 : om[OMV_PADS + b] / 12;
+}
+COLD static int om_heard_as(const int *x, int m, uint8_t *out)   /* as HALO's PITCH moves them; those out of range left out */
+{
+    int k = 0;
     for (int i = 0; i < m; i++) { int y = x[i] + harm[1].transpose; if (x[i] >= 0 && y >= 0 && y <= 127) out[k++] = (uint8_t)y; }
     return k;
 }
-COLD static void om_changed(void)                             /* the root, the settings: how ACID's sequence follows */
+COLD static int om_chord_notes(int root, int type, uint8_t *out)
 {
-    int on = om[OMV_MODE] && om[OMV_BASS] && om_has;
-    for (int i = 0; i < 12; i++) om_sh[i] = (int8_t)(on ? omni_shift(harm[1].scale, harm[1].root, (om_root + harm[1].transpose + 120) % 12, i) : 0);
+    uint8_t c[4]; int x[4], m = omni_chord(root, type, c);
+    for (int i = 0; i < m; i++) x[i] = c[i];
+    return om_heard_as(x, m, out);
+}
+COLD static int om_notes(int n, int ot, int pt, uint8_t *out)   /* what the key n plays (pt: whose POINT; ot: octaves) */
+{
+    int x[4], m = 0;
+    if (om_omni()) {
+        int b = omni_button(n, om_first(pt)), r, ty;
+        if (b >= 0) { om_chord(b, &r, &ty); return om_chord_notes((om_tonic() + r) % 12, ty, out); }
+        x[m++] = omni_string(om_root, om_type, n, om_first(pt), ot);
+    } else {
+        int low = n < om[pt], f = low ? OF_OFF : om[SPV_FOLLOW], sc = harm[1].scale, q = n + 12 * (low ? ot - om[SPV_DROP] : ot);
+        if (q < 0 || q > 127) return 0;
+        x[m++] = omni_follow(f, sc, om_root, om[pt] + 12 * ot, q);
+        if (om[SPV_EPIC] && x[0] >= 0) { x[1] = omni_fifth(f ? sc : -1, om_root, x[0]); x[2] = x[0] + 12; m = 3; }
+    }
+    return om_heard_as(x, m, out);
+}
+COLD static void om_changed(void)                             /* the root, the settings: how ACID's sequence follows; the white keys to land on */
+{
+    int on = om[OMV_MODE] && om[om_omni() ? OMV_ACID : SPV_ACID] && om_has, n = 0;
+    for (int i = 0; i < 12; i++) om_sh[i] = (int8_t)(on ? omni_shift(harm[1].scale, harm[1].root, om_out(om_root), i) : 0);
+    om_marks = 0;
+    if (!om_omni()) return;
+    for (int w = 0; w < 16; w++) if (omni_string(om_root, om_type, 53 + white_key[w], OMNI_FM1, 0) % 12 == om_root) { om_marks |= (uint16_t)(1u << w); n++; }
+    if (!n) om_marks = 0x9249;                                /* (the root: or, a chord that leaves it to the bass, each octave's lowest note) */
 }
 COLD static void lo_note(int i, int on, int vel, uint32_t lat)   /* the entry i's notes, on or off */
 {
-    gb_owner o = GB_OWNER(OWN_KEY, 1);
-    for (int j = 0; j < lo[i].nn; j++) {
-        int n = lo[i].n[j], other = 0;
+    gb_owner o = GB_OWN_LOW; int nn = lo[i].nn;
+    for (int j = 0; j < nn; j++) {
+        int n = lo[i].n[j], other = 0, late = 0;
         if (lo[i].arp) { if (on) arp_add(1, n, vel); else arp_remove(1, n); continue; }
         for (int e = 0; e < lo_n; e++) if (e != i && !lo[e].arp) for (int q = 0; q < lo[e].nn; q++) other |= lo[e].n[q] == n;
         if (other) continue;                                  /* (another key of the low part sounds it) */
+        for (int q = 0; q < 8; q++) if (st_q[q].on && st_q[q].key == ST_LOW && st_q[q].note == n) st_q[q].on = 0;   /* (its strum not yet heard) */
+        int sr = strum[1] < 0 ? nn - 1 - j : j;
+        if (on && sr && strum[1] && !ft_on) {                 /* STRUM: the chord's notes one after the other, as the keys' (SEL 2) */
+            for (int q = 0; q < 8 && !late; q++) if (!st_q[q].on) {
+                st_q[q].on = 1; st_q[q].key = ST_LOW; st_q[q].note = (uint8_t)n; st_q[q].trk = 1; st_q[q].vel = (uint8_t)vel;
+                st_q[q].at = st_clock + (uint32_t)sr * (uint32_t)(strum[1] < 0 ? -strum[1] : strum[1]) * 53u / (uint32_t)(nn - 1); late = 1;
+            }
+            if (late) continue;
+        }
         if (on) {
             play_on(o, 1, n, (float)vel * (1.0f / 127.0f));
             if (ft_on && ft_n < FT_MAX) { ft_ev[ft_n].on = ft_us(); ft_ev[ft_n].note = (uint8_t)n; ft_ev[ft_n].vel = (uint8_t)vel; ft_ev[ft_n].trk = 1; ft_ev[ft_n].open = 1; ft_n++; }
@@ -3101,61 +3168,150 @@ COLD static void lo_note(int i, int on, int vel, uint32_t lat)   /* the entry i'
     }
 }
 COLD static void lo_end(int i, uint32_t lat) { lo_note(i, 0, 0, lat); lo_n--; for (; i < lo_n; i++) lo[i] = lo[i + 1]; }
-COLD static void lo_end_free(int all)                         /* those no key holds (all: every one) */
+COLD static void lo_end_free(int all, uint32_t lat)           /* those no key holds (all: every one) */
 {
-    uint32_t lat = latency_frames();
-    for (int i = lo_n - 1; i >= 0; i--) if (all || (om[OMV_MODE] == OM_OMNI ? !om_down : !lo[i].down)) lo_end(i, lat);
+    for (int i = lo_n - 1; i >= 0; i--) if (all || (om_omni() ? !om_down : !lo[i].down)) lo_end(i, lat);
 }
-COLD static uint32_t om_bit(int src)
+COLD static int lo_new(int src, const uint8_t *nt, int nn, int vel, uint32_t lat)   /* a low note or a chord, sounding from now */
 {
-    int b = src >= OM_SRC_MIDI ? omni_button(src - OM_SRC_MIDI) : src >= OM_SRC_PADS ? src - OM_SRC_PADS : omni_button(53 + src);
-    return b < 0 ? 0u : 1u << (b + (src >= OM_SRC_MIDI ? 11 : src >= OM_SRC_PADS ? 22 : 0));
+    int e = lo_n++;
+    lo[e].src = (int16_t)src; lo[e].down = 1; lo[e].nn = (uint8_t)nn; lo[e].arp = (uint8_t)arp_on(1); memcpy(lo[e].n, nt, (size_t)nn);
+    lo_note(e, 1, om_lvl(vel), lat);
+    int min = 127; low_lastn = 0;
+    for (int i = 0; i < lo_n; i++) for (int j = 0; j < lo[i].nn; j++) { low_last[low_lastn++] = lo[i].n[j]; if (lo[i].n[j] < min) min = lo[i].n[j]; }
+    for (int j = 0; j < nn; j++) last_chord[1][j] = nt[j];
+    last_chord_n[1] = (uint8_t)nn; om_has = 1;
+    return min;
 }
 COLD static void om_strings(void);
 COLD static void om_label(char *b)                            /* the low part's chord, named as it sounds */
 {
-    omni_name(low_last, low_lastn, (om_root + harm[1].transpose + 120) % 12, b);
+    int k = om_out(harm[1].root), m = om_minor(), r = om_out(om_root);
+    if (om_omni()) omni_chord_name(r, om_type, k, m, b); else omni_name(low_last, low_lastn, r, omni_note(r, k, m), b);
 }
-COLD static void om_low_on(int src, int n, const uint8_t *nt, int nn, int vel, uint32_t lat)
+COLD static void om_say(void) { if (trk == 1 && !lay() && !om_page(sticky)) { char b[16]; om_label(b); say(b); } }
+/* OMNI: the button b's chord in place of the one sounding (an arpeggio goes on in time over the change) */
+COLD static void om_play(int src, int b, int rel, int type, int vel, uint32_t lat)
+{
+    uint8_t c[4]; int go = lo_n && lo[0].arp && A.trk == 1 && A.n; uint32_t g = A.grid, at = A.at, st = A.step; int wk = A.walk;
+    lo_end_free(1, lat);
+    om_cur = (uint8_t)b; om_rel = (uint8_t)rel; om_type = (uint8_t)type; om_root = (uint8_t)((om_tonic() + rel) % 12); om_vel = (uint8_t)vel;
+    lo_new(src, c, om_chord_notes(om_root, type, c), vel, lat);
+    if (go && lo[0].arp) { A.grid = g; A.at = at; A.step = st; A.walk = wk; }
+    om_changed(); om_strings();
+}
+COLD static void om_again(void)                               /* the key, the bank or the button's chord changed: heard at once if it sounds */
+{
+    if (lo_n) { om_play(lo[0].src, om_cur, om_rel, om_type, om_vel, latency_frames()); return; }
+    om_root = (uint8_t)((om_tonic() + om_rel) % 12); om_changed(); om_strings();
+}
+/* ---- AUTO: the progression goes on by itself in time, from the chord pressed (app/harmony.h omni_step) */
+COLD static uint32_t om_iv(void) { static const uint16_t T[OA_N] = { 0, SEQ_BAR / 2, SEQ_BAR, 2 * SEQ_BAR, 4 * SEQ_BAR }; return T[om[OMV_AUTO]]; }
+COLD static uint32_t om_line(uint32_t now, uint32_t iv, int near)   /* the bar line (AUTO 1/2: the half bar) before now, near: nearest it */
+{
+    uint32_t g = iv < SEQ_BAR ? iv : SEQ_BAR;
+    return !Q.playing ? now : (now + (near ? g / 2u : 0u)) / g * g;
+}
+COLD static uint32_t om_lat(uint32_t at)                      /* what happens now belongs to the tick at: recorded there */
+{
+    return Q.playing && (int32_t)(Q.tick - at) > 0 ? (uint32_t)((float)(Q.tick - at) * 60.0f * rate_hz / (Q.bpm * 4.0f * (float)SEQ_TPS)) : 0u;
+}
+/* REC on a clip of HALO's still empty: it takes AUTO's progression whole, from the bar of its first chord (128 steps at most);
+ * the chord just pressed near that bar line is recorded on it */
+COLD static void om_rec(uint32_t at)
+{
+    seq_track *k = &Q.t[1]; seq_pat *p = &k->pat[k->cur]; uint32_t a = seq_local(&Q, 1, at), n = seq_local(&Q, 1, om_iv() * (4u << om[OMV_LOOP])) / SEQ_TPS;
+    if (!Q.recording || Q.rec_trk != 1) return;
+    if (!p->n && p->steps < n) { p->steps = (uint16_t)(n > SEQ_MAXSTEPS ? SEQ_MAXSTEPS : n); k->origin = a; }   /* (the take's own undo brings its length back) */
+    for (int i = 0; i < SEQ_HELD; i++) for (int j = 0; j < lo[0].nn; j++)
+        if (Q.held[i].on && Q.held[i].note == lo[0].n[j] && Q.held[i].start - a + 2u * SEQ_TPS <= 4u * SEQ_TPS) Q.held[i].start = a;
+}
+COLD static void om_auto_from(int b)                          /* the chord b lasts its time from the bar line nearest its key */
+{
+    uint32_t iv = om_iv(), at = om_line(Q.playing ? Q.tick : roll_clock, iv, 1);
+    au.pos = (uint8_t)omni_pos(b); au.ahead = 0; au.t = time_ticks() - 1000000u * lsb; au.at = at + iv; au.on = 1;
+    om_rec(at);
+}
+COLD static void om_auto_ahead(void)                          /* the change is in this block: ACID's note on it already goes over the new root */
+{
+    int r, ty; om_chord(omni_at(omni_step(au.pos, om[OMV_LOOP])), &r, &ty);
+    om_root = (uint8_t)((om_tonic() + r) % 12); om_type = (uint8_t)ty; au.ahead = 1; om_changed();
+}
+COLD static void om_auto(uint32_t now)                        /* (in the audio block, on the sequencer's ticks: roll_step) */
+{
+    uint32_t iv = om_iv(), at = au.on == 1 ? au.at : om_line(now, iv, 0); int why = au.on, b = om_cur, r = om_rel, ty = om_type;
+    au.on = 1;
+    if (why == 2 || !iv || !lo_n) { au.on = 0; if (!om_down) lo_end_free(1, 0); return; }   /* STOP: the chord ends with the rest */
+    out_seq = 1; Q.rec_free = 1;                              /* (recorded on the grid, as the arp) */
+    if (why == 4) { au.on = 0; lo_end_free(1, om_lat(cq.tick)); }   /* the clip strikes its own chords (its loop just recorded, say): it leads from here (om_clip) */
+    else {
+        if (why == 1) { au.pos = (uint8_t)omni_step(au.pos, om[OMV_LOOP]); b = omni_at(au.pos); om_chord(b, &r, &ty); }   /* (3, PLAY: the same chord again, on the downbeat) */
+        om_play(OM_SRC_AUTO, b, r, ty, om_vel, om_lat(at)); om_rec(at);
+        au.t = time_ticks(); au.ahead = 0;
+        au.at = at + iv; if ((int32_t)(now - au.at) >= 0) au.at = om_line(now, iv, 0) + iv;
+    }
+    Q.rec_free = 0; out_seq = 0;
+}
+COLD static void om_low_on(int src, const uint8_t *nt, int nn, int vel, uint32_t lat)
 {
     if (nn <= 0) return;
-    if (om[OMV_MODE] == OM_OMNI) {
-        int b = omni_button(n), r, ty; om_pad(b, &r, &ty);
-        int same = om[OMV_HOLD] && lo_n && !om_down && b == om_cur && r == om_root && ty == om_type;
-        lo_end_free(1); om_down |= om_bit(src); om_cur = (uint8_t)b;
-        om_btn = 0;                                           /* (ENV, LFO used: their pages do not open) */
-        if (same) return;                                     /* HOLD: the chord's button again, it stops */
-        om_root = (uint8_t)r; om_type = (uint8_t)ty;
+    if (om_omni()) {
+        int b = om_btn_of(src), r, ty; om_chord(b, &r, &ty);
+        int same = lo_n && !om_down && b == om_cur && r == om_rel && ty == om_type && om_held();
+        om_btn = 0; om_down |= om_bit(src);                   /* (ENV, LFO used: their pages do not open) */
+        if (same) {                                           /* HOLD, AUTO: the chord's button again, it stops (not the one AUTO has just come to) */
+            if (au.on && (uint32_t)(time_ticks() - au.t) < 350000u * lsb) return;
+            au.on = 0; lo_end_free(1, lat); return;
+        }
+        om_play(src, b, r, ty, vel, lat);
+        if (om[OMV_AUTO]) om_auto_from(b);
     } else {
         int down = 0; for (int i = 0; i < lo_n; i++) down |= lo[i].down;
-        if (!down) lo_end_free(1);                            /* a low note with none down: a new one */
+        if (!down) lo_end_free(1, lat);                       /* a low note with none down: a new one */
         for (int i = lo_n - 1; i >= 0; i--) if (lo[i].src == src) lo_end(i, lat);
         if (lo_n == OM_NLOW) lo_end(0, lat);
+        om_root = (uint8_t)((lo_new(src, nt, nn, vel, lat) - harm[1].transpose + 120) % 12);
+        om_changed();
     }
-    int e = lo_n++; vel = vel * om[OMV_LEVEL] / 100; if (vel < 1) vel = 1;
-    lo[e].src = (int16_t)src; lo[e].down = 1; lo[e].nn = (uint8_t)nn; lo[e].arp = (uint8_t)arp_on(1); memcpy(lo[e].n, nt, (size_t)nn);
-    lo_note(e, 1, vel, lat);
-    int min = 127; low_lastn = 0;
-    for (int i = 0; i < lo_n; i++) for (int j = 0; j < lo[i].nn; j++) { low_last[low_lastn++] = lo[i].n[j]; if (lo[i].n[j] < min) min = lo[i].n[j]; }
-    if (om[OMV_MODE] == OM_SPLIT) om_root = (uint8_t)((min - harm[1].transpose + 120) % 12);
-    for (int j = 0; j < nn; j++) last_chord[1][j] = nt[j];
-    last_chord_n[1] = (uint8_t)nn;
-    om_has = 1; om_changed(); om_strings();
-    if (trk == 1 && !lay() && sticky != PG_OMNI && sticky != PG_OMNI2) { char b[16]; om_label(b); say(b); }
+    om_say();
 }
 COLD static void om_low_off(int src)
 {
-    if (om[OMV_MODE] == OM_OMNI) { uint32_t b = om_bit(src); if (!(om_down & b)) return; om_down &= ~b; }
+    if (om_omni()) { uint32_t b = om_bit(src); if (!(om_down & b)) return; om_down &= ~b; }
     for (int i = 0; i < lo_n; i++) if (lo[i].src == src) lo[i].down = 0;
-    if (!om[OMV_HOLD]) lo_end_free(0);
+    if (!om_held()) lo_end_free(0, latency_frames());
 }
-COLD static void om_ring_step(void)                           /* the strings that have rung their time */
+/* OMNI: the chord HALO's own clip has just struck (sq_on), none played by hand: the white keys play its notes, ACID follows it */
+COLD static void om_clip(void)
+{
+    int r = cq.bass % 12, ty = omni_find(r, cq.up);
+    cq.seen = 1;
+    if (ty < 0 || !om_omni() || (lo_n && !au.on)) return;
+    if (au.on) au.on = 4;
+    int rel = (r - om_tonic() + 12) % 12, b = 0;
+    if (om[OMV_PADS + om_cur] != OMNI_CH(rel, ty)) { while (b < OMNI_BTN && om[OMV_PADS + b] != OMNI_CH(rel, ty)) b++; if (b < OMNI_BTN) om_cur = (uint8_t)b; }
+    om_root = (uint8_t)r; om_rel = (uint8_t)rel; om_type = (uint8_t)ty; om_has = 1; cq.got = 1; cq.on = 1; om_changed();
+}
+COLD static void om_ring_step(void)                           /* (each pass of the keys) the white notes that have rung their time; what moved elsewhere */
 {
     uint32_t now = time_ticks();
     for (int k = 0; k < 27; k++) if (om_end[k] && (int32_t)(now - om_end[k]) >= 0) key_off(k, latency_frames());
     for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].end && (int32_t)(now - mh[i].end) >= 0) mh_end(i, latency_frames());
+    if (!om[OMV_MODE]) return;
+    if (!Q.playing) cq.on = 0;
+    if (om_struck() && (cq.tick != Q.tick || !Q.playing)) om_clip();
+    if (cq.got) { cq.got = 0; om_strings(); }
+    int a = arp_on(1);
+    if (lo_n && lo[0].arp != a) {                             /* the arpeggiator turned on or off: what is held goes with it */
+        for (int i = 0; i < lo_n; i++) lo_note(i, 0, 0, latency_frames());
+        for (int i = 0; i < lo_n; i++) { lo[i].arp = (uint8_t)a; lo_note(i, 1, om_lvl(om_vel), latency_frames()); }
+    }
+    if (om_key[0] != harm[1].root || om_key[1] != harm[1].scale || om_key[2] != (uint8_t)harm[1].transpose) {   /* KEY, SCALE, PITCH: the chord moves with them */
+        om_key[0] = harm[1].root; om_key[1] = harm[1].scale; om_key[2] = (uint8_t)harm[1].transpose;
+        if (om_omni()) om_again(); else om_changed();
+    }
 }
-COLD static void om_ring_room(void)                           /* one more string: past OM_NRING ringing, the oldest ends */
+COLD static void om_ring_room(void)                           /* one more white note: past OM_NRING ringing, the oldest ends */
 {
     int n = 0, at = -1; uint32_t best = 0;
     for (int i = 0; i < 27 + MH; i++) {
@@ -3168,122 +3324,172 @@ COLD static void om_ring_room(void)                           /* one more string
 }
 COLD static void om_stop(void)                                /* everything it holds, ended */
 {
-    lo_end_free(1); om_down = 0; om_has = 0; om_mod = 0;
+    au.on = 0; lo_end_free(1, latency_frames()); om_down = 0; om_has = 0; om_mod = 0; om_btn = 0; cq.seen = 1; cq.got = 0; cq.on = 0;
     for (int k = 0; k < 27; k++) if (om_end[k]) key_off(k, 0);
     for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].end) mh_end(i, 0);
     om_changed();
 }
-COLD static void om_set(int i, int v)
+COLD static void om_fresh(void)                               /* the mode as it starts (chosen, a project opened): OMNI on its first chord, SPLIT on the key's root */
 {
-    if (i == OMV_MODE) {
-        if (om[i] == v) return;
-        om_stop(); kh_release(); low_lastn = 0;
-        om_root = v == OM_SPLIT ? harm[1].root : om[OMV_PADS] & 15; om_type = om[OMV_PADS] >> 4; om_cur = 0;   /* (till a first chord: the key's root; the first button's) */
-        if (v) om_last = (uint8_t)v;
-    }
-    om[i] = (uint8_t)v;
-    if (i == OMV_HOLD && !v) lo_end_free(0);
+    om_cur = 0; om_rel = om[OMV_PADS] % 12; om_type = om[OMV_PADS] / 12; low_lastn = 0; om_has = 0;
+    om_root = (uint8_t)(om_omni() ? (om_tonic() + om_rel) % 12 : harm[1].root);
+    om_key[0] = harm[1].root; om_key[1] = harm[1].scale; om_key[2] = (uint8_t)harm[1].transpose;
+    if (trk == 1 && om_page(sticky) && !pg_shown(sticky)) sticky = om[OMV_MODE] == OM_SPLIT ? PG_SPLIT : PG_OMNI;   /* (the other's page: this one's) */
     om_changed();
 }
-COLD static void om_toggle(int m)                             /* the mode m, or off when it is on; said */
+COLD static void om_set(int i, int v)
 {
-    om_set(OMV_MODE, om[OMV_MODE] == m ? OM_OFF : m);
-    say(om[OMV_MODE] == OM_OMNI ? "OMNI: BLACK CHORDS, WHITE HARP" : om[OMV_MODE] ? "SPLIT: BASS LEFT, MELODY RIGHT" : "SPLIT KEYS OFF");
+    if (om[i] == v) return;
+    uint32_t lat = latency_frames();
+    if (i == OMV_MODE) {                                      /* every note HALO's keys hold ends: they play something else from now */
+        om_stop(); if (kh_trk == 1) kh_release();
+        for (int k = 0; k < 27; k++) if (key_nn[k] && key_trk[k] == 1) { roll[k].on = 0; key_off(k, lat); }
+        for (int j = 0; j < MH; j++) if (mh[j].on && mh[j].trk == 1) mh_end(j, lat);
+        if (A.trk == 1) { arp_release(); A.n = 0; A.keys = 0; A.latched = 0; }
+        om[i] = (uint8_t)v; om_fresh(); return;
+    }
+    om[i] = (uint8_t)v;
+    if (i == OMV_BANK) {                                      /* its chords; AUTO goes on through them from its next change */
+        int r, ty; omni_bank(om, v);
+        if (!au.on) { om_chord(om_cur, &r, &ty); om_rel = (uint8_t)r; om_type = (uint8_t)ty; om_again(); }
+    }
+    if (i == OMV_AUTO && v) { if (au.on) au.at = om_line(Q.playing ? Q.tick : roll_clock, om_iv(), 0) + om_iv(); else if (lo_n) om_auto_from(om_cur); }
+    if (i == OMV_AUTO && !v) au.on = 0;
+    if (!om_held()) lo_end_free(0, lat);
+    om_changed();
 }
-COLD static void om_arp(void)                                 /* the arpeggiator on (its last MODE) or off, the low part held goes with it */
+COLD static void om_toggle(int m)                             /* the mode m, or off when it is on; said; its page opened, then the one left */
 {
-    static uint8_t last = AM_UP; uint32_t lat = latency_frames(); int on = !arp_on(1);
-    for (int i = 0; i < lo_n; i++) lo_note(i, 0, 0, lat);
-    if (!on) last = arpc[1].mode;
-    arpc[1].mode = on ? last : AM_OFF;
-    for (int i = 0; i < lo_n; i++) { lo[i].arp = (uint8_t)on; lo_note(i, 1, om[OMV_LEVEL], lat); }
+    static int8_t back = -1; int was = om[OMV_MODE];
+    if (!was) back = (int8_t)(om_page(sticky) ? -1 : sticky);
+    om_set(OMV_MODE, was == m ? OM_OFF : m);
+    if (om[OMV_MODE]) { sticky = m == OM_OMNI ? PG_OMNI : PG_SPLIT; grp_last[BTN_SEL] = m == OM_OMNI ? 2 : 5; say(m == OM_OMNI ? "OMNI · BLACK CHORDS · WHITE NOTES" : "SPLIT · BASS LEFT · MELODY RIGHT"); return; }
+    if (om_page(sticky) && back >= 0) sticky = back;
+    say(m == OM_OMNI ? "OMNI OFF" : "SPLIT OFF");
 }
 /* (LoVE, Loup: "que les pads puissent switcher les modes omnichord et les eteindre") a controller's pads, notes 120-127 of the
  * pads' channel: OMNI, SPLIT (again: off), HOLD, then in OMNI the MINOR and the 7TH while held, in SPLIT DROP and EPIC;
- * STRING or FOLLOW, the ARP, ACID FOLLOW. The screen says what changed */
+ * AUTO or FOLLOW, the ARP, ACID FOLLOW. The screen says what changed */
 COLD static void om_pad_fn(int f, int on)
 {
-    int m = om[OMV_MODE]; char b[24], *p;
-    if (m == OM_OMNI && (f == 3 || f == 4)) { if (on) { om_mod |= (uint8_t)(f - 2); say(om_mod == 3 ? "MINOR 7TH" : f == 3 ? "MINOR" : "7TH"); } else om_mod &= (uint8_t)~(f - 2); return; }
+    static uint8_t auto_last = OA_1, arp_last = AM_UP;
+    int m = om[OMV_MODE], o = m == OM_OMNI; char b[24], *p;
+    if (o && (f == 3 || f == 4)) { if (on) { om_mod |= (uint8_t)(f - 2); say(om_mod == 3 ? "MINOR 7TH" : f == 3 ? "MINOR" : "7TH"); } else om_mod &= (uint8_t)~(f - 2); return; }
     if (!on) return;
     if (f < 2) { om_toggle(f ? OM_SPLIT : OM_OMNI); return; }
-    if (f == 6) { om_arp(); p = put_s(b, "ARP "); p = put_s(p, ARP_MODE[arpc[1].mode]); *p = 0; say(b); return; }
+    if (f == 6) {                                             /* (its last MODE; what is held goes with it: om_ring_step) */
+        if (arp_on(1)) { arp_last = arpc[1].mode; arpc[1].mode = AM_OFF; } else arpc[1].mode = arp_last;
+        p = put_s(b, "ARP "); p = put_s(p, ARP_MODE[arpc[1].mode]); *p = 0; say(b); return;
+    }
     if (!m) { say("OMNI OR SPLIT FIRST"); return; }
-    if (f == 2) { om_set(OMV_HOLD, !om[OMV_HOLD]); say(om[OMV_HOLD] ? "HOLD ON" : "HOLD OFF"); }
-    if (f == 3) { om_set(OMV_DROP, (om[OMV_DROP] + 1) & 3); p = put_s(b, "DROP "); p = put_i(p, -om[OMV_DROP]); *p = 0; say(b); }
-    if (f == 4) { om_set(OMV_EPIC, !om[OMV_EPIC]); say(om[OMV_EPIC] ? "EPIC ON" : "EPIC OFF"); }
-    if (f == 5 && m == OM_OMNI) { om_set(OMV_RING, !om[OMV_RING]); say(om[OMV_RING] ? "STRING FOLLOW" : "STRING RING"); }
-    if (f == 5 && m == OM_SPLIT) { om_set(OMV_FOLLOW, (om[OMV_FOLLOW] + 1) % OF_N); p = put_s(b, "FOLLOW "); p = put_s(p, OM_FN[om[OMV_FOLLOW]]); *p = 0; say(b); }
-    if (f == 7) { om_set(OMV_BASS, !om[OMV_BASS]); say(om[OMV_BASS] ? "ACID FOLLOW" : "ACID FREE"); }
+    if (f == 2) { int i = o ? OMV_HOLD : SPV_HOLD; om_set(i, !om[i]); say(om[i] ? "HOLD ON" : "HOLD OFF"); }
+    if (f == 3) { om_set(SPV_DROP, (om[SPV_DROP] + 1) & 3); p = put_s(b, "DROP "); p = put_i(p, -om[SPV_DROP]); *p = 0; say(b); }
+    if (f == 4) { om_set(SPV_EPIC, !om[SPV_EPIC]); say(om[SPV_EPIC] ? "EPIC ON" : "EPIC OFF"); }
+    if (f == 5 && o) { if (om[OMV_AUTO]) auto_last = om[OMV_AUTO]; om_set(OMV_AUTO, om[OMV_AUTO] ? OA_OFF : auto_last); p = put_s(b, "AUTO "); p = put_s(p, OM_AN[om[OMV_AUTO]]); *p = 0; say(b); }
+    if (f == 5 && !o) { om_set(SPV_FOLLOW, (om[SPV_FOLLOW] + 1) % OF_N); p = put_s(b, "FOLLOW "); p = put_s(p, OM_FN[om[SPV_FOLLOW]]); *p = 0; say(b); }
+    if (f == 7) { int i = o ? OMV_ACID : SPV_ACID; om_set(i, !om[i]); say(om[i] ? "ACID FOLLOW" : "ACID FREE"); }
 }
 COLD static int om_point_set(int n, int pt)                   /* SEL held + a key, on SPLIT: the right hand starts there */
 {
     if (!lay_on(BTN_SEL) || trk != 1 || om[OMV_MODE] != OM_SPLIT) return 0;
-    layer_used = 1; om_set(pt, clampi(n, pt == OMV_POINT ? 54 : 24, pt == OMV_POINT ? 78 : 108));
-    char b[24], *p = put_s(b, pt == OMV_POINT ? "SPLIT AT " : "MIDI SPLIT AT "); note_name(p, 1, om[pt]); say(b);
+    layer_used = 1; om_set(pt, clampi(n, pt == SPV_POINT ? 54 : 24, pt == SPV_POINT ? 78 : 108));
+    char b[24], *p = put_s(b, pt == SPV_POINT ? "SPLIT AT " : "MIDI SPLIT AT "); note_name(p, 1, om[pt]); say(b);
     return 1;
 }
-COLD static void om_turn(int two, int kn, int d, int da)
+/* the pages: what each KNOB sets (an OMV_, SPV_ byte; OK_ROOT, OK_TYPE the chord button last played; 255 nothing) */
+enum { OK_ROOT = 200, OK_TYPE, OK_NONE = 255 };
+static const uint8_t OM_KNOB[5][4] = { { OMV_MODE, OMV_BANK, OMV_AUTO, OMV_HOLD }, { OMV_SUS, OMV_RING, OMV_LEVEL, OMV_ACID }, { OK_ROOT, OK_TYPE, OMV_LOOP, OK_NONE },
+                                       { OMV_MODE, SPV_HOLD, SPV_POINT, SPV_FOLLOW }, { SPV_DROP, SPV_EPIC, SPV_LEVEL, SPV_ACID } };
+COLD static void om_turn(int pg, int kn, int d, int da)
 {
-    int m = om[OMV_MODE];
-    if (!two && kn == 0) { om_set(OMV_MODE, clampi(m + d, 0, OM_OMNI)); return; }
-    if (!m) return;
-    if (!two && kn == 1) om_set(OMV_HOLD, d > 0);
-    if (!two && kn == 2 && m == OM_SPLIT) { om_set(OMV_POINT, clampi(om[OMV_POINT] + d, 54, 78)); om_set(OMV_XPOINT, om[OMV_POINT]); }   /* (both keyboards; SEL held + a key: that one's) */
-    if (!two && kn == 2 && m == OM_OMNI) om_set(OMV_SUS, clampi(om[OMV_SUS] + 2 * da, 0, 100));
-    if (!two && kn == 3) { int i = m == OM_SPLIT ? OMV_FOLLOW : OMV_RING; om_set(i, clampi(om[i] + d, 0, m == OM_SPLIT ? OF_N - 1 : 1)); }
-    uint8_t *q = &om[OMV_PADS + om_cur];
-    if (two && m == OM_SPLIT) { if (kn == 0) om_set(OMV_DROP, clampi(om[OMV_DROP] + d, 0, 3)); if (kn == 1) om_set(OMV_EPIC, d > 0); }
-    if (two && m == OM_OMNI && kn < 2) {                      /* the chord button last pressed: its root, its type; heard if it sounds */
-        *q = (uint8_t)(kn == 0 ? (*q & 0xF0) | clampi((*q & 15) + d, 0, 11) : (*q & 15) | clampi((*q >> 4) + d, 0, OC_N - 1) << 4);
-        om_root = *q & 15; om_type = *q >> 4;
-        if (lo_n) {
-            uint32_t lat = latency_frames(); lo_note(0, 0, 0, lat);
-            uint8_t c[4]; omni_chord(om_root, om_type, c); lo[0].nn = 0;
-            for (int i = 0; i < 4; i++) { int y = c[i] + harm[1].transpose; if (y >= 0 && y <= 127) lo[0].n[lo[0].nn++] = (uint8_t)y; }
-            lo_note(0, 1, 80 * om[OMV_LEVEL] / 100 + 1, lat);
-            low_lastn = lo[0].nn; memcpy(low_last, lo[0].n, lo[0].nn);
-        }
-        om_changed(); om_strings();
+    int i = OM_KNOB[pg - PG_OMNI][kn], v = i < OMNI_BYTES ? om[i] : 0;
+    switch (i) {
+    case OMV_MODE: { int m = pg == PG_OMNI ? OM_OMNI : OM_SPLIT; if (d > 0) om_set(i, m); else if (v == m) om_set(i, OM_OFF); break; }
+    case OMV_BANK: om_set(i, clampi(v + d, 0, omni_banks() - 1)); break;
+    case OMV_AUTO: om_set(i, clampi(v + d, 0, OA_N - 1)); break;
+    case OMV_LOOP: om_set(i, clampi(v + d, 0, 2)); break;
+    case SPV_FOLLOW: om_set(i, clampi(v + d, 0, OF_N - 1)); break;
+    case SPV_DROP: om_set(i, clampi(v + d, 0, 3)); break;
+    case OMV_SUS: om_set(i, clampi(v + 2 * da, 0, 100)); break;
+    case OMV_LEVEL: case SPV_LEVEL: om_set(i, clampi(v + 2 * da, 1, 100)); break;
+    case SPV_POINT: v = clampi(v + d, 54, 78); om_set(i, v); om_set(SPV_XPOINT, v); break;   /* (both keyboards; SEL held + a key: that one's) */
+    case OK_ROOT: case OK_TYPE: {                             /* the chord button last played, for this project (BANK turned: the bank's again) */
+        uint8_t *q = &om[OMV_PADS + om_cur]; int r = *q % 12, t = *q / 12;
+        if (i == OK_ROOT) r = (r + d + 24) % 12; else t = clampi(t + d, 0, OC_N - 1);
+        *q = OMNI_CH(r, t);
+        om_rel = (uint8_t)r; om_type = (uint8_t)t; om_again(); break; }
+    case OK_NONE: break;
+    default: if (i != OMV_HOLD || !om[OMV_AUTO]) om_set(i, d > 0); break;   /* (ON, OFF; AUTO holds by itself) */
     }
-    if (two && kn == 2) om_set(OMV_LEVEL, clampi(om[OMV_LEVEL] + 2 * da, 1, 100));
-    if (two && kn == 3) om_set(OMV_BASS, d > 0);
 }
-COLD static void om_view(ui_view *v, int two)
+COLD static void om_bank_by(int d)                           /* a controller's knob: BANK, said where the page does not show it */
 {
-    static const char *const MN[3] = { "OFF", "SPLIT", "OMNI" };
-    int m = om[OMV_MODE]; char b[12];
+    if (!d) return;
+    om_set(OMV_BANK, clampi(om[OMV_BANK] + d, 0, omni_banks() - 1));
+    if (sticky == PG_OMNI) { hot_k = 1; t_hot = time_ticks(); } else { char b[24], *p = put_s(b, "BANK "); p = put_s(p, omni_bank_name(om[OMV_BANK])); *p = 0; say(b); }
+}
+COLD static void om_view(ui_view *v, int pg)
+{
+    static const char *const LB[OMV_PADS] = { 0, "HOLD", "POINT", 0, "FOLLOW", "DROP", "EPIC", "LEVEL", "ACID", "HOLD", "SUS", "STRING", "LEVEL", "ACID", "BANK", "AUTO", "LOOP" };
+    static const char *const LP[3] = { "4", "8", "16" };
+    int o = pg < PG_SPLIT, on = om[OMV_MODE] == (o ? OM_OMNI : OM_SPLIT); char b[16], *p;
     v->page = UI_GENERIC; for (int i = 0; i < 4; i++) v->knob[i].label = 0;
-    if (!two) knob(v, 0, "MODE", MN[m], m * 50, 0);
-    v->om = (uint8_t)(m + 1);
-    if (!m) return;
-    if (!two) {
-        knob(v, 1, "HOLD", om[OMV_HOLD] ? "ON" : "OFF", om[OMV_HOLD] * 100, 0);
-        if (m == OM_SPLIT) { note_name(b, 1, om[OMV_POINT]); knob(v, 2, "POINT", b, (om[OMV_POINT] - 54) * 100 / 24, 0); knob(v, 3, "FOLLOW", OM_FN[om[OMV_FOLLOW]], om[OMV_FOLLOW] * 100 / (OF_N - 1), 0); }
-        else { knob_n(v, 2, "SUS", om[OMV_SUS], om[OMV_SUS]); knob(v, 3, "STRING", om[OMV_RING] ? "FOLLOW" : "RING", om[OMV_RING] * 100, 0); }
-    } else {
-        int q = om[OMV_PADS + om_cur];
-        if (m == OM_SPLIT) { *put_i(b, -om[OMV_DROP]) = 0; knob(v, 0, "DROP", b, om[OMV_DROP] * 33, 0); knob(v, 1, "EPIC", om[OMV_EPIC] ? "ON" : "OFF", om[OMV_EPIC] * 100, 0); }
-        else { knob(v, 0, "ROOT", harm_note_name[q & 15], (q & 15) * 100 / 11, 0); knob(v, 1, "TYPE", omni_type_name[q >> 4], (q >> 4) * 100 / (OC_N - 1), 0); }
-        knob_n(v, 2, "LEVEL", om[OMV_LEVEL], om[OMV_LEVEL]); knob(v, 3, "ACID", om[OMV_BASS] ? "FOLLOW" : "FREE", om[OMV_BASS] * 100, 0);
+    for (int k = 0; k < 4; k++) {
+        int i = OM_KNOB[pg - PG_OMNI][k], x = i < OMNI_BYTES ? om[i] : 0, q = om[OMV_PADS + om_cur]; const char *nm = i < OMV_PADS ? LB[i] : 0;
+        switch (i) {
+        case OMV_MODE: knob(v, k, o ? "OMNI" : "SPLIT", on ? "ON" : "OFF", on * 100, 0); break;
+        case OMV_BANK: p = put_s(b, omni_bank_name(x)); if (omni_bank_edited(om)) *p++ = '*'; *p = 0; knob(v, k, nm, b, x * 100 / (omni_banks() - 1), 0); break;
+        case OMV_AUTO: knob(v, k, nm, OM_AN[x], x * 100 / (OA_N - 1), 0); break;
+        case OMV_LOOP: knob(v, k, nm, LP[x], x * 50, 0); break;
+        case OMV_HOLD: if (om[OMV_AUTO]) knob(v, k, nm, "--", -1, 0); else knob(v, k, nm, x ? "ON" : "OFF", x * 100, 0); break;   /* (AUTO holds by itself) */
+        case OMV_SUS: case OMV_LEVEL: case SPV_LEVEL: knob_n(v, k, nm, x, x); break;
+        case OMV_RING: knob(v, k, nm, x ? "FOLLOW" : "RING", x * 100, 0); break;
+        case OMV_ACID: case SPV_ACID: knob(v, k, nm, x ? "FOLLOW" : "FREE", x * 100, 0); break;
+        case SPV_POINT: note_name(b, 1, x); knob(v, k, nm, b, (x - 54) * 100 / 24, 0); break;
+        case SPV_FOLLOW: knob(v, k, nm, OM_FN[x], x * 100 / (OF_N - 1), 0); break;
+        case SPV_DROP: *put_i(b, -x) = 0; knob(v, k, nm, b, x * 33, 0); break;
+        case OK_ROOT: knob(v, k, "ROOT", omni_note(om_out(om_tonic() + q % 12), om_out(harm[1].root), om_minor()), (q % 12) * 100 / 11, 0); break;
+        case OK_TYPE: knob(v, k, "TYPE", omni_type_name[q / 12], (q / 12) * 100 / (OC_N - 1), 0); break;
+        case OK_NONE: break;
+        default: knob(v, k, nm, x ? "ON" : "OFF", x * 100, 0); break;
+        }
     }
-    /* the picture: the chord, the keyboard's two sides, what sounds */
-    if (low_lastn) om_label(v->om_name);
-    v->om_on = (uint8_t)(lo_n != 0); v->om_pt = (uint8_t)(om[OMV_POINT] - 53);
-    for (int k = 0; k < 27; k++) if (key_nn[k] && key_trk[k] == 1) v->om_lit |= 1u << k;
-    for (int i = 0; i < lo_n; i++) {
-        if (m == OM_OMNI) v->om_lit |= 1u << (OM_BLACK[om_cur] - 53);
-        else if (lo[i].src < 27) v->om_lit |= 1u << lo[i].src;
+    v->om = (uint8_t)(o ? 3 : 2); v->om_dim = (uint8_t)!on; v->om_on = (uint8_t)(on && (lo_n || (o && cq.on)));
+    if (!o) {                                                 /* SPLIT: the chord held, the keyboard's two sides, what sounds */
+        v->om_pt = (uint8_t)(om[SPV_POINT] - 53);
+        if (!on) return;
+        if (low_lastn) om_label(v->om_name);
+        for (int k = 0; k < 27; k++) if (key_nn[k] && key_trk[k] == 1) v->om_lit |= 1u << k;
+        for (int i = 0; i < lo_n; i++) if (lo[i].src < 27) v->om_lit |= 1u << lo[i].src;
+        return;
+    }
+    /* OMNI: the chords as the black keys lie (ENV, LFO held: as they would be), the one sounding, AUTO's next; the white keys that sound */
+    int ton = om_tonic(), r, ty;
+    v->om_key = (uint8_t)om_out(harm[1].root); v->om_min = (uint8_t)(omni_minor(harm[1].scale) >= 0 ? omni_minor(harm[1].scale) : omni_bank_minor(om[OMV_BANK]));
+    for (int i = 0; i < OMNI_BTN; i++) { om_chord(i, &r, &ty); v->om_ch[i] = OMNI_CH(om_out(ton + r), ty); }
+    v->om_cur = v->om_next = 255;
+    if (!on) return;
+    if (lo_n) v->om_ch[om_cur] = OMNI_CH(om_out(om_root), om_type);
+    if (lo_n || v->om_ch[om_cur] == OMNI_CH(om_out(om_root), om_type)) v->om_cur = om_cur;
+    if (au.on) v->om_next = (uint8_t)omni_at(omni_step(au.pos, om[OMV_LOOP]));
+    for (int w = 0; w < 16; w++) { int k = white_key[w]; if (key_nn[k] && key_trk[k] == 1) v->om_lit |= 1u << w; }
+    v->om_lit |= (uint32_t)om_marks << 16;
+    for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].trk == 1 && mh[i].ch < 16 && mh[i].key >= OMNI_MIDI && omni_button(mh[i].key, OMNI_MIDI) < 0) {   /* (a MIDI keyboard's: from its C) */
+        int w = -1; for (int n = OMNI_MIDI; n <= mh[i].key; n++) w += omni_button(n, OMNI_MIDI) < 0;
+        if (w < 16) v->om_lit |= 1u << w;
     }
 }
-COLD static void om_lights(void)                              /* the low side faint, what it holds lit; SPLIT: the melody's roots a third */
+COLD static void om_lights(void)                              /* the low side faint, what it holds lit; OMNI: AUTO's next and the notes to land on a third; SPLIT: the melody's roots */
 {
+    int o = om_omni();
     for (int k = 0; k < 27; k++) {
         uint8_t n[5];
-        if (om_is_low(53 + k, OMV_POINT)) panel_glow(14 + k);
-        else if (om[OMV_MODE] == OM_SPLIT && om[OMV_FOLLOW] && om_notes(53 + k, oct, OMV_POINT, n) && (n[0] - harm[1].transpose + 120) % 12 == om_root) panel_level(14 + k, 2);
+        if (om_is_low(53 + k, SPV_POINT)) panel_glow(14 + k);
+        else if (o ? (om_marks >> white_of[k]) & 1u : om[SPV_FOLLOW] && om_notes(53 + k, oct, SPV_POINT, n) && (n[0] - harm[1].transpose + 120) % 12 == om_root) panel_level(14 + k, 2);
     }
-    for (int i = 0; i < lo_n; i++) if (om[OMV_MODE] == OM_OMNI) led_(14 + OM_BLACK[om_cur] - 53, 1); else if (lo[i].src < 27) led_(14 + lo[i].src, 1);
+    if (o && au.on) panel_level(14 + OM_BLACK[omni_at(omni_step(au.pos, om[OMV_LOOP]))], 2);
+    if (o && (lo_n || cq.on)) led_(14 + OM_BLACK[om_cur], 1);
+    if (!o) for (int i = 0; i < lo_n; i++) if (lo[i].src < 27) led_(14 + lo[i].src, 1);
 }
 COLD static void om_midi_extra(int ch, int key, int n, int vel, uint32_t lat)   /* EPIC's fifth and octave under one MIDI key */
 {
@@ -3296,15 +3502,15 @@ COLD static void om_midi_extra(int ch, int key, int n, int vel, uint32_t lat)   
     }
 }
 COLD static void midi_note(int ch, int t, int n, int vel);
-COLD static void om_strings(void)                             /* OMNI, STRING FOLLOW: the strings that sound go to the new chord's notes */
+COLD static void om_strings(void)                             /* OMNI, STRING FOLLOW: the white notes that sound go to the new chord's */
 {
-    if (om[OMV_MODE] != OM_OMNI || !om[OMV_RING]) return;
+    if (!om_omni() || !om[OMV_RING]) return;
     uint32_t lat = latency_frames(); uint8_t n[5];
-    for (int k = 0; k < 27; k++) if (key_nn[k] == 1 && key_trk[k] == 1 && !((key_arp >> k) & 1u) && omni_button(53 + k) < 0 && om_notes(53 + k, oct, OMV_POINT, n) && n[0] != key_notes[k][0]) {
+    for (int k = 0; k < 27; k++) if (key_nn[k] == 1 && key_trk[k] == 1 && !((key_arp >> k) & 1u) && white_of[k] >= 0 && om_notes(53 + k, oct, SPV_POINT, n) && n[0] != key_notes[k][0]) {
         uint32_t e = om_end[k]; float vel = (float)key_vel[k] * (1.0f / 127.0f);
         key_off(k, lat); key_on(k, 1, n, 1, vel, lat); om_end[k] = e;
     }
-    for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].trk == 1 && mh[i].ch < 16 && !mh[i].arp && omni_button(mh[i].key) < 0 && om_notes(mh[i].key, 0, OMV_XPOINT, n) && n[0] != mh[i].note) {
+    for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].trk == 1 && mh[i].ch < 16 && !mh[i].arp && omni_button(mh[i].key, OMNI_MIDI) < 0 && om_notes(mh[i].key, 0, SPV_XPOINT, n) && n[0] != mh[i].note) {
         int o = GB_OWNER(OWN_MIDI, mh[i].ch);
         play_off((gb_owner)o, 1, mh[i].note); if (Q.recording && Q.rec_trk == 1) seq_key(&Q, mh[i].note, 0, 0, lat);
         mh[i].note = n[0];
@@ -3324,15 +3530,15 @@ COLD static void midi_note(int ch, int t, int n, int vel)
     if (is_drum(t)) { n = midi_drum_in(n, ch == MIDI_CH_SURF + 3 ? MIDI_DMAP_PADS : MC.dmap); if (n < 0) return; }
     uint8_t on[5]; int nn = 0;
     if (omk) {                                        /* (LoVE) HALO split: this keyboard's own POINT */
-        if (om_point_set(n, OMV_XPOINT)) return;
-        if (!(nn = om_notes(n, 0, OMV_XPOINT, on))) return;
+        if (om_point_set(n, SPV_XPOINT)) return;
+        if (!(nn = om_notes(n, 0, SPV_XPOINT, on))) return;
     }
     if (recording_armed && !Q.playing && !countin) {  /* armed: the first note starts it, as a key does */
         if (project_empty() && !rec_mode) { if (!ft_on) { ft_on = 1; ft_n = 0; ft_t0 = time_ticks(); ft_said = 0; } }
         else if (!rec_count) { record_now(t); lat = 0; }
     }
     if (omk) {
-        if (om_is_low(n, OMV_XPOINT)) { om_kc[n] = (uint8_t)(ch + 1); om_low_on(OM_SRC_MIDI + n, n, on, nn, vel, lat); return; }
+        if (om_is_low(n, SPV_XPOINT)) { om_kc[n] = (uint8_t)(ch + 1); om_low_on(OM_SRC_MIDI + n, on, nn, vel, lat); return; }
         for (int i = 1; i < nn; i++) om_midi_extra(ch, key, on[i], vel, lat);   /* (EPIC's fifth, octave) */
         n = on[0]; om_ring_room();
     }
@@ -3629,7 +3835,8 @@ COLD static int mix_cc(int c, int v, int src)
 }
 /* (LoVE, Loup) the pads' channel: notes 53-79 the punch-ins (as FX CH), 0-47 the clips 1-16 of DUST HALO ACID, 80-95 PULSE's,
  * 96-111 the scenes (an empty place: not launched, Loup: "ça a supprimé tout le contenu des clips"; REC on, a clip's pad makes
- * it), 112-119 the 8 chords of HALO's key and scale (SEL; no chord chosen there: triads), 120-127 its split keyboard (om_pad_fn) */
+ * it), 112-119 the 8 chords of HALO's key and scale (SEL; no chord chosen there: triads; OMNI on: its bank's), 120-127 its split
+ * keyboards (om_pad_fn) */
 COLD static void surf_note(int src, int n, int vel)
 {
     static uint8_t chn[8][5];
@@ -3642,10 +3849,10 @@ COLD static void surf_note(int src, int n, int vel)
         om_low_off(OM_SRC_PADS + j);
         if (!vel) return;
         surf(src, 1);
-        if (om[OMV_MODE] == OM_OMNI) { uint8_t o[4]; int b = om_black_note(j); om_low_on(OM_SRC_PADS + j, b, o, om_notes(b, 0, OMV_POINT, o), vel, latency_frames()); return; }   /* (OMNI: the first 8 chord buttons) */
+        if (om_omni()) { om_low_on(OM_SRC_PADS + j, chn[j], 4, vel, latency_frames()); return; }   /* (OMNI: its bank's two progressions, om_pad_btn) */
         harm_cfg h = harm[1]; if (h.chord == CH_OFF) h.chord = CH_TRIAD;
         int m = harm_notes(&h, K[j], om[OMV_MODE] ? -1 : 0, 0, chn[j]);
-        if (om[OMV_MODE]) { om_low_on(OM_SRC_PADS + j, chn[j][0], chn[j], m, vel, latency_frames()); memset(chn[j], 0, 5); return; }   /* (SPLIT: the chord is the left hand's) */
+        if (om[OMV_MODE]) { om_low_on(OM_SRC_PADS + j, chn[j], m, vel, latency_frames()); memset(chn[j], 0, 5); return; }   /* (SPLIT: the chord is the left hand's) */
         for (int i = 0; i < m; i++) midi_note(16 + j, 1, chn[j][i], vel);
         return;
     }
@@ -3770,6 +3977,14 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
         }
         if (m->d1 == 109) tap_tempo();
         else if (m->d1 == 108 || (m->d1 == 107 && !run) || (m->d1 == 106 && run)) { uint32_t b = 1u << (m->d1 == 108 ? BTN_REC : BTN_PLAY); rm_pr |= b; rm_rel |= b; }
+        return;
+    }
+    /* (LoVE, Loup: "et le bind des touches sur le minilab aussi") the MiniLab's big knob, as its programs leave it: CC 114 turned, 112
+     * with Shift, on its keys' channel, relative. It is the FM-1's PRESETS; HALO on OMNI: its BANK of chords (Shift: the sound) */
+    if (keys && ty == 0xB0 && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && (m->d1 == 112 || m->d1 == 114)) {
+        static uint8_t one; int x = m->d2, d = x < 32 ? x : x < 96 ? x - 64 : x - 128;   /* (65 or 1: one up; 63, 127, or where up is 1, 65: one down) */
+        if (x && d == x) one = 1; else if (one && x < 96) d = -d;
+        if (m->d1 == 114 && trk == 1 && om[OMV_MODE] == OM_OMNI) om_bank_by(d); else ee[ENC_PRESETS] = (int8_t)clampi(ee[ENC_PRESETS] + d, -8, 8);
         return;
     }
     if (ch == MIDI_CH_PADS && ty == 0xB0 && m->d1 < 120 && MC.in != MIDI_IN_OFF) return;   /* (the pads' channel: no track's) */
@@ -4405,7 +4620,7 @@ COLD static int notes_for_key(int k, uint8_t *out)                 /* what a key
 {
     if (is_drum(trk)) { out[0] = (uint8_t)drum_note_of_key(k); return 1; }
     if (is_slice(trk)) { if (white_of[k] < 0) return 0; out[0] = (uint8_t)slice_note_of_key(k); return 1; }   /* (a slice a white key, the pads: no scale, no chord; the black keys free) */
-    if (om_keys(trk)) return om_notes(53 + k, oct, OMV_POINT, out);
+    if (om_keys(trk)) return om_notes(53 + k, oct, SPV_POINT, out);
     int nn = harm_notes(&harm[trk], k, oct, harm[trk].chord != CH_OFF ? plus_held() : 0, out);
     if (vlead[trk] && nn > 1 && last_chord_n[trk] > 1) {      /* VLEAD: each note to the octave nearest the last chord */
         int c = 0; for (int i = 0; i < last_chord_n[trk]; i++) c += last_chord[trk][i];
@@ -4826,7 +5041,7 @@ COLD static void keys(void)
         }
         if (L & (1u << BTN_SEL)) {                           /* KEY: any key sets the key of the song */
             layer_used = 1;
-            if (om_point_set(53 + k, OMV_POINT)) continue;
+            if (om_point_set(53 + k, SPV_POINT)) continue;
             int pc = (53 + k) % 12;
             for (int t = 0; t < NTRK; t++) if (!is_drum(t)) harm[t].root = (uint8_t)pc;
             char b[16]; char *p = put_s(b, "KEY "); p = put_s(p, harm_note_name[pc]); *p = 0; say(b);
@@ -4882,7 +5097,7 @@ COLD static void keys(void)
             else if (!rec_count) { record_now(trk); lat = 0; }   /* (this note: step 1; COUNT-IN: notes only sound) */
         }
         if (om_keys(trk)) {
-            if (om_is_low(53 + k, OMV_POINT)) { om_low_on(k, 53 + k, nts, nn, (int)(vel * 127.0f), lat); continue; }
+            if (om_is_low(53 + k, SPV_POINT)) { om_low_on(k, nts, nn, (int)(vel * 127.0f), lat); continue; }
             om_ring_room();
         }
         key_on(k, trk, nts, nn, vel, lat);
@@ -4905,7 +5120,7 @@ static uint8_t grp_last[16];                         /* (4.0) the page each butt
 static int8_t pg_trk = -1;                         /* the track the page was opened on */
 COLD static void open_page(int b)
 {
-    int same = pg_trk == trk; pg_trk = (int8_t)trk;
+    int same = pg_trk == trk; pg_trk = (int8_t)trk; sticky = pg_now();
     if (b == BTN_HOME) {                                /* HOME */
         sticky = PG_TRACKS; return;                  /* (5.46, Loup) always the tracks' view, as it was; tapped again: stays */
     }
@@ -4981,6 +5196,7 @@ COLD static void buttons(void)
         switch (b) {
         case BTN_OCT_DOWN:
             if (punch_on()) layer_used = 1;                  /* (FX: the reverb throw, above) */
+            else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(OM_SPLIT); }   /* (LoVE) HALO: SPLIT on, off (SEL + OCT+: OMNI) */
             else if (lay_on(BTN_EDIT)) { layer_used = 1; if (seq_undo(&Q)) say("UNDONE"); else say_bad("NOTHING TO UNDO"); }
             else if (hold_step >= 0) {
                 for (int si = -1; si < 16; si++) { int st = si < 0 ? hold_step : ((hold_more >> si) & 1u) ? hold_page * 16 + si : -1; if (st < 0) continue; seq_step_reset(&Q, trk, st); seq_step_nudge(&Q, trk, st, 0); }
@@ -4997,7 +5213,7 @@ COLD static void buttons(void)
         case BTN_OCT_UP:
             if (punch_on()) layer_used = 1;                  /* (FX: the echo throw) */
             else if (lay_on(BTN_GLO)) { layer_used = 1; ml_on = (uint8_t)!ml_on; ml_pick = 0; say(ml_on ? "MIDI LEARN: TURN A KNOB" : "MIDI LEARN DONE"); }   /* (5.44: was GLO + F#3) */
-            else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(om[OMV_MODE] ? om[OMV_MODE] : om_last); }   /* (LoVE) HALO's split keyboard on, off */
+            else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(OM_OMNI); }   /* (LoVE) HALO: OMNI on, off (SEL + OCT-: SPLIT) */
             else if (lay_on(BTN_EDIT)) { layer_used = 1; if (seq_redo(&Q)) say("REDONE"); else say_bad("NOTHING TO REDO"); }
             else if (hold_step >= 0) {                       /* the step's condition, the next one */
                 hold_erase = 0;
@@ -5463,6 +5679,7 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
 
 COLD static int pg_walk(int d)                                /* (4.0) SELECT on a page: its button's page before or after */
 {
+    sticky = pg_now();
     int b = group_of(sticky); const uint8_t *l; int n = grp_of(b, &l), at = -1;
     for (int i = 0; i < n; i++) if (l[i] == sticky) at = i;
     if (at < 0) return 0;
@@ -5593,7 +5810,7 @@ COLD static void encoders(void)
             }
             continue;
         }
-        if ((L & (1u << BTN_SEL)) || (!L && sticky == PG_SEL)) {    /* KEY: the key, scale, keys, chords */
+        if ((L & (1u << BTN_SEL)) || (!L && pg_now() == PG_SEL)) {    /* KEY: the key, scale, keys, chords */
             if (L) layer_used = 1;
             if (e == ENC_SELECT) { if (L) tempo(Q.bpm + (float)da); else pg_walk(d); continue; }   /* (4.0.8, Sam: the SEL page, SELECT: SEL 2) */
             if (is_drum(trk) || kn < 0) continue;
@@ -5739,7 +5956,7 @@ COLD static void encoders(void)
         }
         if (L) { if (e == ENC_SELECT) tempo(Q.bpm + (float)d); layer_used = 1; continue; }
         /* the pages */
-        int pg = mpg ? mpg : sticky;
+        int pg = mpg ? mpg : pg_now();
         if ((dpg(pg) > 0 || (pg >= PG_DMIXER && pg <= PG_DENVS) || pg == PG_ROLL || pg == PG_GROOVE) && !is_drum(trk)) pg = PG_OSC;
         if (e == ENC_SELECT && pg == PG_SND) { sb_t = time_ticks(); sb_page_step(d, 1); continue; }   /* SOUNDS: its pages, category after category */
         if (e == ENC_SELECT && pg == PG_PROJ && d < 0) { sticky = PG_SONG2; continue; }   /* (4.0.7) PROJECT: back to SONG */
@@ -5879,9 +6096,9 @@ COLD static void encoders(void)
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }
-        if (pg == PG_OMNI || pg == PG_OMNI2) {
+        if (pg >= PG_OMNI && pg <= PG_SPLIT2) {
             if (e == ENC_SELECT) { pg_walk(d); continue; }
-            if (kn >= 0) om_turn(pg == PG_OMNI2, kn, d, da);
+            if (kn >= 0) om_turn(pg, kn, d, da);
             if (e == ENC_PRESETS) choose_preset(d);
             continue;
         }

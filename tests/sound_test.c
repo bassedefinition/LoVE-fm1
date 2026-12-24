@@ -1170,18 +1170,28 @@ static void fm6_release_test(void)
         CHECK(t[0] <= t[1] && t[1] < t[2] && t[2] < t[3] && t[3] < t[4], "HALO sound %d: REL not longer all along (%.2f %.2f %.2f %.2f %.2f s)", F[i], t[0], t[1], t[2], t[3], t[4]);
         CHECK(t[0] < 0.1f && t[4] > 3.0f && t[4] < 8.0f, "HALO sound %d: REL's ends %.2f and %.2f s", F[i], t[0], t[4]);
     }
-    /* SOFT PAD, 6 voices: 4 notes let go, 4 others: 2 tails give their place, in ~46 ms, not 2 */
-    reset(); gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4); p->poly = 6;
-    for (int k = 0; k < 4; k++) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 48 + 3 * k, 1.0f);
+    /* SOFT PAD, 10 voices: 8 notes let go, 4 others: 2 tails give their place, in ~46 ms, not 2 */
+    reset(); gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4);
+    for (int k = 0; k < GB_FM6_POLY - 2; k++) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36 + 3 * k, 1.0f);
     for (int b = 0; b < 700; b++) snd_render(&S, out);
-    for (int k = 0; k < 4; k++) snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 48 + 3 * k);
+    for (int k = 0; k < GB_FM6_POLY - 2; k++) snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 36 + 3 * k);
     for (int k = 0; k < 4; k++) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 61 + 3 * k, 1.0f);
     int kn = 0, on = 0; for (int b = 0; b < 16; b++) snd_render(&S, out);
     for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) { kn += S.v[i].state == V_KILL; on += S.v[i].state == V_ON; }
-    CHECK(kn == 2 && on == 4 && snd_voices(&S) == 6, "HALO: a chord over a tail: %d fading, %d held, %d voices", kn, on, snd_voices(&S));
+    CHECK(kn == 2 && on == 4 && snd_voices(&S) == GB_FM6_POLY, "HALO: a chord over a tail: %d fading, %d held, %d voices", kn, on, snd_voices(&S));
     for (int b = 0; b < 24; b++) snd_render(&S, out);
     kn = 0; for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) kn += S.v[i].state == V_KILL;
     CHECK(!kn, "HALO: a stolen tail still there after 58 ms");
+    /* (Loup: "en omni des touches blanches sortent des accords") a chord held (GB_OWN_LOW) under a melody that never ends: all its
+     * notes stay, the melody's oldest go; the load guard's sheds too take the melody first */
+    reset(); p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4);
+    for (int k = 0; k < 4; k++) snd_note_on(&S, GB_OWN_LOW, 1, 48 + 4 * k, 0.5f);
+    for (int k = 0; k < 24; k++) { snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 72 + k, 1.0f); for (int b = 0; b < 30; b++) snd_render(&S, out); }
+    int low = 0, mel = 0; for (int i = 0; i < GB_NVOICE; i++) if (S.v[i].state == V_ON) { if (S.v[i].owner == GB_OWN_LOW) low++; else { mel++; CHECK(S.v[i].note > 95 - (GB_FM6_POLY - 4), "HALO: the melody's old note %d kept", S.v[i].note); } }
+    CHECK(low == 4 && mel == GB_FM6_POLY - 4, "HALO: a chord under a melody: %d of its 4 notes left, %d of the melody", low, mel);
+    for (int k = 0; k < GB_FM6_POLY - 4; k++) snd_shed(&S);
+    low = 0; for (int i = 0; i < GB_NVOICE; i++) low += S.v[i].state == V_ON && S.v[i].owner == GB_OWN_LOW;
+    CHECK(low == 4 && snd_voices(&S) == 4, "HALO: the load guard took the chord first (%d of 4, %d voices)", low, snd_voices(&S));
     /* the same note again in its release: from its level, no hole */
     reset(); p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4);
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f); for (int b = 0; b < 700; b++) snd_render(&S, out);

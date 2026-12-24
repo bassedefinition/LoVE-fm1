@@ -17,8 +17,12 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - HALO's ADSR (ENV; SP_X0 X1 X2 SP_REL): real times laid over the DX7 sound's own envelopes, 0 (REL 60) = the sound's own:
   `engine/fm6.c` lay_adsr / fm6_adsr_pic, `fw/main.c` halo_k halo_pic halo_put; `pic_of` = the picture a value is in, a
   controller's controls shown over it by `surf_view`; twins `haloadsr`, `halomute`; an open envelope page stays one on another track.
-- HALO's split keyboard (SPLIT = OFFWORLD, OMNI = FoMni): `app/harmony.c` (notes, `om[]` bytes OMV_*, saved), the OMNI block
-  in `fw/main.c` (`om_*`), `graph_omni` in `app/ui.c`; SEL held + OCT+; twin `omni`, `omnihear` (wavs).
+- HALO's two split keyboards, two modes that share no setting and no page (Loup, 2026-12-24): OMNI (SEL held + OCT+; black keys =
+  chords, white keys = the chord's notes, HALO's DX7 sounds) and SPLIT (SEL held + OCT−; bass left, melody right). `app/harmony.c` (notes,
+  names, `BANK[]` = OMNI's 20 chord progressions; `om[]` bytes OMV_*, SPV_*, saved), the OMNI block in `fw/main.c` (`om_*`; `au` = AUTO plays
+  the progression, `cq` = HALO's clip has the chords), `graph_chords` / `graph_split` in `app/ui.c`; twins `omni`, `omnisplit`, `omniauto`,
+  `omnihear` (wavs: OMNI_BANK=1..21).
+- HALO plays 10 notes (GB_FM6_POLY), the split keyboards' low part (GB_OWN_LOW) taken last. The FM-1's CPU is the limit, not the RAM (`snd_shed`).
 
 ## Commands
 - Firmware: `EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh <toolchain bin>` → `build/fw/fw.area`, `build/fw/LoVE.fwsc`.
@@ -27,12 +31,12 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 24 KB free for the firmware (2026-12-24:
+- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 17 KB free for the firmware (2026-12-24:
   0x6BF00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
-- RAM (2026-12-23, the delay in 12 bits: engine.h `dl_write`): slot 32 KB free, low 0.9 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
+- RAM (2026-12-24, the delay in 12 bits: engine.h `dl_write`): slot 7 KB free, low 0.8 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
 - MIDI in: channels 11-14 = a controller's LoVE programs (track follows, taken softly from the first step: `soft_take`, values on screen: `surf_say`), 15 = pads
-  (`surf_note`; an empty clip or scene is never launched from there; a pad's force: `snd_punch_hit`), channel 1 by TRS = the keys on the chosen track (`surf_keys`), CC 106-109 = STOP PLAY REC TAP; one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twins `surf`, `surfsafe`;
+  (`surf_note`; an empty clip or scene is never launched from there; a pad's force: `snd_punch_hit`), channel 1 by TRS = the keys on the chosen track (`surf_keys`), CC 106-109 = STOP PLAY REC TAP, 114 (112 with Shift) = the MiniLab's big knob: PRESETS, or OMNI's BANK; one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twins `surf`, `surfsafe`;
   after any CC change: `midimap`, its output through `tools/midimap.py` (every CC on every channel against docs/manual/midi.py).
 - Changing saved state = bump PVERSION in `app/project.c`. Beta: a clean firmware first, no code kept for old projects or samples
   (Loup, 2026-12-23); say so before a beta that loses them.

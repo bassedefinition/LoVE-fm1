@@ -210,6 +210,9 @@ static void to_tail_soft(gb_sound *s, int i)
     for (int j = GB_NVOICE; j < GB_NVOICE + GB_NTAIL; j++) busy += s->v[j].state != V_FREE;
     to_tail_in(s, i, s->v[i].eng != ENG_DRUM && s->v[i].eng != ENG_ACID && busy < GB_SOFT_TAILS ? GB_KILL_SOFT : GB_KILL_FRAMES);
 }
+/* (LoVE, Loup: "en omni des touches blanches sortent des accords") the chord held under the right hand's notes (HALO's OMNI and
+ * SPLIT): the melody's notes took its voices one by one, and what was left was a chord of melody notes */
+static int low_held(const gb_voice *v) { return v->owner == GB_OWN_LOW && v->state == V_ON; }
 /* the slot to give a new voice of track t: a free one, else the least audible (G4) */
 GB_SMALL static int pick_slot(gb_sound *s, int t, int note)
 {
@@ -223,6 +226,7 @@ GB_SMALL static int pick_slot(gb_sound *s, int t, int note)
         float score = v->level - 1e-9f * (float)(s->next_age - v->age);  /* quieter first, then older */
         if (v->state == V_REL) score *= 0.25f;                       /* a released voice goes first */
         if (v->track == t && v->note == note) score *= 0.01f;        /* the same sound again: choke it (a hat) */
+        if (low_held(v)) score += 10.0f;                             /* (LoVE) the chord under the melody: after it */
         if (s->trk[v->track].patch.protect) score += 100.0f;         /* the kick, the bass: last */
         if (score < best_score) { best_score = score; best = i; }
     }
@@ -309,17 +313,17 @@ static void poly_on(gb_sound *s, gb_owner o, int t, int note, float vel)
             if (a < best) { best = a; again = i; }
         }
     }
-    if (again < 0) {                                                   /* the track's own limit: released ones first, the quietest (LoVE), then the oldest */
-        int limit = gb_clampi(p->poly, 1, GB_NVOICE);
+    if (again < 0) {                                                   /* the track's own limit: released ones first, the quietest (LoVE), then the oldest, a chord held under a melody last */
+        int limit = p->engine == ENG_FM6 ? GB_FM6_POLY : gb_clampi(p->poly, 1, GB_NVOICE);
         while (track_voices(s, t) + 1 > limit) {
-            int old = -1, rel = 0; uint32_t oldest = 0; float quiet = 0.0f;
+            int old = -1, rank = 0; uint32_t oldest = 0; float quiet = 0.0f;
             for (int i = 0; i < GB_NVOICE; i++) {
                 const gb_voice *v = &s->v[i];
                 if (v->state == V_FREE || v->track != t) continue;
                 uint32_t a = s->next_age - v->age;
-                int r = v->state == V_REL;
-                if (old >= 0 && (r != rel ? !r : r && v->level != quiet ? v->level > quiet : a <= oldest)) continue;
-                old = i; rel = r; oldest = a; quiet = v->level;
+                int r = v->state == V_REL ? 2 : !low_held(v);
+                if (old >= 0 && (r != rank ? r < rank : r == 2 && v->level != quiet ? v->level > quiet : a <= oldest)) continue;
+                old = i; rank = r; oldest = a; quiet = v->level;
             }
             if (old < 0) break;
             to_tail_soft(s, old);
@@ -468,6 +472,7 @@ int snd_shed(gb_sound *s)
         if (v->state == V_FREE) continue;
         float score = v->level - 1e-9f * (float)(s->next_age - v->age);
         if (v->state == V_REL) score *= 0.25f;
+        if (low_held(v)) score += 10.0f;
         if (s->trk[v->track].patch.protect) score += 100.0f;
         if (score < best_score) { best_score = score; best = i; }
     }
@@ -534,7 +539,7 @@ GB_HOT static void env_run(gb_voice *v, const gb_track *k, float *eb)
  * (its engines share their state). One voice in two, as before, left a core with the ACID and the drums */
 GB_HOT void snd_split(gb_sound *s)
 {
-    static const uint8_t COST[ENG_N] = { [ENG_FM6] = 12, [ENG_DRUM] = 14, [ENG_SAMPLE] = 6, [ENG_SLICE] = 6, [ENG_ACID] = 33 };
+    static const uint8_t COST[ENG_N] = { [ENG_FM6] = 10, [ENG_DRUM] = 14, [ENG_SAMPLE] = 6, [ENG_SLICE] = 6, [ENG_ACID] = 33 };
     uint32_t c0 = 0, c1 = 0; uint64_t m = 0;
     for (int i = 0; i < GB_NVOICE + GB_NTAIL; i++) {
         const gb_voice *v = &s->v[i];

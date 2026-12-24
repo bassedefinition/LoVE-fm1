@@ -369,7 +369,8 @@ static void max_tests(void)
     for (int i = 0; i < 16; i++) { KP1[i] = (int8_t)(i - 8); KD1[i] = (uint8_t)(i * 7); KY1[i] = (uint8_t)(1 + i % 4); }
     X1.kpit = KP1; X1.kdec = KD1; X1.kply = KY1; X2.kpit = KP2; X2.kdec = KD2; X2.kply = KY2;
     static uint8_t SC1[SEQ_NPAT][PRJ_SCN], SC2[SEQ_NPAT][PRJ_SCN]; memset(SC1, 'W', sizeof SC1); X1.scn = SC1; X2.scn = SC2; static uint8_t CL1[SEQ_NTRK * SEQ_NPAT * PRJ_CLN], CL2[sizeof CL1]; memset(CL1, 'M', sizeof CL1); X1.cln = CL1; X2.cln = CL2;   /* (36: every scene named) */
-    static uint8_t OM1[OMNI_BYTES], OM2[OMNI_BYTES]; omni_default(OM1); OM1[0] = 1; X1.omni = OM1; X2.omni = OM2;   /* (38: HALO's split keyboard) */
+    static uint8_t OM1[OMNI_BYTES], OM2[OMNI_BYTES]; omni_default(OM1); OM1[0] = 1; for (int i = 1; i < OMNI_BYTES; i++) OM1[i]++;   /* (39: HALO's split keyboards, every byte its own) */
+    omni_check(OM1); X1.omni = OM1; X2.omni = OM2;
     int n = project_save(&Q1, &S1, &X1, whole, sizeof whole);
     printf("  %d bytes, %d %% of the place (%u)\n", n, n * 100 / (int)STORE_PMAX, STORE_PMAX);
     CHECK(n > 0 && n <= (int)STORE_PMAX, "the largest project (%d bytes) does not fit its place (%u)", n, STORE_PMAX);
@@ -392,7 +393,7 @@ static void max_tests(void)
     CHECK(!memcmp(KP1, KP2, 16) && !memcmp(KD1, KD2, 16) && !memcmp(KY1, KY2, 16), "(30) the KIT cells' PITCH DECAY PLAY came back different");
     CHECK(!memcmp(SC1, SC2, sizeof SC1), "(36) the scenes' names and colours came back different");
     CHECK(!memcmp(CL1, CL2, sizeof CL1), "(37) the clips' names came back different");
-    CHECK(!memcmp(OM1, OM2, sizeof OM1), "(38) the split keyboard's settings came back different");
+    CHECK(!memcmp(OM1, OM2, sizeof OM1), "(39) the split keyboards' settings came back different");
     int ksame = 1, kgot = 0;                             /* (the largest: as many as fit; each one kept, as it was) */
     for (int t = 0; t < SEQ_NTRK; t++) { const seq_pat *a = &K1[t].h, *b = &K2[t].h;
         if (!X2.keep_got[t]) continue;

@@ -13,6 +13,7 @@
 #include "gfx.h"
 #include "charte.h"
 #include "vis.h"
+#include "harmony.h"           /* (OMNI: its chords' names) */
 #include "../engine/engine.h"   /* (SP_*: which value is which) */
 #include "../seq/seq.h"         /* (SEQ_NPAT: LAUNCH's scenes) */
 
@@ -220,7 +221,7 @@ static void draw_head(const ui_view *v, const char *msg, int bad)
     if (!gfx_visible(0, 0, GFX_W, H_HEAD + 1)) return;
     char b[24];
     rect(0, H_HEAD, 240, 1, C_LINE);
-    if (msg && msg[0]) { ts(4, 1, cut(b, msg, 29, 232), bad ? TE_RED : C_HI); return; }
+    if (msg && msg[0]) { pend = 0; ts(4, 1, ws(msg) <= 232 ? msg : cut(b, msg, 29, 232), bad ? TE_RED : C_HI); return; }   /* (cut: 23 bytes at most) */
     if (v->playing) for (int i = 0; i < 5; i++) rect(4 + i * 2, 4 + i, 2, 10 - 2 * i, WHITE);
     else rect(4, 5, 8, 8, C_HI);
     if (v->recording || v->armed) disc(21, 9, 4, v->recording || v->blink ? TE_RED : C_GRAY);
@@ -281,29 +282,60 @@ static void columns(const ui_view *v)
 static void graph_wave(const ui_view *v);
 static void graph_bars(const ui_view *v, uint16_t c, int num);
 static void fit3(const gfx_font *big, int x, int y, int w, int h, const char *s, uint16_t c, int align);
-/* (LoVE, Loup) HALO's split keyboard: the chord held, the FM-1's 27 keys, the low side in the track's colour, the
- * melody's or the strings' side plain; what sounds lit */
-static void graph_omni(const ui_view *v)
+/* (LoVE) a chord's name as a chart writes it, from the top of its capitals y: the root big, its # or b small at its shoulder;
+ * under: what follows below it, small (OMNI's cells), or on the same line in font_m; centred in w */
+static void chord_name(int x, int y, int w, const char *s, const char *rest, int under, uint16_t c)
+{
+    const gfx_font *f = under ? &font_s : &font_m;
+    char r[2] = { s[0], 0 }, a[2] = { s[1] == 'b' || s[1] == '#' ? s[1] : 0, 0 };
+    int wr = gfx_text_w(&font_l, r), wa = a[0] ? gfx_text_w(f, a) : 0, wx = under ? 0 : gfx_text_w(f, rest);
+    x += (w - wr - wa - wx) / 2;
+    gfx_text(&font_l, x, y, r, c);
+    if (a[0]) gfx_text(f, x + wr, y, a, c);
+    if (under) { if (rest[0]) fit3(&font_s, x + (wr + wa - w) / 2, y + 28, w, font_s.cap, rest, c, 1); }
+    else gfx_text(f, x + wr + wa, y + font_l.cap - f->cap, rest, c);
+}
+/* (LoVE, Loup) OMNI: the bank's chords as the black keys lie, the left octave's five over the right's, the last key's at their
+ * side: the one that sounds lit, AUTO's next half lit (nothing sounding: the one the white keys play). Below, the 16 white
+ * keys: those to land on marked, those that ring lit */
+static void graph_chords(const ui_view *v)
+{
+    static const uint8_t X[5] = { 4, 42, 80, 121, 159 };
+    uint16_t c = tcol(v);
+    for (int i = 0; i < 11; i++) {
+        int x = i == 10 ? 200 : X[i % 5], y = Y_GRAPH + 4 + (i == 10 ? 0 : i / 5 * 47), h = i == 10 ? 92 : 45;
+        if (!gfx_visible(x, y, 36, h)) continue;
+        int lit = i == v->om_cur && v->om_on, half = i == v->om_next || (i == v->om_cur && !v->om_on), top = y + (h - 45) / 2;
+        const char *sx = omni_suffix[v->om_ch[i] / 12];
+        uint16_t t = lit ? BG : v->om_dim ? C_GRAY : C_HI;
+        rect(x, y, 36, h, gfx_mix(BG, c, lit ? 32u : half ? 15u : v->om_dim ? 4u : 7u));
+        chord_name(x + 1, sx[0] ? top + 2 : top + 10, 34, omni_note(v->om_ch[i] % 12, v->om_key, v->om_min), sx, 1, t);
+    }
+    for (int w = 0; w < 16; w++) {
+        int on = (v->om_lit >> w) & 1u, mark = (v->om_lit >> (16 + w)) & 1u;
+        rect(4 + w * 29 / 2 + w / 8, Y_GRAPH + 106, 13, 12, on ? c : gfx_mix(BG, C_HI, v->om_dim ? 3u : mark ? 12u : 5u));
+    }
+}
+/* (LoVE, Loup) SPLIT: the chord held, the FM-1's 27 keys, the left hand's side in the track's colour, the melody's plain; what
+ * sounds lit */
+static void graph_split(const ui_view *v)
 {
     static const uint8_t W[16] = { 0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26 };
-    uint16_t c = tcol(v), lowc = gfx_mix(BG, c, 14u), hi = gfx_mix(BG, C_HI, 7u);
-    if (v->om_name[0]) fit3(&font_l, 8, Y_GRAPH + 14, 224, font_l.cap, v->om_name, v->om_on ? C_HI : gfx_mix(BG, c, 16u), 1);
+    uint16_t c = tcol(v), lowc = gfx_mix(BG, c, v->om_dim ? 7u : 14u), hi = gfx_mix(BG, C_HI, v->om_dim ? 4u : 7u);
+    if (v->om_name[0]) chord_name(8, Y_GRAPH + 14, 224, v->om_name, v->om_name + 1 + (v->om_name[1] == 'b' || v->om_name[1] == '#'), 0, v->om_on ? C_HI : gfx_mix(BG, c, 16u));
     int y = Y_GRAPH + 54, i;
     if (!gfx_visible(0, y, GFX_W, 62)) return;
-    for (i = 0; i < 16; i++) {
-        int k = W[i], low = v->om == 2 && k < v->om_pt;
-        rect(8 + i * 14, y, 13, 62, (v->om_lit >> k) & 1u ? c : v->om == 1 ? hi : low ? lowc : hi);
-    }
+    for (i = 0; i < 16; i++) rect(8 + i * 14, y, 13, 62, (v->om_lit >> W[i]) & 1u ? c : W[i] < v->om_pt ? lowc : hi);
     for (i = 0; i < 15; i++) if (W[i + 1] - W[i] == 2) {
-        int k = W[i] + 1, low = v->om == 3 || (v->om == 2 && k < v->om_pt), x = 8 + i * 14 + 9;
+        int k = W[i] + 1, x = 8 + i * 14 + 9;
         rect(x, y, 9, 38, BG);
-        rect(x + 1, y, 7, 37, (v->om_lit >> k) & 1u ? litc(c) : low && v->om == 3 ? lowc : low ? gfx_mix(BG, c, 9u) : gfx_mix(BG, C_HI, 3u));
+        rect(x + 1, y, 7, 37, (v->om_lit >> k) & 1u ? litc(c) : k < v->om_pt ? gfx_mix(BG, c, 9u) : gfx_mix(BG, C_HI, 3u));
     }
 }
 static void graph_big(const ui_view *v)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
-    if (v->om) { graph_omni(v); return; }
+    if (v->om) { if (v->om == 3) graph_chords(v); else graph_split(v); return; }
     if (v->chop_n && !v->wave) {                     /* (LoVE 5.37, Loup: "like Ableton's Drum Rack") KIT: 16 cells, a sound */
         uint16_t c = tcol(v);                        /* each, in the white keys' order (4 a row); the one last played lit */
         int n = v->chop_n < 16 ? v->chop_n : 16;

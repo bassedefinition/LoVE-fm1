@@ -31,28 +31,52 @@ int harm_plus_of_key(int key);                    /* the CHORD+ bit of a black k
 /* a white key's chord, named (C, Dm, Bdim, G7...): what the SEL screen shows on its tile */
 void harm_chord_label(const harm_cfg *c, int white, char *out);
 
-/* ---- (LoVE) OMNI: HALO's two split keyboards, after two FM-1 firmwares (README, Credits). Notes in, notes out: the FM-1's
- * keys are the notes 53..79 (F3..G5), a MIDI keyboard's its own. Portable, no state.
+/* ---- (LoVE) HALO's two split keyboards, after two FM-1 firmwares (README, Credits): two modes that share nothing but the
+ * track they play on, one on at a time. Notes in, notes out: the FM-1's keys are the notes 53..79 (F3..G5), a MIDI
+ * keyboard's its own. Portable, no state.
  *   SPLIT (OFFWORLD's): left of the POINT the keys play DROP octaves down, their lowest note the ROOT; from it up the
- *         melody FOLLOWs: OFF as played, SNAP down to the scale from the root, WHITE the scale on the white keys, or (LoVE's
- *         own) HARP: the white keys strum the notes held on the left. EPIC: root, fifth and octave from one key
- *   OMNI  (FoMni's, the Omnichord): the black keys are 11 chord buttons, the white ones the strum plate: each three keys the
- *         chord's root, 3rd and 5th, folded into a window an octave higher each time */
+ *         melody FOLLOWs: OFF as played, SNAP down to the scale from the root, WHITE the scale on the white keys. EPIC:
+ *         root, fifth and octave from one key
+ *   OMNI  (FoMni's, the Omnichord's): the black keys are chords, a BANK of them: from the left, five to an octave, a
+ *         progression of four and the chord that turns it (A), then another (B), then one to surprise. The white keys are
+ *         the notes of the chord, three to an octave, always rising. AUTO plays the progression by itself */
 enum { OM_OFF, OM_SPLIT, OM_OMNI };
-enum { OF_OFF, OF_SNAP, OF_WHITE, OF_HARP, OF_N };
-#define OC_N 9                                    /* the chord types: "" m 7 M7 m7 dim aug sus4 add9 */
+enum { OF_OFF, OF_SNAP, OF_WHITE, OF_N };
+/* the chord types (engine order: the ones a player looks for first in each family) */
+enum { OC_MAJ, OC_MIN, OC_SUS2, OC_SUS4, OC_ADD9, OC_6, OC_M6, OC_7, OC_MAJ7, OC_MIN7, OC_9, OC_MAJ9, OC_MIN9, OC_11, OC_MIN11,
+       OC_MMAJ7, OC_7B9, OC_DIM, OC_DIM7, OC_M7B5, OC_AUG, OC_N };
 #define OMNI_BTN 11
-/* the settings, a byte each, as a project keeps them */
-enum { OMV_MODE, OMV_HOLD, OMV_POINT, OMV_XPOINT, OMV_FOLLOW, OMV_DROP, OMV_EPIC, OMV_SUS, OMV_RING, OMV_LEVEL, OMV_BASS,
-       OMV_PADS, OMNI_BYTES = OMV_PADS + OMNI_BTN };   /* POINT: a note, the FM-1's; XPOINT: a MIDI keyboard's; RING: 0 RING 1 FOLLOW; PADS: root | type << 4 */
-extern const char *const omni_type_name[OC_N];
+#define OMNI_CH(root, type) ((uint8_t)((root) + 12 * (type)))   /* a chord in a byte: its root from the key's, its type */
+/* the settings, a byte each, as a project keeps them: the mode, SPLIT's own (SPV_*), OMNI's own (OMV_*) */
+enum { OMV_MODE,
+       SPV_HOLD, SPV_POINT, SPV_XPOINT, SPV_FOLLOW, SPV_DROP, SPV_EPIC, SPV_LEVEL, SPV_ACID,   /* POINT: a note, the FM-1's; XPOINT: a MIDI keyboard's */
+       OMV_HOLD, OMV_SUS, OMV_RING, OMV_LEVEL, OMV_ACID, OMV_BANK, OMV_AUTO, OMV_LOOP,        /* RING: 0 RING 1 FOLLOW; AUTO: OA_*; LOOP: 0 four chords, 1 eight, 2 sixteen */
+       OMV_PADS, OMNI_BYTES = OMV_PADS + OMNI_BTN };                                        /* PADS: OMNI_CH, the bank's or edited */
+enum { OA_OFF, OA_HALF, OA_1, OA_2, OA_4, OA_N };           /* AUTO: a chord lasts half a bar, 1, 2, 4 bars */
+#define OMNI_FM1 53                               /* where a keyboard's chords and notes start: the FM-1's first key, */
+#define OMNI_MIDI 48                              /* a MIDI keyboard's C (its black and white keys count from it) */
+extern const char *const omni_type_name[OC_N], *const omni_suffix[OC_N];   /* a type's name (TYPE), what it adds to its root's (Abm7) */
 void omni_default(uint8_t *o);
 void omni_check(uint8_t *o);                      /* out of range: the default */
-int omni_button(int n);                           /* a black key's chord button 0..10, -1 a white key */
+int omni_banks(void);
+const char *omni_bank_name(int b);
+int omni_bank_minor(int b);                       /* written in a minor key */
+void omni_bank(uint8_t *o, int b);                /* the bank b's chords, into the settings */
+int omni_bank_edited(const uint8_t *o);           /* its chords are not the bank's any more */
+int omni_tonic(int bank, int scale, int key);     /* what a chord's root counts from: the key, or its relative major or minor for a bank of the other kind */
+int omni_button(int n, int first);                /* a black key's chord 0..10, -1 a white key */
 int omni_chord(int root, int type, uint8_t *out); /* the bass (C2..B2) and the three notes (F#3..F4), lowest first: 4 */
-int omni_string(int root, int type, int n, int oct);   /* the note a white key n plucks */
+int omni_find(int root, uint32_t up);             /* the type of a chord over root whose notes above the bass are the pitch classes up, -1 */
+int omni_string(int root, int type, int n, int first, int oct);   /* the note a white key n plays, -1 a black key */
+/* AUTO's walk: a place 0..15 (0-7 the progression A twice, the second time to its fifth chord; 8-15 B), 16 the last chord */
+int omni_pos(int btn);
+int omni_at(int pos);
+int omni_step(int pos, int loop);
 int omni_follow(int follow, int scale, int root, int point, int n);   /* the melody's note for the key n, -1: none */
-int omni_harp(const uint8_t *low, int nlow, int root, int point, int n);   /* FOLLOW HARP, -1: none */
 int omni_fifth(int scale, int root, int n);       /* EPIC's fifth over n: the scale's note nearest it (scale < 0: perfect) */
 int omni_shift(int scale, int key, int root, int pc);   /* how far a bass written in key moves its note pc to follow root */
-void omni_name(const uint8_t *n, int cnt, int root, char *out);   /* the chord these notes make: "Am7" (9 bytes) */
+/* names, spelled as the key writes them (Ab in C minor, G# in A): minor: the key's third (omni_minor), or the bank's */
+int omni_minor(int scale);                        /* 1 minor, 0 major, -1 neither (chromatic) */
+const char *omni_note(int pc, int key, int minor);
+void omni_chord_name(int root, int type, int key, int minor, char *out);   /* "Abm7" (9 bytes) */
+void omni_name(const uint8_t *n, int cnt, int root, const char *rn, char *out);   /* SPLIT: the chord these notes make over root (rn: its name): "Am7" (9 bytes) */
