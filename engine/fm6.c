@@ -594,11 +594,22 @@ GB_SMALL static void fm6_start(gb_voice *v, const gb_patch *gp, int fresh)
         n->rs[k] = (uint8_t)scale_rate(note, o->rs);
         if (fresh || !n->live) n->env[k].level = 0.0f;
         env_advance(&n->env[k], E, k, 0, (float)n->ol[k], n->rs[k]);
+        if (n->live == 2 && !n->env[k].rising) n->env[k].level = n->env[k].target;   /* (struck again: no fall to its first level before the attack) */
         if (p->oks && (fresh || !n->live)) n->ph[k] = 0;
     }
     pe_advance(n, p, 0);
     n->down = 1; n->live = 1; n->gen = E->gen; n->ev = E->env;
     if (p->lks) { LF[t].ph = 0.0f; LF[t].t = 0; }
+}
+/* (LoVE, Loup 2026-12-24: "le son de certains presets a changé") a voice about to be struck again: its envelopes go on from their
+ * level, its operators start together as on a first strike, their gain from 0 (the old sound fades in a tail: no click).
+ * With their phases left to run, detuned carriers met at random: a brass 8 dB down, then up, from one strike to the next */
+GB_SMALL void fm6_again(gb_voice *v)
+{
+    note_t *n = N(v);
+    for (int k = 0; k < 6; k++) { n->ph[k] = 0; n->g[k] = n->out[k] = 0.0f; }
+    n->fb0 = n->fb1 = n->dc = 0.0f;
+    if (n->live) n->live = 2;
 }
 static void fm6_release(gb_voice *v, const gb_patch *gp)
 {

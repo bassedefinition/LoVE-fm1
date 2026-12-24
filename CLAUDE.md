@@ -17,6 +17,8 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - HALO's ADSR (ENV; SP_X0 X1 X2 SP_REL): real times laid over the DX7 sound's own envelopes, 0 (REL 60) = the sound's own:
   `engine/fm6.c` lay_adsr / fm6_adsr_pic, `fw/main.c` halo_k halo_pic halo_put; `pic_of` = the picture a value is in, a
   controller's controls shown over it by `surf_view`; twins `haloadsr`, `halomute`; an open envelope page stays one on another track.
+- HALO's 168 sounds are locked: `build/fm6_lock check` (in `make test`) names any that moved by 0.5 dB; `make fm6lock` rewrites
+  `tests/fm6_lock.txt`, only for a change of sound Loup wants. A note struck again starts its operators together (`fm6_again`).
 - HALO's two split keyboards, two modes that share no setting and no page (Loup, 2026-12-24): OMNI (SEL held + OCT+; black keys =
   chords, white keys = the chord's notes, HALO's DX7 sounds) and SPLIT (SEL held + OCT−; bass left, melody right). `app/harmony.c` (notes,
   names, `BANK[]` = OMNI's 20 chord progressions; `om[]` bytes OMV_*, SPV_*, saved), the OMNI block in `fw/main.c` (`om_*`; `au` = AUTO plays

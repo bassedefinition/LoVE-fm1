@@ -11,8 +11,8 @@ LXRFLAGS = -O2 -std=gnu11 -DPLAT_HOST -include engine/lxr/shim/fm1_prefix.h -Ien
            -DNUM_PATTERN=16 -DREAL_FS=44100.f -fsingle-precision-constant -fcommon -ffp-contract=off -w
 build/liblxr.a: $(LXRSRC) engine/lxr/love_lxr.h
 	mkdir -p build/lxr && for f in $(LXRSRC); do $(CC) $(LXRFLAGS) -c $$f -o build/lxr/$$(echo $$f | tr / _).o || exit 1; done && ar rcs $@ build/lxr/*.o
-.PHONY: test clean levels fuzz twin denorm fonts
-test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots build/pads_test build/pad_levels build/pool_test
+.PHONY: test clean levels fm6lock fuzz twin denorm fonts
+test: build/sound_test build/seq_test build/store_test build/harmony_test build/gen_test build/arp_test build/level_tool build/midi_test build/ui_shots build/pads_test build/pad_levels build/pool_test build/fm6_lock
 	./build/sound_test
 	./build/seq_test
 	./build/store_test
@@ -23,11 +23,16 @@ test: build/sound_test build/seq_test build/store_test build/harmony_test build/
 	./build/midi_test
 	./build/pads_test
 	./build/pad_levels check
+	./build/fm6_lock check
 	mkdir -p build/shots && ./build/ui_shots
 	./build/pool_test
 	python3 tools/chartecheck.py
 build/pool_test: tests/pool_test.c app/pool.c app/pool.h app/store.c app/store.h
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pool_test.c app/pool.c app/store.c
+build/fm6_lock: tests/fm6_lock.c app/love_pads.c app/love_pads.h app/presets.c app/preset_data.c $(ENGINE)
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/fm6_lock.c app/love_pads.c app/presets.c app/preset_data.c $(ENGINE) -lm
+fm6lock: build/fm6_lock     # HALO's sounds as they are now, the reference again (only when a change of sound is wanted)
+	./build/fm6_lock
 build/pad_levels: tests/pad_levels.c app/love_pads.c app/love_pads.h $(ENGINE)
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pad_levels.c app/love_pads.c $(ENGINE) -lm
 build/pads_test: tests/pads_test.c app/love_pads.c app/love_pads.h
