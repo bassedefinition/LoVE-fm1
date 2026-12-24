@@ -133,9 +133,9 @@ On the FM-1, every button has two lives:
 
 | Button | Role |
 |---|---|
-| <kbd>ALGORITHM</kbd> (turned) | picks the **track** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). It stops at track 1 and track 4 |
+| <kbd>ALGORITHM</kbd> (turned) | picks the **track** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). It stops at track 1 and track 4. On the CLIPS screen, right: **SONG** |
 | <kbd>PRESETS</kbd> (turned) | changes the track's **sound** and opens **SOUNDS** (the sounds by category), the only way into that list |
-| <kbd>SELECT</kbd> (turned) | the next or previous page of the button tapped (one button = one domain, each page has one way in) |
+| <kbd>SELECT</kbd> (turned) | the next or previous page of the button tapped (one button = one domain, each page has one way in); on the CLIPS screen, it scrolls the scenes |
 | <kbd>HOME</kbd> | tapped: the **TRACKS** screen (the four tracks: LEVEL, PAN, LO CUT, HI CUT; <kbd>SELECT</kbd> the tempo); held 0.7 s: the menu |
 | <kbd>SAVE</kbd> | tapped, from any page: the clip **launch** screen |
 
@@ -213,7 +213,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 3. **One tap = back to the start.** The button reopens the page you left it on; tapped again, its first page. <kbd>SELECT</kbd> turned reaches the others.
 4. **Holding = a layer, for as long as the move.** It goes when you let go. To keep it open: hold, tap <kbd>HOME</kbd> (**LOCK**); any other button closes it.
 5. **Lost? <kbd>HOME</kbd>.** Tapped: the TRACKS screen, the starting point. <kbd>SAVE</kbd> tapped: the clip launcher, wherever you are. Held 0.7 s: the machine's menu (screen, lights, audio, recording, MIDI…); <kbd>HOME</kbd> closes it.
-6. **Nothing is final.** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the last three writes.
+6. **Nothing is final.** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the last writes, one by one (up to four clips); the screen says which: **UNDONE: HALO 3**.
 
 <div class="tip" markdown="1">
 **On PULSE**, each button has its own domain, no duplicates: <kbd>EDIT</kbd> the chosen sound (SOUND → SOURCE → HIT → MIX), <kbd>SEL</kbd> the kit (KIT → KIT 2: the whole kit's TUNE and DEC), <kbd>LFO</kbd> its filter (FILTER), <kbd>ARP</kbd> the **ROLL**, <kbd>ENV</kbd> its envelope (AMP), <kbd>SEQ</kbd> the notes (GRID → PATTERN → SWING). Mutes: <kbd>GLO</kbd> held, or <kbd>GLO</kbd> > **MUTE**. A knob a voice lacks shows **--**.
@@ -256,11 +256,11 @@ This chapter says **which physical button leads to which page**. The chapters af
 | Launch a clip or a scene | <kbd>SAVE</kbd> tapped: a white key (4 a track) launches a clip, one of the first 4 black keys a scene | **LAUNCH** |
 | Copy a clip | same screen: hold its key, tap another's | **DUST 1 → 3** |
 | Record a knob's moves | <kbd>REC</kbd> + <kbd>PLAY</kbd>, turn a setting of the track's sound | **MOTION REC** |
-| Save the project | <kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **PROJECT** |
+| Save the project | <kbd>SAVE</kbd> held 1 s; or <kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> one notch right, <kbd>SELECT</kbd> one notch, KNOB 1 | **PROJECT** |
 | Snap recording to a grid | <kbd>REC</kbd> while stopped (REC READY): KNOB 4 QUANT | **QUANT 1/16** |
 | Set the MIDI input | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to MIDI: KNOB 1 IN | **MENU · MIDI** |
 | Switch on the speaker correction | <kbd>HOME</kbd> held 0.7 s, <kbd>SELECT</kbd> to AUDIO | **MENU · AUDIO** |
-| Undo | <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (three levels) | **UNDONE** |
+| Undo | <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (four levels) | **UNDONE: HALO 3** |
 
 ## The FM-1's buttons {: .newpage }
 
@@ -268,7 +268,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 
 **The keys**: 27 keys from F3 to G5, 16 of them white. On the melodic tracks they play notes; on PULSE each white key plays one of the 16 sounds; in a held layer the 16 white keys are the screen's 16 tiles.
 
-**Undo**: <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (three levels), <kbd>OCT+</kbd> redoes.
+**Undo**: <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> (four levels), <kbd>OCT+</kbd> redoes. A gesture on a whole scene (erased, copied, shifted) is undone at once and takes all four levels. The screen says what came back: **UNDONE: HALO 3**, **UNDONE: SCENE 3**.
 
 # Track 1 · DUST, the sampler {: .ch-sample }
 
@@ -644,7 +644,7 @@ Under the notes, a lane sets the **velocity** (drag the bars). Below it, the **l
 | Tool | What it does |
 |---|---|
 | **Lock** | a value of the sound or the mix set for one step only |
-| **Condition** | the step plays by a rule: FILL, NO FILL, 1 of 2 … 4 of 4, or a 10 % to 90 % chance |
+| **Condition** | the step plays by a rule: FILL, NO FILL, 1 of 2 … 4 of 4, or a 10 % to 90 % chance (**PROB**). Chance is drawn once a step: a chord sounds whole or not at all. On PULSE, each sound has its own draw |
 | **Ratchet** | the step repeated quickly (follows the swing) |
 | **Nudge** | the step moved finely |
 | **Accent / Slide** | mostly for the 303: louder, glided |
@@ -713,7 +713,7 @@ The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID
 <rect x="503" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <rect x="579" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <text x="20" y="182" class="d-s" style="fill:#3A3A42">white keys 1–4 of each track: its 4 scenes (the 1st, the one at the top of the screen)</text>
-<text x="20" y="204" class="d-s" style="fill:#3A3A42">pink black keys 1–4: the whole scene, all 4 tracks; ALGORITHM scrolls the 16 scenes</text>
+<text x="20" y="204" class="d-s" style="fill:#3A3A42">pink black keys 1–4: the whole scene, all 4 tracks; SELECT scrolls the 16 scenes</text>
 </svg>
 <p class="cap">The FM-1's keys, launch screen open. A key launches when let go, on the bar.</p>
 </div>
@@ -721,15 +721,15 @@ The launch screen is **the editor's grid**: a column per track (DUST, HALO, ACID
 | I want to… | Gesture |
 |---|---|
 | **launch a clip** | its white key, let go: it starts on the next bar |
-| **launch a scene** (all 4 tracks) | one of the first 4 black keys: the playing scene's key **glows bright**, the one waiting for the bar **blinks** |
-| **see the other scenes** | <kbd>ALGORITHM</kbd> turned: the 16 scenes scroll, **6 rows on screen** (the 4 on the keys and their neighbours), a map of all 16 top left |
+| **launch a scene** (all 4 tracks) | one of the first 4 black keys: the playing scene's key **glows bright**, the one waiting for the bar **blinks**. A track muted by hand (<kbd>GLO</kbd>) stays muted; a stopped clip comes back. A clip launched alone brings its track back |
+| **see the other scenes** | <kbd>SELECT</kbd> turned: the 16 scenes scroll, **6 rows on screen** (the 4 on the keys and their neighbours), a map of all 16 top left |
 | **a new clip** | the key of an empty cell: a new clip, kept with the project |
 | **stop a clip** | the key of the clip playing: it stops on the bar; again: it comes back |
-| **erase, lengthen, transpose, shift a clip** | hold its key (or a scene's) and turn: KNOB 1 **ERASE** erases it (an empty cell), KNOB 2 **SIZE** its size x2 / half, KNOB 3 **PITCH** its pitch by semitones (not on PULSE), KNOB 4 **SHIFT** moves it a step; one hold = one undo (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
+| **erase, lengthen, transpose, shift a clip** | hold its key (or a scene's) and turn: KNOB 1 **ERASE** erases it (an empty cell; a whole scene is asked again, **AGAIN: ERASE SCENE N**: leave the knob a moment, then turn one more notch), KNOB 2 **SIZE** its size x2 / half, KNOB 3 **PITCH** its pitch by semitones (not on PULSE), KNOB 4 **SHIFT** moves it a step; one hold = one undo (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
 | **copy a clip** | hold its key, tap another clip's of the same track (a scene: on another scene); over a written clip, **AGAIN: OVER n**: the key again |
 | **get a clip back as when launched** | hold its key + the F♯ on the right; if it has changes, **CHANGES LOST**: again to confirm |
 | **cut a track** | <kbd>GLO</kbd> held: black **1–4** |
-| **play the song** | <kbd>SELECT</kbd> right: the **SONG** screen, key 1 SONG / LOOP, 2 SONG REC |
+| **play the song** | <kbd>ALGORITHM</kbd> right: the **SONG** screen, key 1 SONG / LOOP, 2 SONG REC |
 
 A clip left keeps its changes. **Names and colours**: each scene has a number, a colour dot and a name (6 letters), each clip its name in its slot; you give them in the web editor (below), they stay with the project. **On screen**, all in the track's colour: the clip playing is full, with its progress; the one waiting for the bar **blinks**; a written clip is lit, an empty one dark.
 
@@ -807,7 +807,7 @@ A clip left keeps its changes. **Names and colours**: each scene has a number, a
 | **launch a clip** | **click** its slot (it blinks until the bar, then fills) |
 | **launch a scene** | **▶ n** at the end of the row, or <kbd class="ml">Shift</kbd> + click a clip of the row |
 | **mute a track** · **stop everything** | **■** under the track · **■ STOP** |
-| **copy, paste, duplicate, delete** | click the clip (white outline), then <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (to the empty slot below) · <kbd class="ml">Delete</kbd>; <kbd class="ml">Enter</kbd> launches it |
+| **copy, paste, duplicate, delete** | click the clip (white outline), then <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (to the empty slot below) · <kbd class="ml">Delete</kbd> (asks first if the clip has notes); <kbd class="ml">Enter</kbd> launches it |
 | **all that with the mouse** | **right-click** a clip: launch, copy, paste, duplicate, delete, edit in the sequencer |
 | **name, colour** | **right-click** a scene's **▶**: its name and colour; **right-click** a clip > **Nommer…** (Name…) |
 | **pick a clip's sound** | **right-click** > **Clip sound…**: a preset for that clip (its name shows in the slot) |
@@ -817,7 +817,7 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 
 ### The song
 
-**SONG**: <kbd>SAVE</kbd> tapped (the launcher), then <kbd>SELECT</kbd> one notch. Key 1: SONG / LOOP; key 2: **SONG REC**, the song records live. It can also be written line by line (SONG: LINE, PAT, BARS).
+**SONG**: <kbd>SAVE</kbd> tapped (the launcher), then <kbd>ALGORITHM</kbd> one notch right. Key 1: SONG / LOOP; key 2: **SONG REC**, the song records live. It can also be written line by line (SONG: LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
 **What plays is free, the 16 patterns are safe.** What you change while playing is kept by the autosave; a pattern only changes when you save it. A pattern you leave and play again comes back as it was saved. While the playing pattern has unsaved changes, the screen shows a star after its number (**P1\***). The first tap that would leave it (or put it back as saved) only shows **P1 CHANGED: AGAIN TO LEAVE**; another tap within 3 s goes, and the changes are lost. To keep them, hold the key (save). <b class="st ok">AVAILABLE</b>
@@ -854,9 +854,9 @@ Copy, paste and duplicate carry the sound along with the notes. A PULSE clip onl
 - **FX** 2/7: the track's drive and sends, DST, CHO, DLY, REV (also on <kbd>GLO</kbd> > MIX);
 - **TRANCE GATE** 3/7: a 16-step rhythmic chopper (MODE GATE or STUT, PAT, RATE, DEPTH);
 - **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS; KNOB 2 to 4 DRIVE TONE LEVEL, BITS RATE LPF on CRUSH, RATE DEPTH FDBK on the swept effects) and **DRIVE** 5/7: DST (the same as on FX) and MIX, the insert's balance;
-- **DLY** 6/7 (TIME, FDBK, TONE, MIX) and **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), shared by the tracks. The delay holds 0.74 s: a longer time (**1/4** below 81 BPM, for example) sounds at a half or a quarter of it, always in time.
+- **DLY** 6/7 (TIME, FDBK, TONE, MIX) and **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), shared by the tracks. The delay holds 0.74 s: TIME shows the time played, and KNOB 1 passes over those that do not fit at this tempo (**1/4** below 81 BPM, for example). If you slow down afterwards, the time drops to a half or a quarter, always in time, and the screen says so.
 
-**Ping-pong delay** <b class="st ok">AVAILABLE</b>: on **DLY**, turn TIME past **1/4.**: the same times come back, now in ping-pong, and the label reads **PING**. Each echo bounces from one side to the other. Turn back down for the plain delay; the time is kept. Off in new projects and in older ones; saved with the project.
+**Ping-pong delay** <b class="st ok">AVAILABLE</b>: on **DLY**, turn TIME past the last time (**1/4.** from 122 BPM up): the same times come back, now in ping-pong, and the label reads **PING**. Each echo bounces from one side to the other. Turn back down for the plain delay; the time is kept. Off in new projects and in older ones; saved with the project.
 
 **The reverb** is more diffuse: the sound blooms into a cloud instead of close-spaced echoes, with no flutter. **The output** is 3 dB louder than before 0.9 B5.17; turn your volume down a little the first time.
 
@@ -899,7 +899,7 @@ In the layer: KNOB 1 the track's filter (left low-pass, right high-pass; the mas
 - **One project** lives on the FM-1, guaranteed to fit even when full (4 tracks × 16 patterns, 4096 notes in all and up to 128 a pattern, each pattern with its sound, notes and locks, the song).
 - **Autosave**: stopped, after 2.5 s without a touch, at most every 20 s, in flash, safe from a power cut. It never interrupts the sound.
 - **The <kbd>SAVE</kbd> light blinks** (once a second) while changes are not in flash yet: don't switch off then. It stops as soon as everything is saved.
-<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> one notch right, <kbd>SELECT</kbd> one notch: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Saving by hand**: <kbd>SAVE</kbd> held 1 s, alone (tapped, it stays LAUNCH); or page **PROJECT**, KNOB 1 **SAVE**; KNOB 2 **NEW** (an empty project), KNOB 3 **LOAD** (the saved project). NEW and LOAD ask for confirmation when something would be lost. The <kbd>HOME</kbd> held + key shortcuts are gone.
 - **A project in another format** (written by a newer version, or from before 0.9 B5.83) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put back the version that wrote it to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
@@ -1013,7 +1013,7 @@ Until their page on the FM-1, the generators are driven from the web editor, **G
 - **🎲 GENERATE** draws a new take, shown in the editor: nothing is sent yet (a track's own 🎲 redraws that track alone). **▶ LISTEN** plays it here. **SEND TO THE FM-1** writes the ticked tracks, as drawn; the others stay as they are. **VARIATION**: how much the bars stray from the first; **GROOVE**: the genre's feel (late snare, strummed chords, accents), never random timing. Each take has a **number**: the same number gives the same result back.
 - **What stays, what moves**: the genre fixes the identity (the kick, the backbeat, the chord colour); each take changes the motif; each bar varies by its place in the phrase: the kick moves little, the backbeat snare never, hats and percussion a lot, and the variation falls at the phrase's end. **Fills** (11 kinds) change from take to take: a small one in bar 4, a big one in bar 8. **Chords** lead into each other: the top voice moves, common notes are held, some changes come early (the bass follows), a 4-3 suspension and a turnaround at the phrase's end.
 - **Section**: **MAIN** (the take as it is), **INTRO** (kick and hats first, the bass halfway, the snares at the end), **BUILD** (a snare roll speeding up, kick and bass cut on the last bar), **DROP** (denser, crash on the 1), **BREAK** (no kick, held bass, chords in front), **OUTRO** (the intro backwards). The same take, shaped for its place in the song.
-- **↶ as before**: puts back the patterns from before the send.
+- **↶ as before**: puts back the patterns from before the send, with their locks: a clip sent clears the old one's.
 
 # The web editor {: .ch-love }
 
@@ -1062,7 +1062,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.83**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.84**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 

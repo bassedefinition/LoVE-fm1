@@ -133,9 +133,9 @@ Sur la FM-1, chaque bouton a deux vies :
 
 | Bouton | Rôle |
 |---|---|
-| <kbd>ALGORITHM</kbd> (tourné) | choisit la **piste** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). Il s'arrête à la piste 1 et à la piste 4 |
+| <kbd>ALGORITHM</kbd> (tourné) | choisit la **piste** (1 DUST, 2 HALO, 3 ACID, 4 PULSE). Il s'arrête à la piste 1 et à la piste 4. Sur l'écran CLIPS, à droite : **SONG** |
 | <kbd>PRESETS</kbd> (tourné) | change le **son** de la piste et ouvre **SOUNDS** (la liste des sons par catégorie), la seule porte vers cette liste |
-| <kbd>SELECT</kbd> (tourné) | la page suivante ou précédente du bouton tapé (un bouton = un domaine, chaque page n'a qu'un chemin) |
+| <kbd>SELECT</kbd> (tourné) | la page suivante ou précédente du bouton tapé (un bouton = un domaine, chaque page n'a qu'un chemin) ; sur l'écran CLIPS, il fait défiler les scènes |
 | <kbd>HOME</kbd> | tapé : l'écran **TRACKS** (les quatre pistes : LEVEL, PAN, LO CUT, HI CUT ; <kbd>SELECT</kbd> le tempo) ; tenu 0,7 s : le menu |
 | <kbd>SAVE</kbd> | tapé, depuis n'importe quelle page : l'écran de **lancement** des clips |
 
@@ -213,7 +213,7 @@ Ce chapitre dit **quel bouton physique mène à quelle page**. Les chapitres sui
 3. **Un tap = le retour au début.** Le bouton rouvre la page où vous l'aviez laissé ; tapé encore, sa première page. <kbd>SELECT</kbd> tourné va aux autres.
 4. **Tenir = une couche, pour le temps du geste.** Elle disparaît quand vous lâchez. Pour la garder ouverte : tenez, tapez <kbd>HOME</kbd> (**LOCK**) ; n'importe quel autre bouton la referme.
 5. **Perdu ? <kbd>HOME</kbd>.** Tapé : l'écran TRACKS, le point de départ. <kbd>SAVE</kbd> tapé : le lancement des clips, d'où que vous soyez. Tenu 0,7 s : le menu de la machine (écran, lumières, audio, enregistrement, MIDI…) ; <kbd>HOME</kbd> le referme.
-6. **Rien n'est grave.** <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> annule les trois dernières écritures.
+6. **Rien n'est grave.** <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> annule les dernières écritures, une par une (jusqu'à quatre clips) ; l'écran dit quoi : **UNDONE: HALO 3**.
 
 <div class="tip" markdown="1">
 **Sur PULSE**, chaque bouton a son domaine, sans doublon : <kbd>EDIT</kbd> le son choisi (SOUND → SOURCE → HIT → MIX), <kbd>SEL</kbd> le kit (KIT → KIT 2 : TUNE et DEC de tout le kit), <kbd>LFO</kbd> son filtre (FILTER), <kbd>ARP</kbd> le **ROLL**, <kbd>ENV</kbd> son enveloppe (AMP), <kbd>SEQ</kbd> les notes (GRID → PATTERN → SWING). Les mutes : <kbd>GLO</kbd> tenu, ou <kbd>GLO</kbd> > **MUTE**. Un potard qu'une voix n'a pas affiche **--**.
@@ -256,11 +256,11 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Lancer un clip ou une scène | <kbd>SAVE</kbd> tapé : une blanche (4 par piste) lance un clip, une des 4 premières noires une scène | **LAUNCH** |
 | Copier un clip | même écran : tenir sa touche, taper celle d'un autre | **DUST 1 → 3** |
 | Enregistrer les mouvements d'un potard | <kbd>REC</kbd> + <kbd>PLAY</kbd>, tournez un réglage du son de la piste | **MOTION REC** |
-| Sauver le projet | <kbd>SAVE</kbd>, <kbd>SELECT</kbd> deux crans, KNOB 1 | **PROJECT** |
+| Sauver le projet | <kbd>SAVE</kbd> tenu 1 s ; ou <kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> un cran à droite, <kbd>SELECT</kbd> un cran, KNOB 1 | **PROJECT** |
 | Caler l'enregistrement sur une grille | <kbd>REC</kbd> à l'arrêt (REC READY) : KNOB 4 QUANT | **QUANT 1/16** |
 | Régler l'entrée MIDI | <kbd>HOME</kbd> tenu 0,7 s, <kbd>SELECT</kbd> jusqu'à MIDI : KNOB 1 IN | **MENU · MIDI** |
 | Allumer la correction du haut-parleur | <kbd>HOME</kbd> tenu 0,7 s, <kbd>SELECT</kbd> jusqu'à AUDIO | **MENU · AUDIO** |
-| Annuler | <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> (trois niveaux) | **UNDONE** |
+| Annuler | <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> (quatre niveaux) | **UNDONE: HALO 3** |
 
 ## Les boutons de la FM-1 {: .newpage }
 
@@ -268,7 +268,7 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 
 **Les touches** : 27 touches de F3 à G5, dont 16 blanches. Sur les pistes mélodiques, elles jouent des notes ; sur PULSE, chaque touche blanche joue un des 16 sons ; dans une couche tenue, les 16 blanches sont les 16 cases de l'écran.
 
-**Annuler** : <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> (trois niveaux), <kbd>OCT+</kbd> refait.
+**Annuler** : <kbd>EDIT</kbd> tenu + <kbd>OCT-</kbd> (quatre niveaux), <kbd>OCT+</kbd> refait. Un geste sur une scène entière (effacée, copiée, décalée) s'annule en une fois et prend les quatre niveaux. L'écran dit ce qui revient : **UNDONE: HALO 3**, **UNDONE: SCENE 3**.
 
 # Piste 1 · DUST, le sampler {: .ch-sample }
 
@@ -644,7 +644,7 @@ Sous les notes, une bande règle la **vélocité** (glissez les barres). Plus ba
 | Outil | Ce qu'il fait |
 |---|---|
 | **Lock** | une valeur du son ou du mix fixée pour un pas seulement |
-| **Condition** | le pas joue selon une règle : FILL, NO FILL, 1 sur 2 … 4 sur 4, ou une chance de 10 % à 90 % |
+| **Condition** | le pas joue selon une règle : FILL, NO FILL, 1 sur 2 … 4 sur 4, ou une chance de 10 % à 90 % (**PROB**). Le hasard se tire une fois par pas : un accord sort entier ou pas du tout. Sur PULSE, chaque son a son tirage |
 | **Ratchet** | le pas répété rapidement (suit le swing) |
 | **Nudge** | le pas décalé finement |
 | **Accent / Slide** | pour la 303 surtout : plus fort, glissé |
@@ -713,7 +713,7 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 <rect x="503" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <rect x="579" y="34" width="20" height="72" rx="2" fill="#0A0A0C" stroke="#0A0A0C" stroke-width="1"/>
 <text x="20" y="182" class="d-s" style="fill:#3A3A42">touches blanches 1–4 de chaque piste : ses 4 scènes (la 1re, celle du haut de l'écran)</text>
-<text x="20" y="204" class="d-s" style="fill:#3A3A42">noires roses 1–4 : la scène entière, les 4 pistes ; ALGORITHM fait défiler les 16 scènes</text>
+<text x="20" y="204" class="d-s" style="fill:#3A3A42">noires roses 1–4 : la scène entière, les 4 pistes ; SELECT fait défiler les 16 scènes</text>
 </svg>
 <p class="cap">Les touches de la FM-1, écran de lancement ouvert. Une touche lance à son relâchement, à la mesure.</p>
 </div>
@@ -721,15 +721,15 @@ L'écran de lancement est **la grille de l'éditeur** : une colonne par piste (D
 | Je veux… | Geste |
 |---|---|
 | **lancer un clip** | sa touche blanche, relâchée : il part à la mesure suivante |
-| **lancer une scène** (les 4 pistes) | une des 4 premières touches noires : celle de la scène qui joue **brille fort**, celle qui attend la mesure **clignote** |
-| **voir les autres scènes** | <kbd>ALGORITHM</kbd> tourné : les 16 scènes défilent, **6 lignes à l'écran** (les 4 du clavier et leurs voisines), un plan des 16 en haut à gauche |
+| **lancer une scène** (les 4 pistes) | une des 4 premières touches noires : celle de la scène qui joue **brille fort**, celle qui attend la mesure **clignote**. Une piste coupée à la main (<kbd>GLO</kbd>) reste coupée ; un clip arrêté repart. Un clip lancé seul rallume sa piste |
+| **voir les autres scènes** | <kbd>SELECT</kbd> tourné : les 16 scènes défilent, **6 lignes à l'écran** (les 4 du clavier et leurs voisines), un plan des 16 en haut à gauche |
 | **un clip neuf** | la touche d'une case vide : un clip neuf, gardé avec le projet |
 | **arrêter un clip** | la touche du clip qui joue : il s'arrête à la mesure ; encore : il repart |
-| **effacer, allonger, transposer, décaler un clip** | tenir sa touche (ou celle d'une scène) et tourner : KNOB 1 **ERASE** l'efface (case vide), KNOB 2 **SIZE** sa taille ×2 / ÷2, KNOB 3 **PITCH** sa hauteur au demi-ton (pas sur PULSE), KNOB 4 **SHIFT** le décale d'un pas ; un maintien = une annulation (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
+| **effacer, allonger, transposer, décaler un clip** | tenir sa touche (ou celle d'une scène) et tourner : KNOB 1 **ERASE** l'efface (case vide ; une scène entière se redemande, **AGAIN: ERASE SCENE N** : lâchez le potard un instant, puis tournez encore d'un cran), KNOB 2 **SIZE** sa taille ×2 / ÷2, KNOB 3 **PITCH** sa hauteur au demi-ton (pas sur PULSE), KNOB 4 **SHIFT** le décale d'un pas ; un maintien = une annulation (<kbd>EDIT</kbd> + <kbd>OCT-</kbd>) |
 | **copier un clip** | tenir sa touche, taper celle d'un autre clip de la même piste (une scène : sur une autre scène) ; sur un clip écrit, **AGAIN: OVER n** : la touche encore |
 | **revenir au clip tel qu'au lancement** | tenir sa touche + le fa♯ de droite ; s'il a des changements, **CHANGES LOST** : encore pour confirmer |
 | **couper une piste** | <kbd>GLO</kbd> tenu : noire **1–4** |
-| **jouer le morceau** | <kbd>SELECT</kbd> à droite : l'écran **SONG**, touche 1 SONG / LOOP, 2 SONG REC |
+| **jouer le morceau** | <kbd>ALGORITHM</kbd> à droite : l'écran **SONG**, touche 1 SONG / LOOP, 2 SONG REC |
 
 Un clip quitté garde ses changements. **Noms et couleurs** : chaque scène porte un numéro, une pastille de couleur et un nom (6 lettres), chaque clip son nom dans sa case ; on les donne dans l'éditeur web (ci-dessous), ils restent avec le projet. **À l'écran**, tout dans la couleur de la piste : le clip qui joue est plein, avec sa progression ; celui qui attend la mesure **clignote** ; un clip écrit est allumé, un vide sombre.
 
@@ -807,7 +807,7 @@ Un clip quitté garde ses changements. **Noms et couleurs** : chaque scène port
 | **lancer un clip** | **clic** sur la case (elle clignote jusqu'à la mesure, puis se remplit) |
 | **lancer une scène** | **▶ n** au bout de la ligne, ou <kbd class="ml">Maj</kbd> + clic sur un clip de la ligne |
 | **couper une piste** · **tout arrêter** | **■** sous la piste · **■ STOP** |
-| **copier, coller, dupliquer, effacer** | clic sur le clip (contour blanc), puis <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (vers la case vide en dessous) · <kbd class="ml">Suppr</kbd> ; <kbd class="ml">Entrée</kbd> le lance |
+| **copier, coller, dupliquer, effacer** | clic sur le clip (contour blanc), puis <kbd class="ml">Ctrl+C</kbd> · <kbd class="ml">Ctrl+V</kbd> · <kbd class="ml">Ctrl+D</kbd> (vers la case vide en dessous) · <kbd class="ml">Suppr</kbd> (demande confirmation si le clip a des notes) ; <kbd class="ml">Entrée</kbd> le lance |
 | **tout ça à la souris** | **clic droit** sur un clip : lancer, copier, coller, dupliquer, effacer, éditer dans le séquenceur |
 | **nommer, colorer** | **clic droit** sur le **▶** d'une scène : son nom et sa couleur ; **clic droit** sur un clip > **Nommer…** |
 | **choisir le son d'un clip** | **clic droit** > **Son du clip…** : un preset pour ce clip (son nom s'affiche dans la case) |
@@ -817,7 +817,7 @@ Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne
 
 ### Le morceau
 
-**SONG** : <kbd>SAVE</kbd> tapé (le lancement), puis <kbd>SELECT</kbd> un cran. Touche 1 : SONG / LOOP ; touche 2 : **SONG REC**, le morceau s'enregistre en direct. Il s'écrit aussi ligne par ligne (SONG : LINE, PAT, BARS).
+**SONG** : <kbd>SAVE</kbd> tapé (le lancement), puis <kbd>ALGORITHM</kbd> un cran à droite. Touche 1 : SONG / LOOP ; touche 2 : **SONG REC**, le morceau s'enregistre en direct. Il s'écrit aussi ligne par ligne (SONG : LINE, PAT, BARS).
 
 <div class="tip" markdown="1">
 **Ce qui joue est libre, les 16 patterns sont sûrs.** Ce que vous changez en jouant est gardé par la sauvegarde automatique ; un pattern ne change que quand vous le sauvegardez. Un pattern que vous quittez puis rejouez revient tel qu'il a été sauvegardé. Tant que le pattern qui joue a des changements non sauvegardés, l'écran affiche une étoile après son numéro (**P1\***). Le premier appui qui le quitterait (ou le remettrait comme sauvegardé) affiche seulement **P1 CHANGED: AGAIN TO LEAVE** ; un nouvel appui dans les 3 s part, et les changements sont perdus. Pour les garder, tenez la touche (sauvegarde). <b class="st ok">DISPONIBLE</b>
@@ -854,9 +854,9 @@ Copier, coller et dupliquer emportent le son avec les notes. Un clip de PULSE ne
 - **FX** 2/7 : la saturation et les envois de la piste, DST, CHO, DLY, REV (aussi sur <kbd>GLO</kbd> > MIX) ;
 - **TRANCE GATE** 3/7 : un hacheur rythmique de 16 pas (MODE GATE ou STUT, PAT, RATE, DEPTH) ;
 - **INSERT** 4/7 (SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER, CHORUS ; KNOB 2 à 4 DRIVE TONE LEVEL, BITS RATE LPF sur CRUSH, RATE DEPTH FDBK sur les effets qui tournent) et **DRIVE** 5/7 : DST (la même que sur FX) et MIX, la balance de l'insert ;
-- **DLY** 6/7 (TIME, FDBK, TONE, MIX) et **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), partagés par les pistes. Le delay retient 0,74 s : une durée plus longue (**1/4** sous 81 BPM, par exemple) sonne à la moitié ou au quart, toujours en mesure.
+- **DLY** 6/7 (TIME, FDBK, TONE, MIX) et **REV/CHO** 7/7 (SIZE, DAMP, CHORUS, DEPTH), partagés par les pistes. Le delay retient 0,74 s : TIME montre la durée jouée, et KNOB 1 saute celles qui ne tiennent pas à ce tempo (**1/4** sous 81 BPM, par exemple). Si vous ralentissez ensuite, la durée passe à la moitié ou au quart, toujours en mesure, et l'écran le dit.
 
-**Le delay en ping-pong** <b class="st ok">DISPONIBLE</b> : sur **DLY**, tournez TIME au-delà de **1/4.** : les mêmes durées reviennent, cette fois en ping-pong, et l'étiquette devient **PING**. Chaque écho passe d'un côté à l'autre. Redescendez pour revenir au delay normal, la durée est gardée. Éteint dans un nouveau projet et dans les anciens ; gardé avec le projet.
+**Le delay en ping-pong** <b class="st ok">DISPONIBLE</b> : sur **DLY**, tournez TIME au-delà de la dernière durée (**1/4.** à partir de 122 BPM) : les mêmes durées reviennent, cette fois en ping-pong, et l'étiquette devient **PING**. Chaque écho passe d'un côté à l'autre. Redescendez pour revenir au delay normal, la durée est gardée. Éteint dans un nouveau projet et dans les anciens ; gardé avec le projet.
 
 **La reverb** est plus diffuse : le son entre dans un nuage plutôt qu'en échos rapprochés, sans flottement. **La sortie** est 3 dB plus forte qu'avant la 0.9 B5.17 ; baissez un peu le volume au premier essai.
 
@@ -899,7 +899,7 @@ Dans la couche : KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-ha
 - **Un seul projet** vit sur la FM-1, garanti de tenir même plein (4 pistes × 16 patterns, 4096 notes en tout et jusqu'à 128 par pattern, chaque pattern avec son son, ses notes et ses locks, le morceau).
 - **Sauvegarde automatique** : à l'arrêt, après 2,5 s sans toucher, au plus toutes les 20 s, en mémoire flash, à l'abri d'une coupure de courant. Elle ne coupe jamais le son.
 - **Le voyant de <kbd>SAVE</kbd> clignote** (une fois par seconde) tant que des changements ne sont pas encore dans la mémoire flash : n'éteignez pas à ce moment-là. Il s'arrête dès que tout est sauvé.
-<p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> deux crans : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
+<p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> un cran à droite, <kbd>SELECT</kbd> un cran : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Sauvegarder à la main** : <kbd>SAVE</kbd> tenu 1 s, seul (tapé, il reste LAUNCH) ; ou page **PROJECT**, KNOB 1 **SAVE** ; KNOB 2 **NEW** (un projet vide), KNOB 3 **LOAD** (le projet sauvegardé). NEW et LOAD demandent une confirmation si quelque chose serait perdu. Les raccourcis <kbd>HOME</kbd> tenu + touche n'existent plus.
 - **Un projet d'un autre format** (écrit par une version plus récente, ou d'avant la 0.9 B5.83) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version qui l'a écrit pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
@@ -1013,7 +1013,7 @@ En attendant leur page sur la FM-1, les générateurs se pilotent depuis l'édit
 - **🎲 GÉNÉRER** tire une nouvelle prise, dessinée dans l'éditeur : rien n'est encore envoyé (le 🎲 d'une piste ne refait qu'elle). **▶ ÉCOUTER** la joue ici. **ENVOYER À LA FM-1** écrit les pistes cochées, telles que dessinées ; les autres restent comme elles sont. **VARIATION** : combien les mesures s'écartent de la première ; **GROOVE** : le jeu du genre (caisse claire en retard, accords grattés, accents), jamais de placement au hasard. Chaque prise a un **numéro** : le même numéro redonne le même résultat.
 - **Ce qui reste, ce qui bouge** : le genre fixe l'identité (le kick, le contretemps, la couleur des accords) ; chaque prise change le motif ; chaque mesure varie selon sa place dans la phrase : le kick bouge peu, la caisse claire du contretemps jamais, les charleys et les percussions beaucoup, et la variation tombe en fin de phrase. Les **fills** (11 sortes) changent d'une prise à l'autre : un petit en mesure 4, un grand en mesure 8. Les **accords** s'enchaînent : la voix du haut bouge, les notes communes restent tenues, certains changements arrivent en avance (la basse suit), retard 4-3 et retour en fin de phrase.
 - **Section** : **MAIN** (la prise telle quelle), **INTRO** (kick et charleys d'abord, la basse à mi-chemin, les caisses claires à la fin), **MONTÉE** (roulement de caisse claire qui accélère, kick et basse coupés sur la dernière mesure), **DROP** (plus dense, crash sur le 1), **BREAK** (sans kick, basse tenue, accords devant), **OUTRO** (l'intro à l'envers). La même prise, mise en forme pour sa place dans le morceau.
-- **↶ comme avant** : remet les patterns d'avant l'envoi.
+- **↶ comme avant** : remet les patterns d'avant l'envoi, avec leurs locks : un clip envoyé efface ceux de l'ancien.
 
 # L'éditeur web {: .ch-love }
 
@@ -1062,7 +1062,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.83** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.84** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 
