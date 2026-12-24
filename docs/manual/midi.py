@@ -62,7 +62,7 @@ E = {"DUST": ["", "TUNE (SAMPLE) · SLICES", "BITS · START", "LOOP · PITCH", "
      "HALO": ["ALG", "GRIT", "BRIGHT", "RATIO", "MOTION", "VELO", "WIDTH", "SOUND"],
      "ACID": ["CUT", "RES", "ENV", "DEC", "ACCENT", "WAVE", "DRIVE", "SLIDE"]}
 # places 8.. of a synth: (DUST, HALO, ACID)
-REST = [("ATK", "", "SOFT"), ("DEC", "", "ACCDEC"), ("SUS", "", "PW"), ("REL", "REL", "SAT"), ("ENV > FILTER", "", ""), ("ENV > PITCH", "ENV > PITCH", ""),
+REST = [("ATK", "ATK", "SOFT"), ("DEC", "DEC", "ACCDEC"), ("SUS", "SUS", "PW"), ("REL", "REL", "SAT"), ("ENV > FILTER", "", ""), ("ENV > PITCH", "ENV > PITCH", ""),
         ("", "", ""), ("TRIM",) * 3, ("LFO RATE",) * 3, ("LFO WAVE",) * 3, ("LFO PHASE",) * 3, ("LFO FADE",) * 3,
         ("LFO > PITCH", "LFO > PITCH", ""), ("LFO > FILTER",) * 3, ("", "LFO > FB", ""), ("LFO > AMP", "LFO > AMP", "FM"),
         ("LFO SYNC",) * 3, ("LFO TRIG",) * 3, ("LFO POL",) * 3, ("ENV SYNC", "", "RANGE"), ("VOICES",) * 3, ("GLIDE", "GLIDE", ""),
@@ -97,7 +97,7 @@ def ccmap(lang):
              ["93 · 94 · 91", "CHORUS · DELAY · REVERB", F("départs d’effet", "effect sends")], ["1", "MOD", F("dosage du LFO (pas PULSE)", "how much of the LFO is heard (not PULSE)")],
              ["64", "SUSTAIN", F("64 et plus : tenu", "64 or more: held")],
              ["74 · 71", "CUTOFF · RESONANCE", F("du son s’il en a ; CC 74 règle sinon le filtre de la piste (64 = neutre)", "the sound’s, if it has them; CC 74 otherwise sets the track’s filter (64 = neutral)")],
-             ["73 · 75 · 72", "ATK · DEC · REL", F("comme CC 47, 48, 50 ; pour HALO, voir CC 108 à 110", "as CC 47, 48, 50; for HALO, see CC 108 to 110")],
+             ["73 · 75 · 72", "ATK · DEC · REL", F("comme CC 47, 48, 50", "as CC 47, 48, 50")],
              ["106 · 107 · 108 · 109", "STOP · PLAY · REC · TAP", F("sur le canal 1, par l’entrée TRS seulement : les boutons de la FM-1, à l’appui", "on channel 1, from the TRS in only: the FM-1’s buttons, on the press")],
              ["76 · 5", "LFO RATE · GLIDE", F("comme CC 55, 81", "as CC 55, 81")],
              ["0 + Program Change", F("LE SON", "THE SOUND"), F("DUST : vos cases remplies, dans l’ordre ; PULSE : ses 10 kits ; HALO : banques 9 à 11, les nappes DX7", "DUST: your filled slots, in order; PULSE: its 10 kits; HALO: banks 9 to 11, the DX7 pads")],
@@ -116,8 +116,8 @@ def ccmap(lang):
                  [["15", "ATK", "PITCH", "VOLUME"], ["16", "DEC", "DECAY", "PITCH"], ["17", "SUS", "TONE", "DECAY"], ["18", "REL", "START", F("TONE du kit", "the kit’s TONE")]])
          + F('<p>Dans la table, deux noms séparés par un point : en mode SAMPLE, puis en SLICE ou KIT. Le son lui-même se choisit par Program Change, pas par CC.</p>',
              '<p>In the table, two names with a dot between: in SAMPLE mode, then in SLICE or KIT. The sound itself is picked by Program Change, not by CC.</p>')
-         + '<div class="tip"><p>' + F('<b>HALO</b> : ATK, DEC, SUS et REL (CC 108, 109, 110, 50) s’ajoutent à l’enveloppe du son DX7. Tant qu’on ne les touche pas, le son reste tel quel ; ATK, DEC et SUS sont neutres à 64, REL à 60.',
-                                     '<b>HALO</b>: ATK, DEC, SUS and REL (CC 108, 109, 110, 50) add to the DX7 sound’s own envelope. Untouched, the sound stays as it is; ATK, DEC and SUS are neutral at 64, REL at 60.') + '</p></div>')
+         + '<div class="tip"><p>' + F('<b>HALO</b> : ATK, DEC, SUS et REL (CC 108, 109, 110, 50 ; aussi 47, 48, 49) règlent l’enveloppe du son DX7, en temps réels. Chacun part de la valeur du son lui-même, que l’écran montre avec sa courbe ; tant qu’on n’y touche pas, le son reste tel quel.',
+                                     '<b>HALO</b>: ATK, DEC, SUS and REL (CC 108, 109, 110, 50; also 47, 48, 49) set the DX7 sound’s envelope, in real times. Each starts from the sound’s own value, which the screen shows with its curve; untouched, the sound stays as it is.') + '</p></div>')
     out.append(("ch-pad", F("DUST, HALO, ACID : tous les réglages", "DUST, HALO, ACID: every setting"), b))
     b = (F('<p>Canal 4, 10 ou 14.</p><h2>Par groupe</h2>', '<p>Channel 4, 10 or 14.</p><h2>By group</h2>')
          + table([F("Groupe", "Group"), F("Sons", "Sounds"), "Volume", "Decay", "Tone"], [

@@ -1326,13 +1326,17 @@ static void sc_play(void)
         EXPECT(!any, "SLICE pads: a black key played");
         wait_ms(400); ok = 0; bad = -1;
         for (int i = 0; i < 16; i++) {
-            midi_send(0x99, (uint8_t)(36 + i), 100); wait_ms(15); int got = -1, drum = 0;
+            tw_trs_put(0x99); tw_trs_put((uint8_t)(36 + i)); tw_trs_put(100); wait_ms(15); int got = -1, drum = 0;
             for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) { if (S.v[v].track == 0 && S.v[v].note == 60 + i) got = S.v[v].note; if (S.v[v].track == 3) drum = 1; }   /* (the last slice may still ring) */
-            midi_send(0x89, (uint8_t)(36 + i), 0); wait_ms(60);
+            tw_trs_put(0x89); tw_trs_put((uint8_t)(36 + i)); tw_trs_put(0); wait_ms(60);
             if (got == 60 + i && !drum) ok++; else if (bad < 0) bad = i;
         }
         printf("[%8.3f]    MPC: 16 white keys, 16 pads (channel 10) on KIT 16's slices: %d of 16 pads\n", tw_s(), ok);
         EXPECT(ok == 16, "SLICE pads: %d of 16 controller pads on their slice (the first wrong: %d)", ok, bad);
+        wait_ms(1500); midi_send(0x99, 36, 100); wait_ms(15);
+        { int dr = 0, du = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE) { if (S.v[v].track == 3) dr = 1; if (S.v[v].track == 0) du = 1; }
+          EXPECT(dr && !du, "a computer's drums (USB, channel 10) played DUST's slices"); }
+        midi_send(0x89, 36, 0);
         trk = 3; wait_ms(400); midi_send(0x99, 36, 100); wait_ms(15);
         int drum = 0; for (int v = 0; v < GB_NVOICE; v++) if (S.v[v].state != V_FREE && S.v[v].track == 3) drum = 1;
         midi_send(0x89, 36, 0); wait_ms(300); trk = 0;
@@ -4149,8 +4153,15 @@ static void sc_surf(void)
     trs3(0x9E, 33, 100); trs3(0x8E, 33, 0); EXPECT(Q.t[2].cur == 1 && trk == 2, "ACID's clip 2 (%d)", Q.t[2].cur);
     trs3(0x9E, 98, 100); trs3(0x8E, 98, 0); EXPECT(Q.t[0].cur == 2 && Q.t[3].cur == 2, "scene 3");
     /* the same programs, their knobs on the keys' channel (1): the track follows by the CC, the value is named */
-    { static const uint8_t P[8][2] = { { 1, 55 }, { 2, 45 }, { 3, 33 }, { 0, 89 }, { 2, 39 }, { 2, 93 }, { 1, 19 }, { 3, 117 } };
+    { static const uint8_t P[8][2] = { { 1, 55 }, { 2, 45 }, { 3, 33 }, { 0, 89 }, { 2, 39 }, { 2, 93 }, { 2, 19 }, { 3, 117 } };
       for (int i = 0; i < 8; i++) { if (i == 1) { trs_sweep(0, 39, 0, 20); wait_ms(1600); } trs_sweep(0, P[i][1], 0, 127); EXPECT(trk == P[i][0] && sv_at && sv[0].id, "CC %d on channel 1: track %d", P[i][1], trk); } wait_ms(1600); }
+    /* nothing mixed up: a CC with nothing to turn, a panic leave the track shown; the mixer on a program's channel; MIDI BANK by the
+     * keys' channel; the pads' channel turns no track's value; REMOTE and FX CH never on a program's channel */
+    trk = 1; for (int c = 10; c < 14; c++) { trs3((uint8_t)(0xB0 | c), 123, 0); trs3((uint8_t)(0xB0 | c), 120, 0); trs3((uint8_t)(0xB0 | c), 2, 50); trs3((uint8_t)(0xB0 | c), 111, 50); } EXPECT(trk == 1, "a panic changed the track: %d", trk);
+    trs_sweep(12, 21, 0, 127); trs_sweep(12, 21, 126, 50); EXPECT(fabsf(S.trk[1].level.tgt - 50 / 127.0f) < .01f && trk == 1, "the mixer on channel 13: %f, track %d", S.trk[1].level.tgt, trk);
+    { float b0 = base[1][SP_E2]; trs3(0xBE, 41, 10); trs3(0xBE, 41, 100); EXPECT(base[1][SP_E2] == b0, "a CC on the pads' channel turned HALO's"); }
+    trs3(0xB0, 0, 9); { tw_trs_put(0xC0); tw_trs_put(5); wait_ms(300); } EXPECT(lp_k(preset_of[1]) == 5, "Bank Select 9 on the keys' channel: %d", preset_of[1]); trs3(0xB0, 0, 0);
+    EXPECT(!own_ch(11) && !own_ch(15) && own_ch(10) == 10 && own_ch(16) == 16 && !own_ch(200), "own_ch"); wait_ms(1600);
     /* REC on: the track follows too, the take goes on there */
     seq_record(&Q, 1, trk); trs_sweep(12, 45, 100, 0); trs_sweep(12, 45, 1, 100); shot("surf-drive"); EXPECT(trk == 2 && Q.recording && Q.rec_trk == 2, "REC on: track %d, recording %d on %d", trk, Q.recording, Q.rec_trk);
     EXPECT(V.knob[0].label && strstr(V.knob[0].label, "DRIVE"), "DRIVE not named (%s)", V.knob[0].label ? V.knob[0].label : "-");
@@ -4287,7 +4298,7 @@ static void sc_omni(void)
     /* ENV, LFO held: minor, 7th; let go: no page opened; tapped alone: their pages */
     press(B_ENV); keydown(3); EXPECT(om_type == 1, "ENV: type %d", om_type); keyup(3); release(B_ENV); wait_ms(100); EXPECT(sticky == PG_OMNI, "ENV opened a page");
     press(B_ENV); press(B_LFO); keydown(3); EXPECT(om_type == 4, "ENV LFO: type %d", om_type); keyup(3); release(B_ENV); release(B_LFO); wait_ms(100); EXPECT(sticky == PG_OMNI, "ENV LFO opened a page");
-    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV, "ENV alone: not its page"); tap(B_HOME); wait_ms(100);
+    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_HADSR, "ENV alone: not its page"); tap(B_HOME); wait_ms(100);
     for (int i = 0; i < 4 && sticky != PG_OMNI; i++) { tap(B_SEL); wait_ms(200); }
     /* HOLD: the chord stays, another replaces it, the same again stops it */
     turn(ENC_KNOB2, 1); tapkey(3); EXPECT(om_heard() == 4, "HOLD: %d notes", om_heard()); tapkey(8); EXPECT(om_heard() == 4 && om_root == 2 && om_type == 1, "HOLD, Dm: %d notes", om_heard());
@@ -4478,7 +4489,71 @@ static void sc_omnihear(void)
     tap(B_PLAY); tapkey(5); wait_ms(1200); tw_wav_close();
     printf("LATE %u\n", tw_underruns - u);
 }
+/* the MIDI map, whole: every CC on every channel, what it moves printed (tools/midimap.py holds it against the manual's
+ * table): one value a CC, on the channel's own track, nothing that has no name */
+#define MM_N 160
+static float mm_v[NTRK][MM_N];
+static void mm_snap(float v[NTRK][MM_N])
+{
+    memset(v, 0, sizeof mm_v);
+    for (int t = 0; t < NTRK; t++) {
+        gb_track *k = &S.trk[t]; float *p = v[t]; gb_smooth *s[7] = { &k->level, &k->pan, &k->send_dly, &k->send_rev, &k->send_cho, &k->filt, &k->lcut };
+        for (int i = 0; i < SP_N; i++) p[i] = base[t][i];
+        for (int i = 0; i < 7; i++) p[50 + i] = s[i]->tgt;
+        p[57] = k->wheel;
+        if (is_drum(t)) { for (int i = 0; i < 16; i++) { p[64 + i] = k->patch.ddec[i]; p[80 + i] = (float)drum_knob_get(&k->patch, i, GB_DK_DECAY); p[96 + i] = (float)drum_knob_get(&k->patch, i, GB_DK_TONE); }
+                          for (int i = 0; i < 12; i++) p[112 + i] = drum_grp[i / 4][i & 3]; }
+        if (!t) for (int i = 0; i < 16; i++) { p[64 + i] = kvol[i]; p[80 + i] = kpit[i]; p[96 + i] = kdec[i]; }
+    }
+}
+static void mm_name(int t, int i, char *b)
+{
+    static const char *const M[8] = { "LEVEL", "PAN", "DELAY", "REVERB", "CHORUS", "HICUT", "LOCUT", "WHEEL" };
+    static const char *const D[3] = { "LEVEL", "DECAY", "TONE" }, *const C[3] = { "VOLUME", "PITCH", "DECAY" };
+    if (i < 50) { const char *n = pdesc_of(S.trk[t].patch.engine, i)->name; sprintf(b, "p%d:%s", i, n ? n : "?"); }
+    else if (i < 58) sprintf(b, "%s", M[i - 50]);
+    else if (i < 112) sprintf(b, "%s%d:%s", t ? "sound" : "cell", (i - 64) & 15, (t ? D : C)[(i - 64) >> 4]);
+    else sprintf(b, "group%d:%s", (i - 112) & 3, D[(i - 112) >> 2]);
+}
+static void sc_midimap(void)
+{
+    static const struct { const char *w; uint8_t src, ch, trk; } W[] = {
+        { "usb", MIDI_FROM_USB, 0, 2 }, { "usb", MIDI_FROM_USB, 1, 2 }, { "usb", MIDI_FROM_USB, 2, 1 }, { "usb", MIDI_FROM_USB, 3, 1 }, { "usb", MIDI_FROM_USB, 9, 1 },
+        { "trs", MIDI_FROM_TRS, 10, 2 }, { "trs", MIDI_FROM_TRS, 11, 2 }, { "trs", MIDI_FROM_TRS, 12, 1 }, { "trs", MIDI_FROM_TRS, 13, 1 }, { "trs", MIDI_FROM_TRS, 14, 1 },
+        { "trs", MIDI_FROM_TRS, 0, 0 }, { "trs", MIDI_FROM_TRS, 0, 1 }, { "trs", MIDI_FROM_TRS, 0, 2 }, { "trs", MIDI_FROM_TRS, 0, 3 } };
+    static float was[NTRK][MM_N], b0[NTRK][GB_NPARAM]; static gb_track k0[NTRK]; static uint8_t g0[sizeof drum_grp];
+    boot_wait(); new_project(0); wait_ms(1000);
+    for (int mode = 0; mode < 3; mode++) {                    /* DUST: SAMPLE, SLICE, KIT */
+        int ok = -1; for (int i = 0; i < gb_npresets && ok < 0; i++) if (gb_presets[i].engine == (mode ? ENG_SLICE : ENG_SAMPLE)) { apply_preset(0, i); base_from_sound(); if (!mode || dust_kit(&S.trk[0].patch) == (mode == 2)) ok = i; }
+        EXPECT(ok >= 0, "DUST mode %d: no sound", mode); wait_ms(200);
+        for (int t = 0; t < NTRK; t++) k0[t] = S.trk[t]; memcpy(b0, base, sizeof b0); memcpy(g0, drum_grp, sizeof g0);
+        for (unsigned w = 0; w < sizeof W / sizeof W[0]; w++) {
+            if (mode && !(W[w].ch == 0 && W[w].src == MIDI_FROM_USB) && W[w].ch != 10) continue;
+            for (int cc = 1; cc < 120; cc++) {
+                if (cc == 64) continue;
+                for (int t = 0; t < NTRK; t++) { S.trk[t].patch = k0[t].patch; S.trk[t].wheel = k0[t].wheel;
+                    gb_smooth *a[7] = { &S.trk[t].level, &S.trk[t].pan, &S.trk[t].send_dly, &S.trk[t].send_rev, &S.trk[t].send_cho, &S.trk[t].filt, &S.trk[t].lcut },
+                              *b[7] = { &k0[t].level, &k0[t].pan, &k0[t].send_dly, &k0[t].send_rev, &k0[t].send_cho, &k0[t].filt, &k0[t].lcut };
+                    for (int i = 0; i < 7; i++) sm_set(a[i], b[i]->tgt); }
+                memcpy(base, b0, sizeof b0); memcpy(drum_grp, g0, sizeof g0); kcell_reset(); memset(mix_was, 0, sizeof mix_was); surf_pid = 0;
+                trk = W[w].trk; if (W[w].src == MIDI_FROM_TRS) surf_on = 1;
+                mm_snap(was); rm_pr = rm_rel = 0;
+                uint8_t moved[NTRK][MM_N] = { { 0 } }; uint32_t bt = 0;
+                for (int v = 60, d = 8, n = 0; n < 34; n++) {
+                    midi_msg m = { (uint8_t)(0xB0 | W[w].ch), (uint8_t)cc, (uint8_t)v, W[w].src }; midi_in(&m, time_ticks()); bt |= rm_pr; rm_pr = rm_rel = 0;
+                    mm_snap(mm_v); for (int t = 0; t < NTRK; t++) for (int i = 0; i < MM_N; i++) if (fabsf(mm_v[t][i] - was[t][i]) > 0.004f) moved[t][i] = 1;
+                    if (v + d > 127) d = -8; if (v + d < 0) d = 8; v += d;
+                }
+                printf("MAP %d %s %d %d %d", mode, W[w].w, W[w].ch + 1, W[w].trk, cc);
+                for (int t = 0; t < NTRK; t++) for (int i = 0; i < MM_N; i++) if (moved[t][i]) { char b[40]; mm_name(t, i, b); printf(" %s/%s", TRK_NAME[t], b); }
+                if (bt) printf(" BUTTON%x", bt); if (trk != W[w].trk) printf(" >%s", TRK_NAME[trk]); printf("\n");
+                memset(sv, 0, sizeof sv);
+            }
+        }
+    }
+}
 static const struct { const char *name; void (*fn)(void); } SC[] = {
+    { "midimap", sc_midimap },
     { "omni", sc_omni }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },

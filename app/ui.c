@@ -503,13 +503,15 @@ static void env_draw(const ui_view *v, const uint8_t *h, const uint8_t *h0, int 
         if ((lit >> j) & 1) rect(8 + 2 * e[j], yb + 2, 2 * (e[j + 1] - e[j]), 2, HOT);
     }
     uint16_t fill = gfx_mix(BG, c, 7u), fill1 = gfx_mix(BG, c, 12u), own = gfx_mix(BG, c, 15u);
+    int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th); int lo = yb - ty, hi = lo - th;   /* (this tile's heights over the base: the rest is not its own) */
     for (int k = 0, j = 0; k < 112; k++) {
         while (j < 3 && k >= e[j + 1]) j++;
         int x = 8 + 2 * k, in = (lit >> j) & 1;
-        if (h[k] > 2) rect(x, yb - h[k] + 2, 2, h[k] - 2, in ? fill1 : fill);
+        if (x + 2 <= tx || x >= tx + tw) continue;
+        if (lo > 0 && h[k] - 2 > hi) rect(x, yb - h[k] + 2, 2, h[k] - 2, in ? fill1 : fill);
         for (int g = h0 ? 0 : 1; g < 2; g++) {             /* (each column's stroke joined to the one before: a part's first step is its own) */
-            const uint8_t *q = g ? h : h0; int p = k ? q[k - 1] : 0, n = q[k], t = p > n ? p : n;
-            if (t) rect(x, yb - t, 2, t - (p < n ? p : n) + (g ? 2 : 1), g ? in ? HOT : c : own);
+            const uint8_t *q = g ? h : h0; int p = k ? q[k - 1] : 0, n = q[k], t = p > n ? p : n, b = p < n ? p : n;
+            if (t && t > hi && b - 2 < lo) rect(x, yb - t, 2, t - b + (g ? 2 : 1), g ? in ? HOT : c : own);
         }
     }
 }

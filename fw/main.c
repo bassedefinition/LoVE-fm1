@@ -877,6 +877,8 @@ static int cal_step = -1;
  * each one value of one track, whatever channel it comes on): cc | track << 7 | code << 10, code 1..48 a sound value
  * (SP_* + 1), 49 LEVEL, 50 PAN, 51..53 the delay, reverb, chorus sends; 0 empty */
 static uint8_t m_rmch, m_fxch, m_bend = 2;
+/* REMOTE, FX CH: a channel (1-16, 0 off), never the LoVE programs' 11-15, they would take their CCs and notes */
+COLD static int own_ch(int x) { return x >= 0 && x <= 16 && !(x > MIDI_CH_SURF && x <= MIDI_CH_PADS + 1) ? x : 0; }
 #define ML_N 16
 enum { ML_LEVEL = 49, ML_PAN, ML_DLY, ML_REV, ML_CHO };
 static uint16_t ml_tab[ML_N];
@@ -2521,8 +2523,8 @@ COLD static void home_apply(void)
 COLD static void home_from(const uint8_t *h)
 {
     for (int i = 0; i < HS_N; i++) hs[i] = h[i] <= HS_MAX[i] ? h[i] : hs[i];
-    if (h[40] <= 16) m_rmch = h[40];
-    if (h[41] <= 16) m_fxch = h[41];
+    m_rmch = (uint8_t)own_ch(h[40]);
+    m_fxch = (uint8_t)own_ch(h[41]);
     if (h[42] >= 1 && h[42] <= 12) m_bend = h[42];
     for (int i = 0; i < ML_N; i++) { uint16_t e = (uint16_t)(h[43 + 2 * i] | h[44 + 2 * i] << 8); ml_tab[i] = e == 0xFFFF || (e >> 10) > ML_CHO || ((e >> 7) & 7) >= NTRK ? 0 : e; }
     if (h[10] == 1) {
@@ -3499,6 +3501,26 @@ COLD static void drum_cc(int t, int cc, int val, int soft)
 }
 static uint8_t mw[NTRK] = { 127, 127, 127, 127 }, bend_t[16];   /* the mod wheel's place; the track + 1 a channel's bend is on (0: none) */
 static uint8_t ch_bank[16];                              /* Bank Select (CC 0) latched for the next Program Change */
+/* a controller's own ATTACK, DECAY, SUSTAIN: on HALO, its ADSR's */
+static int cc_sp(int t, int kp) { return S.trk[t].patch.engine == ENG_FM6 && kp >= SP_ATK && kp <= SP_SUS ? kp + SP_X0 - SP_ATK : kp; }
+/* a value of the sound the track has, on some page: the others (another engine's, DUST's KIT mark in SP_X0) are no CC's */
+COLD static int cc_param(int t, int kp)
+{
+    int e = S.trk[t].patch.engine;
+    if (kp < 0 || is_drum(t) || (!t && kp == SP_E0)) return 0;   /* (DUST's source: its Program Change) */
+    return kp == SP_FTYPE ? e == ENG_ACID : pdesc_of(e, cc_sp(t, kp))->name[0] != 0;
+}
+/* does a CC move something on that track: no other one changes the track shown, or a value no page has */
+COLD static int cc_does(int t, int cc)
+{
+    midi_cc_dest d = midi_cc(cc);
+    if (d.what == CC_PARAM) return cc == 1 ? !is_drum(t) : cc_param(t, d.param);
+    if (d.what == CC_RES) return cc_param(t, gb_edesc[S.trk[t].patch.engine].res);
+    if (d.what != CC_NONE) return d.what < CC_SUSTAIN;
+    if (cc == 14 || cc == 19 || ((!t || is_drum(t)) && cc >= 15 && cc < 19)) return 1;
+    if (is_drum(t)) return midi_cc_place(cc) >= 0 || (cc >= 33 && cc < 37) || (cc >= 116 && cc < 120);
+    return cc_param(t, midi_cc_place(cc));
+}
 /* soft: taken softly, the control's own number (soft_take); 0: at once */
 COLD static void midi_control(int ch, int t, int cc, int val, int soft)
 {
@@ -3568,10 +3590,9 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
         if (soft) surf_say(soft, t, s == &k->lcut ? pre : 0, nm, -1, val);
         return;
     }
-    if (kp < 0 || is_drum(t) || (!t && kp == SP_E0)) return;     /* (DUST's source: its Program Change) */
-    if (e == ENG_FM6 && kp >= SP_ATK && kp <= SP_SUS) kp += SP_X0 - SP_ATK;   /* (a controller's own ATTACK, DECAY: HALO's ADSR has them) */
+    kp = cc_sp(t, kp);
+    if (!cc_param(t, kp)) return;
     int adsr = halo_k(e, kp);                                   /* HALO's ADSR: from the sound's own place */
-    if (soft && !pdesc_of(e, kp)->name[0]) return;              /* (nothing of that number on this engine) */
     if (soft) {
         val = soft_take(soft, val, adsr >= 0 ? halo_pic(t)->at[adsr] : (int)(base[t][kp] * 127.0f + 0.5f)); x = (float)val * (1.0f / 127.0f);
         if (!t && kp >= SP_IA && kp <= SP_IMIX && !gb_pv(base[0], SP_ITYPE)) base[0][SP_ITYPE] = k->patch.p[SP_ITYPE] = gb_nv(5, 0, 8);   /* (DUST's top knobs: its INSERT, CRUSH when it was off) */
@@ -3672,13 +3693,13 @@ COLD static void midi_program(int t, int pc, int bank)
     for (int k = 0, j = n - nf; k < US_N && j >= 0; k++) if (us_here(t, k) && !j--) { apply_user(t, k); return; }
 }
 /* (LoVE, Loup: "ca change pas de piste quand je change de page") a program whose knobs come on the keys' channel all the same:
- * known by its CC, the one played last first (15-18 are DUST's and PULSE's, 40 41 43 45 108 HALO's and ACID's), its sends the
- * track chosen; -1 none */
+ * known by its CC, the one played last first (40 41 43 45 are HALO's and ACID's); its sends, HI CUT (19) and 15-18 (DUST's
+ * and PULSE's) tell no program: the track chosen, never a guess; -1 none */
 COLD static int surf_prog(int cc)
 {
-    static const uint8_t C[4][9] = { { 87, 89, 90, 102, 103, 15, 16, 17, 18 }, { 41, 43, 45, 55, 19, 110, 50, 0, 0 },
-                                     { 39, 40, 41, 43, 45, 42, 48, 46, 0 }, { 33, 34, 35, 36, 15, 16, 17, 18, 0 } };
-    if (cc == 91 || cc == 93 || cc == 94) return trk;
+    static const uint8_t C[4][9] = { { 87, 89, 90, 102, 103, 0, 0, 0, 0 }, { 41, 43, 45, 55, 110, 50, 0, 0, 0 },
+                                     { 39, 40, 41, 43, 45, 42, 48, 46, 0 }, { 33, 34, 35, 36, 0, 0, 0, 0, 0 } };
+    if (cc == 91 || cc == 93 || cc == 94 || cc == 19 || (cc >= 15 && cc < 19)) return cc_does(trk, cc) ? trk : -1;
     if (cc >= 116 && cc < 120) return 3;
     for (int i = 0; i < 5; i++) { int t = i ? i - 1 : trk; for (int k = 0; k < 9; k++) if (cc && C[t][k] == cc) return t; }
     return -1;
@@ -3711,7 +3732,8 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
         int st = ch - MIDI_CH_SURF;
         if (ch == MIDI_CH_PADS) { surf_note(m->src, m->d1, vel); return; }
         if (!note && ml_on && ml_pick) { say_bad("CC CAN'T BE LEARNT"); return; }   /* (a program's: its own already) */
-        if (!note || vel) surf(m->src, st);
+        if (!note && mix_cc(m->d1, m->d2, m->src)) return;   /* (the mixer's: on these channels too) */
+        if (note ? vel : cc_does(st, m->d1)) surf(m->src, st);   /* (a panic, a CC with nothing to turn here: the track stays) */
         if (note) midi_note(ch, st, m->d1, vel); else midi_control(ch, st, m->d1, m->d2, m->d1);
         return;
     }
@@ -3737,11 +3759,13 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
         else if (m->d1 == 108 || (m->d1 == 107 && !run) || (m->d1 == 106 && run)) { uint32_t b = 1u << (m->d1 == 108 ? BTN_REC : BTN_PLAY); rm_pr |= b; rm_rel |= b; }
         return;
     }
+    if (ch == MIDI_CH_PADS && ty == 0xB0 && m->d1 < 120 && MC.in != MIDI_IN_OFF) return;   /* (the pads' channel: no track's) */
     int st1 = keys && surf_on && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && ty == 0xB0 ? surf_prog(m->d1) : -1;
     if (st1 >= 0) { surf(m->src, st1); midi_control(0, st1, m->d1, m->d2, m->d1); return; }
     /* (LoVE, Loup: "the sampler, an MPC side, on the pads") the pads of a controller (channel 10, notes 36-51: the MiniLab's
-     * two banks) play the SAMPLE track's slices, 1-16, while SAMPLE is the track selected and on SLICE; else the drums */
-    if (ch == 9 && (ty == 0x90 || ty == 0x80) && m->d1 >= 36 && m->d1 < 52 && MC.in == MIDI_IN_TRACKS) {
+     * two banks) play the SAMPLE track's slices, 1-16, while SAMPLE is the track selected and on SLICE; else the drums. By TRS
+     * alone: from a computer channel 10 is its drums, whatever the FM-1 shows */
+    if (ch == 9 && (ty == 0x90 || ty == 0x80) && m->d1 >= 36 && m->d1 < 52 && m->src == MIDI_FROM_TRS && MC.in == MIDI_IN_TRACKS) {
         int sn = 60 + m->d1 - 36, on = 0;
         for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].ch == 9 && mh[i].key == sn && mh[i].trk == 0) on = 1;
         if (on || (ty == 0x90 && m->d2 && trk == 0 && is_slice(0))) {   /* (a pad let go: where it was struck) */ midi_note(ch, 0, sn, ty == 0x90 ? m->d2 : 0); return; }
@@ -3758,7 +3782,7 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
         if (bend_t[ch] && bend_t[ch] != t + 1) S.trk[bend_t[ch] - 1].bend = 0.0f;   /* (the track changed under the strip) */
         bend_t[ch] = m->d1 || m->d2 != 64 ? (uint8_t)(t + 1) : 0;
         S.trk[t].bend = (float)((int)(m->d2 << 7 | m->d1) - 8192) * ((float)m_bend / 8192.0f); break;
-    case 0xC0: midi_program(t, m->d1, ch_bank[ch]); break;
+    case 0xC0: midi_program(t, m->d1, ch_bank[m->st & 15]); break;
     case 0xD0: if (!ml_on && !ml_cc(1, m->d1) && !is_drum(t)) S.trk[t].wheel = (float)(m->d1 > mw[t] ? m->d1 : mw[t]) * (1.0f / 127.0f); break;   /* (3.4.2, #12) the
                                                       * keys' pressure: over the mod wheel's place, back there once let go */
     default: break;
@@ -4175,7 +4199,7 @@ COLD static void ed_request(void)
             else switch (id) {
             case 32: MC.in = (uint8_t)v; break; case 33: MC.sync = (uint8_t)v; break; case 34: MC.out = (uint8_t)v; break;
             case 35: MC.clk_out = (uint8_t)v; break; case 36: MC.dmap = (uint8_t)v; break;
-            case 37: m_rmch = (uint8_t)(v <= 16 ? v : 0); break; case 38: m_fxch = (uint8_t)(v <= 16 ? v : 0); break;
+            case 37: m_rmch = (uint8_t)own_ch(v); break; case 38: m_fxch = (uint8_t)own_ch(v); break;
             case 39: if (v >= 1 && v <= 12) { m_bend = (uint8_t)v; } break;
             case 41: if (v < NDIV) dly_div = v; break;
             case 42: case 43: case 44: case 45: if (v <= 127) { fxv[id - 42] = (uint8_t)v; fxv_apply(); } break;
@@ -5894,8 +5918,8 @@ COLD static void encoders(void)
                 say(MC.sync == MIDI_SYNC_EXT ? "FOLLOWS THE MIDI CLOCK (USB, TRS)" : "INTERNAL TEMPO"); }
             if (f == 3) { MC.clk_out = (uint8_t)(d > 0); say(MC.clk_out ? "CLOCK SENT ON USB" : "CLOCK OUT OFF"); }
             if (f == 4) { MC.dmap = (uint8_t)(d > 0 ? MIDI_DMAP_PADS : MIDI_DMAP_GM); say(MC.dmap ? "DRUMS: NOTES 36 TO 51" : "DRUMS: GM NOTES (36 KICK, 38 SNARE)"); }
-            if (f == 5) { int x = m_rmch + d; m_rmch = (uint8_t)(x < 0 ? 0 : x > 16 ? 16 : x); say(m_rmch ? "REMOTE: CC 102-115 = THE BUTTONS" : "REMOTE OFF"); }
-            if (f == 6) { int x = m_fxch + d; m_fxch = (uint8_t)(x < 0 ? 0 : x > 16 ? 16 : x); say(m_fxch ? "FX CH: NOTES 53-79 = THE PUNCH-INS" : "FX CH OFF"); }
+            if (f == 5) { int x = m_rmch + d; m_rmch = (uint8_t)(x < 0 ? 0 : x > 10 ? d > 0 ? 16 : 10 : x); say(m_rmch ? "REMOTE: CC 102-115 = THE BUTTONS" : "REMOTE OFF"); }
+            if (f == 6) { int x = m_fxch + d; m_fxch = (uint8_t)(x < 0 ? 0 : x > 10 ? d > 0 ? 16 : 10 : x); say(m_fxch ? "FX CH: NOTES 53-79 = THE PUNCH-INS" : "FX CH OFF"); }
             if (f == 7) { int x = m_bend + d; m_bend = (uint8_t)(x < 1 ? 1 : x > 12 ? 12 : x); }
             if (was_ext == MIDI_SYNC_EXT && MC.sync != MIDI_SYNC_EXT) ext_start = 0;
             if (MC.in == MIDI_IN_OFF) midi_all_off(-1);

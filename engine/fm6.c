@@ -84,7 +84,7 @@ typedef struct {
     fm6_patch p; float dt[6]; int16_t e[12]; uint8_t ok, alg, gen, pend, un; int16_t uid;   /* (gen: its sound or algorithm changed; pend: the old one kept a block for the notes' fade) */
     int16_t tl[6][4]; float ib[6][4], rk[11]; uint8_t env, late;      /* (LoVE) the envelopes, the ADSR in: each stage's level, its speed
                                                              * at a key without rate scaling (0: its rate's own); rk: the carriers' climbs' shape; env: they changed; late: the ADSR's not in yet */
-    volatile uint8_t made, snd;                             /* (count what fm6_make made, and the sounds: the screen's picture) */
+    volatile uint16_t made, snd;                            /* (count what fm6_make made, and the sounds: the screen's picture) */
 } eff_t;
 #define FM6_NT 4                                            /* (LoVE: the FM-1's tracks, not the engine's 8: 2 KB of RAM less) */
 /* the bank's voices in use (B1..B27), a track each */
@@ -302,6 +302,12 @@ FM6_XT static float ha_to(int k, float lt, float a)
     float end = lg2(HA_T(a > 0.0f ? HA_HI[k] : HA_LO[k])), d = end - lt;
     return lt + gb_absf(a) * (a > 0.0f ? gb_maxf(d, 0.0f) : gb_minf(d, 0.0f));
 }
+/* DEC up: the whole sound's fall goes to the end of the scale, a layer that falls sooner by the same ratio (a strike stays one) */
+FM6_XT static float ha_dec(const own_t *w, float lt, float a)
+{
+    float all = w->all[HA_D];
+    return a > 0.0f && lt < all ? lt + ha_to(HA_D, all, a) - all : ha_to(HA_D, lt, a);
+}
 /* the ADSR's four values over the carriers' own stages */
 FM6_XT static void lay_adsr(lay_t *y, const own_t *w, const uint8_t x[4])
 {
@@ -315,12 +321,13 @@ FM6_XT static void lay_adsr(lay_t *y, const own_t *w, const uint8_t x[4])
             float lp = l[pk], s = t[HA_S], own = -256.0f * lg2(gb_maxf(s, 1e-6f));
             s += a[HA_S] > 0.0f ? (1.0f - s) * a[HA_S] : s * a[HA_S];
             float drop = s < 0.009f ? 4096.0f : s >= 1.0f ? 0.0f : -256.0f * lg2(s), heard = gb_minf(drop, HA_40);
-            float len = ex2(ha_to(HA_D, t[HA_D] > -90.0f ? t[HA_D] : w->all[HA_D], a[HA_D])), was = t[HA_D] > -90.0f ? ex2(t[HA_D]) : 0.0f;
+            float len = ex2(ha_dec(w, t[HA_D] > -90.0f ? t[HA_D] : w->all[HA_D], a[HA_D])), was = t[HA_D] > -90.0f ? ex2(t[HA_D]) : 0.0f;
             int dip = pk == 0 && l[1] < l[2];                        /* struck, then swelling back to the level held */
-            if (pk == 2 && drop > 0.0f) {                            /* its top is the level held: up to it in the two first stages */
-                if (l[1] > l[0]) { d[0] += d[1]; l[0] = l[1]; i[0] = rise_g(RISE_DX, l[0]) / gb_maxf(d[0], 0.5f); l[1] = l[2]; d[1] = d[2]; i[1] = i[2]; }
-                else { d[1] += d[2]; l[1] = l[2]; if (l[1] > l[0]) i[1] = (rise_g(RISE_DX, l[1]) - rise_g(RISE_DX, l[0])) / gb_maxf(d[1], 0.5f); }
+            if (pk == 2 && drop > 0.0f && l[1] > l[0]) {             /* its top is the level held: up to it in the two first stages */
+                d[0] += d[1]; l[0] = l[1]; i[0] = rise_g(RISE_DX, l[0]) / gb_maxf(d[0], 0.5f); l[1] = l[2]; d[1] = d[2]; i[1] = i[2];
                 y->pk[c] = pk = 1;
+            } else if (pk == 2 && drop > 0.0f) {                     /* struck a second time, after a dip: that one is the level held */
+                l[2] = lv_floor(lp - drop); i[2] = (l[2] > l[1] ? rise_g(RISE_DX, l[2]) - rise_g(RISE_DX, l[1]) : gb_maxf(l[1] - l[2], 1.0f)) / gb_maxf(d[2], 0.5f);
             }
             if (dip) {
                 float f = was > 0.0f ? was / len : 1.0f;
@@ -361,11 +368,11 @@ FM6_XT static void lay_adsr(lay_t *y, const own_t *w, const uint8_t x[4])
     }
 }
 /* the ADSR's over the envelopes' stages as the engine runs them (tl, ib) */
-static own_t OW; static uint8_t ow_t = 255, ow_n;                    /* (the sound's own times: worked out once a sound) */
+static own_t OW; static uint8_t ow_t = 255;                          /* (the sound's own times, track ow_t's: worked out once a sound) */
 FM6_XT static void env_adsr(eff_t *E, int t)
 {
     lay_t y; uint8_t x[4];
-    lay_of(E, &y); if (ow_t != t || ow_n != E->snd) { own_make(&y, &OW); ow_t = (uint8_t)t; ow_n = E->snd; }
+    lay_of(E, &y); if (ow_t != t) { own_make(&y, &OW); ow_t = (uint8_t)t; }
     for (int k = 0; k < 4; k++) x[k] = (uint8_t)E->e[8 + k];
     lay_adsr(&y, &OW, x);
     for (int c = 0; c < y.n; c++) {
@@ -385,7 +392,7 @@ FM6_XT static void env_adsr(eff_t *E, int t)
             int fall = E->tl[k][j - 1] - E->tl[k][j], rs = scale_rate(LAY_KEY(&E->p), o->rs);
             if (fall <= 0) continue;
             float in = env_inc(o->r[j], rs), t = lg2(HA_40 / in), body = gb_clampf((t - lg2(HA_T(250.0f))) * 0.5f, 0.0f, 1.0f);
-            if (dc > 0.0f) E->ib[k][j] = env_inc(o->r[j], 0) * ex2(-HA_MOD_D * body * (ha_to(HA_D, t, dc) - t));
+            if (dc > 0.0f) E->ib[k][j] = env_inc(o->r[j], 0) * ex2(-HA_MOD_D * body * (ha_dec(&OW, t, dc) - t));
             if (su > 0.0f) { float q = ex2((float)-(E->tl[k][0] - E->tl[k][j]) * (1.0f / 256.0f)); q += (1.0f - q) * su * body * HA_MOD_S;
                              int l = E->tl[k][0] + (int)(256.0f * lg2(gb_maxf(q, 1e-5f))); if (l > E->tl[k][j]) E->tl[k][j] = (int16_t)(l < 0 ? 0 : l); }
         }
@@ -452,7 +459,8 @@ GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
             for (int j = 0; j < 4; j++) { int r = o->r[j] - meg; o->r[j] = (uint8_t)(r < 0 ? 0 : r > 99 ? 99 : r); }
             int kv = o->kvs + e[5]; o->kvs = (uint8_t)(kv < 0 ? 0 : kv > 7 ? 7 : kv);
         }
-        E->snd = (uint8_t)(E->snd + other); env_make(E, t, other); E->ok = 1;
+        if (other) { E->snd++; if (ow_t == t) ow_t = 255; }
+        env_make(E, t, other); E->ok = 1;
     } else if (E->late && gb_flash_ok) { env_make(E, t, 1); E->env++; }
 }
 /* ---- (LoVE, Loup 2026-12-24) the ADSR's picture: the envelope as it is heard (the carriers together), its four parts side
@@ -474,7 +482,7 @@ FM6_XT static void pic_curve(const lay_t *l, const uint8_t at[4], uint8_t *y, ui
 }
 FM6_XT int fm6_adsr_pic(int t, const uint8_t x[4], fm6_pic *o)
 {
-    const eff_t *E = &EF[t]; lay_t y; own_t w; uint8_t part[3], snd = E->snd;
+    const eff_t *E = &EF[t]; lay_t y; own_t w; uint8_t part[3]; uint16_t snd = E->snd;
     if (!E->ok) return 0;
     if (o->t == t && o->made == E->made && !memcmp(o->x, x, 4)) return 1;
     int same = o->t == t && o->snd == snd;                 /* (the sound's own curve: drawn once) */

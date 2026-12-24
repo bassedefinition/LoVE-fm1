@@ -1220,13 +1220,14 @@ static void fm6_adsr_test(void)
             if (s != 5 && (s || i < 3)) CHECK(got > 0.6f * want - 0.03f && got < 1.7f * want + 0.05f, "HALO sound %d: REL %d: 20 dB in %.3f s, %.3f shown", s, R[i], got, want);   /* (5: over before the key; 0: its layers beat, 3 s a turn) */
         }
     }
-    static const uint8_t H[3] = { 3, 4, 6 };                  /* (sounds that hold) */
-    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {   /* ATK: within 2 dB of its top in the time shown */
-        static const uint8_t A[3] = { 45, 75, 105 }; adsr_note(H[i], 0, A[j], &o); if (A[j] < o.own[0]) continue;
-        float want = fm6_adsr_at(&o, 0, A[j]), top = 0.0f; static float l[4000]; int n = (int)gb_minf(2.0f * want / MS + 200.0f, 4000.0f);
-        for (int b = 0; b < n; b++) { l[b] = adsr_level(1); top = gb_maxf(top, l[b]); }
-        int b = 0; while (b < n && l[b] < 0.7f * top) b++;
-        CHECK((float)b * MS > 0.5f * want - 5.0f && (float)b * MS < 1.5f * want + 10.0f, "HALO sound %d: ATK %d: up in %.0f ms, %.0f shown", H[i], A[j], (float)b * MS, want);
+    static const uint8_t H[5] = { 1, 2, 5, 6, 7 };            /* (not 0 3 4: their layers beat, 3 s a turn) */
+    for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) {   /* ATK: within 2 dB of its top in the time shown; heard from its start */
+        static const uint8_t A[4] = { 45, 75, 105, 127 }; static float l[1500]; adsr_note(H[i], 0, A[j], &o); if (A[j] < o.own[0]) continue;
+        const float W = 4.0f * MS; float want = fm6_adsr_at(&o, 0, A[j]), top = 0.0f; int n = (int)gb_minf(1.6f * want / W + 25.0f, 1500.0f), up = 0, on = 0;   /* (4 blocks: a turn and a half of C4) */
+        for (int b = 0; b < n; b++) { l[b] = adsr_level(4); top = gb_maxf(top, l[b]); }
+        while (up < n && l[up] < 0.75f * top) up++;
+        while (on < n && l[on] < 0.03f * top) on++;
+        CHECK((float)up * W > 0.6f * want - 8.0f && (float)up * W < 1.4f * want + 16.0f && (float)on * W < 0.15f * want + 16.0f, "HALO sound %d: ATK %d: up in %.0f ms, %.0f shown, heard from %.0f", H[i], A[j], (float)up * W, want, (float)on * W);
     }
     /* a note held on the organ: SUS down, up: there in 0.3 s, no step; DEC and SUS at 0: silent; the tail takes REL at once */
     gb_patch *p = adsr_note(6, 0, 0, &o); float ms0, ms1, pk; run(400, 0, 0); run(100, &ms0, &pk); float l0 = adsr_level(20);
