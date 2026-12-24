@@ -22,7 +22,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
   names, `BANK[]` = OMNI's 20 chord progressions; `om[]` bytes OMV_*, SPV_*, saved), the OMNI block in `fw/main.c` (`om_*`; `au` = AUTO plays
   the progression, `cq` = HALO's clip has the chords), `graph_chords` / `graph_split` in `app/ui.c`; twins `omni`, `omnisplit`, `omniauto`,
   `omnihear` (wavs: OMNI_BANK=1..21).
-- HALO plays 10 notes (GB_FM6_POLY), the split keyboards' low part (GB_OWN_LOW) taken last. The FM-1's CPU is the limit, not the RAM (`snd_shed`).
+- HALO plays 12 notes (GB_FM6_POLY), the split keyboards' low part (GB_OWN_LOW) taken last. The FM-1's CPU is the limit, not the RAM (`snd_shed`).
 
 ## Commands
 - Firmware: `EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh <toolchain bin>` → `build/fw/fw.area`, `build/fw/LoVE.fwsc`.
