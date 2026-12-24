@@ -231,7 +231,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 | Change the ACID filter's character | ACID track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **FILTER 3/4** |
 | Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/3** |
 | Cut a break into slices | DUST track, <kbd>EDIT</kbd>, KNOB 1 MODE to SLICE, KNOB 4 SLICES | **SLICE 1/4** |
-| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO: MOTION, VELO, then <kbd>ENV</kbd> again for the ADSR; on ACID: DEC, ACCDEC, SOFT, RANGE) | **ENV** |
+| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO, <kbd>ENV</kbd> again: MOTION, VELO; on ACID: DEC, ACCDEC, SOFT, RANGE) | **ENV** |
 | Modulate with the LFO | <kbd>LFO</kbd>: its speed; <kbd>SELECT</kbd> two notches: its depths | **LFO 1/3 · LFO DEST 3/3** |
 | Send the track to reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REV (or <kbd>GLO</kbd> > MIX) | **FX 2/7** |
 | Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 DST; an insert: three notches, KNOB 1 TYPE | **FX 2/7 · INSERT 4/7** |
@@ -245,7 +245,8 @@ This chapter says **which physical button leads to which page**. The chapters af
 | Colour the master | <kbd>GLO</kbd>, <kbd>SELECT</kbd> five notches: TILT, LOW, DRIVE | **COLOUR 6/9** |
 | Pick the scale and key | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCALE | **SEL 1/2** (HALO: 1/4) |
 | Play chords from one key | <kbd>SEL</kbd> held: a chord per white key | **KEY** |
-| Play HALO like an Omnichord | HALO track, <kbd>SEL</kbd> held + <kbd>OCT+</kbd>; its settings: <kbd>SEL</kbd>, <kbd>SELECT</kbd> two notches | **OMNI 3/4** |
+| Play HALO like an Omnichord (chords on the black keys) | HALO track, <kbd>SEL</kbd> held + <kbd>OCT+</kbd>; KNOB 2: the BANK of chords | **OMNI 3/5** |
+| Split the keyboard: bass left, melody right | HALO track, <kbd>SEL</kbd> held + <kbd>OCT−</kbd> | **SPLIT 3/4** |
 | Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
 | Change the pattern's length | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 LEN | **PATTERN 2/2** |
@@ -293,7 +294,7 @@ The DUST track plays **your sounds**, three ways, chosen with <kbd>EDIT</kbd> KN
 SLICE plays **like an MPC**:
 
 - the **16 white keys** play slices 1 to 16, and <kbd>OCT+</kbd> gives the next 16 (17 to 32). The black keys are silent;
-- a **controller's pads** (channel 10, notes 36 to 51) play the slices while the DUST track is chosen, and the drums otherwise;
+- a **controller's pads** (channel 10, notes 36 to 51) on the **TRS** input play the slices while the DUST track is chosen, and the drums otherwise. Over **USB**, channel 10 always plays the drums;
 - to **repeat a note**, use the **ROLL**: <kbd>ARP</kbd> held + a key.
 
 In MIDI on channel 1, note 60 is slice 1. The sequencer plays the slices in the order you write.
@@ -377,7 +378,7 @@ Every pad was played and measured: a chord held 4 s, then released. Each has its
 
 @@PATH EDIT|PAD@@
 
-HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD** (1/3: SOUND, BRIGHT, GRIT, WIDTH); its envelope under <kbd>ENV</kbd> (MOTION, VELO, then the **ADSR** page):
+HALO's settings are named for what they do. <kbd>EDIT</kbd> tapped, pages **PAD** (1/3: SOUND, BRIGHT, GRIT, WIDTH); its envelope under <kbd>ENV</kbd> (**ADSR**, then **MOTION** and VELO):
 
 | Setting | What it does |
 |---|---|
@@ -392,18 +393,20 @@ The algorithm and the operators' ratios come from the chosen voice; they are no 
 
 <kbd>SELECT</kbd> turned, as on DUST: **VOICE** (VOICES: POLY / MONO / LEGATO, GLIDE, TYPE, NOTE), **VOICE 2** (TRIM, DETUNE; pan is on <kbd>HOME</kbd>, mute on <kbd>GLO</kbd>). The LFO is under <kbd>LFO</kbd>.
 
-### Its envelope: ENV, then ADSR
+### Its envelope: ADSR, then MOTION
 
-<kbd>ENV</kbd> tapped opens **ENV**: **MOTION** (all the sound's envelopes, slower or quicker) and **VELO**. <kbd>ENV</kbd> again opens **ADSR**: four settings that add to the DX7 sound's own envelope. The screen draws the sound's real envelope. At **0**, the sound stays as it is.
+<kbd>ENV</kbd> tapped opens **ADSR**: the DX7 sound's envelope, in **real times**. Each knob starts from the sound's own value (the mark on its bar); untouched, the sound stays as it is. The screen draws the curve as it is heard, the original stays behind it, and the part you turn lights up. Set from a controller, the curve shows for a moment over the open page.
 
-| ADSR | Turned up | Turned down |
+| ADSR | What it sets | From … to … |
 |---|---|---|
-| ATK | the sound comes in more slowly, up to about 3 s (more if the sound is already slower) | it comes in quicker |
-| DEC | it falls more slowly after the attack | quicker |
-| SUS | the held note stays louder | softer |
-| REL | the note dies away more slowly after you let go, always down to silence | quicker |
+| ATK | how long the sound takes to come in | 2 ms to 5 s |
+| DEC | how long it takes to fall after the attack | 10 ms to 10 s |
+| SUS | the held note's level | 0 to 100% |
+| REL | how long the note takes to die away after you let go | 10 ms to 10 s |
 
-HALO has **6 voices**. When a new chord needs more, the quietest of the notes dying away give up their place, fading out. A note played again while it dies away goes on from its level.
+<kbd>ENV</kbd> again opens **MOTION**: **MOTION** (all the sound's envelopes, slower or quicker) and **VELO**.
+
+HALO plays **10 notes** at once. When a new chord needs more, the quietest of the notes dying away give up their place, fading out. A note played again while it dies away goes on from its level.
 
 The third page, **ENV DEST**, keeps PITCH only.
 
@@ -419,37 +422,61 @@ The third page, **ENV DEST**, keeps PITCH only.
 - <kbd>SEL</kbd> held: chords on the white keys, the **CHORD+** (7th, sus4, 9th, inversion…) on the black ones.
 - <kbd>ARP</kbd> tapped, page **ARP** 1/2: 15 modes (UP, DN, UPDN, RND, ORD, REPEAT, CONV, DIVG, PINKY, THUMB, WALK, CHORD…), RATE from 1/4 to 32T, OCT, GATE; page **ARP 2** 2/2: SWING, PROB, HOLD, ORDER. On PULSE, <kbd>ARP</kbd> opens the ROLL, <kbd>SEL</kbd> opens the KIT (PULSE chapter).
 
-## The split keyboard: SPLIT and OMNI <b class="st ok">AVAILABLE</b>
+## HALO's two keyboards: OMNI and SPLIT <b class="st ok">AVAILABLE</b>
 
-The keyboard splits in two: one hand holds the chord or the bass, the other plays over it. <kbd>SEL</kbd> **held** + <kbd>OCT+</kbd> turns it on and off. Its settings: <kbd>SEL</kbd>, pages **OMNI** (3/4) and **OMNI 2** (4/4). KNOB 1 **MODE**: OFF, SPLIT or OMNI. It all plays from a MIDI keyboard too, and records into the clip as ordinary notes.
+Two separate modes, one at a time, each with its own gesture, pages and settings. They play the DX7 sound chosen on HALO, from the FM-1 or a MIDI keyboard, and record into the clip as ordinary notes.
 
-### OMNI, like an Omnichord
+| Mode | Turn it on, off | What it does |
+|---|---|---|
+| **OMNI** | <kbd>SEL</kbd> held + <kbd>OCT+</kbd> | the black keys play chords, the white keys the chord's notes |
+| **SPLIT** | <kbd>SEL</kbd> held + <kbd>OCT−</kbd> | the bass on the left, the melody on the right |
 
-| Keys | What they play |
-|---|---|
-| **the 11 black ones** | the chords, left to right: F, C, G, Dm, Am, Em, G7, E7, D7, Bb, A7 |
-| **the white ones** | the strings: the chord's notes, higher and higher. Slide a finger for the harp |
+### OMNI: chords on the black keys
 
-- <kbd>ENV</kbd> held + a black key: the **minor** chord. <kbd>LFO</kbd> held: the **7th**. Both: the minor 7th.
-- **HOLD**: the chord goes on under the harp until the next one.
-- **SUS**: how long a string rings, from 0.3 to 3 s.
-- **STRING**: **RING** (a string keeps its note) or **FOLLOW** (it moves to the new chord).
-- **OMNI 2**: **ROOT** and **TYPE** change the chord of the last button played, **LEVEL** sets the chords' level.
+Play a **black key**: the chord. Play the **white keys**: its notes, higher and higher; slide a finger for the harp.
 
-### SPLIT, bass on the left, melody on the right
+**OMNI** page:
 
-- **POINT**: the right hand's first key. Or <kbd>SEL</kbd> held + a key; the FM-1 and the MIDI keyboard each have their own.
+- **BANK** picks the black keys' chords: **20 progressions by style**, in <kbd>SEL</kbd>'s key. CLASSIC, POP, CITY, SOUL, RNB, LOFI, JAZZ, BOSSA, DISCO, HOUSE, DEEP, TECHNO, TRANCE, RAVE, JUNGLE, AMBIENT, SYNTH, CINEMA, DARK, SPACE.
+- Left to right: five black keys for **progression A** (four chords, then the one that turns it round), five for **progression B**, the last one for a surprise. CLASSIC has chords of its own: F, C, G, Dm, Am, Em, G7, E7, D7, Bb, A7 (in C).
+- **AUTO** plays the progression by itself, a chord every half bar, 1, 2 or 4 bars. A black key: it goes on from there. The lit black key again: it stops.
+- **HOLD**: the chord goes on after you let go, until the next one.
+
+<kbd>ENV</kbd> held + a black key: the **minor** chord. <kbd>LFO</kbd> held: the **7th**. Both: the minor 7th.
+
+**OMNI 2** page:
+
+- **SUS**: how long a white key's note rings after you let go.
+- **STRING**: when the chord changes, the note ends (**RING**) or moves to the new chord (**FOLLOW**).
+- **LEVEL**: the chord's level under the notes.
+- **ACID**: see below.
+
+**OMNI 3** page:
+
+- **ROOT** and **TYPE** change the chord of the last black key played; a star \* then follows the BANK's name. Turn BANK to get its own back.
+- **LOOP**, AUTO's round: **4** chords, **8** (progression A twice, the fifth chord last) or **16** (A then B).
+
+<div class="tip" markdown="1">
+**Record a progression**: an empty HALO clip, AUTO on, <kbd>REC</kbd> + <kbd>PLAY</kbd>. The clip takes the progression's length and keeps its chords; the white keys and ACID then follow it.
+</div>
+
+### SPLIT: bass on the left, melody on the right
+
+**SPLIT** page:
+
+- **POINT**: the right hand's first key. Or <kbd>SEL</kbd> held + a key; the FM-1 and the MIDI keyboard then each have their own.
 - **HOLD**: the left hand goes on after you let go.
-- **FOLLOW**, the melody: **OFF** (as played), **SNAP** (brought into the scale), **WHITE** (the scale on the white keys), **HARP** (the white keys strum the chord held on the left; until the left hand has played, the root and its fifth).
-- **OMNI 2**: **DROP** takes the left hand 0 to 3 octaves down; **EPIC** plays root, fifth and octave from one key; **LEVEL** sets the left hand's level.
+- **FOLLOW**, the melody: **OFF** (as played), **SNAP** (brought into the scale), **WHITE** (the bass's scale on the white keys).
+
+**SPLIT 2** page: **DROP** takes the left hand 0 to 3 octaves down; **EPIC** plays root, fifth and octave from one key; **LEVEL** sets the left hand's level; **ACID**, below.
 
 ### ACID follows the chord
 
-**OMNI 2**, KNOB 4 **ACID** on **FOLLOW**: ACID's clip moves to the root of the chord played. On **FREE**, it stays as written.
+**OMNI 2** or **SPLIT 2**, KNOB 4 **ACID** on **FOLLOW**: ACID's clip moves to the root of the chord or of the bass. On **FREE**, it stays as written. Each mode has its own setting.
 
 ### From a controller's pads
 
-Channel 15, notes 120 to 127: OMNI, SPLIT, HOLD, minor, 7th… at hand (appendix C). The screen names what the pad has just changed.
+Channel 15, notes 120 to 127: OMNI, SPLIT, HOLD, minor, 7th, AUTO… at hand; notes 112 to 119, on OMNI: progressions A and B (appendix C). The screen names what the pad has just changed.
 
 # Track 3 · ACID, the 303 {: .ch-bass }
 
@@ -875,7 +902,7 @@ In the layer: KNOB 1 the track's filter (left low-pass, right high-pass; the mas
 <p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>SELECT</kbd> two notches: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Saving by hand**: <kbd>SAVE</kbd> held 1 s, alone (tapped, it stays LAUNCH); or page **PROJECT**, KNOB 1 **SAVE**; KNOB 2 **NEW** (an empty project), KNOB 3 **LOAD** (the saved project). NEW and LOAD ask for confirmation when something would be lost. The <kbd>HOME</kbd> held + key shortcuts are gone.
-- **A project in another format** (written by a newer version, or from before 0.9 B5.81) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put back the version that wrote it to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
+- **A project in another format** (written by a newer version, or from before 0.9 B5.83) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put back the version that wrote it to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
 
 ## The project manager (web editor) <b class="st ok">AVAILABLE</b>
 
@@ -919,7 +946,7 @@ Four CCs press the FM-1's buttons, on channel **1** and from the **TRS** in: **1
 
 - **MIDI LEARN**, for a controller whose CCs are fixed: <kbd>GLO</kbd> held + <kbd>OCT+</kbd>, touch the setting on the FM-1, turn the knob.
 - **The FM-1's buttons from afar**: on the REMOTE channel (menu > **MIDI 2**, KNOB 3), CC 102 to 115 press FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT−, OCT+ (64 or more: pressed). Sent twice, the button goes to the next page; held, it opens its layer.
-- **The punch-ins on another channel**: FX CH (menu > **MIDI 2**, KNOB 1), notes 53 to 79, as <kbd>FX</kbd> held + a key.
+- **The punch-ins on another channel**: FX CH (menu > **MIDI 2**, KNOB 1), notes 53 to 79, as <kbd>FX</kbd> held + a key. REMOTE and FX CH can't take channels 11 to 15, kept for the programs and the pads.
 
 The FM-1 sends nothing back to the controller over TRS: everything shows on its own screen.
 
@@ -1035,7 +1062,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.82**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.83**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 
@@ -1070,7 +1097,7 @@ If LoVE ever restarts by itself, **menu > SYSTEM** shows the full report until p
 
 ## Known issues
 
-- The **SOFT PAD** sound has a slow attack: under a fast arpeggio, turn **ATK** down (<kbd>ENV</kbd>, **ADSR** page) or use a snappier pad.
+- The **SOFT PAD** sound has a slow attack: under a fast arpeggio, turn **ATK** down (<kbd>ENV</kbd>) or use a snappier pad.
 - In MIDI, one voice may stay on after the note-offs: CC 123 (ALL NOTES OFF) or stopping (<kbd>PLAY</kbd>) ends it.
 
 # Appendix A · The HALO track's DX7 voices {: .ch-pad .annex }

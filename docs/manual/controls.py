@@ -175,8 +175,13 @@ def _pages(b, track):
     return [p for p in ps if p[4] is None or track in p[4]]
 
 
-def _counted(b, track):
-    return [p for p in _pages(b, track) if p[0] != "SONG"]
+# HALO's OMNI and SPLIT are never on together: the one on hides the other's pages, both off show the first page of each (fw/main.c pg_shown)
+SPLIT_KB = {"OMNI": ("SPLIT", "SPLIT 2"), "SPLIT": ("OMNI", "OMNI 2", "OMNI 3")}
+
+
+def _counted(b, track, page=""):
+    away = SPLIT_KB.get(page.split(" ")[0], ("OMNI 2", "OMNI 3", "SPLIT 2"))
+    return [p for p in _pages(b, track) if p[0] != "SONG" and p[0] not in away]
 
 
 def where(key, page):
@@ -190,7 +195,7 @@ def where(key, page):
         return f"{i}/{len(_counted(b, t))}"
     pos = {}
     for t in ("DUST", "HALO", "ACID", "PULSE"):
-        c = _counted(b, t)
+        c = _counted(b, t, page)
         for i, p in enumerate(c):
             if p[0] == page and len(c) > 1:
                 pos.setdefault(f"{i + 1}/{len(c)}", []).append(t)
