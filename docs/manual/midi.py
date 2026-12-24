@@ -99,6 +99,7 @@ def ccmap(lang):
              ["74 · 71", "CUTOFF · RESONANCE", F("du son s’il en a ; CC 74 règle sinon le filtre de la piste (64 = neutre)", "the sound’s, if it has them; CC 74 otherwise sets the track’s filter (64 = neutral)")],
              ["73 · 75 · 72", "ATK · DEC · REL", F("comme CC 47, 48, 50", "as CC 47, 48, 50")],
              ["106 · 107 · 108 · 109", "STOP · PLAY · REC · TAP", F("sur le canal 1, par l’entrée TRS seulement : les boutons de la FM-1, à l’appui", "on channel 1, from the TRS in only: the FM-1’s buttons, on the press")],
+             ["114 · 112", "PRESETS", F("le gros encodeur du MiniLab, tourné · avec Shift ; sur le canal 1, par l’entrée TRS seulement : le bouton PRESETS de la FM-1 ; 114, quand HALO est en OMNI : la BANK de ses accords", "the MiniLab’s big encoder, turned · with Shift; on channel 1, from the TRS in only: the FM-1’s PRESETS; 114, with HALO on OMNI: the BANK of its chords")],
              ["76 · 5", "LFO RATE · GLIDE", F("comme CC 55, 81", "as CC 55, 81")],
              ["0 + Program Change", F("LE SON", "THE SOUND"), F("DUST : vos cases remplies, dans l’ordre ; PULSE : ses 10 kits ; HALO : banques 9 à 11, les nappes DX7", "DUST: your filled slots, in order; PULSE: its 10 kits; HALO: banks 9 to 11, the DX7 pads")],
              ["120 · 123 · 121", F("TOUT COUPER · REMISE À ZÉRO", "ALL OFF · RESET"), ""]])
@@ -135,12 +136,12 @@ def ccmap(lang):
     b = (table(["Notes", F("Effet", "Effect")], [[f"0 {to} 15", F("clips 1 à 16 de DUST", "DUST’s clips 1 to 16")], [f"16 {to} 31", F("clips 1 à 16 de HALO", "HALO’s clips 1 to 16")],
                                                  [f"32 {to} 47", F("clips 1 à 16 d’ACID", "ACID’s clips 1 to 16")], [f"80 {to} 95", F("clips 1 à 16 de PULSE", "PULSE’s clips 1 to 16")],
                                                  [f"96 {to} 111", F("scènes 1 à 16 (une scène vide n’est pas lancée)", "scenes 1 to 16 (an empty scene is not launched)")],
-                                                 [f"112 {to} 119", F("les 8 accords de la gamme de HALO, du 1er degré à l’octave (gamme et type d’accord : bouton SEL)", "the 8 chords of HALO’s scale, from the 1st degree to the octave (scale and chord type: SEL button)")],
-                                                 ["120 · 121", F("OMNI · SPLIT, les claviers partagés de HALO ; le même pad encore : éteint", "OMNI · SPLIT, HALO’s split keyboards; the same pad again: off")],
-                                                 ["122", F("HOLD : l’accord ou la main gauche continue", "HOLD: the chord or the left hand goes on")],
+                                                 [f"112 {to} 119", F("les 8 accords de la gamme de HALO, du 1er degré à l’octave (gamme et type d’accord : bouton SEL) ; en OMNI : les deux suites de la BANK, A puis B, 4 accords chacune", "the 8 chords of HALO’s scale, from the 1st degree to the octave (scale and chord type: SEL button); on OMNI: the BANK’s two progressions, A then B, 4 chords each")],
+                                                 ["120 · 121", F("OMNI · SPLIT, les deux claviers de HALO, un seul à la fois ; le même pad encore : éteint", "OMNI · SPLIT, HALO’s two keyboards, one at a time; the same pad again: off")],
+                                                 ["122", F("HOLD : l’accord (OMNI) ou la basse (SPLIT) continue", "HOLD: the chord (OMNI) or the bass (SPLIT) goes on")],
                                                  ["123 · 124", F("OMNI : MINOR · 7TH, tant que le pad est tenu ; SPLIT : DROP · EPIC", "OMNI: MINOR · 7TH, while the pad is held; SPLIT: DROP · EPIC")],
-                                                 ["125", F("OMNI : STRING (RING, FOLLOW) ; SPLIT : FOLLOW (OFF, SNAP, WHITE, HARP)", "OMNI: STRING (RING, FOLLOW); SPLIT: FOLLOW (OFF, SNAP, WHITE, HARP)")],
-                                                 ["126 · 127", F("ARP de HALO · ACID suit l’accord", "HALO’s ARP · ACID follows the chord")],
+                                                 ["125", F("OMNI : AUTO, la suite se joue seule ; SPLIT : FOLLOW (OFF, SNAP, WHITE)", "OMNI: AUTO, the progression plays by itself; SPLIT: FOLLOW (OFF, SNAP, WHITE)")],
+                                                 ["126 · 127", F("ARP de HALO · ACID suit l’accord ou la basse", "HALO’s ARP · ACID follows the chord or the bass")],
                                                  [f"53 {to} 79", F("punch-ins, tant que le pad est tenu ; la force de frappe dose LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG et PAN, les autres sont toujours entiers", "punch-ins, while the pad is held; how hard it is hit doses LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG and PAN, the others are always whole")]])
          + F("<h2>Les punch-ins, note par note</h2>", "<h2>The punch-ins, note by note</h2>") + '<div class="punch">' + "".join(f"<span>{n} · {p}</span>" for n, p in pk) + "</div>")
     out.append(("ch-love", F("Les pads, canal 15", "The pads, channel 15"), b))
@@ -158,7 +159,7 @@ def progs():
         "DUST": (F("Sampler : les faders suivent le MODE", "Sampler: the faders follow the MODE"), ["BITS", "RATE", "LPF", "INSERT MIX", "DST", "CHORUS", "DELAY", "REVERB"],
                  ["ATK<br>PITCH<br>VOL", "DEC<br>DECAY<br>PITCH", "SUS<br>TONE<br>DECAY", "REL<br>START<br>TONE"], row(cell, 1), row(cell, 9)),
         "HALO": (F("Nappes : un accord par pad", "Pads: a chord on each pad"), ["BRIGHT", "MOTION", "WIDTH", "LFO RATE", "HI CUT", "CHORUS", "DELAY", "REVERB"],
-                 ["ATK", "DEC", "SUS", "REL"], row(chord, 1), ["OMNI", "SPLIT", "HOLD", "MINOR<br>DROP", "7TH<br>EPIC", "STRING<br>FOLLOW", "ARP", "ACID"]),
+                 ["ATK", "DEC", "SUS", "REL"], row(chord, 1), ["OMNI", "SPLIT", "HOLD", "MINOR<br>DROP", "7TH<br>EPIC", "AUTO<br>FOLLOW", "ARP", "ACID"]),
         "ACID": (F("Basse 303", "303 bass"), ["CUT", "RES", "ENV", "ACCENT", "DRIVE", "CHORUS", "DELAY", "REVERB"],
                  ["DEC", "ACCDEC", "SLIDE", "SUB"], row(clip, 1), row(clip, 9)),
         "PULSE": (F("Batterie : une colonne par groupe", "Drums: a column for each group"), [f"{g} {w}" for w in ("DECAY", "TONE") for g in ("KICKS", "SNARES", "CYMB", "OTHER")],
@@ -175,16 +176,20 @@ def minilab(lang):
            '<li>In <b>MIDI Control Center</b> (Arturia, free), import the 5 <code>.minilab3</code> files given with this manual, then store them in User slots 1 to 5: MAIN, DUST, HALO, ACID, PULSE.</li>'
            '<li>Leave the MiniLab’s keyboard on <b>channel 1</b>. Nothing to set on the FM-1.</li></ol>')
          + '<div class="tip"><p>' + F('Changez de programme et touchez un contrôle : la FM-1 passe sur la piste, le clavier aussi. L’écran nomme ce que vous tournez. '
-                                     'Le réglage part de sa valeur en place, sans saut. S’il est déjà au bout, tournez dans l’autre sens. <b>Shift + pad 2</b> : passer des pads A aux pads B, et retour. <b>Shift + STOP, PLAY, REC</b> : ceux de la FM-1.',
+                                     'Le réglage part de sa valeur en place, sans saut. S’il est déjà au bout, tournez dans l’autre sens. <b>Le gros encodeur</b> : PRESETS, le son de la piste. <b>Shift + pad 2</b> : passer des pads A aux pads B, et retour. <b>Shift + STOP, PLAY, REC</b> : ceux de la FM-1.',
                                      'Change program and touch a control: the FM-1 goes to the track, and so does the keyboard. The screen names what you turn. '
-                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way. <b>Shift + pad 2</b>: from pads A to pads B, and back. <b>Shift + STOP, PLAY, REC</b>: the FM-1’s own.') + '</p></div>')
+                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way. <b>The big encoder</b>: PRESETS, the track’s sound. <b>Shift + pad 2</b>: from pads A to pads B, and back. <b>Shift + STOP, PLAY, REC</b>: the FM-1’s own.') + '</p></div>')
     for t, (sub, kn, fd, a, bb) in progs().items():
         b += (f'<div class="mlp {CLS[t]}"><div class="mt">{t} <small>{sub}</small></div><div class="top"><div class="kn">' + "".join(f"<div><i></i>{x}</div>" for x in kn)
               + '</div><div class="fd">' + "".join(f"<div><i></i>{x}</div>" for x in fd) + '</div></div><div class="pd"><b>PADS A</b>'
               + "".join(f"<span>{x}</span>" for x in a) + '<b>PADS B</b>' + "".join(f"<span>{x}</span>" for x in bb) + "</div></div>")
         if t == "HALO":
-            b += F('<p>Pads B : quand un pad a deux noms, le premier est en OMNI (MINOR et 7TH : tant que le pad est tenu), le second en SPLIT. OMNI ou SPLIT encore : éteint.</p>',
-                   '<p>Pads B: where a pad has two names, the first is in OMNI (MINOR and 7TH: while the pad is held), the second in SPLIT. OMNI or SPLIT again: off.</p>')
+            b += F('<p>Pads B : quand un pad a deux noms, le premier est en OMNI (MINOR et 7TH : tant que le pad est tenu), le second en SPLIT. OMNI ou SPLIT encore : éteint. '
+                   '<b>En OMNI</b>, les touches noires jouent les accords, les blanches les notes de l’accord : la suite A sur la première octave, la suite B sur la seconde ; les pads A jouent les mêmes, 1 à 4 la suite A, 5 à 8 la suite B ; le gros encodeur choisit la BANK, une suite d’accords par style. '
+                   '<b>En SPLIT</b>, la basse est à gauche, la mélodie à droite ; sur la FM-1, SEL tenu + une touche du MiniLab : elles se séparent là.</p>',
+                   '<p>Pads B: where a pad has two names, the first is in OMNI (MINOR and 7TH: while the pad is held), the second in SPLIT. OMNI or SPLIT again: off. '
+                   '<b>On OMNI</b>, the black keys play the chords, the white keys the notes of the chord: progression A on the first octave, B on the second; pads A play the same, 1 to 4 progression A, 5 to 8 progression B; the big encoder picks the BANK, a chord progression by style. '
+                   '<b>On SPLIT</b>, the bass is on the left, the melody on the right; on the FM-1, SEL held + a key of the MiniLab: they split there.</p>')
         if t == "DUST":
             b += F('<p>Les trois noms sous chaque fader de DUST : en mode SAMPLE, en SLICE, en KIT (la dernière case jouée).</p>',
                    '<p>The three names under each DUST fader: in SAMPLE mode, in SLICE, in KIT (the last cell played).</p>')

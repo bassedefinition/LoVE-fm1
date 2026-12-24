@@ -108,29 +108,88 @@ void harm_chord_label(const harm_cfg *c, int white, char *out)
     *p = 0;
 }
 
-/* ---- (LoVE) OMNI: SPLIT after OFFWORLD (swtdr34mz), the strum plate and the chord buttons after FoMni (Charles Vestal,
- * GPL-3.0-only; its voicing from Chordian, Jan125, CC0) */
-const char *const omni_type_name[OC_N] = { "MAJ", "MIN", "7", "MAJ7", "MIN7", "DIM", "AUG", "SUS4", "ADD9" };
-static const uint8_t TONES[OC_N][3] = { { 0, 4, 7 }, { 0, 3, 7 }, { 0, 4, 10 }, { 0, 4, 11 }, { 0, 3, 10 }, { 0, 3, 6 }, { 0, 4, 8 }, { 0, 5, 7 }, { 0, 4, 2 } };
-static const uint8_t OMNI0[OMNI_BYTES] = { OM_OFF, 0, 60, 60, OF_WHITE, 1, 0, 50, 0, 70, 0,
-    5, 0, 7, 2 | 1 << 4, 9 | 1 << 4, 4 | 1 << 4, 7 | 2 << 4, 4 | 2 << 4, 2 | 2 << 4, 10, 9 | 2 << 4 };   /* F C G Dm Am Em G7 E7 D7 Bb A7 */
-static const uint8_t OMNI_MAX[OMV_PADS] = { OM_OMNI, 1, 78, 108, OF_N - 1, 3, 1, 100, 1, 100, 1 };
-void omni_default(uint8_t *o) { for (int i = 0; i < OMNI_BYTES; i++) o[i] = OMNI0[i]; }
+/* ---- (LoVE) SPLIT after OFFWORLD (swtdr34mz); OMNI's chord buttons and strings after FoMni (Charles Vestal, GPL-3.0-only;
+ * its voicing from Chordian, Jan125, CC0) */
+const char *const omni_type_name[OC_N] = { "MAJ", "MIN", "SUS2", "SUS4", "ADD9", "6", "MIN6", "7", "MAJ7", "MIN7", "9", "MAJ9", "MIN9", "11", "MIN11",
+                                           "MINMAJ", "7b9", "DIM", "DIM7", "m7b5", "AUG" };
+const char *const omni_suffix[OC_N] = { "", "m", "sus2", "sus", "add9", "6", "m6", "7", "M7", "m7", "9", "M9", "m9", "11", "m11", "mM7", "7b9", "dim", "dim7", "m7b5", "+" };
+/* the bass plays the root: the three notes over it say the rest of the chord (a seventh whole, a ninth without its fifth) */
+static const uint8_t TONES[OC_N][3] = { { 0, 4, 7 }, { 0, 3, 7 }, { 0, 2, 7 }, { 0, 5, 7 }, { 2, 4, 7 }, { 4, 7, 9 }, { 3, 7, 9 }, { 4, 7, 10 }, { 4, 7, 11 }, { 3, 7, 10 },
+    { 2, 4, 10 }, { 2, 4, 11 }, { 2, 3, 10 }, { 2, 5, 10 }, { 3, 5, 10 }, { 3, 7, 11 }, { 1, 4, 10 }, { 0, 3, 6 }, { 3, 6, 9 }, { 3, 6, 10 }, { 0, 4, 8 } };
+/* the white keys' three in an octave: the chord's, or where they would rub side by side, a triad that sings over it */
+static const uint8_t PLUCK[OC_N][3] = { { 0, 4, 7 }, { 0, 3, 7 }, { 0, 2, 7 }, { 0, 5, 7 }, { 2, 4, 7 }, { 4, 7, 9 }, { 3, 7, 9 }, { 0, 4, 10 }, { 4, 7, 11 }, { 0, 3, 10 },
+    { 2, 4, 10 }, { 2, 7, 11 }, { 2, 7, 10 }, { 2, 5, 10 }, { 3, 5, 10 }, { 3, 7, 11 }, { 1, 4, 10 }, { 0, 3, 6 }, { 3, 6, 9 }, { 3, 6, 10 }, { 0, 4, 8 } };
+/* the banks: chord progressions by style (Loup: "des banques de suites d'accords"), written in C or C minor: A's four chords and
+ * the fifth that turns it round, B's, then the surprise, which leads back to A */
+enum { rC, rDb, rD, rEb, rE, rF, rFs, rG, rAb, rA, rBb, rB };
+#define C_(r, t) OMNI_CH(r, OC_##t)
+static const struct { char name[8]; uint8_t minor, ch[OMNI_BTN]; } BANK[] = {
+    { "CLASSIC", 0, { C_(rF, MAJ), C_(rC, MAJ), C_(rG, MAJ), C_(rD, MIN), C_(rA, MIN), C_(rE, MIN), C_(rG, 7), C_(rE, 7), C_(rD, 7), C_(rBb, MAJ), C_(rA, 7) } },   /* (5.81's buttons) */
+    { "POP", 0, { C_(rC, MAJ), C_(rG, MAJ), C_(rA, MIN), C_(rF, MAJ), C_(rF, MIN), C_(rA, MIN), C_(rE, MIN), C_(rF, MAJ), C_(rC, MAJ), C_(rG, MAJ), C_(rBb, MAJ) } },
+    { "CITY", 0, { C_(rF, MAJ7), C_(rE, 7), C_(rA, MIN7), C_(rC, 7), C_(rG, MIN9), C_(rF, MAJ7), C_(rG, 7), C_(rE, MIN7), C_(rA, MIN7), C_(rC, 9), C_(rEb, MAJ7) } },
+    { "SOUL", 0, { C_(rC, MAJ7), C_(rE, MIN7), C_(rF, MAJ7), C_(rG, 11), C_(rF, M6), C_(rA, MIN7), C_(rD, 9), C_(rF, MAJ7), C_(rC, MAJ7), C_(rG, 11), C_(rBb, 9) } },
+    { "RNB", 1, { C_(rC, MIN9), C_(rF, 9), C_(rAb, MAJ9), C_(rG, 7B9), C_(rDb, MAJ9), C_(rF, MIN9), C_(rBb, 11), C_(rEb, MAJ9), C_(rAb, MAJ9), C_(rC, 7B9), C_(rB, DIM7) } },
+    { "LOFI", 0, { C_(rF, MAJ7), C_(rF, M6), C_(rE, MIN7), C_(rA, MIN9), C_(rC, 9), C_(rD, MIN9), C_(rG, 9), C_(rC, MAJ9), C_(rA, 7B9), C_(rEb, DIM7), C_(rDb, MAJ9) } },
+    { "JAZZ", 0, { C_(rD, MIN7), C_(rG, 7), C_(rC, MAJ7), C_(rF, MAJ7), C_(rA, 7B9), C_(rB, M7B5), C_(rE, 7B9), C_(rA, M6), C_(rF, MAJ7), C_(rD, 9), C_(rEb, 9) } },
+    { "BOSSA", 0, { C_(rC, MAJ7), C_(rD, 9), C_(rD, MIN7), C_(rDb, 9), C_(rG, 7B9), C_(rA, M6), C_(rAb, DIM7), C_(rG, MIN7), C_(rC, 9), C_(rF, MAJ7), C_(rF, M6) } },
+    { "DISCO", 1, { C_(rC, MIN7), C_(rF, MIN7), C_(rBb, 7), C_(rEb, MAJ7), C_(rG, 7), C_(rAb, MAJ7), C_(rD, M7B5), C_(rG, 11), C_(rG, 7), C_(rBb, 11), C_(rDb, MAJ7) } },
+    { "HOUSE", 1, { C_(rC, MIN7), C_(rG, MIN7), C_(rAb, MAJ7), C_(rBb, 11), C_(rG, 7), C_(rF, MIN9), C_(rG, MIN7), C_(rC, MIN9), C_(rEb, MAJ9), C_(rAb, MAJ7), C_(rG, 11) } },
+    { "DEEP", 1, { C_(rC, MIN9), C_(rEb, MIN9), C_(rF, MIN9), C_(rBb, MIN9), C_(rG, MIN9), C_(rF, MIN9), C_(rG, MIN7), C_(rAb, MAJ9), C_(rBb, 11), C_(rC, MIN11), C_(rDb, MAJ9) } },
+    { "TECHNO", 1, { C_(rC, MIN9), C_(rDb, MAJ7), C_(rC, MIN11), C_(rBb, MIN9), C_(rAb, MAJ9), C_(rF, MIN9), C_(rEb, MAJ9), C_(rDb, MAJ9), C_(rC, MIN11), C_(rG, MIN7), C_(rFs, MIN9) } },
+    { "TRANCE", 1, { C_(rC, MIN), C_(rAb, MAJ), C_(rEb, MAJ), C_(rBb, MAJ), C_(rG, MAJ), C_(rAb, MAJ), C_(rBb, MAJ), C_(rC, MIN), C_(rG, MIN), C_(rEb, MAJ), C_(rG, SUS4) } },
+    { "RAVE", 1, { C_(rC, MIN), C_(rEb, MAJ), C_(rBb, MAJ), C_(rF, MAJ), C_(rG, MAJ), C_(rC, MIN7), C_(rEb, MIN7), C_(rF, MIN7), C_(rAb, MIN7), C_(rBb, MIN7), C_(rB, MIN7) } },
+    { "JUNGLE", 1, { C_(rAb, MAJ9), C_(rG, MIN7), C_(rC, MIN9), C_(rBb, MIN9), C_(rEb, MAJ9), C_(rF, MIN9), C_(rDb, MAJ9), C_(rAb, MAJ9), C_(rEb, MAJ9), C_(rC, 7B9), C_(rAb, MIN9) } },
+    { "AMBIENT", 0, { C_(rC, SUS2), C_(rA, MIN11), C_(rF, ADD9), C_(rG, SUS4), C_(rE, MIN7), C_(rF, MAJ9), C_(rC, MAJ9), C_(rD, MIN9), C_(rA, MIN9), C_(rG, 11), C_(rBb, MAJ9) } },   /* (A: the same three notes held, the bass alone moves) */
+    { "SYNTH", 1, { C_(rC, MIN), C_(rAb, MAJ7), C_(rF, MIN7), C_(rBb, SUS4), C_(rBb, MAJ), C_(rAb, MAJ), C_(rBb, MAJ), C_(rG, MIN), C_(rC, MIN), C_(rEb, MAJ), C_(rDb, MAJ) } },
+    { "CINEMA", 1, { C_(rC, MIN), C_(rG, MIN), C_(rBb, MAJ), C_(rF, MAJ), C_(rF, MIN), C_(rAb, MAJ7), C_(rEb, MAJ), C_(rBb, MAJ), C_(rC, MIN), C_(rG, MAJ), C_(rC, MMAJ7) } },
+    { "DARK", 1, { C_(rC, MIN), C_(rBb, MAJ), C_(rAb, MAJ), C_(rG, MAJ), C_(rDb, MAJ), C_(rC, MIN), C_(rC, MMAJ7), C_(rC, MIN7), C_(rC, M6), C_(rAb, MAJ7), C_(rFs, DIM7) } },
+    { "SPACE", 0, { C_(rC, MAJ9), C_(rAb, MAJ9), C_(rE, MAJ9), C_(rDb, MAJ9), C_(rF, M6), C_(rC, MIN9), C_(rAb, MIN9), C_(rE, MIN9), C_(rBb, MIN9), C_(rG, AUG), C_(rFs, MAJ9) } },
+};
+#undef C_
+#define NBANK ((int)(sizeof BANK / sizeof BANK[0]))
+int omni_banks(void) { return NBANK; }
+const char *omni_bank_name(int b) { return BANK[(unsigned)b < (unsigned)NBANK ? b : 0].name; }
+int omni_bank_minor(int b) { return BANK[(unsigned)b < (unsigned)NBANK ? b : 0].minor; }
+void omni_bank(uint8_t *o, int b)
+{
+    if ((unsigned)b >= (unsigned)NBANK) b = 0;
+    o[OMV_BANK] = (uint8_t)b;
+    for (int i = 0; i < OMNI_BTN; i++) o[OMV_PADS + i] = BANK[b].ch[i];
+}
+int omni_bank_edited(const uint8_t *o)
+{
+    for (int i = 0; i < OMNI_BTN; i++) if (o[OMV_PADS + i] != BANK[o[OMV_BANK] < NBANK ? o[OMV_BANK] : 0].ch[i]) return 1;
+    return 0;
+}
+static const uint8_t OMNI0[OMV_PADS] = { OM_OFF, 0, 60, 60, OF_WHITE, 1, 0, 70, 0, 0, 30, 0, 70, 0, 0, OA_OFF, 1 };
+static const uint8_t OMNI_MAX[OMV_PADS] = { OM_OMNI, 1, 78, 108, OF_N - 1, 3, 1, 100, 1, 1, 100, 1, 100, 1, NBANK - 1, OA_N - 1, 2 };
+void omni_default(uint8_t *o) { for (int i = 0; i < OMV_PADS; i++) o[i] = OMNI0[i]; omni_bank(o, 0); }
 void omni_check(uint8_t *o)
 {
-    for (int i = 0; i < OMNI_BYTES; i++)
-        if (i < OMV_PADS ? o[i] > OMNI_MAX[i] || (i == OMV_POINT && o[i] < 54) || (i == OMV_XPOINT && o[i] < 24) : (o[i] & 15) > 11 || (o[i] >> 4) >= OC_N) o[i] = OMNI0[i];
+    for (int i = 0; i < OMV_PADS; i++) if (o[i] > OMNI_MAX[i] || (i == SPV_POINT && o[i] < 54) || (i == SPV_XPOINT && o[i] < 24)) o[i] = OMNI0[i];
+    for (int i = 0; i < OMNI_BTN; i++) if (o[OMV_PADS + i] >= 12 * OC_N) o[OMV_PADS + i] = BANK[o[OMV_BANK]].ch[i];
+}
+int omni_minor(int scale)
+{
+    int m = 0, M = 0;
+    for (int i = 0; i < SIZE[scale]; i++) { m |= STEPS[scale][i] == 3; M |= STEPS[scale][i] == 4; }
+    return m == M ? -1 : m;
+}
+int omni_tonic(int bank, int scale, int key)
+{
+    int m = omni_minor(scale), b = omni_bank_minor(bank);
+    return (key + (m < 0 || m == b ? 0 : b ? 9 : 3)) % 12;   /* (C major: a minor bank in A minor; C minor: a major one in Eb) */
 }
 static int fold(int pc, int lo) { return lo + ((pc - lo) % 12 + 12) % 12; }
 static const int8_t WHITE_AT[12] = { 0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6 };
+static const uint8_t BLACK_AT[12] = { 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5 };   /* (the black keys below it in its octave) */
 static int whites(int n) { return 7 * (n / 12) + WHITE_AT[n % 12]; }   /* a white key's place on the keyboard */
-int omni_button(int n)
+static int blacks(int n) { return 5 * (n / 12) + BLACK_AT[n % 12]; }
+int omni_button(int n, int first)
 {
-    static const int8_t B[12] = { -1, 3, -1, 4, -1, -1, 0, -1, 1, -1, 2, -1 };   /* F#3 the first */
     if (n < 0 || n > 127 || WHITE_AT[n % 12] >= 0) return -1;
-    while (n < 53) n += 24;                               /* (a wider keyboard: two octaves of buttons, over again) */
-    while (n > 79) n -= 24;
-    return B[n % 12] + 5 * ((n - 54) / 12);
+    int b = blacks(n) - blacks(first);
+    return b >= 0 && b < (first == OMNI_FM1 ? OMNI_BTN : 10) ? b : (b % 10 + 10) % 10;   /* (a wider keyboard: A and B over again, an octave each) */
 }
 int omni_chord(int root, int type, uint8_t *out)
 {
@@ -139,14 +198,35 @@ int omni_chord(int root, int type, uint8_t *out)
     sort(out, 4);
     return 4;
 }
-int omni_string(int root, int type, int n, int oct)
+int omni_find(int root, uint32_t up)
+{
+    for (int t = 0; t < OC_N; t++) {                      /* all its notes there, and none but its own, its root and the white keys' */
+        uint32_t c = 0, w = 1u << (root % 12);
+        for (int i = 0; i < 3; i++) { c |= 1u << ((root + TONES[t][i]) % 12); w |= 1u << ((root + PLUCK[t][i]) % 12); }
+        if ((up & c) == c && !(up & ~(c | w))) return t;
+    }
+    return -1;
+}
+int omni_string(int root, int type, int n, int first, int oct)
 {
     if (n < 0 || n > 127 || WHITE_AT[n % 12] < 0) return -1;
-    int s = whites(n) - whites(53), k = s >= 0 ? s / 3 : -((2 - s) / 3);
-    int x = fold(root + TONES[type][s - 3 * k], 42 + 12 * (k + oct));
+    int s = whites(n) - whites(first), k = s >= 0 ? s / 3 : -((2 - s) / 3);
+    uint8_t o[3];
+    for (int i = 0; i < 3; i++) o[i] = (uint8_t)fold(root + PLUCK[type][i], 42);
+    sort(o, 3);                                           /* (rising, whatever the chord: the Omnichord's strings) */
+    int x = o[s - 3 * k] + 12 * (k + oct);
     while (x > 108) x -= 12;
     while (x < 24) x += 12;
     return x;
+}
+int omni_pos(int btn) { return btn >= 10 ? 16 : btn / 5 * 8 + (btn % 5 < 4 ? btn % 5 : 7); }
+int omni_at(int pos) { static const uint8_t P[8] = { 0, 1, 2, 3, 0, 1, 2, 4 }; return pos >= 16 ? 10 : P[pos & 7] + (pos & 8 ? 5 : 0); }
+int omni_step(int pos, int loop)
+{
+    if (pos >= 16) return 0;
+    if (loop == 2) return (pos + 1) & 15;
+    int p = pos & 7;
+    return (pos & 8) | (loop ? (p + 1) & 7 : p == 7 ? 0 : (p + 1) & 3);
 }
 int omni_follow(int follow, int scale, int root, int point, int n)
 {
@@ -161,16 +241,6 @@ int omni_follow(int follow, int scale, int root, int point, int n)
     int first = point; while (WHITE_AT[first % 12] < 0) first++;
     int x = degree(sc, fold(root, first - 6), whites(n) - whites(first));   /* (the root nearest the first white key) */
     return x > 127 ? -1 : x;
-}
-int omni_harp(const uint8_t *low, int nlow, int root, int point, int n)
-{
-    if (WHITE_AT[n % 12] < 0 || nlow <= 0) return -1;
-    uint8_t iv[12]; int m = 0;
-    for (int r = 0; r < 12; r++) for (int i = 0; i < nlow; i++) if (((low[i] - root) % 12 + 12) % 12 == r) { iv[m++] = (uint8_t)r; break; }
-    int first = point; while (WHITE_AT[first % 12] < 0) first++;
-    int s = whites(n) - whites(first), x = fold(root, first - 6) + 12 * (s / m) + iv[s % m];
-    while (x > 108) x -= 12;
-    return x;
 }
 int omni_fifth(int scale, int root, int n)
 {
@@ -191,20 +261,28 @@ int omni_shift(int scale, int key, int root, int pc)
     if (up > 6) d -= SIZE[scale];
     return degree(scale, 0, i + d) - STEPS[scale][i];     /* (the scale's own steps: C E G over C, D F A over D minor's) */
 }
-void omni_name(const uint8_t *n, int cnt, int root, char *out)
+const char *omni_note(int pc, int key, int minor)
 {
-    uint32_t s = 0; char *p = out;
+    static const char *const FLAT[12] = { "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B" };
+    static const uint8_t NSH[12] = { 1, 0, 3, 1, 5, 1, 0, 2, 0, 4, 1, 5 };   /* a major key's sharps (F# C# G# D# A#), one more for its raised fourth */
+    static const uint8_t AT[12] = { 9, 1, 9, 3, 9, 9, 0, 9, 2, 9, 4, 9 };     /* a black note's place among them */
+    pc = ((pc % 12) + 12) % 12; key = ((key % 12) + 12) % 12;
+    int sharp = AT[pc] < NSH[(key + (minor ? 3 : 0)) % 12] || (minor && pc == (key + 11) % 12);   /* (a minor key: its leading note too) */
+    return sharp ? harm_note_name[pc] : FLAT[pc];
+}
+static char *put(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
+void omni_chord_name(int root, int type, int key, int minor, char *out) { put(put(out, omni_note(root, key, minor)), omni_suffix[type]); }
+void omni_name(const uint8_t *n, int cnt, int root, const char *rn, char *out)
+{
+    uint32_t s = 0; char *p = out; *p = 0;
     for (int i = 0; i < cnt; i++) s |= 1u << (((n[i] - root) % 12 + 12) % 12);
-    if (!s) { *p = 0; return; }
+    if (!s) return;
 #define H_(i) ((s >> (i)) & 1u)
-#define P_(t) do { const char *q = t; while (*q) *p++ = *q++; } while (0)
-    P_(harm_note_name[(root % 12 + 12) % 12]);
+    p = put(p, rn);
     int maj = H_(4), min = H_(3) && !maj;
-    if (min && H_(6) && !H_(7)) P_("dim"); else if (min) P_("m"); else if (maj && H_(8) && !H_(7)) P_("+");
-    if (H_(10)) P_("7"); else if (H_(11)) P_("M7");
-    if (!maj && !min) { if (H_(5)) P_("sus"); else if (H_(7) && !(s & ~129u)) P_("5"); }
-    else if (H_(2)) { if (H_(10) || H_(11)) p[-1] = '9'; else P_("add9"); };
-    *p = 0;
+    if (min && H_(6) && !H_(7)) p = put(p, "dim"); else if (min) p = put(p, "m"); else if (maj && H_(8) && !H_(7)) p = put(p, "+");
+    if (H_(10)) p = put(p, "7"); else if (H_(11)) p = put(p, "M7");
+    if (!maj && !min) { if (H_(5)) p = put(p, "sus"); else if (H_(7) && !(s & ~129u)) p = put(p, "5"); }
+    else if (H_(2)) { if (H_(10) || H_(11)) p[-1] = '9'; else p = put(p, "add9"); }
 #undef H_
-#undef P_
 }

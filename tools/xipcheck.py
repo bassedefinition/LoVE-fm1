@@ -13,6 +13,7 @@ ROOTS = ["render_block", "job_voices", "store_step", "flash_busy", "flash_wait_i
          "sq_on", "sq_off", "sq_locks",            # (the sequencer's calls into fw/main.c, through pointers)
          "flash_read", "flash_erase_start", "flash_program_start"]   # (the store's steps call these through SF: 3.1.1)
 ALLOWED = {("midi_poll", "midi_in")}          # (midi_poll returns before parsing while the window is off)
+ALLOWED |= {(a, b) for a in ("render_block", "roll_step", "sq_on") for b in ("om_auto", "om_auto_ahead", "om_clip")}   # (LoVE: HALO's AUTO and its clip's chords, each call after flash_xip_on)
 # (LoVE) the LXR engine reads its wavetables in the window (fw/ram.ld): engine/drum.c calls it only while gb_flash_ok
 LXR_CALLERS = ("lxr_render", "lxr_block", "lxr_start", "drum_render", "drum_block", "drum_start", "llxr_play", "cym_render")
 LXR_CALLS = ("llxr_render", "llxr_block", "llxr_ready", "llxr_click")   # (llxr_ready: its first call builds the LXR's tables)
