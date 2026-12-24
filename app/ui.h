@@ -41,7 +41,7 @@ enum { T_EMPTY, T_ON, T_DIM, T_FRAME, T_WHITE, T_RED, T_NONE, T_GAUGE };   /* (3
 enum { TF_PLAY = 1, TF_DOT = 2, TF_FILL = 4, TF_NOFILL = 8, TF_BAR = 16, TF_BLINK = 32, TF_LEVEL = 64, TF_WRAP = 128 };   /* LEVEL: a fader along its foot; WRAP: a name, on two lines if one is too short (SOUNDS) */
 
 #define UI_HEART_NF 8                              /* (LoVE) the heart's pictures a beat (fw/main.c pulse) */
-typedef struct { const char *label; char value[10]; int8_t bar; uint8_t hot, dial; uint16_t col; } ui_knob;   /* bar 0..100, -1 none; col: another track's colour, 0 the chosen one's */
+typedef struct { const char *label; char value[10]; int8_t bar; uint8_t hot, dial, own; uint16_t col; } ui_knob;   /* bar 0..100, -1 none; own (LoVE): the sound's own place on it + 1 (0: none); col: another track's colour, 0 the chosen one's */
 typedef struct { char text[11]; uint8_t style, flags; uint16_t col; uint8_t lvl, trks; } ui_tile;   /* lvl: TF_LEVEL, 0..100; trks (LAUNCH, a scene): bit t the track has notes there, bit 4+t it plays it */
 /* a note of the NOTES page: where (quarter steps in the 16 shown), how long, its pitch, NR_* */
 typedef struct { uint8_t x, len, pitch, flags; } ui_note;
@@ -96,7 +96,9 @@ typedef struct {
     uint8_t ld[8];                                 /* (LoVE) MENU > LOAD: % of a half, DUST HALO ACID PULSE's voices, the rest, core 1 (mean), core 2 (255 off), core 1's worst */
     uint8_t shape_c;                               /* (LoVE) the drawn sound's 3rd value: the filter's TYPE 0..6, the envelope's CURVE 0..100 */
     uint8_t pad_lvl[16]; int8_t pad_pan[16];       /* (LoVE) ARP on the drums: MIXER level, PAN; FILTERS TONE, RESO; ENVELOPES ATTACK, DECAY (0..100; 255 / -1: none) */
-    ui_note nr[UI_NOTES_MAX]; uint8_t nr_n, nr_lo, nr_hi, nr_cur, nr_play, nr_cols, nr_bar;   /* UI_NOTES: the notes (x, len
+    union { ui_note nr[UI_NOTES_MAX]; uint8_t ev[2][112]; };   /* (ev: LoVE, UI_ENV: HALO's envelope as it is heard, 0..92 high; the sound's own) */
+    uint8_t ev_on, ev_part[3];                     /* UI_ENV: ev holds a curve (2: and it left the sound's own); the columns where D, S, R begin */
+    uint8_t nr_n, nr_lo, nr_hi, nr_cur, nr_play, nr_cols, nr_bar;   /* UI_NOTES: the notes (x, len
                                                    in 64ths of the steps shown), the pitches shown, the step edited (0 .. nr_cols
                                                    - 1), the playhead (64ths; 255 none), the steps shown (0: 16), the steps in a
                                                    bar (the track's DIV, 3.3.8; 0: 16) */

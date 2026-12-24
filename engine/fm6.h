@@ -20,8 +20,16 @@ typedef struct {
 #define FM6_NBANK 27                        /* B1..B27: SLOOP's FM6 bank (its object 8), read in place */
 #define FM6_NPADS 128                       /* (LoVE) then the 128 DX7 voices (app/love_pads.c: 96 pads, 32 keys), PTCH 35..162 */
 #define FM6_NPTCH (FM6_NFACTORY + FM6_NBANK + FM6_NPADS)
-/* (LoVE) track t's envelope as heard, ADSR knobs in: its loudest carrier's attack, decay, sustain, release, 0..100 */
-void fm6_adsr(int t, uint8_t a[4]);
+/* (LoVE, Loup 2026-12-24) HALO's ADSR (SP_X0 X1 X2, SP_REL): real times over the sound's own envelopes (fm6.c lay_adsr).
+ * k: 0 ATK, 1 DEC, 2 SUS, 3 REL; a value 1..127 is a place on its scale, 0 the sound's own */
+int fm6_adsr_v(const float *p, int k);
+/* the screen's: track t's envelope with its values at x (0: the sound's own), worked out again only if something changed
+ * (0: the track has not sounded yet). own, at: the sound's places on the knobs, the values'; all: the sound's own times (log2
+ * of blocks; SUS 0..1); y: the curve, 112 columns 0..92 high, y0 the sound's own; part: where D, S, R begin; moved: not its own */
+#define FM6_PIC 112
+typedef struct { uint8_t t, made, snd, x[4], own[4], at[4], moved, part[3], y[FM6_PIC], y0[FM6_PIC]; float all[4]; } fm6_pic;
+int fm6_adsr_pic(int t, const uint8_t x[4], fm6_pic *o);
+float fm6_adsr_at(const fm6_pic *o, int k, int x);         /* value k at place x (0: the sound's own): ms, SUS in % */
 extern const fm6_patch fm6_init_voice, fm6_factory[FM6_NFACTORY];
 /* a bank voice for track t (the main loop: fm6_user_set; the sound: from its next block). PTCH 8.. plays it once
  * fm6_user_id[t] says it holds that slot, else the init voice */
