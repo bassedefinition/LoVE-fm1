@@ -1170,7 +1170,7 @@ static void fm6_release_test(void)
         CHECK(t[0] <= t[1] && t[1] < t[2] && t[2] < t[3] && t[3] < t[4], "HALO sound %d: REL not longer all along (%.2f %.2f %.2f %.2f %.2f s)", F[i], t[0], t[1], t[2], t[3], t[4]);
         CHECK(t[0] < 0.1f && t[4] > 3.0f && t[4] < 8.0f, "HALO sound %d: REL's ends %.2f and %.2f s", F[i], t[0], t[4]);
     }
-    /* SOFT PAD, 10 voices: 8 notes let go, 4 others: 2 tails give their place, in ~46 ms, not 2 */
+    /* SOFT PAD, all its voices but 2 let go, 4 others: 2 tails give their place, in ~46 ms, not 2 */
     reset(); gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4);
     for (int k = 0; k < GB_FM6_POLY - 2; k++) snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 36 + 3 * k, 1.0f);
     for (int b = 0; b < 700; b++) snd_render(&S, out);

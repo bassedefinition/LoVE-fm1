@@ -26,7 +26,7 @@
 #define SEQ_BAR (16 * SEQ_TPS)           /* ticks a bar (4/4) */
 #define SEQ_PATEV 128                    /* events a pattern */
 #define SEQ_UNDO 4                        /* (8 since 3.0B9; 3 in 4.0, LoVE 4: a whole scene in one gesture: the room for each track's pattern as last saved, fw/main.c keep) */
-#define SEQ_HELD 16                      /* notes held at once while recording (HALO's 10 voices, OMNI's chord and its strings) */
+#define SEQ_HELD 18                      /* notes held at once while recording (HALO's 12 voices, OMNI's chord and its strings) */
 #define SEQ_LOCKS 32                     /* parameter locks a pattern */
 #define SEQ_SONG 96                      /* song entries */
 

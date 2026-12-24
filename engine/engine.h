@@ -19,7 +19,7 @@ enum { OWN_NONE, OWN_KEY, OWN_SEQ, OWN_MIDI, OWN_ARP, OWN_HOLD, OWN_PREVIEW };
 typedef uint16_t gb_owner;          /* kind << 8 | sub (the MIDI channel, the sequencer's track, ...) */
 #define GB_OWNER(kind, sub) ((gb_owner)(((kind) << 8) | ((sub) & 0xFF)))
 #define GB_OWN_LOW GB_OWNER(OWN_KEY, 1)                 /* (LoVE) HALO's split keyboards: the chord, the left hand: its voices are the last taken */
-#define GB_FM6_POLY 10                                  /* (LoVE, Loup: "rajouter des voies de polyphonie") HALO's notes at once: OMNI's chord (4) and 6 more */
+#define GB_FM6_POLY 12                                  /* (LoVE, Loup: "rajouter des voies de polyphonie") HALO's notes at once: OMNI's chord (4) and 8 more */
 
 /* ---- a smoothed parameter (G3): moves to its target with a time constant, linearly inside each block */
 typedef struct { float cur, tgt, k; } gb_smooth;
