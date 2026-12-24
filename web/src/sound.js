@@ -27,12 +27,28 @@ async function getSound(t = SND.t) {
   const b = await ask(ED.SOUND, [t]);
   const s = { t: b[0], e: b[1], preset: i16(b, 2), name: str(b, 4, 16), v: [] };
   for (let k = 0; k < 48; k++) s.v.push(i16(b, 20 + 2 * k));
+  if (b.length >= 136) s.own = HALO_K.map((_, i) => ({ x: b[116 + 5 * i], v: u32(b, 117 + 5 * i) / 100 }));
   s.d = await getDesc(s.e); s.v0 = s.v.slice(); return s;
 }
 async function soundLoad() {
   if (!info) return;
   try { SND.s = await getSound(SND.t); SND.loadedPreset = LV ? LV.t[SND.t].preset : -2; SND.ab = [SND.s.v.slice(), null]; SND.abOn = 0; drawSoundParams(); } catch (e) { fail(e); }
 }
+/* (LoVE) HALO's ATK DEC SUS REL lie over the sound's own: shown from there in ms and %, as on the FM-1 (engine/fm6.c
+ * fm6_adsr_at), a place of 1..127 each; at the sound's own place the value kept is 0 (REL: 60) */
+const HALO_K = [45, 46, 47, 11], HALO_END = [[2, 5000], [10, 10000], [0, 100], [10, 10000]];
+const haloI = (s, k) => s.own ? HALO_K.indexOf(k) : -1;
+function shownV(s, k) { const i = haloI(s, k), v = s.v[k]; return i >= 0 && (!v || (i === 3 && v === 60)) ? s.own[i].x : v; }
+function keptV(s, k, x) { const i = haloI(s, k); if (i < 0) return x; x = Math.max(1, x); return x === s.own[i].x ? (i === 3 ? 60 : 0) : i === 3 && x === 60 ? 61 : x; }
+function haloTxt(o, i, x) {
+  const up = x > o.x, a = x === o.x ? 0 : up ? (x - o.x) / (127 - o.x) : (o.x - x) / (o.x - 1), end = HALO_END[i][up ? 1 : 0];
+  if (i === 2) return Math.round(o.v + (end - o.v) * a);
+  const ms = o.v * Math.pow((up ? Math.max(end, o.v) : Math.min(end, o.v)) / o.v, a);
+  return ms < 999.5 ? Math.round(ms) + ' ms' : (Math.round(ms / 100) / 10).toFixed(1) + ' s';
+}
+const groupKeys = (s, gi) => { const [a, z] = GROUPS[gi], ks = gi === 1 && s.own ? [...HALO_K] : []; for (let k = a; k < z; k++) if (haloI(s, k) < 0) ks.push(k); return ks; };
+/* another PTCH, another BRIGHT..: the sound's own ADSR is read again, the four knobs with it */
+const ownAgain = s => soon('own', async () => { try { const o = (await getSound(SND.t)).own; if (SND.s !== s || !o) return; s.own = o; HALO_K.forEach((k, i) => { const kn = SND.knobs[k]; if (kn) { kn.set(shownV(s, k)); kn.mark(o[i].x); } }); } catch (e) {} }, 300);
 const setParam = (k, v) => { const t = SND.t; soon('p' + t + '.' + k, () => ask(ED.SET, [t, k, ...w16(v)]).catch(fail)); };
 async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.v[k] !== v[k]) { s.v[k] = v[k]; await ask(ED.SET, [SND.t, k, ...w16(v[k])]); } drawSoundParams(); }
 function drawSound() {
@@ -77,13 +93,14 @@ function drawSoundParams() {
   SND.abBtns.forEach((b, i) => b.classList.toggle('on', SND.abOn === i));
   const acid = s.d.name === 'ACID', pwName = () => s.v[5] === 1 ? 'DETUNE' : 'PW';   /* (LoVE) WAVE REESE: PW is its two saws' detune, as the screen */
   SND.tg = null;
-  GROUPS.forEach(([a, z], gi) => {
+  GROUPS.forEach((_, gi) => {
     const g = el('div', 'pgroup'), ks = el('div', 'knobs'); g.append(el('h4', '', L('g')[gi]), ks); let any = false;
-    for (let k = a; k < z; k++) {
-      const d = s.d.p[k]; if (!d.name || d.max <= d.min) continue; any = true;
+    for (const k of groupKeys(s, gi)) {
+      const d = s.d.p[k], hi = haloI(s, k); if (!d.name || d.max <= d.min) continue; any = true;
       const ch = spList(s.d.name, k);                  /* (LoVE) a choice by its name, as the screen: WAVE SAW REESE 808 SQR, FILTER PURE.. */
-      const kn = knob({ label: acid && k === 10 ? pwName() : d.name, min: d.min, max: d.max, value: s.v[k], def: s.v0[k], bip: d.min < 0, color: TCOL[SND.t], id: 'snd.' + d.name, fmt: ch ? (x => ch[Math.round(x)] || x) : s.d.name === 'SAMPLE' && d.name === 'BITS' ? (x => 16 - Math.floor(Math.round(x) / 10)) : undefined,   /* (LoVE: the bits left, as the screen) */
-        onChange: v => { s.v[k] = v; if (SND.ab[SND.abOn]) SND.ab[SND.abOn][k] = v; setParam(k, v);
+      const kn = knob({ label: acid && k === 10 ? pwName() : d.name, min: hi < 0 ? d.min : 1, max: d.max, value: shownV(s, k), def: shownV({ v: s.v0, own: s.own }, k), mark: hi < 0 ? undefined : s.own[hi].x,
+        bip: d.min < 0, color: TCOL[SND.t], id: 'snd.' + d.name, fmt: hi >= 0 ? (x => haloTxt(s.own[hi], hi, x)) : ch ? (x => ch[Math.round(x)] || x) : s.d.name === 'SAMPLE' && d.name === 'BITS' ? (x => 16 - Math.floor(Math.round(x) / 10)) : undefined,   /* (LoVE: the bits left, as the screen) */
+        onChange: x => { const v = keptV(s, k, x); s.v[k] = v; if (SND.ab[SND.abOn]) SND.ab[SND.abOn][k] = v; setParam(k, v); if (s.own && k < 8) ownAgain(s);
           if (acid && k === 5 && SND.knobs[10]) SND.knobs[10].querySelector('.l').textContent = pwName();
           if (k >= 41 && k <= 43 && SND.tg) SND.tg(); } });
       if (ch) kn.title = ch.join(' · ');
@@ -119,7 +136,7 @@ function abSwitch(i) {
 }
 function randomize() {
   const s = SND.s; if (!s) return; const v = s.v.slice();
-  GROUPS.forEach(([a, z], gi) => { if (!SND.rg[gi]) return; for (let k = a; k < z; k++) { const d = s.d.p[k]; if (!d.name || d.max <= d.min) continue; v[k] = clamp(Math.round(v[k] + (Math.random() - 0.5) * 2 * (d.max - d.min) * SND.rnd / 100), d.min, d.max); } });
+  GROUPS.forEach((_, gi) => { if (!SND.rg[gi]) return; for (const k of groupKeys(s, gi)) { const d = s.d.p[k]; if (!d.name || d.max <= d.min) continue; v[k] = keptV(s, k, clamp(Math.round(shownV(s, k) + (Math.random() - 0.5) * 2 * (d.max - d.min) * SND.rnd / 100), d.min, d.max)); } });
   sendAll(v).catch(fail);
 }
 function drawBrowser() {

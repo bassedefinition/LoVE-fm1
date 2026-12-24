@@ -79,8 +79,8 @@ BUTTONS = [
                "a key held: one of the 27 punch-ins on the whole mix; OCT− REV THROW, OCT+ ECHO THROW")),
     dict(key="ENV", count=True, pages=[
         ("ENV", ["ATK", "DEC", "SUS", "REL"], "l'enveloppe du son", "the sound's envelope", ("DUST",)),
-        ("ENV", ["MOTION", "VELO", "", ""], "HALO : son enveloppe, plus lente ou plus vive, la réponse au toucher", "HALO: its envelope, slower or quicker, touch response", ("HALO",)),
-        ("ADSR", ["ATK", "DEC", "SUS", "REL"], "HALO : une ADSR par-dessus l'enveloppe du son DX7 ; à 0, le son tel quel", "HALO: an ADSR over the DX7 sound's own envelope; at 0, the sound as it is", ("HALO",)),
+        ("ADSR", ["ATK", "DEC", "SUS", "REL"], "HALO : l'ADSR du son en vrais temps, dessinée comme elle s'entend ; chaque knob part de la valeur du son, sa courbe reste en fond", "HALO: the sound's ADSR in real times, drawn as it is heard; each knob starts from the sound's own value, whose curve stays behind", ("HALO",)),
+        ("MOTION", ["MOTION", "VELO", "", ""], "HALO : toutes ses enveloppes, plus lentes ou plus vives, la réponse au toucher", "HALO: all its envelopes, slower or quicker, touch response", ("HALO",)),
         ("ENV", ["DEC", "ACCDEC", "SOFT", "RANGE"], "ACID : la décroissance du filtre, celle des notes accentuées, l'attaque douce des autres, la plage du DEC (303 ou WIDE 30 ms–3 s)",
          "ACID: the filter's decay, the accented notes', the soft attack of the others, DEC's range (303 or WIDE 30 ms–3 s)", ("ACID",)),
         ("ENV DEST", ["FILTER", "PITCH", "FB", "SYNC"], "où elle va : filtre, hauteur, feedback (HALO) ; SYNC : calée au tempo", "where it goes: filter, pitch, feedback (HALO); SYNC: in tempo", ("DUST", "HALO"))],

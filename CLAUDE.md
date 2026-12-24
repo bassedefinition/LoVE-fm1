@@ -14,6 +14,9 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - `tools/mkfwsc.js` .fwsc for M-Flasher; `tools/mkimage.py` restore image; `tools/mkfont.py` fonts.
 - `docs/manual/controls.py` = button→page→knob map (source of truth for the manual).
 - `docs/manual/midi.py` = CC map + MiniLab 3 sheet: the manual's annexes C, D and PDFs of their own (keep in step with `app/midi.c`).
+- HALO's ADSR (ENV; SP_X0 X1 X2 SP_REL): real times laid over the DX7 sound's own envelopes, 0 (REL 60) = the sound's own:
+  `engine/fm6.c` lay_adsr / fm6_adsr_pic, `fw/main.c` halo_k halo_pic halo_put; `pic_of` = the picture a value is in, a
+  controller's controls shown over it by `surf_view`; twins `haloadsr`, `halomute`; an open envelope page stays one on another track.
 - HALO's split keyboard (SPLIT = OFFWORLD, OMNI = FoMni): `app/harmony.c` (notes, `om[]` bytes OMV_*, saved), the OMNI block
   in `fw/main.c` (`om_*`), `graph_omni` in `app/ui.c`; SEL held + OCT+; twin `omni`, `omnihear` (wavs).
 
@@ -24,7 +27,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 45 KB free for the firmware (2026-12-23:
+- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 24 KB free for the firmware (2026-12-24:
   0x6BF00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - RAM (2026-12-23, the delay in 12 bits: engine.h `dl_write`): slot 32 KB free, low 0.9 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
@@ -47,7 +50,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
   from y+3. Centre in a box: caps_top = box_y + (h - cap) / 2. Measure pixels on twin shots, don't guess.
 - Labels: upper case, ≤6 chars, words a player says (no code names), French/English never mixed on one screen.
 - Pages by button: EDIT = engine pages (DUST SET/TONE/PLAY…, HALO, ACID 303 · MORE · FILTER · VOICE · VOICE 2 · SOUNDS);
-  PULSE: SEQ = GRID PATTERN SWING; EDIT = SOUND SOURCE HIT MIX; SEL = KIT, KIT 2; LFO = FILTER; ENV = AMP;
+  HALO: ENV = ADSR, MOTION, ENV DEST; PULSE: SEQ = GRID PATTERN SWING; EDIT = SOUND SOURCE HIT MIX; SEL = KIT, KIT 2; LFO = FILTER; ENV = AMP;
   ARP = ROLL; no LFO/SEL synth pages
   on PULSE (`pg_shown`). Full map: docs/manual/controls.py.
 - Agents: `.claude/agents/design-lead.md` (UI review before shipping), `sound-engineer.md` (engine, run by the engine thread).

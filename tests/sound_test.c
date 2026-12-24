@@ -2,6 +2,7 @@
  * The guarantees of docs/ARCHITECTURE.md section 1, checked on the PC: each test fails if the guarantee breaks. */
 #include "../engine/bass303.h"
 #include "../engine/engine.h"
+#include "../engine/fm6.h"
 #include "../engine/lxr/love_lxr.h"
 #include <stdio.h>
 #include "../engine/sample.h"
@@ -877,7 +878,6 @@ static void tfx_test(void)
 }
 
 /* FM6's bank: a packed voice (the classic 128 bytes) read back as the patch it was packed from, and played */
-#include "../engine/fm6.h"
 static void fm6_bank_test(void)
 {
     printf("fm6 bank: a packed voice\n");
@@ -1154,20 +1154,21 @@ static float rel_time(int snd, int rel)                       /* seconds to -20 
     gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, snd); gb_patch_set(p, SP_REL, rel);
     snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f); for (int b = 0; b < 700; b++) snd_render(&S, out);
     float a = S.v[0].level; snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 60);
-    for (int w = 0; w < 1000; w++) {
+    int last = -1;                                            /* (its layers beat: the last time it is over) */
+    for (int w = 0; w < 600 && S.v[0].state != V_FREE; w++) {
         float l = 0.0f; for (int b = 0; b < 14; b++) { snd_render(&S, out); if (S.v[0].state != V_FREE) l = gb_maxf(l, S.v[0].level); }
-        if (l < 0.1f * a) return (float)(w + 1) * 14.0f * GB_BLOCK / GB_SR;
+        if (l >= 0.1f * a) last = w; else if (w > last + 100) break;
     }
-    return 20.0f;
+    return (float)(last + 2) * 14.0f * GB_BLOCK / GB_SR;
 }
 static void fm6_release_test(void)
 {
     printf("(LoVE) HALO: its release\n");
-    static const uint8_t R[5] = { 1, 30, 60, 95, 127 }, F[5] = { 0, 1, 3, 4, 6 };   /* (sounds that hold or ring) */
+    static const uint8_t R[5] = { 1, 30, 61, 95, 127 }, F[5] = { 0, 1, 3, 4, 6 };   /* (sounds that hold or ring; 60, as 0: the sound's own) */
     for (int i = 0; i < 5; i++) {
         float t[5]; for (int k = 0; k < 5; k++) t[k] = rel_time(F[i], R[k]);
-        CHECK(t[0] <= t[1] && t[1] <= t[2] && t[2] < t[3] && t[3] < t[4], "HALO sound %d: REL not longer all along (%.2f %.2f %.2f %.2f %.2f s)", F[i], t[0], t[1], t[2], t[3], t[4]);
-        CHECK(t[0] < 0.1f && t[4] > 1.0f && t[4] < 8.0f, "HALO sound %d: REL's ends %.2f and %.2f s", F[i], t[0], t[4]);
+        CHECK(t[0] <= t[1] && t[1] < t[2] && t[2] < t[3] && t[3] < t[4], "HALO sound %d: REL not longer all along (%.2f %.2f %.2f %.2f %.2f s)", F[i], t[0], t[1], t[2], t[3], t[4]);
+        CHECK(t[0] < 0.1f && t[4] > 3.0f && t[4] < 8.0f, "HALO sound %d: REL's ends %.2f and %.2f s", F[i], t[0], t[4]);
     }
     /* SOFT PAD, 6 voices: 4 notes let go, 4 others: 2 tails give their place, in ~46 ms, not 2 */
     reset(); gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, 4); p->poly = 6;
@@ -1188,6 +1189,59 @@ static void fm6_release_test(void)
     float l0 = S.v[0].level, lo = 1e9f; snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 1.0f);
     for (int w = 0; w < 10; w++) { float l = 0.0f; for (int b = 0; b < 14; b++) { snd_render(&S, out); l = gb_maxf(l, S.v[0].level); } lo = gb_minf(lo, l); }
     CHECK(lo > 0.6f * l0, "HALO: the same note again: a hole (%.4f, before %.4f)", lo, l0);
+}
+/* (LoVE, Loup 2026-12-24) HALO's ADSR: the times shown are the times heard, longer all along the way; a note held and a tail
+ * take a knob at once, without a step; while a save has the flash off it waits, then is there */
+static gb_patch *adsr_note(int snd, int k, int x, fm6_pic *o)      /* sound snd, its ADSR's value k at x (0: its own), a note held; o: its picture */
+{
+    static const uint8_t K[4] = { SP_X0, SP_X1, SP_X2, SP_REL };
+    reset(); sm_jump(&S.master, 1.0f); sm_jump(&S.trk[1].level, 1.0f); sm_jump(&S.trk[1].send_rev, 0.0f); sm_jump(&S.trk[1].send_dly, 0.0f); sm_jump(&S.trk[1].send_cho, 0.0f);
+    gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, snd); if (x) gb_patch_set(p, K[k], x);
+    snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 1, 60, 100.0f / 127.0f); snd_render(&S, out);
+    uint8_t v[4]; for (int j = 0; j < 4; j++) v[j] = (uint8_t)fm6_adsr_v(p->p, j);
+    o->t = 255; CHECK(fm6_adsr_pic(1, v, o), "HALO sound %d: no picture", snd);
+    return p;
+}
+static float adsr_level(int blocks) { float l = 0.0f; for (int b = 0; b < blocks; b++) { run(1, 0, 0); l = gb_maxf(l, S.v[0].state != V_FREE ? S.v[0].level : 0.0f); } return l; }
+static void fm6_adsr_test(void)
+{
+    printf("(LoVE) HALO: its ADSR\n");
+    fm6_pic o; const float MS = 1000.0f * GB_BLOCK / GB_SR;
+    for (int s = 0; s < 8; s++) {                             /* the picture: whole, its parts in order; its own values: not moved */
+        adsr_note(s, 0, 0, &o); int mx = 0, d = 0; for (int k = 0; k < FM6_PIC; k++) { mx = o.y[k] > mx ? o.y[k] : mx; d |= o.y[k] ^ o.y0[k]; }
+        CHECK(mx == 92 && !d && !o.moved && o.part[0] > 0 && o.part[0] < o.part[1] && o.part[1] < o.part[2] && o.part[2] < FM6_PIC, "HALO sound %d: its picture (top %d, parts %d %d %d)", s, mx, o.part[0], o.part[1], o.part[2]);
+        for (int k = 0; k < 4; k++) {
+            float t = 0.0f; int up = 1; for (int x = 1; x < 128; x++) { float v = fm6_adsr_at(&o, k, x); up &= v >= t * 0.999f; t = v; }
+            CHECK(up && o.own[k] >= 1 && o.own[k] <= 127 && fabsf(fm6_adsr_at(&o, k, 0) - fm6_adsr_at(&o, k, o.own[k])) < 0.001f * t + 0.01f, "HALO sound %d: knob %d, its scale (own %d)", s, k + 1, o.own[k]);
+        }
+        for (int i = 0; i < 4; i++) {                         /* REL: 40 dB in the time shown */
+            static const uint8_t R[4] = { 20, 45, 80, 120 }; adsr_note(s, 3, R[i], &o);
+            float want = 0.5f * fm6_adsr_at(&o, 3, R[i]) * 0.001f, got = rel_time(s, R[i]);
+            if (s != 5 && (s || i < 3)) CHECK(got > 0.6f * want - 0.03f && got < 1.7f * want + 0.05f, "HALO sound %d: REL %d: 20 dB in %.3f s, %.3f shown", s, R[i], got, want);   /* (5: over before the key; 0: its layers beat, 3 s a turn) */
+        }
+    }
+    static const uint8_t H[5] = { 1, 2, 5, 6, 7 };            /* (not 0 3 4: their layers beat, 3 s a turn) */
+    for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++) {   /* ATK: within 2 dB of its top in the time shown; heard from its start */
+        static const uint8_t A[4] = { 45, 75, 105, 127 }; static float l[1500]; adsr_note(H[i], 0, A[j], &o); if (A[j] < o.own[0]) continue;
+        const float W = 4.0f * MS; float want = fm6_adsr_at(&o, 0, A[j]), top = 0.0f; int n = (int)gb_minf(1.6f * want / W + 25.0f, 1500.0f), up = 0, on = 0;   /* (4 blocks: a turn and a half of C4) */
+        for (int b = 0; b < n; b++) { l[b] = adsr_level(4); top = gb_maxf(top, l[b]); }
+        while (up < n && l[up] < 0.75f * top) up++;
+        while (on < n && l[on] < 0.03f * top) on++;
+        CHECK((float)up * W > 0.6f * want - 8.0f && (float)up * W < 1.4f * want + 16.0f && (float)on * W < 0.15f * want + 16.0f, "HALO sound %d: ATK %d: up in %.0f ms, %.0f shown, heard from %.0f", H[i], A[j], (float)up * W, want, (float)on * W);
+    }
+    /* a note held on the organ: SUS down, up: there in 0.3 s, no step; DEC and SUS at 0: silent; the tail takes REL at once */
+    gb_patch *p = adsr_note(6, 0, 0, &o); float ms0, ms1, pk; run(400, 0, 0); run(100, &ms0, &pk); float l0 = adsr_level(20);
+    gb_patch_set(p, SP_X2, 40); run(200, &ms1, &pk); float l1 = adsr_level(20);
+    CHECK(l1 > 0.2f * l0 && l1 < 0.45f * l0 && ms1 <= 1.05f * ms0, "HALO: SUS 40 on a note held: %.3f of its level (a step %.4f, %.4f before)", l1 / l0, ms1, ms0);
+    gb_patch_set(p, SP_X2, 0); run(200, &ms1, &pk); float l2 = adsr_level(20);
+    CHECK(l2 > 0.95f * l0 && l2 < 1.05f * l0 && ms1 <= 1.05f * ms0, "HALO: SUS back to the sound's own on a note held: %.3f (a step %.4f, %.4f before)", l2 / l0, ms1, ms0);
+    gb_patch_set(p, SP_REL, 127); run(2, 0, 0); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 1, 60); run(300, 0, 0); float l3 = adsr_level(4);
+    gb_patch_set(p, SP_REL, 30); run(200, 0, 0); float l4 = adsr_level(4);
+    CHECK(l3 > 0.5f * l0 && l4 < 0.02f * l0, "HALO: REL on a tail: %.3f, then %.4f of the note", l3 / l0, l4 / l0);
+    /* a save: the flash is off, the value waits, the note goes on */
+    p = adsr_note(6, 0, 0, &o); run(400, 0, 0); l0 = adsr_level(20);
+    gb_flash_ok = 0; gb_patch_set(p, SP_X2, 1); run(200, 0, 0); l1 = adsr_level(20); gb_flash_ok = 1; run(300, 0, 0); l2 = adsr_level(20);
+    CHECK(fabsf(l1 - l0) < 0.05f * l0 && l2 < 0.02f * l0, "HALO: SUS 1 during a save: %.3f, after it %.3f", l1 / l0, l2 / l0);
 }
 /* 3.3.6: a note's pitch, from the output's autocorrelation (the strongest lag past the first dip) */
 static double pitch_of(int eng, int e0, int note)
@@ -1526,7 +1580,7 @@ static void ends_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test(); fm6_release_test(); ends_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test(); fm6_release_test(); fm6_adsr_test(); ends_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }

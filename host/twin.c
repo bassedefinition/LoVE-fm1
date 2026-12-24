@@ -843,6 +843,8 @@ static void sc_kitsheet(void)
     choose_preset(1); wait_ms(300);
     EXPECT(dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == 1 && preset_of[0] == SM_BASE && kply[3] == 4, "PRESETS: not KIT on the slot (%d %d)", gb_ev(&S.trk[0].patch, 0), preset_of[0]);
     shot("kitsheet-sounds");
+    { float g = S.trk[0].patch.gain; save_project(0); wait_saved(5000); load_project(0); wait_ms(300);   /* (until 5.82 it came back 3.5 dB down) */
+      EXPECT(preset_of[0] == SM_BASE && dust_kit(&S.trk[0].patch) && S.trk[0].patch.gain == g, "the KIT after the project opened: sound %d, level %.3f (%.3f)", preset_of[0], (double)S.trk[0].patch.gain, (double)g); }
 }
 /* (5.40, Loup: "quand tu changes la source ça change le mode") DUST's MODE kept: a break of yours (2 zones, as the editor sends
  * one) on SLICE stays SLICE; SOURCE turned on SLICE and KIT stays in its MODE; MODE keeps the slot; the MODE saved with the sound */
@@ -2176,24 +2178,87 @@ static void dumpv(const char *tag)
     if (tv.page == UI_LAYER || tv.page == UI_PUNCH || tv.page == UI_MENU) { printf(" tiles:"); for (int i = 0; i < 16; i++) if (tv.tile[i].text[0]) printf(" %d:%s", i + 1, tv.tile[i].text); }
     printf("  [page %d sticky %d]\n", tv.page, sticky);
 }
-/* (LoVE, Loup) HALO's ADSR on the FM-1: ENV again; 0 is the sound's own; heard, kept with the project; the other tracks have no such page */
 /* (the tail 0.7 s after the key, as a share of the note held) */
-static double halo_tail(void) { keydown(5); wait_ms(1200); double h = peak_over(200); keyup(5); wait_ms(700); double p = peak_over(200); wait_ms(2500); printf("[%8.3f]    held %.5f, 0.7 s after the key %.5f\n", tw_s(), h, p); return h > 0 ? p / h : 0; }
+/* what is left of HALO's note 0.6 to 1.1 s after its key (its voices' level, the most: its layers beat; not the reverb's) */
+static double halo_lv(int ms) { float l = 0; for (; ms > 0; ms -= 10) { for (int i = 0; i < GB_NVOICE; i++) if (S.v[i].state != V_FREE && S.v[i].track == 1) l = gb_maxf(l, S.v[i].level); wait_ms(10); } return l; }
+static double halo_tail(void) { keydown(5); wait_ms(1000); double h = halo_lv(500); keyup(5); wait_ms(600); double p = halo_lv(500); wait_ms(2500); printf("[%8.3f]    held %.5f, 0.6 s after the key %.5f\n", tw_s(), h, p); return h > 0 ? p / h : 0; }
+/* (LoVE, Loup 2026-12-24: "quand on touche on voit l'ADSR plutôt que des faders") HALO's ADSR: ENV opens it, on the sound's own
+ * curve and times; each knob from the sound's place, back on it untouched; heard at once on a note held; a controller's fader shows
+ * the same page over any other, also from the keyboard's channel; recorded, kept with the project; no such page on the others */
+static void trs3(uint8_t st, uint8_t a, uint8_t b); static void trs_sweep(int ch, int cc, int a, int b);
+static const char *const ADSR_N[4] = { "ATK", "DEC", "SUS", "REL" };
+static int adsr_shown(int hot) { int ok = V.page == UI_ENV; for (int i = 0; i < 4; i++) ok &= V.knob[i].label && !strcmp(V.knob[i].label, ADSR_N[i]) && (hot < 0 || V.knob[i].hot == (i == hot)); return ok; }
 static void sc_haloadsr(void)
 {
+    static const int8_t K[4] = { SP_X0, SP_X1, SP_X2, SP_REL }; static const uint8_t CC[4] = { 108, 109, 110, 50 };
+#define PLACE(i) ((int)(base[1][K[i]] * 127.0f + 0.5f))
     boot_wait(); new_project(0); wait_ms(300); trk = 1; wait_ms(100); gb_patch_set(&S.trk[1].patch, SP_E7, 3); base_of_track(1); wait_ms(100);
-    tap(B_HOME); wait_ms(200); tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV && !strcmp(V.knob[0].label, "MOTION") && !strcmp(V.knob[1].label, "VELO"), "ENV: not MOTION VELO"); shot("halo-env");
-    tap(B_ENV); wait_ms(200); static const char *const N[4] = { "ATK", "DEC", "SUS", "REL" };
-    EXPECT(sticky == PG_HADSR, "ENV again: page %d", sticky);
-    for (int i = 0; i < 4; i++) EXPECT(V.knob[i].label && !strcmp(V.knob[i].label, N[i]) && !strcmp(V.knob[i].value, "0"), "knob %d: %s %s", i + 1, V.knob[i].label ? V.knob[i].label : "-", V.knob[i].value);
-    shot("halo-adsr"); double a = halo_tail();
-    turn(ENC_KNOB1 + 3, 1); wait_ms(100); EXPECT(!strcmp(V.knob[3].value, "+1"), "REL a click: %s", V.knob[3].value); turn(ENC_KNOB1 + 3, -1); wait_ms(100); EXPECT(!strcmp(V.knob[3].value, "0"), "REL back: %s", V.knob[3].value);
-    turn(ENC_KNOB1 + 3, 45); wait_ms(1500); double b = halo_tail(); turn(ENC_KNOB1, 25); wait_ms(1500); shot("halo-adsr-long");
-    EXPECT(b > 2 * a, "REL not heard: %.3f of the note, %.3f before", b, a);
-    for (int i = 0; i < 4; i++) turn(ENC_KNOB1 + i, -200); wait_ms(200); EXPECT(!strcmp(V.knob[3].value, "-59") && !strcmp(V.knob[0].value, "-63"), "their low ends: %s %s", V.knob[0].value, V.knob[3].value);
-    check_project_roundtrip("HALO's ADSR");
-    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENVDEST, "ENV a third time: page %d", sticky); tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV, "ENV round: page %d", sticky);
-    for (int t = 0; t < NTRK; t += 2) { tap(B_HOME); trk = t; wait_ms(100); for (int i = 0; i < 4; i++) { tap(B_ENV); wait_ms(150); EXPECT(sticky != PG_HADSR, "track %d has HALO's ADSR", t); } }
+    tap(B_HOME); wait_ms(200); tap(B_ENV); wait_ms(200);
+    EXPECT(sticky == PG_HADSR && adsr_shown(-1) && V.ev_on == 1, "ENV: not the ADSR (page %d)", sticky);
+    for (int i = 0; i < 4; i++) EXPECT(V.knob[i].own && V.knob[i].bar == V.knob[i].own - 1, "%s: not at the sound's place (%d, %d)", ADSR_N[i], V.knob[i].bar, V.knob[i].own);
+    shot("halo-adsr");
+    { static uint8_t rep[700]; uint8_t t = 1; uint32_t rn = 0; int ok = tw_ed(ED_SOUND, &t, 1, rep, &rn, 2000) == ED_SOUND && rn == 20 + 2 * GB_NPARAM + 20;   /* (the web editor: the same four) */
+      for (int i = 0; i < 4 && ok; i++) ok = rep[20 + 2 * GB_NPARAM + 5 * i] == HP.own[i]; EXPECT(ok, "the editor: not the sound's own ADSR (%u bytes)", (unsigned)rn); }
+    for (int i = 0; i < 4; i++) {                        /* a click off the sound's own, and back: untouched again */
+        int own = HP.own[i], d = own > 120 ? -1 : 1; char was[10]; strcpy(was, V.knob[i].value);
+        turn(ENC_KNOB1 + i, d); wait_ms(100); EXPECT(PLACE(i) == own + d + (i == 3 && own + d == 60 ? d : 0) && V.ev_on == 2, "%s a click: %d from %d", ADSR_N[i], PLACE(i), own);
+        turn(ENC_KNOB1 + i, -d); wait_ms(100); EXPECT(PLACE(i) == (i == 3 ? 60 : 0) && V.ev_on == 1 && !strcmp(V.knob[i].value, was), "%s back: %d %s (%s)", ADSR_N[i], PLACE(i), V.knob[i].value, was);
+    }
+    turn(ENC_KNOB1 + 3, -80); wait_ms(100);              /* REL all its way: every place, never 60 (the sound's own) */
+    { int at = PLACE(3), bad = 0, n = 0; EXPECT(at == 1, "REL down: %d", at); while (n++ < 300 && PLACE(3) < 127 && !(PLACE(3) == 60 && HP.own[3] == 127)) { turn(ENC_KNOB1 + 3, 1); int x = PLACE(3), y = x == 60 ? HP.own[3] : x; bad += y <= at || y > at + 4 + (at < 60 && y > 60); at = y; } EXPECT(at == 127 && !bad, "REL's way up: %d, %d bad steps", at, bad); }
+    while (PLACE(3) > 95) turn(ENC_KNOB1 + 3, -1);
+    double b = halo_tail(); gb_patch_set(&S.trk[1].patch, SP_REL, 60); base_of_track(1); double a = halo_tail(); EXPECT(b > 0.05 && a < 0.01, "REL at 95: %.3f of the note left after 0.6 s, %.3f before", b, a);
+    keydown(5); wait_ms(1500); double h0 = peak_over(200); turn(ENC_KNOB1 + 2, -30); wait_ms(100); double h1 = peak_over(200); shot("halo-adsr-sus"); turn(ENC_KNOB1 + 2, 60); wait_ms(100); double h2 = peak_over(200); keyup(5); wait_ms(800);
+    EXPECT(h1 < 0.8 * h0 && h2 > 1.1 * h1, "SUS on a note held: %.4f, down %.4f, up %.4f", h0, h1, h2);
+    turn(ENC_KNOB1, 25); turn(ENC_KNOB1 + 3, 25); wait_ms(100); shot("halo-adsr-long"); check_project_roundtrip("HALO's ADSR");
+    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV && !strcmp(V.knob[0].label, "MOTION") && !strcmp(V.knob[1].label, "VELO"), "ENV again: page %d", sticky); shot("halo-env");
+    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENVDEST, "ENV a third time: page %d", sticky); tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_HADSR, "ENV round: page %d", sticky);
+    /* the MiniLab's faders, over HOME */
+    for (int i = 0; i < 4; i++) gb_patch_set(&S.trk[1].patch, K[i], i == 3 ? 60 : 0); base_of_track(1); tap(B_HOME); wait_ms(200); int home = V.page;
+    for (int i = 0; i < 4; i++) {
+        int own = halo_pic(1)->own[i]; trs3(0xBB, CC[i], 64); EXPECT(PLACE(i) == (i == 3 ? 60 : 0), "CC %d: the first message moved %s", CC[i], ADSR_N[i]);
+        trs3(0xBB, CC[i], own < 100 ? 70 : 58); EXPECT(own < 100 ? HP.at[i] >= own : HP.at[i] <= own, "CC %d: %s went back (%d from %d)", CC[i], ADSR_N[i], HP.at[i], own);
+        wait_ms(400); trs_sweep(11, CC[i], own < 100 ? 70 : 58, 90); wait_ms(60); EXPECT(adsr_shown(i) && V.ev_on == 2, "CC %d: not the ADSR, %s lit (page %d)", CC[i], ADSR_N[i], V.page);
+        if (i == 0) shot("halo-adsr-fader");
+        trs_sweep(11, CC[i], 90, 127); EXPECT(HP.at[i] == 127 || (own == 127 && !HP.moved), "CC %d at its top: %d", CC[i], HP.at[i]); trs_sweep(11, CC[i], 127, 0); EXPECT(HP.at[i] == 1, "CC %d down: %d", CC[i], HP.at[i]); trs_sweep(11, CC[i], 0, 80);
+    }
+    trs_sweep(11, 43, 20, 60); wait_ms(60); EXPECT(V.page == UI_ENV && !adsr_shown(-1), "MOTION with the ADSR: page %d", V.page); shot("halo-adsr-motion");
+    wait_ms(1700); EXPECT(V.page == home, "HOME not back: %d", V.page);
+    trs_sweep(11, 108, 80, 60); wait_ms(60); EXPECT(adsr_shown(0), "the ADSR again"); tap(B_EDIT); wait_ms(100); EXPECT(V.page != UI_ENV, "a button pressed: the ADSR still there");
+    /* the same faders on the keyboard's channel (a program whose channel was not set); its transport as it was */
+    { float x = base[1][SP_X0], y = base[1][SP_X1]; trs_sweep(0, 108, 60, 20); trs_sweep(0, 109, 80, 30); EXPECT(base[1][SP_X0] < x - 0.1f && base[1][SP_X1] < y - 0.1f, "CC 108 109 on channel 1: %.2f %.2f from %.2f %.2f", base[1][SP_X0], base[1][SP_X1], x, y);
+      EXPECT(!Q.recording && !recording_armed && !countin && !Q.playing, "a fader pressed REC");
+      trs_sweep(0, 109, 30, 80); wait_ms(300); x = base[1][SP_X0]; y = base[1][SP_X1]; float bpm = Q.bpm;   /* (the faders at rest at 20 and 80: the buttons that have their CC) */
+      for (int i = 0; i < 4; i++) { trs3(0xB0, 109, 127); wait_ms(60); trs3(0xB0, 109, 0); wait_ms(340); }
+      EXPECT(Q.bpm > 130 && Q.bpm < 142 && Q.bpm != bpm, "TAP over a fader at rest: %.1f", (double)Q.bpm); trs3(0xB0, 108, 127); trs3(0xB0, 108, 0); wait_ms(100);
+      EXPECT(Q.recording || recording_armed || countin, "REC over a fader at rest: nothing"); EXPECT(base[1][SP_X0] == x && base[1][SP_X1] == y, "REC, TAP moved ATK, DEC"); tap(B_REC); wait_ms(200); if (Q.playing) tap(B_PLAY);
+      trs3(0xB0, 109, 81); trs3(0xB0, 109, 88); EXPECT(base[1][SP_X1] > y && !Q.recording && !recording_armed, "the DEC fader after TAP: %.2f from %.2f", (double)base[1][SP_X1], (double)y);
+      trs_sweep(0, 108, 20, 127); trs_sweep(0, 108, 126, 100); EXPECT(!Q.recording && !recording_armed && !countin && base[1][SP_X0] > 0.6f, "ATK to its top pressed REC (%.2f)", (double)base[1][SP_X0]); }
+    { static const uint8_t C[5] = { 73, 75, 47, 48, 49 }, P[5] = { SP_X0, SP_X1, SP_X0, SP_X1, SP_X2 };   /* (ATTACK, DECAY of any controller; the values' own numbers) */
+      for (int i = 0; i < 5; i++) { float o = base[1][SP_ATK]; trs_sweep(11, C[i], 90, 0); float x = base[1][P[i]]; trs_sweep(11, C[i], 0, 90); EXPECT(base[1][P[i]] > x + 0.3f && base[1][SP_ATK] == o, "CC %d: %.2f from %.2f", C[i], (double)base[1][P[i]], (double)x); } }
+    /* DUST as an instrument: its ADSR too */
+    trs_sweep(10, 15, 0, 60); wait_ms(60); EXPECT(trk == 0 && S.trk[0].patch.engine != ENG_SAMPLE ? 1 : adsr_shown(0), "DUST's ATK: page %d", V.page); shot("dust-adsr-fader");
+    /* recorded (MOTION REC), a step's lock: from the sound's own, REL never on 60 */
+    select_track(1); new_project(0); wait_ms(200); select_track(1); seq_step_toggle(&Q, 1, 0, 60, 100); tap(B_HOME); tap(B_ENV); wait_ms(200); if (sticky != PG_HADSR) { tap(B_ENV); wait_ms(100); }
+    tap(B_REC); wait_ms(100); if (!Q.playing) tap(B_PLAY); wait_ms(200); for (int i = 0; i < 8; i++) { turn(ENC_KNOB1, 2); wait_ms(120); }
+    { const seq_pat *p = &Q.t[1].pat[Q.t[1].cur]; EXPECT(p->nlock > 2 && seq_lock_get(&Q, 1, 0, SP_X0) >= -1, "ATK not recorded: %d locks", p->nlock); tap(B_PLAY); wait_ms(200); if (Q.recording || recording_armed) tap(B_REC); seq_undo(&Q); }
+    { int seen = 0, none = 0; lock_param = SP_E4; for (int i = 0; i < 80; i++) { const int8_t *ls = LOCKABLE; int nl = (int)sizeof LOCKABLE, j = 0; while (j < nl && ls[j] != lock_param) j++; for (int n = nl; n--; ) { j = (j + 1) % nl; if (lock_name(ls[j])[0]) break; } lock_param = ls[j]; none += !lock_name(lock_param)[0]; for (int k = 0; k < 4; k++) seen |= (lock_param == K[k]) << k; } EXPECT(seen == 15 && !none, "a step's locks: the ADSR %x, %d without a name", seen, none); }
+    for (int i = 0; i < 4; i++) { int o = lock_own(1, K[i]); EXPECT(gb_iv((float)o / 255.0f, 0, 127) == halo_pic(1)->at[i], "%s's lock starts at %d, the sound at %d", ADSR_N[i], o, HP.at[i]); }
+    select_track(1); tap(B_HOME); tap(B_ENV); wait_ms(100); if (sticky != PG_HADSR) { tap(B_ENV); wait_ms(100); if (sticky != PG_HADSR) tap(B_ENV); }
+    { static const uint8_t T[6] = { 0, 1, 2, 3, 1, 0 }, PG[4] = { PG_ENV, PG_HADSR, PG_ENV, PG_DAMP }; EXPECT(sticky == PG_HADSR, "ENV on HALO: page %d", sticky);
+      for (int i = 0; i < 6; i++) { select_track(T[i]); wait_ms(100); EXPECT(sticky == PG[T[i]], "track %d chosen with the envelope open: page %d", T[i], sticky); } }
+    for (int t = 0; t < NTRK; t++) if (t != 1) { select_track(1); tap(B_HOME); tap(B_ENV); tap(B_HOME); select_track(t); wait_ms(100); tap(B_ENV); wait_ms(150); EXPECT(sticky == (t == 3 ? PG_DAMP : PG_ENV), "track %d: ENV opens page %d", t, sticky);
+        for (int i = 0; i < 3; i++) { tap(B_ENV); wait_ms(100); EXPECT(sticky != PG_HADSR, "track %d has HALO's ADSR", t); } }
+    /* a voice of HALO's factory bank and its ADSR, back with the project (until 5.82 its number was refused: the INIT voice) */
+    select_track(1); snd_load(HB_BASE + 30); wait_ms(100); tap(B_HOME); tap(B_ENV); wait_ms(100); turn(ENC_KNOB1, 9); wait_ms(100);
+    { int at = PLACE(0), was = preset_of[1]; float g = S.trk[1].patch.gain; char nm[11]; strcpy(nm, snd_name(HB_BASE + 30)); keydown(5); wait_ms(1200); double a = peak_over(200); keyup(5); wait_ms(1500);
+      save_project(0); wait_saved(5000); select_track(1); snd_load(HB_BASE + 1); wait_ms(100); load_project(0); wait_ms(500); select_track(1); keydown(5); wait_ms(1200); double b = peak_over(200); keyup(5);
+      EXPECT(was == -(HB_BASE + 30) - 2 && preset_of[1] == was && trk_bank(1) == FB_NBK && PLACE(0) == at && S.trk[1].patch.gain == g, "%s after the project opened: sound %d (%d), ATK %d (%d), gain %.2f (%.2f)", nm, preset_of[1], was, PLACE(0), at, (double)S.trk[1].patch.gain, (double)g);
+      EXPECT(a > 0.001 && fabs(b / a - 1.0) < 0.1, "%s after the project opened: %.4f, %.4f before", nm, b, a);
+      snd_load(LP_BASE + 7); g = S.trk[1].patch.gain; wait_ms(100); int c = (Q.t[1].cur + 1) % SEQ_NPAT; ps_take(&PS, 1, c, &S.trk[1].patch, base[1], preset_of[1]); PS.s[1][c].gain = 750;   /* (a clip as 5.82 kept it) */
+      save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
+      EXPECT(preset_of[1] == LP_BASE + 7 && S.trk[1].patch.gain == g && PS.s[1][c].preset == LP_BASE + 7 && PS.s[1][c].gain == 1000, "a DX7 pad after the project opened: sound %d, level %.2f (%.2f), its clip's %d", preset_of[1], (double)S.trk[1].patch.gain, (double)g, PS.s[1][c].gain); }
+#undef PLACE
 }
 static void sc_tour(void)
 {
@@ -4246,7 +4311,7 @@ static void sc_omni(void)
     /* ENV, LFO held: minor, 7th; let go: no page opened; tapped alone: their pages */
     press(B_ENV); keydown(3); EXPECT(om_type == 1, "ENV: type %d", om_type); keyup(3); release(B_ENV); wait_ms(100); EXPECT(sticky == PG_OMNI, "ENV opened a page");
     press(B_ENV); press(B_LFO); keydown(3); EXPECT(om_type == 4, "ENV LFO: type %d", om_type); keyup(3); release(B_ENV); release(B_LFO); wait_ms(100); EXPECT(sticky == PG_OMNI, "ENV LFO opened a page");
-    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV, "ENV alone: not its page"); tap(B_HOME); wait_ms(100);
+    tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_HADSR, "ENV alone: not its page"); tap(B_HOME); wait_ms(100);
     for (int i = 0; i < 4 && sticky != PG_OMNI; i++) { tap(B_SEL); wait_ms(200); }
     /* HOLD: the chord stays, another replaces it, the same again stops it */
     turn(ENC_KNOB2, 1); tapkey(3); EXPECT(om_heard() == 4, "HOLD: %d notes", om_heard()); tapkey(8); EXPECT(om_heard() == 4 && om_root == 2 && om_type == 1, "HOLD, Dm: %d notes", om_heard());

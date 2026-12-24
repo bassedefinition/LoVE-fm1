@@ -257,12 +257,16 @@ static void column(const ui_view *v, int c)
     uint16_t vc = hot(v, c) ? HOT : C_HI;
     if (k->value[0] == '-' && k->value[1] == '-') vc = C_DIM;
     ts(x0, Y_LABEL, cut(b, k->label, 6, 54), C_GRAY);
-    if (wm(k->value) <= 53) tm(x0, Y_VALUE - 1, k->value, vc);   /* (4.0.1: the value larger where it fits) */
+    int n = 0; while (k->value[n] && !(k->value[n] >= 'a' && k->value[n] <= 'z')) { b[n] = k->value[n]; n++; }
+    b[n] = 0;                                              /* (LoVE) its unit (ms, s, k, dB: the large type has no small letters) */
+    int w = wm(b), uw = k->value[n] ? 1 + ws(k->value + n) : 0;
+    if (w + uw <= 54) { tm(x0, Y_VALUE - 1, b, vc); if (uw) ts(x0 + w + 1, Y_VALUE + 1, k->value + n, vc == HOT ? HOT : C_GRAY); }   /* (4.0.1: the value larger where it fits) */
     else ts(x0, Y_VALUE + 1, cut(b, k->value, 9, 53), vc);
     if (k->bar >= 0) {
         int gy = Y_GAUGE, fx = k->bar * 52 / 100;
         rect(x0, gy + 1, 52, 1, C_LINE);
         rect(x0, gy, fx, 3, vc == C_DIM ? C_DIM : dimc(tc));
+        if (k->own) rect(x0 + (k->own - 1) * 52 / 100, gy - 1, 1, 5, C_GRAY);   /* (LoVE) where the sound itself is */
         rect(x0 + fx, gy - 1, 1, 5, vc == C_DIM ? C_HI : vc);
     }
 }
@@ -482,14 +486,43 @@ static void graph_drums(const ui_view *v, uint16_t c)
     }
     stroke2(h, 112, 8, yb, c);
 }
-/* (LoVE, design-lead) the synths' ADSR and LFO drawn as the drums' pictures: 112 columns, one 2 px stroke over a faint fill */
+/* (LoVE, Loup 2026-12-24: "quand on touche on voit l'ADSR plutot que des faders") an envelope's 112 columns, its parts A D S R
+ * (at, dc, rl: where the last three begin): one 2 px stroke over a faint fill, the parts of the knobs being turned lit, on their
+ * length of the base line too; h0: the sound's own under it, once a knob has left it */
+static void env_draw(const ui_view *v, const uint8_t *h, const uint8_t *h0, int at, int dc, int rl, uint16_t c)
+{
+    static const char N[4][4] = { "ATK", "DEC", "SUS", "REL" };
+    int yb = Y_GRAPH + 108, e[5] = { 0, at, dc, rl, 112 }, lit = 0;
+    for (int k = 0; k < 4; k++) if (hot(v, k) && v->knob[k].label) for (int j = 0; j < 4; j++) {
+        const char *l = v->knob[k].label; int i = 0; while (i < 3 && l[i] == N[j][i]) i++;
+        if (i == 3 && !l[3]) lit |= 1 << j;
+    }
+    rect(8, yb + 2, 224, 1, C_LINE);
+    for (int j = 0; j < 4; j++) {
+        if (j) rect(8 + 2 * e[j], yb + 2, 1, 4, C_DIM);
+        if ((lit >> j) & 1) rect(8 + 2 * e[j], yb + 2, 2 * (e[j + 1] - e[j]), 2, HOT);
+    }
+    uint16_t fill = gfx_mix(BG, c, 7u), fill1 = gfx_mix(BG, c, 12u), own = gfx_mix(BG, c, 15u);
+    int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th); int lo = yb - ty, hi = lo - th;   /* (this tile's heights over the base: the rest is not its own) */
+    for (int k = 0, j = 0; k < 112; k++) {
+        while (j < 3 && k >= e[j + 1]) j++;
+        int x = 8 + 2 * k, in = (lit >> j) & 1;
+        if (x + 2 <= tx || x >= tx + tw) continue;
+        if (lo > 0 && h[k] - 2 > hi) rect(x, yb - h[k] + 2, 2, h[k] - 2, in ? fill1 : fill);
+        for (int g = h0 ? 0 : 1; g < 2; g++) {             /* (each column's stroke joined to the one before: a part's first step is its own) */
+            const uint8_t *q = g ? h : h0; int p = k ? q[k - 1] : 0, n = q[k], t = p > n ? p : n, b = p < n ? p : n;
+            if (t && t > hi && b - 2 < lo) rect(x, yb - t, 2, t - b + (g ? 2 : 1), g ? in ? HOT : c : own);
+        }
+    }
+}
+/* the synths' ADSR (design-lead: as the drums' pictures): HALO's as it is heard (ev), else drawn from its four values */
 static void graph_adsr(const ui_view *v, uint16_t c)
 {
     if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
-    int yb = Y_GRAPH + 108, at = 2 + v->prm[SP_ATK] * 26 / 100, dc = 3 + v->prm[SP_DEC] * 26 / 100, rl = 3 + v->prm[SP_REL] * 28 / 100;
+    if (v->ev_on) { env_draw(v, v->ev[0], v->ev_on > 1 ? v->ev[1] : 0, v->ev_part[0], v->ev_part[1], v->ev_part[2], c); return; }
+    int at = 2 + v->prm[SP_ATK] * 26 / 100, dc = 3 + v->prm[SP_DEC] * 26 / 100, rl = 3 + v->prm[SP_REL] * 28 / 100;
     int sus = v->prm[SP_SUS] * 256 / 100, rs = 112 - rl, l = 0;
     uint8_t h[112];
-    rect(8, yb + 2, 224, 1, C_LINE);
     for (int k = 0; k < 112; k++) {                        /* (attack straight; decay and release fall as the voice does) */
         if (k < at) l = 256 * (k + 1) / at;
         else if (k < at + dc) l = sus + (256 - sus) * (at + dc - k - 1) * (at + dc - k - 1) / (dc * dc);
@@ -497,7 +530,7 @@ static void graph_adsr(const ui_view *v, uint16_t c)
         else l = sus * (112 - k - 1) * (112 - k - 1) / (rl * rl);
         h[k] = (uint8_t)(l * 92 / 256);
     }
-    stroke2(h, 112, 8, yb, c);
+    env_draw(v, h, 0, at, at + dc, rs, c);
 }
 static void graph_lfo(const ui_view *v, uint16_t c)
 {

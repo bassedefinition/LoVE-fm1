@@ -177,7 +177,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
        PG_ROLL,                                           /* (LoVE 5.48, the controls map) PULSE: ARP 1, ROLL's RATE (ARP held + a key: it repeats) */
        PG_GROOVE,                                         /* (LoVE, Loup) PULSE: SEQ 3, each sound's own SWING (seq nsw) */
        PG_OMNI, PG_OMNI2,                                  /* (LoVE, Loup) HALO: SEL 3, 4, its split keyboards (app/harmony.h OMNI) */
-       PG_HADSR,                                          /* (LoVE, Loup) HALO: ENV 2, an ADSR over the sound's own envelope */
+       PG_HADSR,                                          /* (LoVE, Loup) HALO: ENV, an ADSR over the sound's own envelope */
        PG_NPG };
 /* (4.0) each button's pages, in SLOOP 2.8.5's order: tapped again, the next; SELECT, the previous / next (it stops at
  * the ends). PG_PLAY (3.x's PLUS) is gone: its values went where SLOOP 2.8.5 has them (GLMOD to VOICE, TYPE to
@@ -186,7 +186,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
  * SYSTEM in the MENU only (GLO's is SYNC now); GLO > DRUMS gone (the mixer is HOME's) */
 static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2 },
                      GRP_FX[7] = { PG_PUNCH, PG_FX, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },   /* (audit 5.48, Loup: FILT gone, the track filter is PUNCH's KNOB 1) */   /* (5.47, Loup: the sends and FILTER back, as in 5.35; also on GLO's MIX) */
-                     GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[3] = { PG_ENV, PG_HADSR, PG_ENVDEST },
+                     GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[3] = { PG_HADSR, PG_ENV, PG_ENVDEST },   /* (LoVE, Loup 2026-12-24: HALO's ADSR first, then its MOTION VELO) */
                      GRP_SEL[4] = { PG_SEL, PG_SEL2, PG_OMNI, PG_OMNI2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
                      GRP_GLO[9] = { PG_MIX, PG_MUTE, PG_GLOBAL, PG_MASTER, PG_GLUE, PG_COLOR, PG_DUCK, PG_TEX1, PG_TEX2 },   /* (5.48, the controls map: DUCK TEXTURE from the MENU) */   /* (5.46, Loup: HOME's view kept as it was; the 4-track mix live on GLO; the mutes: GLO held) */
                      GRP_SAVE[5] = { PG_SONG, PG_PROJ, PG_USER, PG_SAVEPAT, PG_TOOLS },   /* (LoVE 5.27) LAUNCH first, from anywhere */
@@ -287,8 +287,23 @@ static int trk;                                                        /* (the t
 static const char *const N_ACIDF[3] = { "DIODE", "PURE", "ANALOG" };
 static const pdesc ACID_FLT = { "FILTER", PF_LIST, 3, N_ACIDF };
 #define ACID_NOENV(pg) (S.trk[trk].patch.engine == ENG_ACID && (pg) == PG_ENVDEST)   /* (LoVE) the 303, HALO: their own envelopes */   /* (LoVE) the 303: its own envelopes */
-#define HALO_ADSR(k) ((k) == SP_REL || ((k) >= SP_X0 && (k) <= SP_X2))   /* (LoVE) HALO's ADSR values; their middle, untouched (0 reads so too: fm6_make) */
-#define HALO_MID(k) ((k) == SP_REL ? 60 : 64)
+/* (LoVE, Loup 2026-12-24) HALO's ADSR (engine/fm6.h): value pi's place on the page, 0..3 (-1: another value); its picture and
+ * the sound's own times, kept (worked out again when a value or the sound changes); what is stored for place to (the
+ * sound's own place: untouched; REL's 60 is its untouched too, never stored for 60) */
+static int halo_k(int engine, int pi) { return engine != ENG_FM6 ? -1 : pi == SP_REL ? 3 : pi >= SP_X0 && pi <= SP_X2 ? pi - SP_X0 : -1; }
+static fm6_pic HP;
+COLD static const fm6_pic *halo_pic(int t)
+{
+    uint8_t x[4]; for (int k = 0; k < 4; k++) x[k] = (uint8_t)fm6_adsr_v(base[t], k);
+    if (!fm6_adsr_pic(t, x, &HP)) { memset(&HP, 0, sizeof HP); HP.t = 255; for (int k = 0; k < 4; k++) HP.own[k] = HP.at[k] = 64; }
+    return &HP;
+}
+COLD static int halo_put(int t, int k, int to, int up)
+{
+    if (k == 3 && to == 60) to += up ? 1 : -1;
+    to = to < 1 ? 1 : to > 127 ? 127 : to;
+    return to == halo_pic(t)->own[k] ? (k == 3 ? 60 : 0) : to;
+}
 COLD static const pdesc *pdesc_of(int engine, int k)
 {
     static const pdesc none = { "", PF_NUM, 0, 0 };
@@ -315,9 +330,9 @@ COLD static const pdesc *pdesc_of(int engine, int k)
                                                             envelopes and pitch (EDIT > 303: ENV DEC; MORE: SLID): these did nothing on it */
     if (engine == ENG_FM6 && (k == SP_ATK || k == SP_DEC || k == SP_SUS || k == SP_EFLT || k == SP_ESHP || k == SP_ESYNC)) return &none;   /* (LoVE, Loup: HALO's obscure knobs) FM6 plays its operators' own envelopes: the ADSR and
                                              what it moves did nothing on it (sound.c: ownenv 1); its pitch envelope stays */
-    if (engine == ENG_FM6 && HALO_ADSR(k)) {                            /* (LoVE, Loup) its ADSR over the sound's own, 0 = as it is */
-        static const pdesc H[4] = { { "ATK", PF_BI, 0, 0 }, { "DEC", PF_BI, 0, 0 }, { "SUS", PF_BI, 0, 0 }, { "REL", PF_BI, 0, 0 } };
-        return &H[k == SP_REL ? 3 : k - SP_X0];
+    if (halo_k(engine, k) >= 0) {                                       /* (LoVE, Loup) its ADSR over the sound's own */
+        static const pdesc H[4] = { { "ATK", PF_TIME, 0, 0 }, { "DEC", PF_TIME, 0, 0 }, { "SUS", PF_PCT, 0, 0 }, { "REL", PF_TIME, 0, 0 } };
+        return &H[halo_k(engine, k)];
     }
     if (k == SP_ESHP || k == SP_LSHP) {                                 /* (LoVE) SLOOP's SHAPE: only HALO's FM6 has one (its feedback) */
         static const pdesc fb = { "FB", PF_BI, 0, 0 };
@@ -328,7 +343,7 @@ COLD static const pdesc *pdesc_of(int engine, int k)
     return d->name ? d : &none;   /* (an engine's own extras, SP_X*, on another engine: no name) */
 }
 /* the values a lock can be on (ALGORITHM, a step held) */
-static const int8_t LOCKABLE[] = { SP_E4, SP_E5, SP_EFLT, SP_ATK, SP_DEC, SP_SUS, SP_REL, SP_E0, SP_E1, SP_E2, SP_E3, SP_E6, SP_E7,
+static const int8_t LOCKABLE[] = { SP_E4, SP_E5, SP_EFLT, SP_ATK, SP_DEC, SP_SUS, SP_X0, SP_X1, SP_X2, SP_REL, SP_E0, SP_E1, SP_E2, SP_E3, SP_E6, SP_E7,
                                    SP_EPIT, SP_ESHP, SP_DIST, SP_LRATE, SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP, SP_GLIDE, SP_DETUNE,
                                    SP_IA, SP_IB, SP_IC, SP_IMIX, SP_SLCR, SP_SLPAT, SP_SLRATE, SP_SLDEPTH,
                                    SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT };
@@ -778,6 +793,7 @@ static void sq_locks(seq_t *s, int t, const seq_lock *lk, int n)
 static void base_from_sound(void) { for (int t = 0; t < NTRK; t++) { mix_held[t] = 0; for (int i = 0; i < GB_NPARAM; i++) base[t][i] = S.trk[t].patch.p[i]; } }   /* (another project: no lock holds its mix yet) */
 COLD static int lock_own(int t, int k)                     /* a lock's starting value: the track's own */
 {
+    int h = halo_k(S.trk[t].patch.engine, k); if (h >= 0) return (halo_pic(t)->at[h] * 255 + 63) / 127;   /* (HALO's ADSR untouched: from the sound's own) */
     if (k < GB_NPARAM) return (int)(base[t][k] * 255.0f + 0.5f);
     int m = k - SEQ_LK_LEVEL; float x = ((mix_held[t] >> m) & 1u) ? mix_own[t][m] : mix_of(t, m)->tgt;
     return (int)((m == 5 ? (x + 1.0f) * 0.5f : x) * 255.0f + 0.5f);
@@ -1191,6 +1207,7 @@ COLD static int group_of(int pg)                 /* the button whose taps go thr
 COLD static const char *pg_word(int pg)
 {
     if (pg == PG_OSC || pg == PG_FILTER) return pg == PG_OSC && dust_slice(&S.trk[trk].patch) ? "SLICE" : gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER];   /* (5.39: SLICE's first page, KIT's) */
+    if (pg == PG_ENV && S.trk[trk].patch.engine == ENG_FM6) return "MOTION";   /* (its envelopes' reach; the ADSR is ENV's first) */
     return is_drum(trk) && pg == PG_ENV ? "KIT 2" : PG_NAME[pg];   /* (PULSE SEL: KIT, KIT 2) */
 }
 /* (LoVE 5.69, Loup: "on sait où on en est") the button's pages, as GLO > MIX's rows: the foot's tabs, the one shown lit */
@@ -1244,7 +1261,7 @@ COLD static const int8_t *params_of(int pg, int t)
 /* a value as SLOOP shows it: its time, its frequency, its semitones, its choice, a percent */
 COLD static char *time_text(char *b, float ms)
 {
-    if (ms < 1000.0f) return put_s(put_u(b, (uint32_t)(ms + 0.5f)), "ms");
+    if (ms < 999.5f) return put_s(put_u(b, (uint32_t)(ms + 0.5f)), "ms");
     uint32_t t = (uint32_t)(ms * 0.01f + 0.5f); char *p = put_u(b, t / 10u); *p++ = '.'; p = put_u(p, t % 10u); return put_s(p, "s");
 }
 COLD static void param_text(char *b, int engine, int pi, float x)
@@ -1255,6 +1272,10 @@ COLD static void param_text(char *b, int engine, int pi, float x)
     int v = gb_iv(x, r->min, r->max);
     (void)tmp;
     char *p = b;
+    if (halo_k(engine, pi) >= 0) {                           /* (LoVE, Loup) HALO's ADSR: real times, SUS of the top */
+        int k = halo_k(engine, pi); float ms = fm6_adsr_at(halo_pic(1), k, k == 3 && v == 60 ? 0 : v);
+        p = k == 2 ? put_u(b, (uint32_t)(ms + 0.5f)) : time_text(b, ms); *p = 0; return;
+    }
     if (engine == ENG_SAMPLE && pi == 2) {                   /* (LoVE) BITS as the bits left (the engine drops value/10 of 16) */
         if (v < 10) put_s(b, "16")[0] = 0; else *put_u(b, (uint32_t)(16 - v / 10)) = 0;
         return;
@@ -1269,7 +1290,7 @@ COLD static void param_text(char *b, int engine, int pi, float x)
         if (engine == ENG_SLICE && pi == 0 && v >= 1 && v <= SMP_NUSR) { p = put_s(b, usr_label(v - 1)); break; }
         p = put_s(b, d->ch && v - r->min < d->n ? d->ch[v - r->min] : "?"); break;
     case PF_PCT: p = put_u(b, (uint32_t)((v - r->min) * 100 / (r->max > r->min ? r->max - r->min : 1))); break;
-    case PF_BI: p = put_i(b, engine == ENG_FM6 && HALO_ADSR(pi) ? (v ? v - HALO_MID(pi) : 0) : v); break;
+    case PF_BI: p = put_i(b, v); break;
     case PF_TIME:
         if (pi == SP_GLIDE && !v) { p = put_s(b, "OFF"); break; }
         if ((pi == SP_ATK || pi == SP_DEC || pi == SP_REL) && gb_pv(S.trk[trk].patch.p, SP_ESYNC)) {   /* a note value */
@@ -1300,8 +1321,15 @@ COLD static void param_text(char *b, int engine, int pi, float x)
     *p = 0;
 }
 /* how far a knob's bar goes: the value over its range, 0..100 */
-COLD static int param_bar(int engine, int pi, float x) { return engine == ENG_FM6 && HALO_ADSR(pi) && x <= 0.0f ? 50 : (int)(x * 100.0f + 0.5f); }
+COLD static int param_bar(int engine, int pi, float x)
+{
+    int k = halo_k(engine, pi), v = (int)(x * 127.0f + 0.5f);
+    if (k >= 0) return ((k == 3 && v == 60) || !v ? halo_pic(1)->own[k] : v) * 100 / 127;   /* (HALO's, untouched: where the sound is) */
+    return (int)(x * 100.0f + 0.5f);
+}
 
+/* HALO's ADSR: where the sound itself is on it, + 1 (0: another value) */
+COLD static uint8_t param_own(int engine, int pi) { int k = halo_k(engine, pi); return (uint8_t)(k < 0 ? 0 : 1 + halo_pic(1)->own[k] * 100 / 127); }
 /* ---------------------------------------------------------------- the stack: what the firmware really used */
 extern uint32_t __stack_low[], __stack_top[];
 #define STACK_MARK 0x5A5AA5A5u
@@ -1332,7 +1360,7 @@ COLD __attribute__((noinline)) static void load_stat(uint32_t halves)
 COLD static void knob(ui_view *v, int i, const char *label, const char *val, int bar, int hot)
 {
     ui_knob *k = &v->knob[i];
-    k->label = label; k->col = 0; k->hot = (uint8_t)hot; k->dial = 1; k->bar = (int8_t)(bar < -1 ? -1 : bar > 100 ? 100 : bar);
+    k->label = label; k->col = 0; k->hot = (uint8_t)hot; k->own = 0; k->dial = 1; k->bar = (int8_t)(bar < -1 ? -1 : bar > 100 ? 100 : bar);
     int j = 0; for (; val[j] && j < (int)sizeof k->value - 1; j++) k->value[j] = val[j];
     k->value[j] = 0;
 }
@@ -1607,6 +1635,50 @@ static int pg_walk(int d);
 COLD static void ft_fit(uint32_t d, int *nb, float *bpm);
 static struct { char nm[12]; uint8_t id, trk, v; int8_t kp; uint32_t at; } sv[4]; static uint32_t sv_at;   /* a controller's controls turned: surf_say */
 static int sv_live(uint32_t now) { return sv_at && (uint32_t)(now - sv_at) < 1500000u * lsb; }
+/* (LoVE, Loup: show what the sound does) the picture value kp of track t is in: HALO's ADSR (as it is heard, engine/fm6.h),
+ * SAMPLE's, its low-pass, the 303's filter (CUT RES) or envelope (SOFT DEC); what it is, 0 none */
+enum { PIC_ADSR = 1, PIC_SHAPE };
+COLD static int pic_of(ui_view *v, int t, int kp)
+{
+    const float *x = base[t]; int e = S.trk[t].patch.engine, f = 0, a = SP_E0, b = SP_E1;
+    if (halo_k(e, kp) >= 0) {
+        const fm6_pic *o = halo_pic(t);
+        v->page = UI_ENV; v->ev_on = (uint8_t)(1 + !!o->moved);
+        for (int k = 0; k < 3; k++) v->ev_part[k] = o->part[k];
+        for (int k = 0; k < FM6_PIC; k++) { v->ev[0][k] = o->y[k]; v->ev[1][k] = o->moved ? o->y0[k] : 0; }
+        return PIC_ADSR;
+    }
+    if (e == ENG_SAMPLE && kp >= SP_ATK && kp <= SP_REL) { v->page = UI_ENV; v->ev_on = 0; return PIC_ADSR; }
+    if (e == ENG_ACID) { if (kp == SP_E0 || kp == SP_E1) f = 1; else if (kp == SP_A_SOFT || kp == SP_E3) { f = 2; a = SP_A_SOFT; b = SP_E3; } }
+    else if (e == ENG_SAMPLE && kp == SP_E4) { f = 1; a = SP_E4; b = -1; }
+    if (!f) return 0;
+    v->shape_kind = (uint8_t)f; v->shape_c = (uint8_t)(f == 2 ? 68 : 0);   /* (the 303 falls exponentially) */
+    v->shape_a = (uint8_t)(x[a] * 100.0f + 0.5f); v->shape_b = (uint8_t)(b < 0 ? 0.0f : x[b] * 100.0f + 0.5f);
+    return PIC_SHAPE;
+}
+/* the controls a controller turns, up to 4 side by side over the page, each in its place (surf_say), over the picture of what
+ * they do; an ADSR's alone: its page as ENV has it, the four, the one turned lit */
+COLD static void surf_view(ui_view *v, uint32_t now)
+{
+    int e = S.trk[trk].patch.engine, all = 1, in[4], on[4];
+    v->page = UI_GENERIC; v->shape_kind = 0; v->om = 0; v->ntab = 0; v->chop_n = 0; v->wave = 0; v->info = 0; v->hot_k = 255;
+    for (int i = 0; i < 4; i++) {
+        in[i] = sv[i].id && (uint32_t)(now - sv[i].at) < 1500000u * lsb;   /* (1.5 s after its last move: gone) */
+        on[i] = in[i] && (uint32_t)(sv_at - sv[i].at) < 300000u * lsb;
+        if (in[i] && (sv[i].trk != trk || sv[i].kp < 0 || pic_of(v, trk, sv[i].kp) != PIC_ADSR)) all = 0;
+    }
+    put_s(v->page_name, v->page == UI_ENV ? "ADSR" : "")[0] = 0;   /* (not the page under it) */
+    for (int i = 0; i < 4; i++) {
+        char b[16]; int t = sv[i].trk, kp = sv[i].kp, x = sv[i].v * 100 / 127, lit = on[i]; const char *nm = sv[i].nm;
+        if (all) {
+            t = trk; kp = e != ENG_FM6 ? SP_ATK + i : i == 3 ? SP_REL : SP_X0 + i; nm = pdesc_of(e, kp)->name; lit = 0;
+            for (int j = 0; j < 4; j++) if (on[j] && sv[j].kp == kp) lit = 1;
+        } else if (!in[i]) { v->knob[i].label = 0; continue; }
+        int te = S.trk[t].patch.engine;
+        if (kp >= 0) { param_text(b, te, kp, base[t][kp]); x = param_bar(te, kp, base[t][kp]); } else *put_u(b, (uint32_t)x) = 0;
+        knob(v, i, nm, b, x, lit); v->knob[i].col = v->col[t]; v->knob[i].own = param_own(te, kp);
+    }
+}
 COLD static void fill_view(ui_view *v)
 {
     if (splash_on) { v->page = UI_SPLASH; return; }
@@ -2248,15 +2320,9 @@ COLD static void fill_view(ui_view *v)
             if (is_va(trk) && pg == PG_OSC) v->page = UI_OSC;
             if (is_va(trk) && pg == PG_FILTER) v->page = UI_FILTER;
             if (pg == PG_AFLT || pg == PG_PLAY || (pg == PG_ENV && (q->engine == ENG_FM6 || q->engine == ENG_ACID))) v->page = UI_GENERIC;
-            if (q->engine == ENG_ACID && (pg == PG_OSC || pg == PG_AFLT || pg == PG_ENV)) {   /* (LoVE, Loup) the 303 drawn: its filter (CUT RES), its envelope (SOFT, DEC) */
-                int env = pg == PG_ENV;
-                v->shape_kind = (uint8_t)(env ? 2 : 1); v->shape_c = (uint8_t)(env ? 68 : 0);   /* (the 303 falls exponentially) */
-                v->shape_a = (uint8_t)(base[trk][env ? SP_A_SOFT : SP_E0] * 100.0f + 0.5f); v->shape_b = (uint8_t)(base[trk][env ? SP_E3 : SP_E1] * 100.0f + 0.5f);
-            }
-            if (pg == PG_HADSR) { uint8_t a[4]; fm6_adsr(trk, a); v->page = UI_ENV; v->prm[SP_ATK] = a[0]; v->prm[SP_DEC] = a[1]; v->prm[SP_SUS] = a[2]; v->prm[SP_REL] = a[3]; }   /* (the sound's envelope as the knobs leave it) */
-            if (pg == PG_FILTER && q->engine == ENG_SAMPLE) {   /* (design-lead) DUST's TONE: its low-pass drawn at CUT */
-                v->shape_kind = 1; v->shape_c = 0; v->shape_b = 0; v->shape_a = (uint8_t)(base[trk][SP_E4] * 100.0f + 0.5f);
-            }
+            if (q->engine == ENG_ACID && (pg == PG_OSC || pg == PG_AFLT || pg == PG_ENV)) pic_of(v, trk, pg == PG_ENV ? SP_A_SOFT : SP_E0);   /* (LoVE, Loup) the 303 drawn */
+            if (pg == PG_HADSR) pic_of(v, trk, SP_X0);
+            if (pg == PG_FILTER && q->engine == ENG_SAMPLE) pic_of(v, trk, SP_E4);   /* (design-lead) DUST's TONE */
             if (pg == PG_OSC && q->engine == ENG_SAMPLE) {   /* (5.38) SAMPLE: its sound drawn, its loop lit */
                 int zi = smp_find(gb_ev(q, 0), 60);
                 if (zi >= 0 && wave_of((uint32_t)zi, 0)) {
@@ -2298,6 +2364,7 @@ COLD static void fill_view(ui_view *v)
                 if (pi < 0 || !d->name[0] || (pi == SP_FTYPE && !is_va(trk) && S.trk[trk].patch.engine != ENG_ACID)) { v->knob[i].label = 0; continue; }
                 param_text(b, q->engine, pi, base[trk][pi]);
                 knob(v, i, d->name, b, param_bar(q->engine, pi, base[trk][pi]), 0);
+                v->knob[i].own = param_own(q->engine, pi);
             }
         } else {
             {                                                /* (as SLOOP 2.8.5: a page the drums have no use for) */
@@ -2308,15 +2375,7 @@ COLD static void fill_view(ui_view *v)
     }
     v->ntab = 0; if (tabs_ok && !rec_screen) pg_tabs(v, pg);
     if (mpx) { v->page = UI_MENU; v->dpage = (uint8_t)(home_sec - 1); }
-    if (layer < 0 && !mpx && sv_live(now)) {
-        v->page = UI_GENERIC; v->shape_kind = 0; v->om = 0; v->ntab = 0; v->chop_n = 0; v->wave = 0; v->info = 0;
-        for (int i = 0; i < 4; i++) {
-            char b[16]; int e = S.trk[sv[i].trk].patch.engine, kp = sv[i].kp, x = sv[i].v * 100 / 127;
-            v->knob[i].label = 0; if (!sv[i].id) continue;
-            if (kp >= 0) { param_text(b, e, kp, base[sv[i].trk][kp]); x = param_bar(e, kp, base[sv[i].trk][kp]); } else *put_u(b, (uint32_t)x) = 0;
-            knob(v, i, sv[i].nm, b, x, sv[i].at == sv_at); v->knob[i].col = v->col[sv[i].trk];
-        }
-    }
+    if (layer < 0 && !mpx && sv_live(now)) surf_view(v, now);
     v->toast = msg[0] && msg_live ? msg : 0; v->toast_kind = (uint8_t)msg_bad;
     if (saved_kind && (uint32_t)(now - t_saved) > 2000000u * lsb) { saved_kind = 0; save_key = -1; }
     v->saved = (uint8_t)(saving ? 0 : saved_kind);                  /* (3.3.8) the big SAVED */
@@ -2477,7 +2536,23 @@ COLD static void home_from(const uint8_t *h)
     home_apply();
 }
 COLD static int us_bank(void);
-COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : sm_id(k) ? (engine == ENG_SAMPLE || engine == ENG_SLICE) && smp_user_nz(k - SM_BASE) : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : lp_k(k) >= 0 ? engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
+/* (LoVE) the preset a sample slot of yours starts from, DUST in MODE to (0 SAMPLE 1 SLICE 2 KIT), -1: none */
+COLD static int dust_tpl(int to, int yours)
+{
+    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) return to == 2 ? i : yours && to ? i + 3 : i + 1;   /* (KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
+    return -1;
+}
+/* the level a sound is played at, by its number, as when it is chosen (to: DUST's MODE). A project opened had every DX7 pad and
+ * sample of yours at the bank voices' 0.75: 2.5 dB down after each start, DUST's kits 3.5 */
+COLD static float snd_gain(int f, int to)
+{
+    us_sound u;
+    if (fb_split(f, 0) >= 0) return FB_GAIN;
+    if (sm_id(f)) f = dust_tpl(to, 1);
+    if (f >= FB_BASE) return 1.0f;
+    return f < US_BASE ? preset_gain(f) : us_bank() && us_get(sbuf, f - US_BASE, &u) && u.gain ? (float)u.gain * 0.001f : 1.0f;
+}
+COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : sm_id(k) ? (engine == ENG_SAMPLE || engine == ENG_SLICE) && smp_user_nz(k - SM_BASE) : lp_k(k) >= 0 ? engine == ENG_FM6 : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
 COLD static int proj_fetch(uint32_t off, void *dst, uint32_t n) { return flash_read(proj_at + off, dst, n); }
 COLD static void load_after(project_extra *xp);
 /* the saved project opened (3.3.5: the one), read from the flash a part at a time; none: a new project */
@@ -2536,11 +2611,8 @@ COLD static void load_after(project_extra *xp)
         for (int t = 0; t < NTRK; t++) {                     /* (bit 7: edited since) */
             int k = x.preset16[t] & 0x7FFF;
             preset_of[t] = x.preset16[t] != 0xFFFF && preset_valid(k, S.trk[t].patch.engine) ? (x.preset16[t] & 0x8000 ? -k - 2 : k) : -1;
-            float g = 1.0f;                                 /* (its level: the preset's, or your sound's) */
-            if (preset_of[t] != -1 && k >= FB_BASE) g = FB_GAIN;
-            else if (preset_of[t] != -1 && k >= US_BASE) { us_sound u; if (us_bank() && us_get(sbuf, k - US_BASE, &u) && u.gain) g = (float)u.gain * 0.001f; }
-            else if (preset_of[t] != -1) g = preset_gain(k);
-            S.trk[t].patch.gain = g;
+            S.trk[t].patch.gain = preset_of[t] == -1 ? 1.0f : snd_gain(k, dust_kit(&S.trk[t].patch) ? 2 : S.trk[t].patch.engine == ENG_SLICE);
+            for (int i = 0; i < SEQ_NPAT; i++) { psound *c = &PS.s[t][i]; int f = preset_origin(c->preset); if (f >= FB_BASE && f < UK_BASE) c->gain = (uint16_t)(snd_gain(f, c->engine == ENG_SLICE ? 1 + (c->p[SP_X0] > 127) : 0) * 1000.0f + 0.5f); }   /* (the clips' too) */
         }
         for (int t = 0; t < NTRK; t++) {                     /* each pattern's sound: its own, else the current one's as saved (4.0), else the track's */
             int cur = Q.t[t].cur;
@@ -3402,8 +3474,9 @@ COLD static void surf_keys(int on)
 COLD static void surf(int src, int t)
 {
     if (src == MIDI_FROM_TRS) surf_keys(1);
-    if (surf_pid != t + 2) { surf_pid = (uint8_t)(t + 2); memset(mix_was, 0, sizeof mix_was); }
+    if (surf_pid != t + 2) { surf_pid = (uint8_t)(t + 2); memset(mix_was, 0, sizeof mix_was); sv_at = 0; }   /* (another program: the last one's controls leave the screen) */
     if (t < 0 || t == trk) return;
+    sv_at = 0;
     uint8_t rk = rec_keep; rec_keep = 1; select_track(t); rec_keep = rk;   /* (REC on: the take goes on, on the program's track) */
 }
 /* (LoVE, Loup: "si je bouge deux potards en meme temps ?") the controls turned, up to 4 side by side over the page, each in its
@@ -3441,12 +3514,14 @@ COLD static void drum_cc(int t, int cc, int val, int soft)
 }
 static uint8_t mw[NTRK] = { 127, 127, 127, 127 }, bend_t[16];   /* the mod wheel's place; the track + 1 a channel's bend is on (0: none) */
 static uint8_t ch_bank[16];                              /* Bank Select (CC 0) latched for the next Program Change */
+/* a controller's own ATTACK, DECAY, SUSTAIN: on HALO, its ADSR's */
+static int cc_sp(int t, int kp) { return S.trk[t].patch.engine == ENG_FM6 && kp >= SP_ATK && kp <= SP_SUS ? kp + SP_X0 - SP_ATK : kp; }
 /* a value of the sound the track has, on some page: the others (another engine's, DUST's KIT mark in SP_X0) are no CC's */
 COLD static int cc_param(int t, int kp)
 {
     int e = S.trk[t].patch.engine;
     if (kp < 0 || is_drum(t) || (!t && kp == SP_E0)) return 0;   /* (DUST's source: its Program Change) */
-    return e == ENG_FM6 && (kp == SP_REL || kp >= SP_X0) ? 1 : kp == SP_FTYPE ? e == ENG_ACID : pdesc_of(e, kp)->name[0] != 0;
+    return kp == SP_FTYPE ? e == ENG_ACID : pdesc_of(e, cc_sp(t, kp))->name[0] != 0;
 }
 /* does a CC move something on that track: no other one changes the track shown, or a value no page has */
 COLD static int cc_does(int t, int cc)
@@ -3528,20 +3603,18 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
         if (soft) surf_say(soft, t, s == &k->lcut ? pre : 0, nm, -1, val);
         return;
     }
+    kp = cc_sp(t, kp);
     if (!cc_param(t, kp)) return;
-    int adsr = e == ENG_FM6 ? kp == SP_REL ? 3 : kp >= SP_X0 ? kp - SP_X0 : -1 : -1;   /* HALO's ADSR: 0 is its middle, untouched */
+    int adsr = halo_k(e, kp);                                   /* HALO's ADSR: from the sound's own place */
     if (soft) {
-        int now = (int)(base[t][kp] * 127.0f + 0.5f);
-        if (adsr >= 0 && !now) now = 64;
-        val = soft_take(soft, val, now); x = (float)val * (1.0f / 127.0f);
+        val = soft_take(soft, val, adsr >= 0 ? halo_pic(t)->at[adsr] : (int)(base[t][kp] * 127.0f + 0.5f)); x = (float)val * (1.0f / 127.0f);
         if (!t && kp >= SP_IA && kp <= SP_IMIX && !gb_pv(base[0], SP_ITYPE)) base[0][SP_ITYPE] = k->patch.p[SP_ITYPE] = gb_nv(5, 0, 8);   /* (DUST's top knobs: its INSERT, CRUSH when it was off) */
     }
     if (soft && t == 1 && kp == SP_LRATE && !gb_pv(base[1], SP_LAMP) && !gb_pv(base[1], SP_LPIT) && !gb_pv(base[1], SP_LFLT))
         base[1][SP_LAMP] = k->patch.p[SP_LAMP] = gb_nv(64, 0, 127);   /* (HALO's LFO RATE, no depth set: heard at once, as a tremolo) */
-    if (adsr >= 0 && !val) x = 1.0f / 127.0f;
+    if (adsr >= 0) x = (float)halo_put(t, adsr, val, val >= halo_pic(t)->at[adsr]) * (1.0f / 127.0f);
     base[t][kp] = k->patch.p[kp] = x; edited(t);
-    static const char *const AD[4] = { "ATK", "DEC", "SUS", "REL" };
-    if (soft) surf_say(soft, t, pre, adsr >= 0 ? AD[adsr] : pdesc_of(e, kp)->name, kp, val);
+    if (soft) surf_say(soft, t, pre, pdesc_of(e, kp)->name, kp, val);
 }
 /* (LoVE, Loup) a controller's mixer, any channel (the MAIN program: faders, top knobs, bottom knobs): CC 20-23 the 4 tracks'
  * levels; CC 24-27 their LO CUT (its own high-pass), CC 28-31 their HI CUT (the filter's low-pass side); ACID's: its RES,
@@ -3594,9 +3667,15 @@ COLD static void ed_apply(int a, int k)               /* a track's sound from th
  * on SLOOP: bank 1 the sounds 128..255, bank 8 your sounds straight (program n: your place n). The drum track: kit n */
 /* (3.3.6) the track chosen (ALGORITHM, the editor). Recording, by GLO REC 6/6: REC stops (the default), or the take
  * goes on, on the new track */
+/* (LoVE) the page of a track's envelope: open, it stays the envelope's on another track (HALO's ADSR, PULSE's AMP, the others' ENV) */
+COLD static int env_page(int t) { return S.trk[t].patch.engine == ENG_FM6 ? PG_HADSR : is_drum(t) ? PG_DAMP : PG_ENV; }
 COLD static void select_track(int t)
 {
     if (t < 0 || t >= NTRK || t == trk) return;
+    int was = env_page(trk), is = env_page(t);
+    if (armed_page == was && sticky == was) armed_page = is;
+    if (sb_back == was) sb_back = (int8_t)is;
+    if (sticky == was) sticky = is;
     trk = t; page = 0; lock_param = is_drum(trk) ? SP_E1 : SP_E4;
     lit_on = 0; lit_hit = 0;                          /* (3.4.2, issues #18, #26: the track left's notes were left lit) */
     if (!Q.recording) return;
@@ -3678,10 +3757,17 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
     /* (LoVE, Loup: "shift + play stop record du minilab") the controller's transport, on its keys' channel: CC 106 STOP, 107 PLAY,
      * 108 REC as the buttons tapped, 109 TAP; 105 (LOOP) nothing. On the press; no sound takes them from there */
     if (keys && ty == 0xB0 && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && m->d1 >= 105 && m->d1 < 110) {
-        static uint8_t was[5]; uint8_t *w = &was[m->d1 - 105]; int press = m->d2 >= 64 && (!*w || (*w == 127 && m->d2 == 127));   /* (a button's: from
-                                                      * nothing; not a fader's sweep that has this CC, its channel not set) */
-        int run = Q.playing || ft_on || countin;
-        *w = m->d2; if (!press) return;
+        /* a button: 127 out of the blue (wherever a fader with that CC rests), then 0. The values between: a fader's sweep, HALO's
+         * ATK DEC or ACID's SUB TRACK, their program's channel not set */
+        static uint8_t pos[5], dn; static uint32_t moved; int i = m->d1 - 105, bit = 1 << i, run = Q.playing || ft_on || countin;
+        int press = m->d2 == 127 && ((dn & bit) || pos[i] == 127 || pos[i] < 64 || (pos[i] < 100 && (uint32_t)(now - moved) > 100000u * lsb));
+        if (press) dn |= (uint8_t)bit;
+        else {
+            int up = !m->d2 && (dn & bit); dn &= (uint8_t)~bit; if (up) return;
+            pos[i] = m->d2; moved = now;
+            if (m->d1 >= 108 && (trk == 1 || trk == 2)) { surf(m->src, trk); midi_control(0, trk, m->d1, m->d2, m->d1); }
+            return;
+        }
         if (m->d1 == 109) tap_tempo();
         else if (m->d1 == 108 || (m->d1 == 107 && !run) || (m->d1 == 106 && run)) { uint32_t b = 1u << (m->d1 == 108 ? BTN_REC : BTN_PLAY); rm_pr |= b; rm_rel |= b; }
         return;
@@ -3776,7 +3862,11 @@ COLD static void ed_request(void)
         for (int i = 0; i < 16; i++) r[4 + i] = 0;
         for (int i = 0; i < 16 && nm[i]; i++) r[4 + i] = (uint8_t)nm[i];
         for (int k = 0; k < GB_NPARAM; k++) { const gb_pd *d = ed_pd(e, k); ed_w16(r + 20 + 2 * k, gb_iv(base[t][k], d->min, d->max)); }
-        ed_send(cmd, 20 + 2 * GB_NPARAM); return;
+        uint32_t end = 20 + 2 * GB_NPARAM;
+        if (e == ENG_FM6) for (int k = 0; k < 4; k++, end += 5) {   /* (LoVE) HALO's own ATK DEC SUS REL: their place, then ms or % x100 */
+            const fm6_pic *h = halo_pic(t); r[end] = h->own[k]; ed_w32(r + end + 1, (uint32_t)(fm6_adsr_at(h, k, 0) * 100.0f + 0.5f));
+        }
+        ed_send(cmd, end); return;
     }
     case ED_DESC: {
         int e = n ? r[0] : 255;
@@ -4828,7 +4918,7 @@ COLD static void open_page(int b)
     for (int i = 0; i < n; i++) if (l[i] == sticky) at = i;
     if (at >= 0 && !same) return;                    /* (LoVE, Loup: notes typed track by track) another track: the same page, not the next (PATTERN) */
     if (at >= 0) { do at = (at + 1) % n; while (!pg_shown(l[at])); }   /* (5.44, the controls map; FX's since 5.35) tapped again: the next page, round */
-    else { at = grp_last[b] < n ? grp_last[b] : 0; if (!pg_shown(l[at])) at = 0; }   /* the page it showed last */
+    else { at = grp_last[b] < n ? grp_last[b] : 0; if (!pg_shown(l[at])) for (at = 0; !pg_shown(l[at]); ) at++; }   /* the page it showed last (none here: the first this track has) */
     if (b == BTN_SEQ && at == 0 && !is_drum(trk)) { ne_step = page * 16; ne_sub = 0; }
     grp_last[b] = (uint8_t)at;
     sticky = l[at];
@@ -4839,6 +4929,7 @@ COLD static void buttons(void)
     pr |= rm_pr | eb_pr; rel |= rm_rel | eb_rel; rm_pr = rm_rel = eb_pr = eb_rel = 0;   /* (REMOTE: the buttons over MIDI; the editor's) */
     if (!m_rmch) rm_held = 0;
     if (pr | rel) t_input = time_ticks();
+    if (pr) sv_at = 0;                                             /* (LoVE) the hand is on the FM-1: its page, not the controller's controls */
     held_btn = panel_buttons() | rm_held | eb_held;
     if (t_octup) {                                                   /* NOTES: OCT+ held, the sheet; let go soon, an octave */
         int g = grid_on();                                           /* (3.3.8) the DRUMS grid: the hit's sheet; let go soon, the next page */
@@ -5158,10 +5249,9 @@ COLD static void apply_preset(int t, int np)             /* a track's sound: a p
 COLD static void dust_pin(int kit) { gb_patch_set(&S.trk[0].patch, SP_X0, kit ? 127 : 1); base[0][SP_X0] = S.trk[0].patch.p[SP_X0]; }
 COLD static void dust_on(int to, int slot)      /* DUST in MODE to (0 SAMPLE 1 SLICE 2 KIT) on slot of yours (-1: none) */
 {
-    gb_patch *q = &S.trk[0].patch; int first = -1;
-    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
-    if (first < 0) return;
-    apply_preset(0, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (the mode's start: KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
+    gb_patch *q = &S.trk[0].patch; int from = dust_tpl(to, slot >= 0);
+    if (from < 0) return;
+    apply_preset(0, from);
     if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[0][SP_E0] = q->p[SP_E0]; preset_of[0] = SM_BASE + slot; }   /* (SOUNDS: SAMPLES, on it) */
     if (to) dust_pin(to == 2);
     if (to == 2 && slot >= 0) kit_sheet_load(slot + 1);  /* (a kit of yours: its cells as sent) */
@@ -5342,7 +5432,11 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
     gb_patch *q = &S.trk[trk].patch;
     const gb_pd *r = gb_pd_of(q->engine, pi);
     int v = gb_iv(base[trk][pi], r->min, r->max) + d;
-    if (q->engine == ENG_FM6 && HALO_ADSR(pi)) { if (v == d) v += HALO_MID(pi); if (v < 1) v = 1; }   /* (0: untouched, from the middle) */
+    int hk = halo_k(q->engine, pi);
+    if (hk >= 0) {                                         /* HALO's ADSR: from the sound's own place, a notch there on the way back */
+        int own = halo_pic(trk)->own[hk], at = HP.at[hk], to = at + d;
+        v = halo_put(trk, hk, (at < own && to > own) || (at > own && to < own) ? own : to, d > 0);
+    }
     if (pi == SP_E0 && q->engine == ENG_SLICE) {           /* (5.40) DUST's SOURCE: only the sounds of its MODE (SLICE: the LOOP, a */
         int k = dust_kit(q), s = v - d, x = s;              /* sound or break of yours; KIT: the KIT, a kit of yours), MODE kept */
         for (int n = d < 0 ? -d : d; n; ) { x += d > 0 ? 1 : -1; if (x < 0 || x > SLC_LOOP) break;
@@ -5364,7 +5458,7 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
         preset_of[0] = k >= 0 && k < SMP_NUSR && smp_user_nz(k) ? SM_BASE + k : -1;
     } else if (preset_of[trk] >= 0) preset_of[trk] = -preset_of[trk] - 2;   /* edited: from that preset, now its own */
     lock_param = is_drum(trk) && pi != SP_E2 ? SP_E1 : pi;                   /* (what a step's lock is on, next; PULSE: TUNE or DEC) */
-    if (!is_drum(trk)) for (unsigned i = 0; i < sizeof LOCKABLE; i++) if (LOCKABLE[i] == pi) motion_rec(pi);
+    if (!is_drum(trk) && lock_name(pi)[0]) for (unsigned i = 0; i < sizeof LOCKABLE; i++) if (LOCKABLE[i] == pi) motion_rec(pi);
 }
 
 COLD static int pg_walk(int d)                                /* (4.0) SELECT on a page: its button's page before or after */
@@ -5382,6 +5476,7 @@ COLD static void encoders(void)
     for (int e = 0; e < 7; e++) {
         int d = panel_enc_take(e) + ee[e]; ee[e] = 0;
         if (!d) continue;
+        sv_at = 0;                                           /* (as buttons: the FM-1's page) */
         /* the acceleration: a fast turn goes further (lists and names stay one a click) */
         static uint32_t t_enc[7];
         uint32_t tn = time_ticks(), us = (tn - t_enc[e]) / lsb; t_enc[e] = tn;
@@ -5403,7 +5498,8 @@ COLD static void encoders(void)
                 const int8_t *ls = is_drum(trk) ? DLOCKABLE : LOCKABLE;
                 int nl = is_drum(trk) ? (int)sizeof DLOCKABLE : (int)sizeof LOCKABLE, i = 0;
                 while (i < nl && ls[i] != lock_param) i++;
-                lock_param = ls[((i + d) % nl + nl) % nl];
+                for (int n = nl; n--; ) { i = ((i + (d > 0 ? 1 : -1)) % nl + nl) % nl; if (lock_name(ls[i])[0]) break; }   /* (LoVE: the next this engine has) */
+                lock_param = ls[i];
             } else for (int si = -1; si < 16; si++) {         /* (every step held: the same change) */
                 int st = si < 0 ? hold_step : ((hold_more >> si) & 1u) ? hold_page * 16 + si : -1;
                 if (st < 0 || (si >= 0 && st == hold_step)) continue;
@@ -5411,6 +5507,10 @@ COLD static void encoders(void)
                     int v = seq_lock_get(&Q, trk, st, lock_param);
                     if (v < 0) v = lock_own(trk, lock_param);
                     v += 5 * da; v = v < 0 ? 0 : v > 255 ? 255 : v;
+                    if (halo_k(S.trk[trk].patch.engine, lock_param) >= 0) {   /* (HALO's ADSR: 0 and REL's 60 are the sound's own, none on the way) */
+                        if (v < 2) v = 2;
+                        if (lock_param == SP_REL && (v * 127 + 127) / 255 == 60) v += d > 0 ? 2 : -2;
+                    }
                     seq_lock_set(&Q, trk, st, lock_param, v);
                 } else if (kn == 0) {
                     if (!is_drum(trk)) { seq_step_note(&Q, trk, st, d); int n; if (seq_step_get(&Q, trk, st, &n, 0, 0)) shown_note(n); }
