@@ -25,7 +25,7 @@
 #define SEQ_TPS 96                       /* ticks a step (a step = a 1/16 note) */
 #define SEQ_BAR (16 * SEQ_TPS)           /* ticks a bar (4/4) */
 #define SEQ_PATEV 128                    /* events a pattern */
-#define SEQ_UNDO 3                        /* (8 since 3.0B9; 3 in 4.0: the room for each track's pattern as last saved, fw/main.c keep) */
+#define SEQ_UNDO 4                        /* (8 since 3.0B9; 3 in 4.0, LoVE 4: a whole scene in one gesture: the room for each track's pattern as last saved, fw/main.c keep) */
 #define SEQ_HELD 16                      /* notes held at once while recording (HALO's 10 voices, OMNI's chord and its strings) */
 #define SEQ_LOCKS 32                     /* parameter locks a pattern */
 #define SEQ_SONG 96                      /* song entries */
@@ -62,7 +62,7 @@ typedef struct { uint8_t note, on; uint32_t end; } seq_play_note;              /
 typedef struct {
     seq_pat pat[SEQ_NPAT];
     uint8_t cur, next;                   /* next: SEQ_NONE, or the pattern that starts at the next change point */
-    uint8_t mute, quant;                 /* quant: 0..100 % of the way to the grid */
+    uint8_t mute, quant;                 /* mute: SEQ_MUTED | SEQ_STOPPED, 0 it sounds; quant: 0..100 % of the way to the grid */
     uint8_t qgrid;                       /* (LoVE) the grid: 0 the step (1/16), 1 1/8, 2 1/4, 3 16T, 4 8T (seq_qgrid_ticks) */
     uint32_t origin;                     /* the absolute tick where the current pattern's loop started */
     seq_play_note sounding[16];
@@ -77,8 +77,10 @@ typedef struct {
 enum { SEQ_DIV_32, SEQ_DIV_16T, SEQ_DIV_16, SEQ_DIV_8T, SEQ_DIV_8, SEQ_DIV_4T, SEQ_DIV_4, SEQ_DIV_2, SEQ_DIV_BAR, SEQ_DIV_2BAR, SEQ_NDIV };
 extern const char *const seq_div_name[SEQ_NDIV];
 
-typedef struct { uint8_t trk, pat; seq_patbuf p; } seq_snap;
-typedef struct { seq_snap h[SEQ_UNDO]; uint8_t n_undo, n_redo; } seq_hist;   /* undo then redo, in one array */
+/* (LoVE) why a track is silent: muted by hand (it stays so whatever is launched), or its clip stopped (a scene brings it back) */
+enum { SEQ_MUTED = 1, SEQ_STOPPED = 2 };
+typedef struct { uint8_t trk, pat; uint16_t g; seq_patbuf p; } seq_snap;   /* g: its gesture (a scene erased: 4 clips), undone and redone whole */
+typedef struct { seq_snap h[SEQ_UNDO]; uint8_t n_undo, n_redo; uint16_t g; } seq_hist;   /* undo then redo, in one array */
 typedef struct { uint16_t bar; uint8_t mute, pat[SEQ_NTRK]; } seq_song_ev;  /* from this bar: these patterns, mutes */
 typedef struct seq {
     seq_track t[SEQ_NTRK];
@@ -96,7 +98,7 @@ typedef struct seq {
     /* fills: held (fill), or for one bar (fill_bar: the bar + 1, 0 none) */
     uint8_t fill;
     uint32_t fill_bar;
-    uint32_t rnd;
+    uint32_t rnd, luck;                  /* luck: this PLAY's draws for PROB (chance_of) */
     /* the song */
     seq_song_ev song[SEQ_SONG];
     uint16_t song_n, song_len;           /* entries; bars (0: no song) */
@@ -108,7 +110,7 @@ typedef struct seq {
      * (0..100, in place of the global + the track's), nsw[n] = 0: as the track */
     uint8_t nsw[16];
     int8_t nsw_trk;
-    uint8_t batch, batch_done;           /* batch: the edits until it is cleared count as one undo */
+    uint8_t batch, batch_done;           /* batch: the edits until it is cleared count as one undo; batch_done: the tracks kept (bits) */
     uint8_t rec_free;                    /* (3.4.2) what seq_key records now is SEQ_FREE (the arp, a roll) */
     void (*note_on)(struct seq *, int trk, int note, int vel);
     void (*note_off)(struct seq *, int trk, int note);
@@ -145,7 +147,7 @@ int seq_copy(seq_t *s, int trk, int from, int to);       /* a pattern copied (un
 int seq_add(seq_t *s, int trk, uint32_t tick, uint32_t len, int note, int vel);   /* an event, as played (undoable); 0 if full */
 int seq_count(const seq_t *s, int trk);                  /* events in the current pattern */
 /* live */
-void seq_mute(seq_t *s, int trk, int on);
+void seq_mute(seq_t *s, int trk, int on);                /* by hand; 0: it sounds again, stopped or muted */
 #define SEQ_NQGRID 5
 extern const uint16_t seq_qgrid_ticks[SEQ_NQGRID];
 extern const char *const seq_qgrid_name[SEQ_NQGRID];

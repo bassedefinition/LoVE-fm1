@@ -680,15 +680,16 @@ function gpvTick() {
   const ac = GPV.ac, st = 60 / GPV.bpm / 4, loop = GPV.steps * st, ahead = ac.currentTime + 0.15;
   while (GPV.next < ahead) {
     const from = GPV.next, to = from + 0.05, k = Math.floor((from - GPV.t0) / loop), base = GPV.t0 + k * loop;
-    for (const tr of [GT.D, GT.P, GT.B, GT.S]) for (const n of (GPV.out[tr] || [])) {
+    for (const tr of [GT.D, GT.P, GT.B, GT.S]) { const luck = s => { const x = Math.sin((k * 128 + s) * 12.9898 + tr * 78.233 + GPV.t0) * 43758.5453; return (x - Math.floor(x)) * 10; };   /* (a chord's PROB: one draw a step, as on the FM-1) */
+     for (const n of (GPV.out[tr] || [])) {
       const stp = n.at / 96, sw = stp % 2 === 1 ? GPV.swing / 100 * st / 2 : 0;
       let t = base + stp * st + sw; if (t < from) t += loop; if (t < from || t >= to) continue;
       if (n.cond & 0x80) { const B = (n.cond >> 3) & 15, A = (n.cond & 7) + 1; if (k % B !== A - 1) continue; }
-      else if ((n.cond & 0xF0) === 0x40 && Math.random() * 10 >= (n.cond & 15)) continue;
+      else if ((n.cond & 0xF0) === 0x40 && (tr === GT.D ? Math.random() * 10 : luck(Math.round(stp))) >= (n.cond & 15)) continue;
       else if (n.cond === C_FILL) continue;
       const v = Math.pow(n.vel / 127, 1.4), reps = Math.max(1, n.rat & 15), dur = n.len / 96 * st;
       for (let r = 0; r < reps; r++) gpvNote(ac, GPV.bus[tr], t + r * dur / reps, n, v * (1 - r * 0.12), Math.max(0.03, dur / reps * 0.9), tr, !!(n.rat & SEQ_SLIDE) && !r);
-    }
+    } }
     GPV.next = to;
   }
 }
@@ -744,9 +745,10 @@ async function genGo(only) {
   if (!which.length) return;
   const have = {}, pts = {};
   for (const t of SHOWN) { have[t] = await patRead(t, GEN.pt); pts[t] = have[t].pt; }
-  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes }));
+  GEN.undo = which.map(t => ({ t, pt: pts[t], steps: have[t].steps, notes: have[t].notes, locks: have[t].locks }));
   const out = genRender(g, genOpts(which, have));
-  for (const t of which) { await patWrite(t, pts[t], GEN.steps, out[t]); have[t] = { ...have[t], steps: GEN.steps, notes: out[t] }; }
+  for (const t of which) { await patWrite(t, pts[t], GEN.steps, out[t]); if (P2()) await locksWrite(t, pts[t], []);   /* (a new clip: the old one's automation gone, ↶ puts it back) */
+    have[t] = { ...have[t], steps: GEN.steps, notes: out[t] }; }
   GEN.have = have; drawGenRolls();                        /* (what is there now: shown so) */
   if (GEN.tempo && only === undefined) { const v = genBpm(g, GEN.seed) * 10; await live(13, v & 255, v >> 8, 255); await live(13, 0, 0, g.swing); }
   log(L('genDone').replace('{g}', g.name + (GEN.sec !== 'main' ? ' ' + L('genSecs')[G_SECS.indexOf(GEN.sec)] : '')).replace('{s}', GEN.seed + (only !== undefined ? '.' + GEN.tseed[only] : '')), 'ok');
@@ -755,7 +757,7 @@ async function genGo(only) {
 }
 async function genUndo() {
   if (!GEN.undo) return;
-  for (const u of GEN.undo) await patWrite(u.t, u.pt, u.steps, u.notes);
+  for (const u of GEN.undo) { await patWrite(u.t, u.pt, u.steps, u.notes); if (P2()) await locksWrite(u.t, u.pt, u.locks); }
   GEN.undo = null; GEN.have = null; genKept(); log(L('genBack'), 'ok'); drawGenUndo();
 }
 function drawGenUndo() { if (GEN.undoB) GEN.undoB.disabled = !GEN.undo; }

@@ -53,6 +53,11 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     await pg.evaluate(async () => { CLN.length = 0; await clnRead(); clnPaint(); }); await pg.waitForTimeout(100);
     const t = await pg.evaluate(() => document.querySelector('#tab_live .pad[data-tp="2.0"] .cn').textContent);
     check(t === 'BASS A', 'LIVE: a clip named on the FM-1 (' + t + ')'); }
+  { let asked = 0; const no = d => { asked++; d.dismiss(); }; pg.on('dialog', no);     /* (Delete on a clip with notes asks first) */
+    const k = await pg.evaluate(async () => { const had = (await patRead(0, 6)).notes.length; if (!had) await patWrite(0, 6, 16, [{ at: 0, len: 48, note: 60, vel: 100, cond: 0, rat: 1 }]); await act(0); clipSel(0, 6); return had; });
+    await pg.waitForTimeout(700); await pg.keyboard.press('Delete'); await pg.waitForTimeout(500); pg.off('dialog', no);
+    const n = await pg.evaluate(async had => { const n = (await patRead(0, 6)).notes.length; if (!had) await patWrite(0, 6, 16, []); return n; }, k);
+    check(asked === 1 && n > 0, 'LIVE: Delete on a clip with notes asks first (' + asked + ', ' + n + ' notes)'); }
   { const r = await pg.evaluate(async () => {        /* (LoVE) the clips: copy, paste, duplicate, delete */
       await patWrite(0, 6, 16, [{ at: 0, len: 96, note: 60, vel: 100, cond: 0, rat: 1 }, { at: 384, len: 96, note: 64, vel: 90, cond: 0, rat: 1 }]);
       clipSel(0, 6); await clipCopy(); clipSel(0, 5); await clipPaste();
@@ -447,7 +452,10 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await tab('gen'); await pg.waitForTimeout(500);
   const gnBefore = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
   await pg.evaluate(() => { GEN.which = [0, 1, 2, 3]; GEN.seed = 4242; GEN.tseed = [0, 0, 0, 0]; GEN.dens = 50; GEN.pt = 255; GEN.tempo = true; drawGen(); });
+  await pg.evaluate(async () => { const P = await patRead(1, 255); await locksWrite(1, P.pt, [{ step: 1, param: 48, value: 99 }]); });   /* (an automation in HALO's clip: gone with it, ↶ gives it back) */
+  const gLk = () => pg.evaluate(async () => (await patRead(1, 255)).locks.length);
   await pg.click('#tab_gen .genre[data-g="neon"]'); await pg.click('#b_gen'); await pg.waitForTimeout(2500);
+  check(await gLk() === 0, 'GENERATORS: SEND: the old clip\'s automation is gone');
   const gn = await pg.evaluate(async () => {
     const want = genRender(GENRES[3], { steps: GEN.steps, dens: 50, root: GEN.root, scale: GEN.scale, seed: 4242, tseed: [0, 0, 0, 0], which: [0, 1, 2, 3] });
     const same = []; for (const t of SHOWN) { const P = await patRead(t, 255); same.push(P.steps === GEN.steps && JSON.stringify(P.notes.map(n => [n.at, n.note, n.vel, n.cond, n.rat])) === JSON.stringify(want[t].map(n => [n.at, n.note, n.vel, n.cond, n.rat]))); }
@@ -493,6 +501,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await shot('generators');
   await pg.click('#tab_gen .tools .btn >> text=↶'); await pg.waitForTimeout(1500);
   const gu = await pg.evaluate(async () => { const o = {}; for (const t of SHOWN) o[t] = (await patRead(t, 255)).notes.length; return o; });
+  check(await gLk() === 1, 'GENERATORS: ↶ gives the automation back');
   check(JSON.stringify(gu) === JSON.stringify(gnBefore), 'GENERATORS: ↶ puts the 4 patterns back (' + JSON.stringify(gu) + ')');
   const gv = await pg.evaluate(async () => {
     const keep = (await patRead(2, 255)).notes.length;

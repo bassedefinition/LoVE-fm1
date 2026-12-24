@@ -27,13 +27,15 @@ const HOME = { r: null };
 async function homeRead() { const b = await ask(ED.HOME, []); HOME.r = b; return b; }
 async function homeSet(id, v) { try { HOME.r = await ask(ED.HOME, [id, v]); drawHomeVals(); } catch (e) { fail(e); } }
 const DLY_DIV = ['1/32', '1/16', '1/8T', '1/16.', '1/8', '1/4T', '1/8.', '1/4', '1/4.'];
+/* past the delay's memory (0.74 s) the FM-1 plays half that time, or a quarter: the time played is shown (fw/main.c dly_real) */
+const dlyReal = v => { const B = [3, 6, 8, 9, 12, 16, 18, 24, 36], bpm = LV && LV.bpm ? LV.bpm : 120; let x = B[v]; while (44100 * 60 / bpm * x / 24 > 32766) { if (x & 1) return '1/32.'; x >>= 1; } return DLY_DIV[B.indexOf(x)]; };
 function drawMixer() {
   const P = $('tab_mixer'); P.innerHTML = '';
   const c = card(P, L('mix'), '', L('mixHelp'), 'wide'); const st = el('div', 'strips'); c.appendChild(st);
   MIX.strips = SHOWN.map(t => { const s = mkStrip(t, true); st.appendChild(s); return s; });
   const cards = el('div', 'cards'); cards.style.marginTop = '12px'; P.appendChild(cards);
   const fc = card(cards, L('fxShared'), '', L('fxHelp')); const ks = el('div', 'knobs'); fc.appendChild(ks);
-  MIX.fx = [knob({ label: L('dTime'), min: 0, max: 8, fmt: v => DLY_DIV[v], id: 'fx.dtime', onChange: v => soon('h41', () => homeSet(41, v)) }),
+  MIX.fx = [knob({ label: L('dTime'), min: 0, max: 8, fmt: dlyReal, id: 'fx.dtime', onChange: v => soon('h41', () => homeSet(41, v)) }),
     ...[[L('dColr'), 42], [L('dMix'), 43], [L('rDamp'), 44], [L('cRate'), 45]].map(([n, id]) => knob({ label: n, id: 'fx.' + id, onChange: v => soon('h' + id, () => homeSet(id, v)) }))];
   ks.append(...MIX.fx);
   const mc = card(cards, L('master'), '', L('masterHelp')); const mk = el('div', 'knobs'); mc.appendChild(mk);
@@ -44,7 +46,7 @@ function drawMixer() {
   if (P2()) homeRead().then(drawHomeVals).catch(fail);
   if (LV) MIX.upd(LV);
 }
-const MIX = { strips: [], upd(st) { if (!$('tab_mixer').classList.contains('on')) return; for (const s of MIX.strips) s.upd(st); if (MIX.m) { if (st.master !== 255) MIX.m[0].set(st.master); MIX.m[1].set(st.mfilt); MIX.m[2].set(st.dust); MIX.m[3].set(st.duck); } } };
+const MIX = { strips: [], upd(st) { if (!$('tab_mixer').classList.contains('on')) return; for (const s of MIX.strips) s.upd(st); if (MIX.fx && MIX.bpm !== st.bpm) { MIX.bpm = st.bpm; MIX.fx[0].set(MIX.fx[0].get()); } if (MIX.m) { if (st.master !== 255) MIX.m[0].set(st.master); MIX.m[1].set(st.mfilt); MIX.m[2].set(st.dust); MIX.m[3].set(st.duck); } } };
 liveHooks.push(st => MIX.upd(st));
 /* the settings */
 const HS_NAMES = ['ACCEL', 'LIGHTS', 'KEYS', 'NOTES', 'SPEAKER', 'USB', 'RATE', 'RESO', 'PREVIEW', 'CORE 2'];

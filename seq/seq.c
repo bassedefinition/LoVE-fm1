@@ -146,27 +146,32 @@ static void edit(seq_t *s, int trk, int pat)          /* before an edit: what it
 {
     seq_hist *h = s->hist;
     if (!h) return;
-    if (s->batch) { if (s->batch_done) return; s->batch_done = 1; }   /* one gesture, one undo */
-    if (h->n_undo == SEQ_UNDO) { memmove(h->h, h->h + 1, sizeof h->h[0] * (SEQ_UNDO - 1)); h->n_undo--; }   /* the oldest goes */
+    int more = 0;
+    if (s->batch) { uint8_t b = (uint8_t)(1u << trk); if (s->batch_done & b) return; more = s->batch_done; s->batch_done |= b; }   /* one gesture, one undo (a track, kept once) */
+    if (!more) h->g++;
+    if (h->n_undo == SEQ_UNDO) {                      /* the oldest gesture goes, whole */
+        int k = 1; while (k < SEQ_UNDO && h->h[k].g == h->h[0].g && h->h[0].g != h->g) k++;
+        memmove(h->h, h->h + k, sizeof h->h[0] * (size_t)(SEQ_UNDO - k)); h->n_undo = (uint8_t)(SEQ_UNDO - k);
+    }
     seq_snap *x = &h->h[h->n_undo++];
-    x->trk = (uint8_t)trk; x->pat = (uint8_t)pat; seq_pat_assign(s, snap_of(x), &s->t[trk].pat[pat]);
+    x->g = h->g; x->trk = (uint8_t)trk; x->pat = (uint8_t)pat; seq_pat_assign(s, snap_of(x), &s->t[trk].pat[pat]);
     h->n_redo = 0;
 }
 int seq_undo(seq_t *s)
 {
     seq_hist *h = s->hist;
     if (!h || !h->n_undo) return 0;
-    if (!swap_pat(s, &h->h[h->n_undo - 1])) return 0;
-    h->n_undo--; h->n_redo++;
-    return 1;
+    int g = h->h[h->n_undo - 1].g, ok = 0;
+    while (h->n_undo && h->h[h->n_undo - 1].g == g && swap_pat(s, &h->h[h->n_undo - 1])) { h->n_undo--; h->n_redo++; ok = 1; }
+    return ok;
 }
 int seq_redo(seq_t *s)
 {
     seq_hist *h = s->hist;
     if (!h || !h->n_redo) return 0;
-    if (!swap_pat(s, &h->h[h->n_undo])) return 0;
-    h->n_undo++; h->n_redo--;
-    return 1;
+    int g = h->h[h->n_undo].g, ok = 0;
+    while (h->n_redo && h->h[h->n_undo].g == g && swap_pat(s, &h->h[h->n_undo])) { h->n_undo++; h->n_redo--; ok = 1; }
+    return ok;
 }
 
 /* ---------------------------------------------------------------- pattern edits */
@@ -643,6 +648,15 @@ void seq_set_swing(seq_t *s, int trk, int swing)
 void seq_set_nswing(seq_t *s, int n, int v) { if (n >= 0 && n < 16) s->nsw[n] = (uint8_t)(v < 0 ? 0 : v > 100 ? 101 : v + 1); }
 
 /* ---------------------------------------------------------------- transport */
+static uint32_t rnd(seq_t *s) { uint32_t x = s->rnd; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return s->rnd = x; }
+/* (LoVE) PROB's draw, 0..9, for the track's step that starts at tick at: the same for each note of a chord, strummed too;
+ * another one at each loop, at each PLAY */
+static uint32_t chance_of(const seq_t *s, int trk, uint32_t at)
+{
+    uint32_t x = s->luck ^ at * 0x9E3779B1u ^ (uint32_t)(trk + 1) * 0x7F4A7C15u;
+    x ^= x >> 16; x *= 0x85EBCA6Bu; x ^= x >> 13; x *= 0xC2B2AE35u; x ^= x >> 16;
+    return x % 10u;
+}
 static void all_off(seq_t *s, int trk)
 {
     seq_track *k = &s->t[trk];
@@ -659,11 +673,11 @@ void seq_play(seq_t *s, int on)
         if (k->next != SEQ_NONE) { k->cur = k->next; k->next = SEQ_NONE; }
         k->origin = 0;
     }
-    s->playing = on;
+    s->playing = on; s->luck = rnd(s);
     s->song_start = 0;
     if (on && s->song_play && s->song_n) {                       /* a song starts as it was recorded (3.4.2: from its LINE) */
         int i = 0; while (i + 1 < s->song_n && s->song[i + 1].bar <= s->song_from) i++;
-        for (int t = 0; t < SEQ_NTRK; t++) { s->t[t].cur = s->song[i].pat[t]; s->t[t].mute = (uint8_t)((s->song[i].mute >> t) & 1u); }
+        for (int t = 0; t < SEQ_NTRK; t++) { s->t[t].cur = s->song[i].pat[t]; s->t[t].mute = ((s->song[i].mute >> t) & 1u) ? SEQ_STOPPED : 0; }
     }
     if (!on) { s->recording = 0; s->song_rec = 0; memset(s->held, 0, sizeof s->held); }
 }
@@ -694,7 +708,7 @@ void seq_queue(seq_t *s, int trk, int pat)   /* (in RAM: the main loop's quick c
         else s->t[t].next = s->t[t].cur == pat ? SEQ_NONE : (uint8_t)pat;
     }
 }
-void seq_mute(seq_t *s, int trk, int on) { s->t[trk].mute = (uint8_t)(on != 0); }
+void seq_mute(seq_t *s, int trk, int on) { s->t[trk].mute = on ? s->t[trk].mute | SEQ_MUTED : 0; }
 void seq_fill(seq_t *s, int on) { s->fill = (uint8_t)(on != 0); }
 void seq_fill_next_bar(seq_t *s) { s->fill_bar = s->playing ? seq_bar(s) + 2u : 1u; }   /* the bar after this one */
 static int filling(const seq_t *s, uint32_t t) { return s->fill || (s->fill_bar && t / SEQ_BAR + 1u == s->fill_bar); }
@@ -710,15 +724,13 @@ static uint32_t eff_tick(const seq_ev *e, uint32_t q, uint32_t gr, uint32_t len,
     if (swing && !(g % SEQ_TPS) && ((g / SEQ_TPS) & 1)) x += (int32_t)(swing * (SEQ_TPS / 2) / 100u);
     return (uint32_t)(x % (int32_t)len);
 }
-static uint32_t rnd(seq_t *s) { uint32_t x = s->rnd; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return s->rnd = x; }
-/* does a step with this condition play, at absolute tick t, in loop number `loop` of its pattern? */
-static int cond_ok(seq_t *s, uint8_t c, uint32_t t, uint32_t loop)
+/* does a note of track trk with this condition play, in loop number `loop` of its pattern? at: where its step starts */
+static int cond_ok(seq_t *s, int trk, uint8_t c, uint32_t at, uint32_t loop)
 {
     if (c == SEQ_ALWAYS) return 1;
-    (void)t;                                                  /* (fills on the sequencer's bar: its tick now) */
-    if (c == SEQ_FILL) return filling(s, s->tick);
+    if (c == SEQ_FILL) return filling(s, s->tick);            /* (on the sequencer's bar: its tick now) */
     if (c == SEQ_NOFILL) return !filling(s, s->tick);
-    if ((c & 0xC0u) == SEQ_CHANCE) return rnd(s) % 10u < (uint32_t)(c & 0x0Fu);
+    if ((c & 0xC0u) == SEQ_CHANCE) return (trk == s->nsw_trk ? rnd(s) % 10u : chance_of(s, trk, at)) < (uint32_t)(c & 0x0Fu);   /* (the drums: a draw a sound) */
     if (c & SEQ_CYCLE) { uint32_t b = (c >> 3) & 7u, a = (c & 7u) + 1u; return b >= 2 && loop % b == a - 1u; }
     return 1;
 }
@@ -793,7 +805,9 @@ static void play_range(seq_t *s, int trk, uint32_t a, uint32_t b)
         if (DIV_NUM[k->div < SEQ_NDIV ? k->div : SEQ_DIV_16] == 3) sw = 0;   /* (triplets are never swung) */
         uint32_t et = eff_tick(e, (e->ratchet & SEQ_FREE) ? 0u : k->quant, k->qgrid, len, sw), d = (et + len - r) % len, t = a + d;
         if (t >= b) continue;
-        if (!cond_ok(s, e->cond, t, loop + (r + d >= len))) continue;
+        int32_t off = (int32_t)(step_of(p, e->tick) * SEQ_TPS) - (int32_t)et;   /* (its step, from where it plays: nudged, swung) */
+        if (off > (int32_t)len / 2) off -= (int32_t)len; else if (off < -(int32_t)len / 2) off += (int32_t)len;
+        if (!cond_ok(s, trk, e->cond, t + (uint32_t)off, loop + (r + d >= len))) continue;
         uint32_t nr = SEQ_RAT(e->ratchet), sd = SEQ_TPS;
         /* (3.4.2, issue #17) the hits share the step as swung (as 2.8.5): an even step is longer, an odd one shorter */
         if (sw && nr > 1) { uint32_t o = sw * (SEQ_TPS / 2) / 100u; sd = (((uint32_t)e->tick + SEQ_TPS / 2) / SEQ_TPS & 1u) ? SEQ_TPS - o : SEQ_TPS + o; }
@@ -938,7 +952,8 @@ static void song_bar(seq_t *s, uint32_t bar)
             for (int t = 0; t < SEQ_NTRK; t++) {
                 seq_track *k = &s->t[t];
                 k->next = any ? s->song[i].pat[t] : SEQ_NONE;          /* (3.3.7: a change starts them all, together) */
-                k->mute = (uint8_t)((s->song[i].mute >> t) & 1u);
+                /* (a track muted by hand since the song started stays muted) */
+                k->mute = (uint8_t)((bar == s->song_start ? 0 : k->mute & SEQ_MUTED) | (((s->song[i].mute >> t) & 1u) ? SEQ_STOPPED : 0));
             }
         }
     }
@@ -967,7 +982,7 @@ void seq_advance_by(seq_t *s, uint64_t inc)
                 uint32_t c = change_point(s, t, x, a);
                 if (c < lb) {
                     if (c > x) play_range(s, t, x, c);
-                    if (k->cue) { k->mute = k->cue == 1; if (k->cue == 2) k->origin = c; k->cue = 0; if (k->next == SEQ_NONE) { x = c; continue; } }
+                    if (k->cue) { k->mute = (uint8_t)(k->cue == 1 ? k->mute | SEQ_STOPPED : k->mute & ~SEQ_STOPPED); if (k->cue == 2) k->origin = c; k->cue = 0; if (k->next == SEQ_NONE) { x = c; continue; } }
                     k->cur = k->next; k->next = SEQ_NONE; k->origin = c;
                     if (s->switched) s->switched(s, t);          /* (3.4.2, #24) its sound before its first notes */
                     x = c;

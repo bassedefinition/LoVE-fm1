@@ -445,7 +445,7 @@ async function breakOnTrack(k, nz) {
     const bd = bounds().slice(0, nz + 1), steps = Math.min(128, SM.bars * 16), tps = steps * 96 / (SM.b - SM.a), notes = [];
     for (let j = 0; j < nz; j++) { const at = Math.round((bd[j] - SM.a) * tps), nx = j + 1 < nz ? Math.round((bd[j + 1] - SM.a) * tps) : steps * 96;
       if (at < steps * 96) notes.push({ at, len: Math.max(6, nx - at - 2), note: 60 + j, vel: 100, cond: 0, rat: 1 }); }
-    const P = await retryBusy(() => patRead(t, 255), 80); await retryBusy(() => patWrite(t, P.pt, steps, notes), 80);
+    const P = await retryBusy(() => patRead(t, 255), 80); await retryBusy(() => patWrite(t, P.pt, steps, notes), 80); if (P2()) await retryBusy(() => locksWrite(t, P.pt, []), 80);
   }
   if (SM.doTrack || SM.doPat) log(L('brkDone').replace('{t}', trkName(t)).replace('{how}', 'SLICE').replace('{k}', k + 1), 'ok');
 }
