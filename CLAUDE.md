@@ -31,7 +31,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 17 KB free for the firmware (2026-12-24:
+- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 17 KB free for the firmware (5.83, 2026-12-24:
   0x6BF00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - RAM (2026-12-24, the delay in 12 bits: engine.h `dl_write`): slot 7 KB free, low 0.8 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
