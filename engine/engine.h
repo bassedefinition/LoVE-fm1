@@ -193,6 +193,7 @@ typedef struct {
     void (*block)(const gb_patch *p, int t, float beat);   /* once a block for each track it plays (one core) */
 } gb_engine;
 extern const gb_engine *const gb_engines[];
+void fm6_again(gb_voice *v);                         /* (LoVE) an FM6 voice struck again: its operators together (fm6.c) */
 extern const int gb_nengines;
 extern uint32_t gb_blocks;                          /* blocks rendered (sound.c): the engines' own slots age by it */
 enum { ENG_FM6, ENG_DRUM, ENG_SAMPLE, ENG_SLICE, ENG_ACID, ENG_N };   /* (LoVE: FM6, the drums, the samples, the 303) */

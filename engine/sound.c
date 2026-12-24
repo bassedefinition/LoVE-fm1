@@ -331,6 +331,7 @@ static void poly_on(gb_sound *s, gb_owner o, int t, int note, float vel)
     }
     int i = again >= 0 ? again : pick_slot(s, t, note);
     float from = again >= 0 ? s->v[i].pitch : k->last_pitch;
+    if (again >= 0 && p->engine == ENG_FM6) { to_tail(s, i); fm6_again(&s->v[i]); }   /* (LoVE: a copy fades in 2 ms, the voice itself goes on from its level) */
     voice_go(s, i, again < 0, o, t, note, vel, 0, 0.0f);
     glide_to(k, &s->v[i], from, gb_pv(p->p, SP_GLIDE) != 0 && p->engine != ENG_DRUM);
     k->last_pitch = (float)note;
@@ -356,6 +357,7 @@ GB_SMALL static void mono_play(gb_sound *s, gb_owner o, int t, int note, float v
         if (i >= 0 && retrig && gb_engines[p->engine]->ownenv == 2) { to_tail(s, i); i = -1; }   /* (a sample: from its start) */
         if (retrig || i < 0 || s->v[i].state != V_ON) {
             int fresh = i < 0;
+            if (!fresh && nv == 1 && !glide && p->engine == ENG_FM6) { to_tail(s, i); fm6_again(&s->v[i]); }   /* (LoVE: as poly_on) */
             if (fresh) i = pick_slot(s, t, note);
             float from = fresh ? k->last_pitch : s->v[i].pitch;
             voice_go(s, i, fresh, o, t, note, lvl, u, fine);
