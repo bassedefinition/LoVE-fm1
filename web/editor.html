@@ -2655,6 +2655,7 @@ liveHooks.push(st => MIX.upd(st));
 const HS_NAMES = ['ACCEL', 'LIGHTS', 'KEYS', 'NOTES', 'SPEAKER', 'USB', 'RATE', 'RESO', 'PREVIEW', 'CORE 2'];
 const HS_VALS = [null, ['OFF', 'LOW', 'MID', 'HIGH'], ['OFF', 'C KEYS', 'WHITE', 'ALL'], null, null, ['MASTER', 'FULL'], ['AUTO', '44.1k', '48k'], null, null, null];
 const SET = { ctl: [] };
+const chOwn = () => ['OFF', ...[...Array(16)].map((_, k) => k > 9 && k < 15 ? '' : String(k + 1))];   /* (11-15: the controllers' LoVE programs, never REMOTE's or FX CH's) */
 function setCtl(parent, name, id, vals, help) {           /* a setting: a select of its values */
   const w = el('div', 'pgroup'); w.style.minWidth = '150px';
   const s = el('select', 'sel'); s.onchange = () => homeSet(id, +s.value);
@@ -2675,7 +2676,7 @@ function drawSettings() {
   r = g(L('sMidi'), L('mHelp'));
   setCtl(r, L('mIn'), 32, () => ['OFF', 'TRACKS', 'SEL']); setCtl(r, L('mSync'), 33, () => ['INT', 'EXT']); setCtl(r, L('mOut'), 34, () => ['OFF', 'KEYS', 'SEQ']);
   setCtl(r, L('mClk'), 35, () => onoff); setCtl(r, L('mDmap'), 36, () => ['GM', 'PADS']);
-  setCtl(r, L('mRmch'), 37, () => ['OFF', ...[...Array(16)].map((_, k) => String(k + 1))]); setCtl(r, L('mFxch'), 38, () => ['OFF', ...[...Array(16)].map((_, k) => String(k + 1))]);
+  setCtl(r, L('mRmch'), 37, chOwn); setCtl(r, L('mFxch'), 38, chOwn);
   setCtl(r, L('mBend'), 39, () => [...Array(13)].map((_, k) => k ? '±' + k : '-'));
   r = g(L('sRec'), L('rHelp'));
   setCtl(r, L('rMode'), 46, () => ['FREE', 'TEMPO']); setCtl(r, L('rBars'), 47, () => ['', '1', '2', '', '4']); setCtl(r, L('rCount'), 48, () => onoff); setCtl(r, L('rKeep'), 49, () => ['STOP', 'KEEP'], L('rKeepHelp'));

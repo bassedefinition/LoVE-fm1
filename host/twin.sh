@@ -49,6 +49,8 @@ run selwalk selwalk -                    # 4.0.8: every button's pages, SELECT r
 run saveproj saveproj -                  # 4.0.4: SAVE > PROJECT (SAVE, NEW)
 run keptproj keptproj -                  # LoVE: a project this firmware cannot read (a newer one's): never saved over by itself
 run surf surf -                          # LoVE: a controller's programs by the TRS jack: the track follows, PULSE groups, HALO chords
+run midimap midimap -                    # LoVE, Loup: "qu'il y ait pas de trucs qui se melangent": every CC on every channel, against the manual's map
+python3 tools/midimap.py $O/midimap/log.txt | tail -20; python3 tools/midimap.py $O/midimap/log.txt > /dev/null || fail=1
 run surfsafe surfsafe -                  # LoVE: no pad empties the clips; what MIDI holds ends; pressure, bend, REC
 run allend allend -                      # LoVE: every note ends: ARP turned on under held keys, KBD HOLD past 16 notes, ALL NOTES OFF
 run ownthings ownthings -                # LoVE: NEW during a mix lock, your sounds on their own track, MOTION REC in one undo
