@@ -109,18 +109,24 @@ float llxr_click(int click, uint32_t *ph, float vol, float *env, float k, const 
     return p < TRANSIENT_SAMPLE_LENGTH ? vol : 0.0f;
 }
 static int8_t drum_key[3] = { -1, -1, -1 };
-static uint32_t drum_at[3], hits;
+static SlopeEg2 *amp(int eng);
+static float ringing(int i)                       /* how loud the drum engine i is now (a hit not begun: whole); a kick (keys 0, 1) four times */
+{
+    const SlopeEg2 *g = amp(i);
+    return (g->state == EG_A ? 1.0f : (float)g->value) * voiceArray[i].vol * (drum_key[i] < 2 ? 4.0f : 1.0f);
+}
 int llxr_play(int model, const uint8_t *rows, int dsteps, int note, int vel, int key)
 {
     llxr_ready();
     model = model < 0 || model >= LLXR_NMODEL ? 0 : model;
     int e = M_ENG[model], trig;
-    if (model == LLXR_M_DRUM) {                   /* its own engine again, else a silent one, else the oldest hit */
+    if (model == LLXR_M_DRUM) {                   /* its own engine again, else a silent one, else (LoVE, Loup 2026-12-24) the one least heard, a kick last
+                                                   * (the oldest: a long kick cut by the third tom of a fill) */
         int pick = -1;
         for (int i = 0; i < 3 && pick < 0; i++) if (drum_key[i] == key) pick = i;
         for (int i = 0; i < 3; i++) if (pick < 0 && !llxr_sounding(i)) pick = i;
-        if (pick < 0) { pick = 0; for (int i = 1; i < 3; i++) if (drum_at[i] < drum_at[pick]) pick = i; }
-        e = pick; drum_key[e] = (int8_t)key; drum_at[e] = ++hits;
+        if (pick < 0) { pick = 0; for (int i = 1; i < 3; i++) if (ringing(i) < ringing(pick)) pick = i; }
+        e = pick; drum_key[e] = (int8_t)key;
     }
     trig = model == LLXR_M_OHAT ? 6 : e;
     for (int r = 0; r < LLXR_NROW; r++) {

@@ -6596,7 +6596,7 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
  * the last half again: the crackle. audio_yield, called from inside the long jobs (app/project.c project_yield, the
  * interface's round between its parts), makes the half when it is due. A load (the sound replaced under it) is
  * served with silence instead (ay_quiet), after a half that fades out */
-static uint32_t ay_calm, ay_over, ay_t_over; static int overload_say, ay_busy;
+static uint32_t ay_over, ay_t_over; static int overload_say, ay_busy;
 static volatile uint8_t ay_quiet;                          /* 1: the next half fades out, then 2: the halves silent */
 static void audio_half(void)
 {
@@ -6642,18 +6642,10 @@ static void audio_half(void)
     uint32_t pct = (time_ticks() - t0) * 100u / half_ticks;
     crumb.load = pct > 999u ? 999u : pct; crumb.voices = (uint32_t)snd_voices(&S);   /* (3.4.4: told after a restart) */
     ld_wall += time_ticks() - t0; ld_sum += pct; ld_halves++; if (pct > ld_peak) ld_peak = pct;
-    if (pct > 85u) {                                 /* the load guard (G14) */
-        int n = snd_voices(&S), floor = ay_over >= 8u ? 4 : 8;   /* (3.3: long over: down to 4 voices) */
-        snd_shed(&S);
-        S.voice_cap = n - 1 > floor ? n - 1 : floor;
-        ay_calm = 0;
-        /* (3.4.1) said with the interface, not here: this runs while a save has the window off, and say_bad is
-         * the window's (3.4.0: a heavy sound saved while it played froze the FM-1) */
-        if (pct > 100u && ++ay_over == 8u && (uint32_t)(t0 - ay_t_over) > 5000000u * lsb) { ay_t_over = t0; overload_say = 1; }
-    } else if (S.voice_cap && pct < 55u && ++ay_calm >= 64u) {
-        ay_calm = 0;
-        if (++S.voice_cap >= GB_NVOICE) S.voice_cap = 0;
-    }
+    snd_guard(&S, pct, ay_over >= 8u ? 4 : 8);       /* the load guard (G14; 3.3: long over: down to 4 voices) */
+    /* (3.4.1) said with the interface, not here: this runs while a save has the window off, and say_bad is
+     * the window's (3.4.0: a heavy sound saved while it played froze the FM-1) */
+    if (pct > 100u && ++ay_over == 8u && (uint32_t)(t0 - ay_t_over) > 5000000u * lsb) { ay_t_over = t0; overload_say = 1; }
     if (pct <= 100u) ay_over = 0;
     ay_busy = 0;
 #ifdef HOST
