@@ -153,6 +153,8 @@ function knob(o) {
   const arc = el.querySelector('path'), ln = el.querySelector('line'), vt = el.querySelector('.v'), lt = el.querySelector('.l');
   arc.setAttribute('stroke', o.color || 'var(--acc)'); lt.textContent = o.label || '';
   if (o.tip) el.title = o.tip;
+  const mark = document.createElementNS('http://www.w3.org/2000/svg', 'line');   /* (LoVE) a place shown on the ring: HALO's own ADSR */
+  el.mark = x => { for (const [a, b] of Object.entries({ x1: 21, y1: 0, x2: 21, y2: 3, stroke: '#A4A4AE', 'stroke-width': 1.5, transform: `rotate(${-135 + 270 * (x - min) / span} 21 21)` })) mark.setAttribute(a, b); ln.after(mark); draw(); };
   const draw = () => {
     const f = (v - min) / span, a0 = -135, a = a0 + 270 * f, c = (x, y) => [21 + 16 * Math.sin(x * Math.PI / 180), 21 - 16 * Math.cos(x * Math.PI / 180)];
     const from = o.bip ? 0 : a0, [x0, y0] = c(Math.min(from, a)), [x1, y1] = c(Math.max(from, a)), big = Math.abs(a - from) > 180 ? 1 : 0;
@@ -169,7 +171,7 @@ function knob(o) {
   el.addEventListener('dblclick', () => { if (o.def !== undefined) setV(o.def, true); });
   const mid = min + span / 2;                          /* (a bipolar knob: CC 64 its centre) */
   if (o.id) learnReg(o.id, el, x => setV(o.bip ? (x <= 64 ? min + x * (mid - min) / 64 : mid + (x - 64) * (max - mid) / 63) : min + x * span / 127, true));
-  draw(); return el;
+  draw(); if (o.mark !== undefined) el.mark(o.mark); return el;
 }
 /* a fader: drag (Shift: fine), double-click: its default; a meter beside it */
 function fader(o) {

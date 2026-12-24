@@ -161,7 +161,7 @@ static float env_inc(int r, int rscale)                              /* a rate's
     return (float)((4 + (q & 3)) << (2 + 6 + (q >> 2))) * (1.0f / 65536.0f);
 }
 /* a rise's speed, an octave of level at a time: n = 10 where it starts (44 dB down), 1 at the loudest. The DX7's (this one) slows
- * down as it climbs. ATK turned up makes it even in loudness (rise_even): over seconds, the DX7's is silent for its first quarter */
+ * down as it climbs. ATK turned up makes it even in loudness (lay_adsr): over seconds, the DX7's is silent for its first quarter */
 #define RISE0 1716.0f
 static const float RISE_DX[11] = { 0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f, 9.0f, 10.0f };
 /* how far along a level is, in blocks at a speed of 1; and back */

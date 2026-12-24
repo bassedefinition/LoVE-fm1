@@ -2536,7 +2536,23 @@ COLD static void home_from(const uint8_t *h)
     home_apply();
 }
 COLD static int us_bank(void);
-COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : sm_id(k) ? (engine == ENG_SAMPLE || engine == ENG_SLICE) && smp_user_nz(k - SM_BASE) : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : lp_k(k) >= 0 ? engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
+/* (LoVE) the preset a sample slot of yours starts from, DUST in MODE to (0 SAMPLE 1 SLICE 2 KIT), -1: none */
+COLD static int dust_tpl(int to, int yours)
+{
+    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) return to == 2 ? i : yours && to ? i + 3 : i + 1;   /* (KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
+    return -1;
+}
+/* the level a sound is played at, by its number, as when it is chosen (to: DUST's MODE). A project opened had every DX7 pad and
+ * sample of yours at the bank voices' 0.75: 2.5 dB down after each start, DUST's kits 3.5 */
+COLD static float snd_gain(int f, int to)
+{
+    us_sound u;
+    if (fb_split(f, 0) >= 0) return FB_GAIN;
+    if (sm_id(f)) f = dust_tpl(to, 1);
+    if (f >= FB_BASE) return 1.0f;
+    return f < US_BASE ? preset_gain(f) : us_bank() && us_get(sbuf, f - US_BASE, &u) && u.gain ? (float)u.gain * 0.001f : 1.0f;
+}
+COLD static int preset_valid(int k, int engine) { return k >= UK_BASE ? 0 : sm_id(k) ? (engine == ENG_SAMPLE || engine == ENG_SLICE) && smp_user_nz(k - SM_BASE) : lp_k(k) >= 0 ? engine == ENG_FM6 : k >= FB2_BASE ? fb_split(k, 0) > 0 && engine == ENG_FM6 : k >= FB_BASE ? fb_split(k, 0) >= 0 && engine == ENG_FM6 : k >= US_BASE ? us_used(k - US_BASE) : k < gb_npresets && gb_presets[k].engine == engine; }
 COLD static int proj_fetch(uint32_t off, void *dst, uint32_t n) { return flash_read(proj_at + off, dst, n); }
 COLD static void load_after(project_extra *xp);
 /* the saved project opened (3.3.5: the one), read from the flash a part at a time; none: a new project */
@@ -2595,11 +2611,8 @@ COLD static void load_after(project_extra *xp)
         for (int t = 0; t < NTRK; t++) {                     /* (bit 7: edited since) */
             int k = x.preset16[t] & 0x7FFF;
             preset_of[t] = x.preset16[t] != 0xFFFF && preset_valid(k, S.trk[t].patch.engine) ? (x.preset16[t] & 0x8000 ? -k - 2 : k) : -1;
-            float g = 1.0f;                                 /* (its level: the preset's, or your sound's) */
-            if (preset_of[t] != -1 && k >= FB_BASE) g = FB_GAIN;
-            else if (preset_of[t] != -1 && k >= US_BASE) { us_sound u; if (us_bank() && us_get(sbuf, k - US_BASE, &u) && u.gain) g = (float)u.gain * 0.001f; }
-            else if (preset_of[t] != -1) g = preset_gain(k);
-            S.trk[t].patch.gain = g;
+            S.trk[t].patch.gain = preset_of[t] == -1 ? 1.0f : snd_gain(k, dust_kit(&S.trk[t].patch) ? 2 : S.trk[t].patch.engine == ENG_SLICE);
+            for (int i = 0; i < SEQ_NPAT; i++) { psound *c = &PS.s[t][i]; int f = preset_origin(c->preset); if (f >= FB_BASE && f < UK_BASE) c->gain = (uint16_t)(snd_gain(f, c->engine == ENG_SLICE ? 1 + (c->p[SP_X0] > 127) : 0) * 1000.0f + 0.5f); }   /* (the clips' too) */
         }
         for (int t = 0; t < NTRK; t++) {                     /* each pattern's sound: its own, else the current one's as saved (4.0), else the track's */
             int cur = Q.t[t].cur;
@@ -3849,7 +3862,11 @@ COLD static void ed_request(void)
         for (int i = 0; i < 16; i++) r[4 + i] = 0;
         for (int i = 0; i < 16 && nm[i]; i++) r[4 + i] = (uint8_t)nm[i];
         for (int k = 0; k < GB_NPARAM; k++) { const gb_pd *d = ed_pd(e, k); ed_w16(r + 20 + 2 * k, gb_iv(base[t][k], d->min, d->max)); }
-        ed_send(cmd, 20 + 2 * GB_NPARAM); return;
+        uint32_t end = 20 + 2 * GB_NPARAM;
+        if (e == ENG_FM6) for (int k = 0; k < 4; k++, end += 5) {   /* (LoVE) HALO's own ATK DEC SUS REL: their place, then ms or % x100 */
+            const fm6_pic *h = halo_pic(t); r[end] = h->own[k]; ed_w32(r + end + 1, (uint32_t)(fm6_adsr_at(h, k, 0) * 100.0f + 0.5f));
+        }
+        ed_send(cmd, end); return;
     }
     case ED_DESC: {
         int e = n ? r[0] : 255;
@@ -5232,10 +5249,9 @@ COLD static void apply_preset(int t, int np)             /* a track's sound: a p
 COLD static void dust_pin(int kit) { gb_patch_set(&S.trk[0].patch, SP_X0, kit ? 127 : 1); base[0][SP_X0] = S.trk[0].patch.p[SP_X0]; }
 COLD static void dust_on(int to, int slot)      /* DUST in MODE to (0 SAMPLE 1 SLICE 2 KIT) on slot of yours (-1: none) */
 {
-    gb_patch *q = &S.trk[0].patch; int first = -1;
-    for (int i = 0; i < gb_npresets; i++) if (gb_presets[i].engine == (to ? ENG_SLICE : ENG_SAMPLE)) { first = i; break; }
-    if (first < 0) return;
-    apply_preset(0, to == 2 ? first : slot >= 0 && to ? first + 3 : first + 1);   /* (the mode's start: KIT 16; USR SLICE, LOOP 16; SOFT KEYS) */
+    gb_patch *q = &S.trk[0].patch; int from = dust_tpl(to, slot >= 0);
+    if (from < 0) return;
+    apply_preset(0, from);
     if (slot >= 0) { gb_patch_set(q, SP_E0, to ? slot + 1 : smp_nsets() + slot); base[0][SP_E0] = q->p[SP_E0]; preset_of[0] = SM_BASE + slot; }   /* (SOUNDS: SAMPLES, on it) */
     if (to) dust_pin(to == 2);
     if (to == 2 && slot >= 0) kit_sheet_load(slot + 1);  /* (a kit of yours: its cells as sent) */

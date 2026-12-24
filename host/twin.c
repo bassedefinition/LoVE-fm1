@@ -843,6 +843,8 @@ static void sc_kitsheet(void)
     choose_preset(1); wait_ms(300);
     EXPECT(dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == 1 && preset_of[0] == SM_BASE && kply[3] == 4, "PRESETS: not KIT on the slot (%d %d)", gb_ev(&S.trk[0].patch, 0), preset_of[0]);
     shot("kitsheet-sounds");
+    { float g = S.trk[0].patch.gain; save_project(0); wait_saved(5000); load_project(0); wait_ms(300);   /* (until 5.82 it came back 3.5 dB down) */
+      EXPECT(preset_of[0] == SM_BASE && dust_kit(&S.trk[0].patch) && S.trk[0].patch.gain == g, "the KIT after the project opened: sound %d, level %.3f (%.3f)", preset_of[0], (double)S.trk[0].patch.gain, (double)g); }
 }
 /* (5.40, Loup: "quand tu changes la source ça change le mode") DUST's MODE kept: a break of yours (2 zones, as the editor sends
  * one) on SLICE stays SLICE; SOURCE turned on SLICE and KIT stays in its MODE; MODE keeps the slot; the MODE saved with the sound */
@@ -2195,6 +2197,8 @@ static void sc_haloadsr(void)
     EXPECT(sticky == PG_HADSR && adsr_shown(-1) && V.ev_on == 1, "ENV: not the ADSR (page %d)", sticky);
     for (int i = 0; i < 4; i++) EXPECT(V.knob[i].own && V.knob[i].bar == V.knob[i].own - 1, "%s: not at the sound's place (%d, %d)", ADSR_N[i], V.knob[i].bar, V.knob[i].own);
     shot("halo-adsr");
+    { static uint8_t rep[700]; uint8_t t = 1; uint32_t rn = 0; int ok = tw_ed(ED_SOUND, &t, 1, rep, &rn, 2000) == ED_SOUND && rn == 20 + 2 * GB_NPARAM + 20;   /* (the web editor: the same four) */
+      for (int i = 0; i < 4 && ok; i++) ok = rep[20 + 2 * GB_NPARAM + 5 * i] == HP.own[i]; EXPECT(ok, "the editor: not the sound's own ADSR (%u bytes)", (unsigned)rn); }
     for (int i = 0; i < 4; i++) {                        /* a click off the sound's own, and back: untouched again */
         int own = HP.own[i], d = own > 120 ? -1 : 1; char was[10]; strcpy(was, V.knob[i].value);
         turn(ENC_KNOB1 + i, d); wait_ms(100); EXPECT(PLACE(i) == own + d + (i == 3 && own + d == 60 ? d : 0) && V.ev_on == 2, "%s a click: %d from %d", ADSR_N[i], PLACE(i), own);
@@ -2245,6 +2249,15 @@ static void sc_haloadsr(void)
       for (int i = 0; i < 6; i++) { select_track(T[i]); wait_ms(100); EXPECT(sticky == PG[T[i]], "track %d chosen with the envelope open: page %d", T[i], sticky); } }
     for (int t = 0; t < NTRK; t++) if (t != 1) { select_track(1); tap(B_HOME); tap(B_ENV); tap(B_HOME); select_track(t); wait_ms(100); tap(B_ENV); wait_ms(150); EXPECT(sticky == (t == 3 ? PG_DAMP : PG_ENV), "track %d: ENV opens page %d", t, sticky);
         for (int i = 0; i < 3; i++) { tap(B_ENV); wait_ms(100); EXPECT(sticky != PG_HADSR, "track %d has HALO's ADSR", t); } }
+    /* a voice of HALO's factory bank and its ADSR, back with the project (until 5.82 its number was refused: the INIT voice) */
+    select_track(1); snd_load(HB_BASE + 30); wait_ms(100); tap(B_HOME); tap(B_ENV); wait_ms(100); turn(ENC_KNOB1, 9); wait_ms(100);
+    { int at = PLACE(0), was = preset_of[1]; float g = S.trk[1].patch.gain; char nm[11]; strcpy(nm, snd_name(HB_BASE + 30)); keydown(5); wait_ms(1200); double a = peak_over(200); keyup(5); wait_ms(1500);
+      save_project(0); wait_saved(5000); select_track(1); snd_load(HB_BASE + 1); wait_ms(100); load_project(0); wait_ms(500); select_track(1); keydown(5); wait_ms(1200); double b = peak_over(200); keyup(5);
+      EXPECT(was == -(HB_BASE + 30) - 2 && preset_of[1] == was && trk_bank(1) == FB_NBK && PLACE(0) == at && S.trk[1].patch.gain == g, "%s after the project opened: sound %d (%d), ATK %d (%d), gain %.2f (%.2f)", nm, preset_of[1], was, PLACE(0), at, (double)S.trk[1].patch.gain, (double)g);
+      EXPECT(a > 0.001 && fabs(b / a - 1.0) < 0.1, "%s after the project opened: %.4f, %.4f before", nm, b, a);
+      snd_load(LP_BASE + 7); g = S.trk[1].patch.gain; wait_ms(100); int c = (Q.t[1].cur + 1) % SEQ_NPAT; ps_take(&PS, 1, c, &S.trk[1].patch, base[1], preset_of[1]); PS.s[1][c].gain = 750;   /* (a clip as 5.82 kept it) */
+      save_project(0); wait_saved(5000); load_project(0); wait_ms(300);
+      EXPECT(preset_of[1] == LP_BASE + 7 && S.trk[1].patch.gain == g && PS.s[1][c].preset == LP_BASE + 7 && PS.s[1][c].gain == 1000, "a DX7 pad after the project opened: sound %d, level %.2f (%.2f), its clip's %d", preset_of[1], (double)S.trk[1].patch.gain, (double)g, PS.s[1][c].gain); }
 #undef PLACE
 }
 static void sc_tour(void)

@@ -88,6 +88,15 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await pg.evaluate(() => { SND.t = 1; drawSound(); return soundLoad(); }); await pg.waitForTimeout(500);
   const nItems = await pg.$$eval('#tab_sound .list div:not(.hd) .cat', d => d.map(e => e.textContent)); check(nItems.length > 5 && nItems.every(c => c === 'FM6'), 'SOUND: the browser lists the sounds HALO plays, none of the others\' (' + nItems.length + ')');
   await pg.click('#tab_sound .list div:not(.hd) >> nth=3'); await pg.waitForTimeout(900);
+  /* (LoVE) HALO's ATK DEC SUS REL: under Envelope, in ms and % from the sound's own places; back on them, the sound's own again */
+  { const r = await pg.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms)), K = [45, 46, 47, 11], s = SND.s, g = [...document.querySelectorAll('#tab_sound .pgroup')][1];
+      const names = [...g.querySelectorAll('.l')].slice(0, 4).map(e => e.textContent).join(' '), txt = () => K.map(k => SND.knobs[k].querySelector('.v').textContent);
+      const turn = (k, up) => SND.knobs[k].dispatchEvent(new WheelEvent('wheel', { deltaY: up ? -1 : 1 })), own = txt(), out = [];
+      for (let i = 0; i < 4; i++) { const k = K[i], up = s.own[i].x < 100; turn(k, up); await wait(150); const far = (await getSound(1)).v[k], t = txt()[i]; turn(k, !up); await wait(150); out.push([far === SND.s.own[i].x + (up ? 2 : -2), t !== own[i], (await getSound(1)).v[k] === (i === 3 ? 60 : 0), txt()[i] === own[i]]); }
+      return { names, own, out, marks: K.every(k => SND.knobs[k].querySelectorAll('line').length === 2) }; });
+    check(r.names === 'ATK DEC SUS REL' && r.marks && r.own.every((t, i) => i === 2 ? /^\d+$/.test(t) : /^\d+ ms$|^\d+\.\d s$/.test(t)), 'SOUND: HALO\'s ADSR from the sound\'s own (' + r.own + ')');
+    check(r.out.every(o => o.every(Boolean)), 'SOUND: HALO\'s ADSR turned, then back to the sound\'s own (' + JSON.stringify(r.out) + ')'); await shot('sound-halo'); }
   /* (LoVE) ACID: WAVE by its names, PW named DETUNE on REESE; the TRANCE GATE's patterns, one chosen by a click */
   await pg.evaluate(() => { SND.t = 2; drawSound(); return soundLoad(); }); await pg.waitForTimeout(900);
   const aw = await pg.evaluate(() => { const k = SND.knobs[5]; return SND.s.d.name === 'ACID' && k ? k.querySelector('.l').textContent + '=' + k.querySelector('.v').textContent : ''; });

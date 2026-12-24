@@ -358,7 +358,8 @@ async function rollPeek() {
 }
 function lockAt(x, y, G) {
   const s = Math.floor((x - X0) / G.sw); if (s < 0 || s >= R.P.steps) return;
-  const v = clamp(Math.round((G.ky + KH - y) / (KH - 4) * 255), 0, 255);
+  let v = clamp(Math.round((G.ky + KH - y) / (KH - 4) * 255), 0, 255);
+  if (R.lockP === 11 && R.d && R.d.name === 'FM6' && Math.round(v * 127 / 255) === 60) v = 122;   /* (HALO: a REL of 60 is the sound's own, not a place) */
   let l = R.P.locks.find(l => l.step === s && l.param === R.lockP);
   if (!l) { if (R.P.locks.length >= 32) return; l = { step: s, param: R.lockP, value: v }; R.P.locks.push(l); }
   l.value = v; drawRoll();
