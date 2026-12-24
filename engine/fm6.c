@@ -621,6 +621,21 @@ static void fm6_release(gb_voice *v, const gb_patch *gp)
     for (int k = 0; k < 6; k++) env_advance(&n->env[k], &EF[v->track], k, 3, (float)n->ol[k], n->rs[k]);
     pe_advance(n, p, 3);
 }
+/* (LoVE, Loup 2026-12-24: whose place a new note takes) its carriers' envelopes, not the last samples: a low note's wave crosses
+ * 0, a pad's note just struck is silent but on its way: held, a voice counts for the loudest it is or has still to reach */
+GB_SMALL float fm6_loud(const gb_voice *v)
+{
+    const note_t *n = N(v);
+    const eff_t *E = &EF[v->track];
+    float s = 0.0f;
+    if (!n->live) return 0.0f;
+    for (int k = 0; k < 6; k++) if ((ALGS[E->alg].car >> k) & 1u) {
+        float l = n->env[k].level;
+        if (n->down) for (int j = n->env[k].ix; j < 3; j++) l = gb_maxf(l, (float)(E->tl[k][j] + n->ol[k]) - 4256.0f);
+        if (l > 16.0f) s += gb_exp2f((l - 3584.0f) * (1.0f / 256.0f));
+    }
+    return s * 0.125f;
+}
 static void fm6_spread(gb_voice *v, uint32_t r) { for (int k = 0; k < 6; k++) N(v)->ph[k] += r * (uint32_t)(k + 1); }
 
 /* (LoVE, Loup) an ADSR value (or MOTION) turned while the note sounds: heard at once. Each envelope aims again from where

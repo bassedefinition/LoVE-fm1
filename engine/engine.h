@@ -12,7 +12,8 @@
 #define GB_VIS_RING 512
 #define GB_KILL_FRAMES 96           /* a stolen or retriggered voice fades out over ~2.2 ms */
 #define GB_KILL_SOFT 2048           /* (LoVE) HALO's and DUST's, when a new note takes its place: ~46 ms, a pad's tail is not chopped */
-#define GB_SOFT_TAILS 4             /* (LoVE) as many tails at most when one more is faded slowly: the others stay for the drums */
+#define GB_SOFT_TAILS 4             /* (LoVE) as many slow fades at once: a voice in one costs as much as a note */
+#define GB_KILL_MID 256             /* (LoVE) the voices past those, and the load guard's: ~6 ms, a half of the output */
 
 /* ---- who owns a sounding note (G5): only the owner ends it */
 enum { OWN_NONE, OWN_KEY, OWN_SEQ, OWN_MIDI, OWN_ARP, OWN_HOLD, OWN_PREVIEW };
@@ -193,6 +194,7 @@ typedef struct {
     void (*block)(const gb_patch *p, int t, float beat);   /* once a block for each track it plays (one core) */
 } gb_engine;
 extern const gb_engine *const gb_engines[];
+float fm6_loud(const gb_voice *v);                   /* (LoVE) how loud an FM6 voice is, as gb_voice.level; held: at least what it is still to reach (fm6.c) */
 void fm6_again(gb_voice *v);                         /* (LoVE) an FM6 voice struck again: its operators together (fm6.c) */
 extern const int gb_nengines;
 extern uint32_t gb_blocks;                          /* blocks rendered (sound.c): the engines' own slots age by it */
@@ -341,6 +343,7 @@ typedef struct gb_sound {
     uint32_t steals, tails_cut, voices_peak;
     /* the load guard: at most voice_cap voices sound (a new note beyond steals the least audible); 0 = all */
     int voice_cap;
+    uint8_t guard_calm;                                /* the light halves since the last (snd_guard) */
     uint32_t shed;                                     /* voices the guard faded out */
     uint32_t panics; uint16_t panic_quiet;             /* 3.3.3: snd_panic's count; blocks before its lines are cleared again */
     uint64_t vpart;                                    /* (LoVE) the voices the second core renders this block (snd_split) */
@@ -384,9 +387,12 @@ void snd_owner_off(gb_sound *s, gb_owner o);         /* every note of an owner: 
 void snd_all_off(gb_sound *s);
 void snd_panic(gb_sound *s);            /* a value gone wrong: voices stopped, every effect's line and filter cleared (3.3.2) */
 void snd_kill(gb_sound *s);                        /* every voice silent at once, the grains dropped */
-/* the load guard (never a crackle, G14): fade out the least audible voice (released ones first, protected tracks
+/* the load guard (never a crackle, G14): fade out the voice least missed (released ones first, protected tracks
  * last); 1 if one was faded. With voice_cap, new notes stay within the budget the guard found. */
 int snd_shed(gb_sound *s);
+/* after each half of the output: the load it took (% of its time), the fewest voices to leave. Too heavy: the slow fades
+ * cut short first, a voice only if that was not enough; light again: the budget grows back */
+void snd_guard(gb_sound *s, uint32_t pct, int floor);
 int snd_voices(const gb_sound *s);                    /* voices sounding (not tails) */
 /* one block: interleaved int32 stereo out, 24-bit values, rounded to nearest (G1) */
 void snd_render(gb_sound *s, int32_t *out);

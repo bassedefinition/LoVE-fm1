@@ -1200,6 +1200,51 @@ static void fm6_release_test(void)
     for (int w = 0; w < 10; w++) { float l = 0.0f; for (int b = 0; b < 14; b++) { snd_render(&S, out); l = gb_maxf(l, S.v[0].level); } lo = gb_minf(lo, l); }
     CHECK(lo > 0.6f * l0, "HALO: the same note again: a hole (%.4f, before %.4f)", lo, l0);
 }
+/* (LoVE, Loup 2026-12-24: "les règles de priorités qu'elles subissent et qui peuvent déformer") whose place a new note takes */
+static int held_note(int t, int n) { for (int i = 0; i < GB_NVOICE; i++) if (S.v[i].state == V_ON && S.v[i].track == t && S.v[i].note == n) return 1; return 0; }
+static void voices_test(void)
+{
+    printf("(LoVE) whose place a new note takes\n");
+    gb_owner key = GB_OWNER(OWN_KEY, 0), arp = GB_OWNER(OWN_ARP, 0);
+    /* every sound: the bass of a chord held stays under more notes than there are voices, the last ones too */
+    for (int e7 = 0; e7 < 8; e7++) {
+        if (e7 == 5 || e7 == 7) continue;                      /* (WOOD BARS, NYLON PICK: held, soon nothing is left of them) */
+        reset(); gb_patch *p = &S.trk[1].patch; gb_patch_default(p, ENG_FM6); gb_patch_set(p, SP_E7, e7);
+        snd_note_on(&S, key, 1, 36, 1.0f); run(200, 0, 0);
+        for (int k = 0; k < GB_FM6_POLY + 2; k++) { snd_note_on(&S, key, 1, 60 + k, 0.8f); run(60, 0, 0); }
+        CHECK(held_note(1, 36) && held_note(1, 60 + GB_FM6_POLY + 1) && held_note(1, 60 + GB_FM6_POLY), "HALO sound %d: the bass %d, the last notes %d %d", e7, held_note(1, 36), held_note(1, 60 + GB_FM6_POLY), held_note(1, 60 + GB_FM6_POLY + 1));
+    }
+    /* a slow pad within the guard's budget: a chord just struck, still silent, does not lose its notes to one another */
+    reset(); gb_patch_default(&S.trk[1].patch, ENG_FM6); gb_patch_set(&S.trk[1].patch, SP_E7, 4); S.voice_cap = 8;
+    for (int k = 0; k < 8; k++) { snd_note_on(&S, key, 1, 48 + 3 * k, 0.8f); run(6, 0, 0); }
+    for (int k = 0; k < 3; k++) { snd_note_on(&S, key, 1, 75 + 3 * k, 0.8f); run(6, 0, 0); }
+    CHECK(held_note(1, 48) && held_note(1, 75) && held_note(1, 78) && held_note(1, 81), "HALO: a chord struck under the guard: %d, %d %d %d", held_note(1, 48), held_note(1, 75), held_note(1, 78), held_note(1, 81));
+    /* the ARP: the note before rings on, as the keys' do */
+    reset(); gb_patch_default(&S.trk[1].patch, ENG_FM6); gb_patch_set(&S.trk[1].patch, SP_E7, 1);
+    for (int k = 0; k < 4; k++) { snd_note_on(&S, arp, 1, 60 + 4 * k, 0.8f); run(43, 0, 0); snd_note_off(&S, arp, 1, 60 + 4 * k); run(43, 0, 0); }
+    int rel = 0; for (int i = 0; i < GB_NVOICE; i++) rel += S.v[i].state == V_REL;
+    CHECK(rel == 4, "HALO: %d of the ARP's 4 notes ring on", rel);
+    /* all the tails busy: the one that gives way is the least heard, not the one just begun */
+    reset(); organ_patch(1, 8); snd_note_on(&S, key, 1, 60, 1.0f); run(100, 0, 0);
+    for (int k = 0; k < GB_NTAIL; k++) { gb_voice *v = &S.v[GB_NVOICE + k]; *v = S.v[0]; v->state = V_KILL; v->kfade = k ? GB_KILL_SOFT : GB_KILL_FRAMES; v->kill = k ? 200 + k : GB_KILL_FRAMES; }
+    snd_note_on(&S, key, 1, 60, 1.0f);                         /* (struck again: a copy fades) */
+    CHECK(S.v[GB_NVOICE].kfade == GB_KILL_FRAMES && S.v[GB_NVOICE + 1].kfade == GB_KILL_FRAMES && S.v[GB_NVOICE + 1].kill == GB_KILL_FRAMES, "a fade just begun dropped (%d %d)", S.v[GB_NVOICE].kfade, S.v[GB_NVOICE + 1].kfade);
+    /* the guard: slow fades cut short before a voice is taken; its budget grows back at 60 % */
+    reset(); organ_patch(1, 8);
+    for (int k = 0; k < GB_FM6_POLY + 2; k++) { snd_note_on(&S, key, 1, 48 + k, 0.8f); run(2, 0, 0); }
+    int n = snd_voices(&S); snd_guard(&S, 90, 8);
+    CHECK(snd_voices(&S) == n && !S.voice_cap, "the guard took a note, slow fades there (%d of %d)", snd_voices(&S), n);
+    run(5, 0, 0); for (int i = GB_NVOICE; i < GB_NVOICE + GB_NTAIL; i++) CHECK(S.v[i].state == V_FREE, "the guard: a slow fade goes on");
+    snd_guard(&S, 90, 8); CHECK(snd_voices(&S) == n - 1 && S.voice_cap == n - 1, "the guard: %d voices, budget %d", snd_voices(&S), S.voice_cap);
+    for (int i = 0; i < 64 * GB_NVOICE; i++) snd_guard(&S, 60, 8);
+    CHECK(!S.voice_cap, "the guard's budget still %d after a long time at 60 %%", S.voice_cap);
+    /* PULSE, the 808: a fill of three toms takes the first tom's engine, not the long kick's */
+    reset(); gb_patch *d = &S.trk[3].patch; gb_patch_default(d, ENG_DRUM); d->poly = 8; drum_kit_factory(d->dv, 2);
+    static const uint8_t FILL[4] = { 0, 9, 10, 14 };
+    for (int k = 0; k < 4; k++) { snd_note_on(&S, GB_OWNER(OWN_SEQ, 3), 3, FILL[k], 1.0f); run(k ? 80 : 20, 0, 0); if (k == 2) { int kick = 0; for (int i = 0; i < GB_NVOICE; i++) kick |= S.v[i].state != V_FREE && S.v[i].note == 0; CHECK(kick, "PULSE: the kick over before the third tom"); } }
+    int kick = 0; for (int i = 0; i < GB_NVOICE; i++) kick |= S.v[i].state != V_FREE && S.v[i].track == 3 && S.v[i].note == 0;
+    CHECK(kick, "PULSE: a fill cut the kick");
+}
 /* (LoVE, Loup 2026-12-24) HALO's ADSR: the times shown are the times heard, longer all along the way; a note held and a tail
  * take a knob at once, without a step; while a save has the flash off it waits, then is there */
 static gb_patch *adsr_note(int snd, int k, int x, fm6_pic *o)      /* sound snd, its ADSR's value k at x (0: its own), a note held; o: its picture */
@@ -1590,7 +1635,7 @@ static void ends_test(void)
 int main(void)
 {
     smp_bank_load("assets/samples.bin");
-    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test(); fm6_release_test(); fm6_adsr_test(); ends_test();
+    owner_test(); retrig_test(); zipper_test(); steal_test(); guard_test(); pitch_test(); unison_test(); output_test(); split_test(); lfo_test(); mono_test(); master_test(); dly_mem_test(); punch_test(); tfx_test(); fm6_bank_test(); usr_test(); slice_test(); texture_test(); engines_test(); acid_test(); acid303_filter_test(); acid_extras_test(); lxr_test(); glue_test(); color_test(); drum_level_test(); pulse_test(); fm6_switch_test(); fm6_release_test(); voices_test(); fm6_adsr_test(); ends_test();
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
