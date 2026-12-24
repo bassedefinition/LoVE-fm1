@@ -1285,8 +1285,8 @@ static void sc_settings(void)
     /* a sound of yours: track 1's into place 3 (4.0, as SLOOP 2.8.5: SAVE > USER, KNOB 1 the place, KNOB 4 SAVE) */
     tap(B_EDIT); wait_ms(150); tap(B_SAVE); wait_ms(150);
     EXPECT(sticky == PG_SONG, "SAVE tapped on a page: not LAUNCH (%d)", sticky);   /* (LoVE 5.27) */
-    turn(ENC_SELECT, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(300); shot("user-sounds");
-    EXPECT(sticky == PG_USER, "SELECT right x 3: not USER (%d)", sticky);
+    turn(ENC_ALGORITHM, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(100); turn(ENC_SELECT, 1); wait_ms(300); shot("user-sounds");
+    EXPECT(sticky == PG_USER, "ALGORITHM right, SELECT right x 2: not USER (%d)", sticky);
     turn(ENC_KNOB1, 2); turn(ENC_KNOB4, 1); wait_ms(1500);
     printf("[%8.3f]    your sounds: place 3 %s (%s)\n", tw_s(), us_used(2) ? "used" : "empty", us_name(2));
     EXPECT(us_used(2), "USER SOUNDS: SAVE did not keep the sound in place 3");
