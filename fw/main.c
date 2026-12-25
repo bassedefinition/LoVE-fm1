@@ -3116,8 +3116,8 @@ COLD static int om_tonic(void) { return omni_tonic(omni_base(om), harm[1].scale,
 COLD static int om_keyed(int o, int *sc) { int k = -1; *sc = harm[1].scale; if (o) k = omni_bank_key(omni_base(om), sc); return k < 0 ? harm[1].root : k; }   /* the key, its scale: SEL's, or (o: OMNI) the bank's own */
 COLD static int om_minor(int o) { int sc, m; om_keyed(o, &sc); m = omni_minor(sc); return m >= 0 ? m : o && omni_bank_minor(omni_base(om)); }
 COLD static int om_out(int pc) { return (pc + harm[1].transpose + 120) % 12; }   /* a pitch class as it is heard */
-/* a chord pad's button: a bank's two progressions, four chords each; CLASSIC its first eight, as in 5.82 */
-COLD static int om_pad_btn(int j) { return omni_base(om) && j > 3 ? j + 1 : j; }
+/* a chord pad's button: a bank's two progressions, four chords each; CLASSIC its first eight, as in 5.82; the ninth pad (OMNI's SPLIT pad): the last chord, the surprise */
+COLD static int om_pad_btn(int j) { return j == 8 ? OMNI_BTN - 1 : omni_base(om) && j > 3 ? j + 1 : j; }
 COLD static int om_btn_of(int src) { return src >= OM_SRC_MIDI ? omni_button(src - OM_SRC_MIDI, OMNI_MIDI) : src >= OM_SRC_PADS ? om_pad_btn(src - OM_SRC_PADS) : omni_button(53 + src, OMNI_FM1); }
 COLD static uint32_t om_bit(int src)                          /* (its place among those down: a pad's own, whatever the bank by then) */
 {
@@ -3883,6 +3883,11 @@ COLD static void surf_note(int src, int n, int vel)
 {
     static uint8_t chn[8][5];
     if (n >= 53 && n < 80) { if (vel) surf(src, -1); midi_fx(n, vel); return; }
+    if (n == 121) {                                           /* (Loup: the 11th chord, which 25 keys have no black key for; SPLIT from OMNI: OMNI off first) */
+        static const uint8_t none[4];
+        om_low_off(OM_SRC_PADS + 8);
+        if (vel && om_omni()) { surf(src, 1); om_low_on(OM_SRC_PADS + 8, none, 4, vel, latency_frames()); return; }
+    }
     if (n >= 120) { if (vel) surf(src, 1); om_pad_fn(n - 120, vel); return; }
     if (n >= 112) {
         static const uint8_t K[8] = { 7, 9, 11, 12, 14, 16, 18, 19 };   /* (the white keys from C4) */
