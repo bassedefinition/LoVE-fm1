@@ -2214,6 +2214,20 @@ static void sc_haloadsr(void)
     turn(ENC_KNOB1, 25); turn(ENC_KNOB1 + 3, 25); wait_ms(100); shot("halo-adsr-long"); check_project_roundtrip("HALO's ADSR");
     tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENV && !strcmp(V.knob[0].label, "MOTION") && !strcmp(V.knob[1].label, "VELO"), "ENV again: page %d", sticky); shot("halo-env");
     tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_ENVDEST, "ENV a third time: page %d", sticky); tap(B_ENV); wait_ms(200); EXPECT(sticky == PG_HADSR, "ENV round: page %d", sticky);
+    /* (Loup 2026-12-25) its switch, ENV 2 KNOB 3: OFF the sound's own envelopes, the four values kept; a value turned puts it on */
+#define SW_OFF gb_pv(base[1], SP_H_OFF)
+    { for (int i = 0; i < 4; i++) gb_patch_set(&S.trk[1].patch, K[i], i == 3 ? 60 : 0); base_of_track(1); wait_ms(100); double own = halo_tail();
+      while (HP.at[3] < 95) { turn(ENC_KNOB1 + 3, 1); wait_ms(20); } wait_ms(100); int at = PLACE(3); double on = halo_tail(); static uint8_t c0[2][FM6_PIC]; memcpy(c0, V.ev, sizeof c0);
+      tap(B_ENV); wait_ms(100); EXPECT(!strcmp(V.knob[2].label, "ADSR") && !strcmp(V.knob[2].value, "ON") && V.knob[2].bar == 100, "the switch: %s %s", V.knob[2].label, V.knob[2].value);
+      turn(ENC_KNOB1 + 2, 1); wait_ms(60); EXPECT(!SW_OFF, "ON turned right: off"); turn(ENC_KNOB1 + 2, -1); wait_ms(100); EXPECT(SW_OFF && !strcmp(V.knob[2].value, "OFF") && !V.knob[2].bar, "turned left: %s", V.knob[2].value); shot("halo-switch-off");
+      double off = halo_tail(); EXPECT(on > 0.05 && own < 0.01 && fabs(off - own) < 0.002, "REL's tail: own %.3f, ON %.3f, OFF %.3f", own, on, off);
+      check_project_roundtrip("HALO's ADSR off"); EXPECT(SW_OFF && PLACE(3) == at, "after the project: off %d, REL %d (%d)", SW_OFF, PLACE(3), at);
+      tap(B_ENV); tap(B_ENV); wait_ms(150); EXPECT(sticky == PG_HADSR && !memcmp(V.ev[0], c0[1], FM6_PIC) && !memcmp(V.ev[1], c0[0], FM6_PIC) && !strcmp(V.tab[0], "ADSR OFF"), "OFF: not the sound's own curve in front (%s)", V.tab[0]); shot("halo-adsr-off");
+      tap(B_ENV); wait_ms(100); turn(ENC_KNOB1 + 2, 1); wait_ms(100); double again = halo_tail(); EXPECT(!SW_OFF && PLACE(3) == at && fabs(again - on) < 0.05, "ON again: REL %d (%d), tail %.3f (%.3f)", PLACE(3), at, again, on);
+      turn(ENC_KNOB1 + 2, -1); tap(B_ENV); tap(B_ENV); wait_ms(100); turn(ENC_KNOB1 + 3, 1); wait_ms(100); EXPECT(!SW_OFF && PLACE(3) > at && PLACE(3) < at + 6 && !strcmp(V.tab[0], "ADSR"), "REL turned while off: off %d, REL %d (%d)", SW_OFF, PLACE(3), at);
+      trs_sweep(11, 84, 127, 0); wait_ms(60); EXPECT(SW_OFF, "CC 84 down: still on"); trs_sweep(11, 84, 0, 127); wait_ms(60); EXPECT(!SW_OFF, "CC 84 up: still off");
+      trs_sweep(11, 84, 127, 0); trs_sweep(11, 72, 90, 60); wait_ms(60); EXPECT(!SW_OFF, "the REL fader while off: still off"); wait_ms(1700); }
+#undef SW_OFF
     /* the MiniLab's faders, over HOME */
     for (int i = 0; i < 4; i++) gb_patch_set(&S.trk[1].patch, K[i], i == 3 ? 60 : 0); base_of_track(1); tap(B_HOME); wait_ms(200); int home = V.page;
     for (int i = 0; i < 4; i++) {

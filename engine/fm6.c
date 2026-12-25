@@ -420,7 +420,7 @@ GB_SMALL static void fm6_make(const gb_patch *gp, int t, int now)
 {
     eff_t *E = &EF[t];
     int16_t e[12]; for (int k = 0; k < 8; k++) e[k] = (int16_t)gb_ev(gp, k);
-    for (int k = 0; k < 4; k++) e[8 + k] = (int16_t)fm6_adsr_v(gp->p, k);   /* (LoVE, Loup) the ADSR's places, 0 the sound's own */
+    for (int k = 0; k < 4; k++) e[8 + k] = (int16_t)(gb_pv(gp->p, SP_H_OFF) ? 0 : fm6_adsr_v(gp->p, k));   /* (LoVE, Loup) the ADSR's places, 0 the sound's own; switched off: all its own */
     int16_t uid = e[7] >= FM6_NFACTORY && fm6_user_id[t] == e[7] ? e[7] : -1;
     uint8_t un = uid < 0 ? 0 : user_n[t];
     int same = E->ok && E->uid == uid && E->un == un; for (int k = 0; k < 12 && same; k++) same = E->e[k] == e[k];
@@ -482,14 +482,14 @@ FM6_XT static void pic_curve(const lay_t *l, const uint8_t at[4], uint8_t *y, ui
 }
 FM6_XT int fm6_adsr_pic(int t, const uint8_t x[4], fm6_pic *o)
 {
-    const eff_t *E = &EF[t]; lay_t y; own_t w; uint8_t part[3]; uint16_t snd = E->snd;
+    const eff_t *E = &EF[t]; lay_t y; own_t w; uint16_t snd = E->snd;
     if (!E->ok) return 0;
     if (o->t == t && o->made == E->made && !memcmp(o->x, x, 4)) return 1;
     int same = o->t == t && o->snd == snd;                 /* (the sound's own curve: drawn once) */
     o->made = E->made; o->t = (uint8_t)t; o->snd = snd; o->moved = 0;
     lay_of(E, &y); own_make(&y, &w);
     for (int k = 0; k < 4; k++) { o->x[k] = x[k]; o->own[k] = w.x[k]; o->all[k] = w.all[k]; o->at[k] = x[k] ? x[k] : w.x[k]; if (o->at[k] != o->own[k]) o->moved = 1; }
-    if (!same) pic_curve(&y, o->own, o->y0, part);
+    if (!same) pic_curve(&y, o->own, o->y0, o->part0);
     lay_adsr(&y, &w, o->at); pic_curve(&y, o->at, o->y, o->part);
     if (o->made != E->made || snd != E->snd) o->t = 255;   /* (the sound changed under it: again at the next look) */
     return 1;

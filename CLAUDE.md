@@ -14,7 +14,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - `tools/mkfwsc.js` .fwsc for M-Flasher; `tools/mkimage.py` restore image; `tools/mkfont.py` fonts.
 - `docs/manual/controls.py` = button→page→knob map (source of truth for the manual).
 - `docs/manual/midi.py` = CC map + MiniLab 3 sheet: the manual's annexes C, D and PDFs of their own (keep in step with `app/midi.c`).
-- HALO's ADSR (ENV; SP_X0 X1 X2 SP_REL): real times laid over the DX7 sound's own envelopes, 0 (REL 60) = the sound's own:
+- HALO's ADSR (ENV; SP_X0 X1 X2 SP_REL; ENV 2 KNOB 3 = its switch, SP_H_OFF): real times laid over the DX7 sound's own envelopes, 0 (REL 60) = the sound's own:
   `engine/fm6.c` lay_adsr / fm6_adsr_pic, `fw/main.c` halo_k halo_pic halo_put; `pic_of` = the picture a value is in, a
   controller's controls shown over it by `surf_view`; twins `haloadsr`, `halomute`; an open envelope page stays one on another track.
 - HALO's 168 sounds are locked: `build/fm6_lock check` (in `make test`) names any that moved by 0.5 dB; `make fm6lock` rewrites

@@ -102,6 +102,10 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
       return { names, own, out, marks: K.every(k => SND.knobs[k].querySelectorAll('line').length === 2) }; });
     check(r.names === 'ATK DEC SUS REL' && r.marks && r.own.every((t, i) => i === 2 ? /^\d+$/.test(t) : /^\d+ ms$|^\d+\.\d s$/.test(t)), 'SOUND: HALO\'s ADSR from the sound\'s own (' + r.own + ')');
     check(r.out.every(o => o.every(Boolean)), 'SOUND: HALO\'s ADSR turned, then back to the sound\'s own (' + JSON.stringify(r.out) + ')'); await shot('sound-halo'); }
+  { const r = await pg.evaluate(async () => {   /* its switch: ON OFF, kept values, a value turned puts it back on */
+      const wait = ms => new Promise(f => setTimeout(f, ms)), turn = (k, up) => SND.knobs[k].dispatchEvent(new WheelEvent('wheel', { deltaY: up ? -1 : 1 })), v = () => SND.knobs[32].querySelector('.v').textContent, out = [v()];
+      turn(32, true); await wait(150); out.push(v(), (await getSound(1)).v[32]); turn(47, SND.s.own[2].x < 100); await wait(200); out.push(v(), (await getSound(1)).v[32]); return out.join(' '); });
+    check(r === 'ON OFF 1 ON 0', 'SOUND: HALO\'s ADSR switched off, on again by a value turned (' + r + ')'); }
   /* (LoVE) ACID: WAVE by its names, PW named DETUNE on REESE; the TRANCE GATE's patterns, one chosen by a click */
   await pg.evaluate(() => { SND.t = 2; drawSound(); return soundLoad(); }); await pg.waitForTimeout(900);
   const aw = await pg.evaluate(() => { const k = SND.knobs[5]; return SND.s.d.name === 'ACID' && k ? k.querySelector('.l').textContent + '=' + k.querySelector('.v').textContent : ''; });

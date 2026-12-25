@@ -236,7 +236,7 @@ static const int8_t P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY
                     P_AFL[4] = { SP_FTYPE, SP_A_SAT, SP_A_TRACK, SP_A_MUFFLE },                                  /* (LoVE) ACID: its FILTER (DIODE PURE ANALOG), SAT (2026-12-20), Devilfish's TRACK MUFFLER */
                     P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_A_FM, SP_VOICE }, P_AVO2[4] = { SP_PRIO, SP_A_DIST, -1, -1 },   /* (LoVE, project 25) ACID's VOICE, VOICE 2 (2026-12-20: FM here, NOTE on VOICE 2, for SAT) */
                     P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },                                               /* (ACID: LFO > AMP is its FM) */
-                    P_HALO1[4] = { SP_E7, SP_E2, SP_E1, SP_E6 }, P_HENV[4] = { SP_E4, SP_E5, -1, -1 }, P_HADSR[4] = { SP_X0, SP_X1, SP_X2, SP_REL },   /* (LoVE, Loup: HALO's essentials) SOUND BRIGHT GRIT WIDTH; ENV (5.28): MOTION VELO (ALG, RATIO: off) */
+                    P_HALO1[4] = { SP_E7, SP_E2, SP_E1, SP_E6 }, P_HENV[4] = { SP_E4, SP_E5, SP_H_OFF, -1 }, P_HADSR[4] = { SP_X0, SP_X1, SP_X2, SP_REL },   /* (LoVE, Loup: HALO's essentials) SOUND BRIGHT GRIT WIDTH; ENV (5.28): MOTION VELO (ALG, RATIO: off) */
                     P_A303[4] = { SP_E0, SP_E1, SP_E2, SP_E4 }, P_AMORE[4] = { SP_E5, SP_E6, SP_E7, SP_TRIM }, P_AENV[4] = { SP_E3, SP_A_ACCDEC, SP_A_SOFT, SP_A_WIDE },   /* (5.28) ACID: 303 CUT RES ENV ACCENT, MORE, ENV DEC ACCDEC SOFT WIDE */
                     P_VO2[4] = { SP_TRIM, SP_DETUNE, -1, -1 },
                     /* (LoVE 5.36, Loup: DUST clear) knob 1 of its first page = MODE (PI_MODE): SAMPLE or SLICE; then the
@@ -298,6 +298,9 @@ COLD static const fm6_pic *halo_pic(int t)
     if (!fm6_adsr_pic(t, x, &HP)) { memset(&HP, 0, sizeof HP); HP.t = 255; for (int k = 0; k < 4; k++) HP.own[k] = HP.at[k] = 64; }
     return &HP;
 }
+/* the ADSR's switch (SP_H_OFF, 1 = off), shown ON / OFF, right = ON; a value of the ADSR turned puts it back on */
+static int halo_sw(int engine, int pi) { return engine == ENG_FM6 && pi == SP_H_OFF; }
+COLD static void halo_on(int t) { base[t][SP_H_OFF] = S.trk[t].patch.p[SP_H_OFF] = 0.0f; }
 COLD static int halo_put(int t, int k, int to, int up)
 {
     if (k == 3 && to == 60) to += up ? 1 : -1;
@@ -334,6 +337,7 @@ COLD static const pdesc *pdesc_of(int engine, int k)
         static const pdesc H[4] = { { "ATK", PF_TIME, 0, 0 }, { "DEC", PF_TIME, 0, 0 }, { "SUS", PF_PCT, 0, 0 }, { "REL", PF_TIME, 0, 0 } };
         return &H[halo_k(engine, k)];
     }
+    if (halo_sw(engine, k)) { static const char *const N_SW[2] = { "ON", "OFF" }; static const pdesc SW = { "ADSR", PF_LIST, 2, N_SW }; return &SW; }
     if (k == SP_ESHP || k == SP_LSHP) {                                 /* (LoVE) SLOOP's SHAPE: only HALO's FM6 has one (its feedback) */
         static const pdesc fb = { "FB", PF_BI, 0, 0 };
         return engine == ENG_FM6 ? &fb : &none;
@@ -1250,6 +1254,7 @@ COLD static const char *pg_word(int pg)
 {
     if (pg == PG_OSC || pg == PG_FILTER) return pg == PG_OSC && dust_slice(&S.trk[trk].patch) ? "SLICE" : gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER];   /* (5.39: SLICE's first page, KIT's) */
     if (pg == PG_ENV && S.trk[trk].patch.engine == ENG_FM6) return "MOTION";   /* (its envelopes' reach; the ADSR is ENV's first) */
+    if (pg == PG_HADSR && gb_pv(base[trk], SP_H_OFF)) return "ADSR OFF";
     return is_drum(trk) && pg == PG_ENV ? "KIT 2" : PG_NAME[pg];   /* (PULSE SEL: KIT, KIT 2) */
 }
 /* (LoVE 5.69, Loup: "on sait où on en est") the button's pages, as GLO > MIX's rows: the foot's tabs, the one shown lit */
@@ -1367,6 +1372,7 @@ COLD static int param_bar(int engine, int pi, float x)
 {
     int k = halo_k(engine, pi), v = (int)(x * 127.0f + 0.5f);
     if (k >= 0) return ((k == 3 && v == 60) || !v ? halo_pic(1)->own[k] : v) * 100 / 127;   /* (HALO's, untouched: where the sound is) */
+    if (halo_sw(engine, pi)) x = 1.0f - x;
     return (int)(x * 100.0f + 0.5f);
 }
 
@@ -1683,11 +1689,13 @@ enum { PIC_ADSR = 1, PIC_SHAPE };
 COLD static int pic_of(ui_view *v, int t, int kp)
 {
     const float *x = base[t]; int e = S.trk[t].patch.engine, f = 0, a = SP_E0, b = SP_E1;
-    if (halo_k(e, kp) >= 0) {
+    if (halo_k(e, kp) >= 0 || halo_sw(e, kp)) {
         const fm6_pic *o = halo_pic(t);
         v->page = UI_ENV; v->ev_on = (uint8_t)(1 + !!o->moved);
-        for (int k = 0; k < 3; k++) v->ev_part[k] = o->part[k];
-        for (int k = 0; k < FM6_PIC; k++) { v->ev[0][k] = o->y[k]; v->ev[1][k] = o->moved ? o->y0[k] : 0; }
+        int off = o->moved && gb_pv(x, SP_H_OFF);            /* (switched off: the sound's own in front, the ADSR kept behind) */
+        const uint8_t *y = off ? o->y0 : o->y, *y0 = off ? o->y : o->y0, *part = off ? o->part0 : o->part;
+        for (int k = 0; k < 3; k++) v->ev_part[k] = part[k];
+        for (int k = 0; k < FM6_PIC; k++) { v->ev[0][k] = y[k]; v->ev[1][k] = o->moved ? y0[k] : 0; }
         return PIC_ADSR;
     }
     if (e == ENG_SAMPLE && kp >= SP_ATK && kp <= SP_REL) { v->page = UI_ENV; v->ev_on = 0; return PIC_ADSR; }
@@ -1709,7 +1717,7 @@ COLD static void surf_view(ui_view *v, uint32_t now)
         on[i] = in[i] && (uint32_t)(sv_at - sv[i].at) < 300000u * lsb;
         if (in[i] && (sv[i].trk != trk || sv[i].kp < 0 || pic_of(v, trk, sv[i].kp) != PIC_ADSR)) all = 0;
     }
-    put_s(v->page_name, v->page == UI_ENV ? "ADSR" : "")[0] = 0;   /* (not the page under it) */
+    put_s(v->page_name, v->page != UI_ENV ? "" : e == ENG_FM6 && gb_pv(base[trk], SP_H_OFF) ? "ADSR OFF" : "ADSR")[0] = 0;   /* (not the page under it) */
     for (int i = 0; i < 4; i++) {
         char b[16]; int t = sv[i].trk, kp = sv[i].kp, x = sv[i].v * 100 / 127, lit = on[i]; const char *nm = sv[i].nm;
         if (all) {
@@ -2408,6 +2416,7 @@ COLD static void fill_view(ui_view *v)
                 param_text(b, q->engine, pi, base[trk][pi]);
                 knob(v, i, d->name, b, param_bar(q->engine, pi, base[trk][pi]), 0);
                 v->knob[i].own = param_own(q->engine, pi);
+                if (pg == PG_HADSR && gb_pv(base[trk], SP_H_OFF)) v->knob[i].col = gfx_mix(0, v->col[trk], 14u);   /* (switched off: its values kept, dim) */
             }
         } else {
             {                                                /* (as SLOOP 2.8.5: a page the drums have no use for) */
@@ -3855,12 +3864,13 @@ COLD static void midi_control(int ch, int t, int cc, int val, int soft)
     if (!cc_param(t, kp)) return;
     int adsr = halo_k(e, kp);                                   /* HALO's ADSR: from the sound's own place */
     if (soft) {
-        val = soft_take(soft, val, adsr >= 0 ? halo_pic(t)->at[adsr] : (int)(base[t][kp] * 127.0f + 0.5f)); x = (float)val * (1.0f / 127.0f);
+        val = soft_take(soft, val, adsr >= 0 ? halo_pic(t)->at[adsr] : (int)((halo_sw(e, kp) ? 1.0f - base[t][kp] : base[t][kp]) * 127.0f + 0.5f)); x = (float)val * (1.0f / 127.0f);
         if (!t && kp >= SP_IA && kp <= SP_IMIX && !gb_pv(base[0], SP_ITYPE)) base[0][SP_ITYPE] = k->patch.p[SP_ITYPE] = gb_nv(5, 0, 8);   /* (DUST's top knobs: its INSERT, CRUSH when it was off) */
     }
     if (soft && t == 1 && kp == SP_LRATE && !gb_pv(base[1], SP_LAMP) && !gb_pv(base[1], SP_LPIT) && !gb_pv(base[1], SP_LFLT))
         base[1][SP_LAMP] = k->patch.p[SP_LAMP] = gb_nv(64, 0, 127);   /* (HALO's LFO RATE, no depth set: heard at once, as a tremolo) */
-    if (adsr >= 0) x = (float)halo_put(t, adsr, val, val >= halo_pic(t)->at[adsr]) * (1.0f / 127.0f);
+    if (halo_sw(e, kp)) x = 1.0f - x;                           /* (a control up = ON) */
+    if (adsr >= 0) { x = (float)halo_put(t, adsr, val, val >= halo_pic(t)->at[adsr]) * (1.0f / 127.0f); if (x != base[t][kp]) halo_on(t); }
     base[t][kp] = k->patch.p[kp] = x; edited(t);
     if (soft) surf_say(soft, t, pre, pdesc_of(e, kp)->name, kp, val);
 }
@@ -5738,9 +5748,10 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
     const gb_pd *r = gb_pd_of(q->engine, pi);
     int v = gb_iv(base[trk][pi], r->min, r->max) + d;
     int hk = halo_k(q->engine, pi);
+    if (halo_sw(q->engine, pi)) v -= 2 * d;                /* (its switch: right = ON) */
     if (hk >= 0) {                                         /* HALO's ADSR: from the sound's own place, a notch there on the way back */
         int own = halo_pic(trk)->own[hk], at = HP.at[hk], to = at + d;
-        v = halo_put(trk, hk, (at < own && to > own) || (at > own && to < own) ? own : to, d > 0);
+        v = halo_put(trk, hk, (at < own && to > own) || (at > own && to < own) ? own : to, d > 0); halo_on(trk);
     }
     if (pi == SP_E0 && q->engine == ENG_SLICE) {           /* (5.40) DUST's SOURCE: only the sounds of its MODE (SLICE: the LOOP, a */
         int k = dust_kit(q), s = v - d, x = s;              /* sound or break of yours; KIT: the KIT, a kit of yours), MODE kept */
