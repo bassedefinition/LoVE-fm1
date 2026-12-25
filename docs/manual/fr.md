@@ -245,7 +245,7 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Colorer le master | <kbd>GLO</kbd>, <kbd>SELECT</kbd> cinq crans : TILT, LOW, DRIVE | **COLOUR 6/9** |
 | Choisir la gamme et la tonalité | <kbd>SEL</kbd> : KNOB 1 ROOT, 2 SCALE | **SEL 1/2** (HALO : 1/4) |
 | Jouer des accords d'une touche | <kbd>SEL</kbd> tenu : un accord par touche blanche | **KEY** |
-| Jouer HALO comme un Omnichord (accords sur les noires) | piste HALO, <kbd>SEL</kbd> tenu + <kbd>OCT+</kbd> ; KNOB 2 : la BANK d'accords | **OMNI 3/5** |
+| Jouer HALO comme un Omnichord (accords sur les noires) | piste HALO, <kbd>SEL</kbd> tenu + <kbd>OCT+</kbd> ; KNOB 1 : la famille (GROUP), KNOB 2 : la BANK d'accords | **OMNI 3/5** |
 | Couper le clavier : basse à gauche, mélodie à droite | piste HALO, <kbd>SEL</kbd> tenu + <kbd>OCT−</kbd> | **SPLIT 3/4** |
 | Lancer un arpège | <kbd>ARP</kbd> : KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Écrire des notes | <kbd>SEQ</kbd> : le piano roll | **NOTES 1/2** |
@@ -406,7 +406,7 @@ L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils n
 
 <kbd>ENV</kbd> encore ouvre **MOTION** : **MOTION** (toutes les enveloppes du son, plus lentes ou plus vives) et **VELO**.
 
-HALO joue **12 notes** à la fois. Quand un nouvel accord en demande plus, les notes qui s'éteignent les plus faibles laissent leur place, en fondu. Une note rejouée pendant qu'elle s'éteint repart de son niveau.
+HALO joue **12 notes** à la fois. Quand un nouvel accord en demande plus, les notes qui s'entendent le moins laissent leur place, en fondu : d'abord celles qui s'éteignent, la basse tenue en dernier. Une note rejouée pendant qu'elle s'éteint repart de son niveau.
 
 La troisième page, **ENV DEST**, ne garde que PITCH.
 
@@ -437,10 +437,25 @@ Jouez une **noire** : l'accord. Jouez les **blanches** : ses notes, de plus en p
 
 Page **OMNI** :
 
-- **BANK** choisit les accords des noires : **20 suites par style**, dans la tonalité de <kbd>SEL</kbd>. CLASSIC, POP, CITY, SOUL, RNB, LOFI, JAZZ, BOSSA, DISCO, HOUSE, DEEP, TECHNO, TRANCE, RAVE, JUNGLE, AMBIENT, SYNTH, CINEMA, DARK, SPACE.
+- **GROUP** (KNOB 1) choisit la famille, **BANK** (KNOB 2) la banque dans la famille : 45 suites d'accords fixes, et USER, la vôtre. Chaque famille se rouvre sur la banque où vous l'avez laissée.
+- OMNI éteint, KNOB 1 affiche **OMNI OFF** ; à droite, il l'allume. Pour l'éteindre : <kbd>SEL</kbd> tenu + <kbd>OCT+</kbd>.
 - De gauche à droite : cinq noires pour la **suite A** (quatre accords, puis celui qui relance), cinq pour la **suite B**, la dernière pour une surprise. CLASSIC a ses propres accords : F, C, G, Dm, Am, Em, G7, E7, D7, Bb, A7 (en do).
 - **AUTO** joue la suite tout seul, un accord par demi-mesure, 1, 2 ou 4 mesures. Une noire : la suite repart de là. La noire allumée encore : elle s'arrête.
 - **HOLD** : l'accord continue après le lâcher, jusqu'au suivant.
+
+| GROUP | BANK | Tonalité |
+|---|---|---|
+| **SONGS** | CLASSIC, POP, CITY, SOUL, RNB, LOFI, JAZZ, BOSSA | celle de <kbd>SEL</kbd> |
+| **CLUB** | DISCO, HOUSE, DEEP, FRENCH, GARAGE, ITALO, AFRO, DUB | celle de <kbd>SEL</kbd> |
+| **PEAK** | TECHNO, MELODIC, PROG, TRANCE, EDM, RAVE, HARD | celle de <kbd>SEL</kbd> |
+| **BREAKS** | JUNGLE, LIQUID, FUTURE, TRIPHOP, IDM | celle de <kbd>SEL</kbd> |
+| **MOOD** | AMBIENT, SPACE, CINEMA, SYNTH, DARK | celle de <kbd>SEL</kbd> |
+| **F#MIN** | F#MIN 1, 2, 3, 4 | fa♯ mineur |
+| **F#PHR** | F#PHR 1, 2, 3, 4 | fa♯ phrygien |
+| **C#MIN** | C#MIN 1, 2, 3, 4 | do♯ mineur |
+| **USER** | USER | celle de la banque copiée |
+
+Les familles F#MIN, F#PHR et C#MIN gardent leur tonalité, quelle que soit celle de <kbd>SEL</kbd>.
 
 <kbd>ENV</kbd> tenu + une noire : l'accord **mineur**. <kbd>LFO</kbd> tenu : la **7e**. Les deux : la 7e mineure.
 
@@ -453,7 +468,8 @@ Page **OMNI 2** :
 
 Page **OMNI 3** :
 
-- **ROOT** et **TYPE** changent l'accord de la dernière noire jouée ; une étoile \* suit alors le nom de la BANK. Tournez BANK pour retrouver les siens.
+- **COPY** (KNOB 4), à droite : copie la banque choisie dans **USER**, qui se garde avec le projet. À gauche, tant que la copie n'est pas modifiée : l'ancienne USER revient.
+- **ROOT** et **TYPE** changent l'accord de la dernière noire jouée, sur **USER** seulement. Sur une autre banque, l'écran rappelle **FIXED BANK · KNOB 4 COPIES IT**.
 - **LOOP**, le tour d'AUTO : **4** accords, **8** (la suite A deux fois, le cinquième accord à la fin) ou **16** (A puis B).
 
 <div class="tip" markdown="1">
@@ -902,7 +918,7 @@ Dans la couche : KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-ha
 <p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> un cran à droite, <kbd>SELECT</kbd> un cran : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Sauvegarder à la main** : <kbd>SAVE</kbd> tenu 1 s, seul (tapé, il reste LAUNCH) ; ou page **PROJECT**, KNOB 1 **SAVE** ; KNOB 2 **NEW** (un projet vide), KNOB 3 **LOAD** (le projet sauvegardé). NEW et LOAD demandent une confirmation si quelque chose serait perdu. Les raccourcis <kbd>HOME</kbd> tenu + touche n'existent plus.
-- **Un projet d'un autre format** (écrit par une version plus récente, ou d'avant la 0.9 B5.83) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version qui l'a écrit pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
+- **Un projet d'un autre format** (écrit par une version plus récente, ou d'avant la 0.9 B5.86) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version qui l'a écrit pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
 
 ## Le gestionnaire de projets (éditeur web) <b class="st ok">DISPONIBLE</b>
 
@@ -1062,7 +1078,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.85** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.86** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 
