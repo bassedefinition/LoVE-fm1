@@ -3430,8 +3430,13 @@ COLD static void om_turn(int pg, int kn, int d, int da)
 {
     int i = OM_KNOB[pg - PG_OMNI][kn], v = i < OMNI_BYTES ? om[i] : 0;
     switch (i) {
-    case OMV_MODE: { int m = pg == PG_OMNI ? OM_OMNI : OM_SPLIT; if (d > 0) om_set(i, m); else if (v == m) om_set(i, OM_OFF); break; }
-    case OMV_BANK: om_set(i, clampi(v + d, 0, omni_banks() - 1)); break;
+    case OMV_MODE: {
+        int m = pg == PG_OMNI ? OM_OMNI : OM_SPLIT;
+        if (m == OM_OMNI && v == m) {                         /* OMNI on: GROUP, each on the bank it was left on (off: SEL held + OCT+) */
+            static uint8_t last[16]; int at, g = omni_group_of(om[OMV_BANK], &at), to = clampi(g + d, 0, omni_groups() - 1);
+            if (to != g) { last[g & 15] = (uint8_t)at; om_set(OMV_BANK, omni_group_bank(to, last[to & 15])); }
+        } else if (d > 0) om_set(i, m); else if (v == m) om_set(i, OM_OFF); break; }
+    case OMV_BANK: { int at, g = omni_group_of(v, &at); om_set(i, omni_group_bank(g, clampi(at + d, 0, omni_group_size(g) - 1))); break; }   /* (in its group) */
     case OMV_AUTO: om_set(i, clampi(v + d, 0, OA_N - 1)); break;
     case OMV_LOOP: om_set(i, clampi(v + d, 0, 2)); break;
     case SPV_FOLLOW: om_set(i, clampi(v + d, 0, OF_N - 1)); break;
@@ -3461,7 +3466,7 @@ COLD static void om_turn(int pg, int kn, int d, int da)
 COLD static void om_bank_by(int d)                           /* a controller's knob: BANK, said where the page does not show it */
 {
     if (!d) return;
-    om_set(OMV_BANK, clampi(om[OMV_BANK] + d, 0, omni_banks() - 1));
+    om_set(OMV_BANK, omni_walk(om[OMV_BANK], d));             /* (one knob: through all the groups) */
     if (sticky == PG_OMNI) { hot_k = 1; t_hot = time_ticks(); } else { char b[24], *p = put_s(b, "BANK "); p = put_s(p, omni_bank_name(om[OMV_BANK])); *p = 0; say(b); }
 }
 COLD static void om_view(ui_view *v, int pg)
@@ -3473,8 +3478,8 @@ COLD static void om_view(ui_view *v, int pg)
     for (int k = 0; k < 4; k++) {
         int i = OM_KNOB[pg - PG_OMNI][k], x = i < OMNI_BYTES ? om[i] : 0, q = omni_ch(om, om_cur); const char *nm = i < OMV_PADS ? LB[i] : 0;
         switch (i) {
-        case OMV_MODE: knob(v, k, o ? "OMNI" : "SPLIT", on ? "ON" : "OFF", on * 100, 0); break;
-        case OMV_BANK: knob(v, k, nm, omni_bank_name(x), x * 100 / (omni_banks() - 1), 0); break;
+        case OMV_MODE: if (o && on) { int at, g = omni_group_of(om[OMV_BANK], &at); knob(v, k, "GROUP", omni_group_name(g), g * 100 / (omni_groups() - 1), 0); } else knob(v, k, o ? "OMNI" : "SPLIT", on ? "ON" : "OFF", on * 100, 0); break;
+        case OMV_BANK: { int at, n = omni_group_size(omni_group_of(x, &at)); knob(v, k, nm, omni_bank_name(x), n > 1 ? at * 100 / (n - 1) : 100, 0); break; }
         case OMV_AUTO: knob(v, k, nm, OM_AN[x], x * 100 / (OA_N - 1), 0); break;
         case OMV_LOOP: knob(v, k, nm, LP[x], x * 50, 0); break;
         case OMV_HOLD: if (om[OMV_AUTO]) knob(v, k, nm, "--", -1, 0); else knob(v, k, nm, x ? "ON" : "OFF", x * 100, 0); break;   /* (AUTO holds by itself) */

@@ -180,6 +180,33 @@ static const struct { char name[8]; uint8_t kind, key, ch[OMNI_BTN]; } BANK[] = 
 int omni_banks(void) { return NBANK + 1; }                /* (the last: USER) */
 int omni_user(void) { return NBANK; }
 const char *omni_bank_name(int b) { return (unsigned)b < (unsigned)NBANK ? BANK[b].name : "USER"; }
+/* the groups (Loup, 2026-12-25: "ranger ces banques en banques"): eight banks at most in each, by their place in BANK; USER's own the last.
+ * A new bank goes in one (harmony_test counts them) */
+static const struct { char name[8]; uint8_t n, b[8]; } GROUP[] = {
+    { "SONGS", 8, { 0, 1, 2, 3, 4, 5, 6, 7 } },               /* CLASSIC POP CITY SOUL RNB LOFI JAZZ BOSSA */
+    { "CLUB", 8, { 8, 9, 10, 21, 20, 22, 29, 28 } },          /* DISCO HOUSE DEEP FRENCH GARAGE ITALO AFRO DUB */
+    { "PEAK", 7, { 11, 24, 23, 12, 25, 13, 31 } },            /* TECHNO MELODIC PROG TRANCE EDM RAVE HARD */
+    { "BREAKS", 5, { 14, 27, 26, 30, 32 } },                  /* JUNGLE LIQUID FUTURE TRIPHOP IDM */
+    { "MOOD", 5, { 15, 19, 17, 16, 18 } },                    /* AMBIENT SPACE CINEMA SYNTH DARK */
+    { "F#MIN", 4, { 33, 34, 35, 36 } }, { "F#PHR", 4, { 37, 38, 39, 40 } }, { "C#MIN", 4, { 41, 42, 43, 44 } },
+    { "USER", 1, { NBANK } },
+};
+int omni_groups(void) { return (int)(sizeof GROUP / sizeof GROUP[0]); }
+const char *omni_group_name(int g) { return GROUP[g].name; }
+int omni_group_size(int g) { return GROUP[g].n; }
+int omni_group_bank(int g, int i) { return GROUP[g].b[i < GROUP[g].n ? i : 0]; }
+int omni_group_of(int b, int *i)
+{
+    for (int g = 0; g < omni_groups(); g++) for (*i = 0; *i < GROUP[g].n; ++*i) if (GROUP[g].b[*i] == b) return g;
+    return *i = 0;
+}
+int omni_walk(int b, int d)
+{
+    int i, g = omni_group_of(b, &i);
+    for (; d > 0; d--) if (i + 1 < GROUP[g].n) i++; else if (g + 1 < omni_groups()) { g++; i = 0; } else break;
+    for (; d < 0; d++) if (i) i--; else if (g) { g--; i = GROUP[g].n - 1; } else break;
+    return GROUP[g].b[i];
+}
 int omni_base(const uint8_t *o) { int b = o[OMV_BANK] < NBANK ? o[OMV_BANK] : o[OMV_UBASE]; return b < NBANK ? b : 0; }
 int omni_ch(const uint8_t *o, int i) { return o[OMV_BANK] < NBANK ? BANK[o[OMV_BANK]].ch[i] : o[OMV_PADS + i]; }
 int omni_bank_minor(int b) { return BANK[b].kind != bMAJ; }
