@@ -231,7 +231,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 | Change the ACID filter's character | ACID track, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches, KNOB 1 | **FILTER 3/4** |
 | Pick a HALO pad by number | HALO track, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/3** |
 | Cut a break into slices | DUST track, <kbd>EDIT</kbd>, KNOB 1 MODE to SLICE, KNOB 4 SLICES | **SLICE 1/4** |
-| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO, <kbd>ENV</kbd> again: MOTION, VELO; on ACID: DEC, ACCDEC, SOFT, RANGE) | **ENV** |
+| Shape the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 ATK DEC SUS REL (on HALO, <kbd>ENV</kbd> again: MOTION, VELO, ADSR ON / OFF; on ACID: DEC, ACCDEC, SOFT, RANGE) | **ENV** |
 | Modulate with the LFO | <kbd>LFO</kbd>: its speed; <kbd>SELECT</kbd> two notches: its depths | **LFO 1/3 · LFO DEST 3/3** |
 | Send the track to reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REV (or <kbd>GLO</kbd> > MIX) | **FX 2/7** |
 | Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 DST; an insert: three notches, KNOB 1 TYPE | **FX 2/7 · INSERT 4/7** |
@@ -404,7 +404,7 @@ The algorithm and the operators' ratios come from the chosen voice; they are no 
 | SUS | the held note's level | 0 to 100% |
 | REL | how long the note takes to die away after you let go | 10 ms to 10 s |
 
-<kbd>ENV</kbd> again opens **MOTION**: **MOTION** (all the sound's envelopes, slower or quicker) and **VELO**.
+<kbd>ENV</kbd> again opens **MOTION**: **MOTION** (all the sound's envelopes, slower or quicker), **VELO**, and **ADSR** (KNOB 3): **ON** or **OFF**. On OFF, the sound plays its own envelope; your four settings are kept, and ON brings them back. The tab then reads **ADSR OFF**, the sound's curve comes to the front, yours stays behind it and your values are dimmed. Turning ATK, DEC, SUS or REL puts the ADSR back ON. The state is saved with the project.
 
 HALO plays **12 notes** at once. When a new chord needs more, the notes heard the least give up their place, fading out: those dying away first, the held bass last. A note played again while it dies away goes on from its level.
 
@@ -1082,7 +1082,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.87**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.88**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 
