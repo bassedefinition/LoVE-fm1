@@ -68,7 +68,7 @@ int main(void)
     {
         uint8_t om[OMNI_BYTES], ch[5]; char nm[12];
         omni_default(om);
-        CHECK(om[OMV_MODE] == OM_OFF && om[OMV_PADS] == OMNI_CH(5, OC_MAJ) && om[OMV_PADS + 10] == OMNI_CH(9, OC_7) && !om[OMV_BANK], "the settings at first: F .. A7");
+        CHECK(om[OMV_MODE] == OM_OFF && om[OMV_PADS] == OMNI_CH(5, OC_MAJ) && om[OMV_PADS + 9] == OMNI_CH(9, OC_7) && !om[OMV_BANK], "the settings at first: F .. A7 Bb");
         om[SPV_POINT] = 200; om[OMV_PADS + 3] = 0xFF; om[OMV_BANK] = 200; om[OMV_AUTO] = 9; om[OMV_UBASE] = (uint8_t)omni_user(); omni_check(om);
         CHECK(om[SPV_POINT] == 60 && om[OMV_PADS + 3] == OMNI_CH(2, OC_MIN) && !om[OMV_BANK] && !om[OMV_AUTO] && !om[OMV_UBASE], "out of range: the defaults");
         /* the keys: eleven black ones on the FM-1; a MIDI keyboard counts from C, an octave a progression, over again further on */
@@ -106,7 +106,7 @@ int main(void)
             for (int loop = 0; loop < 3; loop++) for (int from = 0; from < OMNI_BTN; from++) {
                 int p = omni_pos(from), seen = 0; CHECK(omni_at(p) == from, "a place for button %d: %d", from, omni_at(p));
                 for (int i = 0; i < 34; i++) { int q = omni_step(p, loop); CHECK(omni_ch(om, omni_at(p)) != omni_ch(om, omni_at(q)), "%s: %d then %d, the same chord", omni_bank_name(b), omni_at(p), omni_at(q)); p = q; if (i > 16) seen |= 1 << omni_at(p); }
-                CHECK(seen == (loop == 2 ? 0x3FF : (loop ? 0x1F : 0xF) << (from >= 5 && from < 10 ? 5 : 0)), "LOOP %d from %d: %x", loop, from, seen);
+                CHECK(seen == (loop == 2 ? 0x5FF : from < 5 || from == 9 ? (loop ? 0x1F : 0xF) : (loop ? 0x5E0 : 0x1E0)), "LOOP %d from %d: %x", loop, from, seen);
             }
         }
         /* the groups: each bank in one, once; the walk goes through them all and stops at the ends */
