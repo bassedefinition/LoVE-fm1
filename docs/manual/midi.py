@@ -66,7 +66,7 @@ REST = [("ATK", "ATK", "SOFT"), ("DEC", "DEC", "ACCDEC"), ("SUS", "SUS", "PW"), 
         ("", "", ""), ("TRIM",) * 3, ("LFO RATE",) * 3, ("LFO WAVE",) * 3, ("LFO PHASE",) * 3, ("LFO FADE",) * 3,
         ("LFO > PITCH", "LFO > PITCH", ""), ("LFO > FILTER",) * 3, ("", "LFO > FB", ""), ("LFO > AMP", "LFO > AMP", "FM"),
         ("LFO SYNC",) * 3, ("LFO TRIG",) * 3, ("LFO POL",) * 3, ("ENV SYNC", "", "RANGE"), ("VOICES",) * 3, ("GLIDE", "GLIDE", ""),
-        ("GLIDE TYPE", "GLIDE TYPE", "DIST"), ("NOTE",) * 3, ("ALLOC",) * 3, ("DETUNE", "DETUNE", ""), ("", "", "FILTER (DIODE PURE ANALOG)"),
+        ("GLIDE TYPE", "GLIDE TYPE", "DIST"), ("NOTE",) * 3, ("ALLOC", "ADSR ON / OFF", "ALLOC"), ("DETUNE", "DETUNE", ""), ("", "", "FILTER (DIODE PURE ANALOG)"),
         ("DST",) * 3, ("INSERT TYPE",) * 3, ("INSERT KNOB 2",) * 3, ("INSERT KNOB 3",) * 3, ("INSERT KNOB 4",) * 3,
         ("INSERT MIX",) * 3, ("TRANCE MODE",) * 3, ("TRANCE PAT",) * 3, ("TRANCE RATE",) * 3, ("TRANCE DEPTH",) * 3,
         ("", "ATK", "SUB"), ("", "DEC", "TRACK"), ("", "SUS", "MUFFLE")]

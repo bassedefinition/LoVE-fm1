@@ -316,6 +316,7 @@ const SP_LISTS = { 17: ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'], 24: ['OFF', '4BAR', 
 const ACID_WAVES = ['SAW', 'REESE', '808', 'SQR'];
 function spList(eng, k) {
   if (eng === 'ACID') { if (k === 5) return ACID_WAVES; if (k === 34) return ['DIODE', 'PURE', 'ANALOG']; if (k === 27) return ['303', 'WIDE']; if (k === 30) return ['OD', 'DS', 'TURBO', 'METAL']; }
+  if (eng === 'FM6' && k === 32) return ['ON', 'OFF'];   /* (HALO's ADSR, its switch) */
   return SP_LISTS[k] || null;
 }
 /* (LoVE) the 16 patterns of the TRANCE GATE (engine/trackfx.c SL_PAT: bit i = step i), PAT 1..16 */

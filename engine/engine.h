@@ -64,6 +64,7 @@ enum {
 #define SP_A_TRACK   SP_X1          /* the cutoff follows the note, 0 .. 100 % around C3 */
 #define SP_A_MUFFLE  SP_X2          /* MUFFLER: the VCA's soft clip */
 /* (LoVE) HALO's ADSR: SP_X0 ATTACK, SP_X1 DECAY, SP_X2 SUSTAIN, SP_REL RELEASE: 1..127 real times, 0 (REL: 60) the sound's own (fm6.h) */
+#define SP_H_OFF     SP_ALLOC       /* (LoVE, Loup 2026-12-25) HALO's ADSR switched off: 1 = the sound's own envelopes, the four values kept */
 #define SP_A_SOFT    SP_ATK         /* SOFT ATK: the notes not accented rise in 0.3 .. 30 ms (0 = the 303's click) */
 #define SP_A_ACCDEC  SP_DEC         /* ACC DEC: the accented notes' decay, 30 .. 3000 ms (7 = 194 ms, the 303's) */
 #define SP_A_PW      SP_SUS         /* PW: the square's width (64 = the 303's) */

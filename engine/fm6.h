@@ -25,9 +25,9 @@ typedef struct {
 int fm6_adsr_v(const float *p, int k);
 /* the screen's: track t's envelope with its values at x (0: the sound's own), worked out again only if something changed
  * (0: the track has not sounded yet). own, at: the sound's places on the knobs, the values'; all: the sound's own times (log2
- * of blocks; SUS 0..1); y: the curve, 112 columns 0..92 high, y0 the sound's own; part: where D, S, R begin; moved: not its own */
+ * of blocks; SUS 0..1); y: the curve, 112 columns 0..92 high, y0 the sound's own; part, part0: where D, S, R begin on each; moved: not its own */
 #define FM6_PIC 112
-typedef struct { uint16_t made, snd; uint8_t t, x[4], own[4], at[4], moved, part[3], y[FM6_PIC], y0[FM6_PIC]; float all[4]; } fm6_pic;
+typedef struct { uint16_t made, snd; uint8_t t, x[4], own[4], at[4], moved, part[3], part0[3], y[FM6_PIC], y0[FM6_PIC]; float all[4]; } fm6_pic;
 int fm6_adsr_pic(int t, const uint8_t x[4], fm6_pic *o);
 float fm6_adsr_at(const fm6_pic *o, int k, int x);         /* value k at place x (0: the sound's own): ms, SUS in % */
 extern const fm6_patch fm6_init_voice, fm6_factory[FM6_NFACTORY];
