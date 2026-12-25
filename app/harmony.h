@@ -38,7 +38,7 @@ void harm_chord_label(const harm_cfg *c, int white, char *out);
  *         melody FOLLOWs: OFF as played, SNAP down to the scale from the root, WHITE the scale on the white keys. EPIC:
  *         root, fifth and octave from one key
  *   OMNI  (FoMni's, the Omnichord's): the black keys are chords, a BANK of them: from the left, five to an octave, a
- *         progression of four and the chord that turns it (A), then another (B), then one to surprise. The white keys are
+ *         progression of four and the chord that turns it (A), then another (B), its last two the surprise and the chord that turns B. The white keys are
  *         the notes of the chord, three to an octave, always rising. AUTO plays the progression by itself */
 enum { OM_OFF, OM_SPLIT, OM_OMNI };
 enum { OF_OFF, OF_SNAP, OF_WHITE, OF_N };
@@ -78,7 +78,7 @@ int omni_button(int n, int first);                /* a black key's chord 0..10, 
 int omni_chord(int root, int type, uint8_t *out); /* the bass (C2..B2) and the three notes (F#3..F4), lowest first: 4 */
 int omni_find(int root, uint32_t up);             /* the type of a chord over root whose notes above the bass are the pitch classes up, -1 */
 int omni_string(int root, int type, int n, int first, int oct);   /* the note a white key n plays, -1 a black key */
-/* AUTO's walk: a place 0..15 (0-7 the progression A twice, the second time to its fifth chord; 8-15 B), 16 the last chord */
+/* AUTO's walk: a place 0..15 (0-7 the progression A twice, the second time to its fifth chord; 8-15 B), 16 the surprise */
 int omni_pos(int btn);
 int omni_at(int pos);
 int omni_step(int pos, int loop);

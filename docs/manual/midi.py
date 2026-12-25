@@ -185,10 +185,10 @@ def minilab(lang):
               + "".join(f"<span>{x}</span>" for x in a) + '<b>PADS B</b>' + "".join(f"<span>{x}</span>" for x in bb) + "</div></div>")
         if t == "HALO":
             b += F('<p>Pads B : quand un pad a deux noms, le premier est en OMNI (MINOR et 7TH : tant que le pad est tenu), le second en SPLIT. OMNI ou SPLIT encore : éteint. '
-                   '<b>En OMNI</b>, les touches noires jouent les accords, les blanches les notes de l’accord : la suite A sur la première octave, la suite B sur la seconde ; les pads A jouent les mêmes, 1 à 4 la suite A, 5 à 8 la suite B ; le gros encodeur choisit la BANK, une suite d’accords par style. '
+                   '<b>En OMNI</b>, les touches noires jouent les accords, les blanches les notes de l’accord : la suite A sur la première octave, la suite B sur la seconde, dont la dernière noire est la surprise ; les pads A jouent les mêmes, 1 à 4 la suite A, 5 à 8 la suite B ; le gros encodeur choisit la BANK, une suite d’accords par style. '
                    '<b>En SPLIT</b>, la basse est à gauche, la mélodie à droite ; sur la FM-1, SEL tenu + une touche du MiniLab : elles se séparent là.</p>',
                    '<p>Pads B: where a pad has two names, the first is in OMNI (MINOR and 7TH: while the pad is held), the second in SPLIT. OMNI or SPLIT again: off. '
-                   '<b>On OMNI</b>, the black keys play the chords, the white keys the notes of the chord: progression A on the first octave, B on the second; pads A play the same, 1 to 4 progression A, 5 to 8 progression B; the big encoder picks the BANK, a chord progression by style. '
+                   '<b>On OMNI</b>, the black keys play the chords, the white keys the notes of the chord: progression A on the first octave, B on the second, whose last black key is the surprise; pads A play the same, 1 to 4 progression A, 5 to 8 progression B; the big encoder picks the BANK, a chord progression by style. '
                    '<b>On SPLIT</b>, the bass is on the left, the melody on the right; on the FM-1, SEL held + a key of the MiniLab: they split there.</p>')
         if t == "DUST":
             b += F('<p>Les trois noms sous chaque fader de DUST : en mode SAMPLE, en SLICE, en KIT (la dernière case jouée).</p>',
