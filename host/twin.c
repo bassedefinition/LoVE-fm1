@@ -4453,13 +4453,15 @@ static void sc_omniauto(void)
 {
     boot_wait(); new_project(0); wait_ms(1500); turn(ENC_ALGORITHM, 1); wait_ms(200); harm[1].scale = 1; sel_oct(1); seq_set_bpm(&Q, 120.0f);
     /* BANK turned while a chord is held: its own chord there, heard at once */
-    turn(ENC_KNOB4, 1); tapkey(1); for (int b = 1; b < omni_banks(); b++) {
-        char nm[24]; turn(ENC_KNOB2, 1); int r = (om_tonic() + omni_ch(om, 0) % 12) % 12; EXPECT(om[OMV_BANK] == b && om_heard() == 4 && om_root == r && om_type == omni_ch(om, 0) / 12 && low_voices() == 4, "bank %s: %d notes, root %d", omni_bank_name(b), om_heard(), om_root);
+    turn(ENC_KNOB4, 1); tapkey(1); for (int g = 0, j = 0; g < omni_groups(); j + 1 < omni_group_size(g) ? j++ : (g++, j = 0)) {   /* GROUP, then BANK in it */
+        char nm[24]; int b = omni_group_bank(g, j); if (!b) continue; turn(j ? ENC_KNOB2 : ENC_KNOB1, 1); int r = (om_tonic() + omni_ch(om, 0) % 12) % 12; EXPECT(om[OMV_BANK] == b && om_heard() == 4 && om_root == r && om_type == omni_ch(om, 0) / 12 && low_voices() == 4, "bank %s: %d notes, root %d", omni_bank_name(b), om_heard(), om_root);
         wait_ms(b == 4 || b == 9 ? 2500 : 100); snprintf(nm, sizeof nm, "bank-%02d", b + 1); shot(nm); }
     /* a bank with a key of its own: F# minor whatever SEL says; ACID's line, written in C, goes there, then over the chord */
     { int b = 0, sc; while (omni_bank_key(b, &sc) < 0) b++; om_set(OMV_BANK, b); om_set(OMV_ACID, 1); EXPECT(om_root == 6 && om_tonic() == 6 && om_sh[0] == 6 && om_sh[7] == 6, "%s: root %d, ACID C + %d, G + %d", omni_bank_name(b), om_root, om_sh[0], om_sh[7]);
       harm[1].root = 6; harm[1].scale = 2; wait_ms(60); EXPECT(om_root == 6 && !om_sh[6], "SEL there too: root %d, ACID F# + %d", om_root, om_sh[6]); harm[1].root = 0; harm[1].scale = 1; om_set(OMV_ACID, 0); wait_ms(60); }
-    turn(ENC_KNOB2, -80); EXPECT(!om[OMV_BANK] && om_heard() == 4, "BANK back: %d", om[OMV_BANK]); tapkey(1); EXPECT(!om_heard(), "left on: %d", om_heard()); turn(ENC_KNOB4, -1);
+    om_set(OMV_BANK, omni_group_bank(1, 0)); turn(ENC_KNOB2, 80); EXPECT(om[OMV_BANK] == omni_group_bank(1, omni_group_size(1) - 1), "BANK out of its group: %s", omni_bank_name(om[OMV_BANK]));
+    turn(ENC_KNOB1, 1); turn(ENC_KNOB1, -1); EXPECT(om[OMV_BANK] == omni_group_bank(1, omni_group_size(1) - 1) && om[OMV_MODE] == OM_OMNI, "GROUP back: %s", omni_bank_name(om[OMV_BANK]));
+    turn(ENC_KNOB1, -20); turn(ENC_KNOB2, -80); EXPECT(!om[OMV_BANK] && om[OMV_MODE] == OM_OMNI && om_heard() == 4, "BANK back: %d", om[OMV_BANK]); tapkey(1); EXPECT(!om_heard(), "left on: %d", om_heard()); turn(ENC_KNOB4, -1);
     /* stopped: a chord a bar, from the key; 1 2 3 4 1 2 3 5 */
     om_set(OMV_BANK, 1); turn(ENC_KNOB3, 2); EXPECT(om[OMV_AUTO] == OA_1, "AUTO: %d", om[OMV_AUTO]); wait_ms(100); shot("auto-0");
     uint8_t want[8]; for (int i = 0; i < 8; i++) want[i] = (uint8_t)omni_at(i);

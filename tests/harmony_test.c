@@ -109,6 +109,11 @@ int main(void)
                 CHECK(seen == (loop == 2 ? 0x3FF : (loop ? 0x1F : 0xF) << (from >= 5 && from < 10 ? 5 : 0)), "LOOP %d from %d: %x", loop, from, seen);
             }
         }
+        /* the groups: each bank in one, once; the walk goes through them all and stops at the ends */
+        { int in[256] = { 0 }, n = 0, i; for (int g = 0; g < omni_groups(); g++) for (i = 0; i < omni_group_size(g); i++) { int b = omni_group_bank(g, i), j; in[b]++; n++; CHECK(omni_group_of(b, &j) == g && j == i, "%s in its group", omni_bank_name(b)); }
+          for (int b = 0; b < omni_banks(); b++) CHECK(in[b] == 1, "%s in %d groups", omni_bank_name(b), in[b]);
+          int b = 0, k = 1; while (omni_walk(b, 1) != b && k < 999) { CHECK(omni_walk(omni_walk(b, 1), -1) == b, "back to %s", omni_bank_name(b)); b = omni_walk(b, 1); k++; }
+          CHECK(k == n && b == omni_user() && omni_walk(0, -3) == 0 && omni_walk(0, 999) == b, "the walk: %d of %d", k, n); }
         /* USER: a bank copied into it, its chords, key and kind; written on, the bank is not */
         for (int b = 0; b < omni_user(); b++) {
             uint8_t w[OMNI_BTN]; int s0 = -1; om[OMV_BANK] = (uint8_t)b; for (int i = 0; i < OMNI_BTN; i++) w[i] = (uint8_t)omni_ch(om, i);

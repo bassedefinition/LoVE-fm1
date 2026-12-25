@@ -61,6 +61,13 @@ void omni_check(uint8_t *o);                      /* out of range: the default *
 int omni_banks(void);                             /* all of them, USER the last */
 int omni_user(void);                              /* USER, the one the player writes; the others are fixed */
 const char *omni_bank_name(int b);
+/* the groups the banks are kept in: a name, its banks in order; where a bank is (its place in it: i); d banks further, from a group into the next */
+int omni_groups(void);
+const char *omni_group_name(int g);
+int omni_group_size(int g);
+int omni_group_bank(int g, int i);
+int omni_group_of(int b, int *i);
+int omni_walk(int b, int d);
 int omni_bank_minor(int b);                       /* written in a minor key */
 int omni_bank_key(int b, int *scale);             /* a bank with a key of its own: its tonic, its scale; -1: SEL's */
 int omni_base(const uint8_t *o);                  /* the fixed bank chosen, USER: the one it was copied from (for the three around) */
