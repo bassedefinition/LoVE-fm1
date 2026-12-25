@@ -4394,10 +4394,6 @@ static void sc_omni(void)
       trs3(0x9E, 124, 100); SAID("MINOR 7TH"); keydown(3); keyup(3); EXPECT(om_type == OC_MIN7, "m7: %d", om_type); trs3(0x8E, 123, 0); PADN(115); EXPECT(om_type == OC_7, "7TH, a chord pad: %d", om_type);
       trs3(0x8E, 124, 0); keydown(3); keyup(3); EXPECT(om_type == c0 / 12 && omni_ch(om, 1) == c0 && om_heard() == 4, "let go: %d, %d notes", om_type, om_heard()); }
     PADN(126); EXPECT(arpc[1].mode == AM_UP, "ARP: %d", arpc[1].mode); wait_ms(400); EXPECT(A.n == 4 && lo_n == 1, "the chord held goes to the ARP: %d", A.n); PADN(126); wait_ms(300); EXPECT(!A.n && om_heard() == 4, "ARP off: %d in it, %d heard", A.n, om_heard());
-    /* the SPLIT pad, on OMNI: the last chord, the surprise, held as any other; ON and off by HOLD; the minor over it */
-    { int r = omni_ch(om, 10), h = om[OMV_HOLD]; om_set(OMV_HOLD, 0); trs3(0x9E, 121, 100); EXPECT(om[OMV_MODE] == OM_OMNI && om_cur == 10 && om_heard() == 4 && om_root == (om_tonic() + r % 12) % 12 && om_type == r / 12, "the surprise: button %d, %d notes", om_cur, om_heard());
-      trs3(0x8E, 121, 0); EXPECT(om[OMV_MODE] == OM_OMNI && !om_heard(), "the surprise let go: %d", om_heard());
-      om_set(OMV_BANK, 1); PADN(121); EXPECT(om_cur == 10 && !om_heard(), "POP's: button %d", om_cur); om_set(OMV_BANK, 0); om_set(OMV_HOLD, h); PADN(113); }
     PADN(125); EXPECT(om[OMV_AUTO] == OA_1, "AUTO"); SAID("AUTO 1BAR"); PADN(125); EXPECT(!om[OMV_AUTO], "AUTO off"); SAID("AUTO OFF"); PADN(127); EXPECT(om[OMV_ACID] && !om[SPV_ACID], "ACID"); SAID("ACID FOLLOW"); PADN(127); SAID("ACID FREE");
     /* the MiniLab's big knob: OMNI's BANK (Shift: the sound), the sound anywhere else */
     { int p1 = preset_of[1], b0 = om[OMV_BANK]; wait_ms(300); trs3(0xB0, 114, 65); trs3(0xB0, 114, 66); EXPECT(om[OMV_BANK] == b0 + 3 && preset_of[1] == p1 && om_heard() == 4, "the big knob: bank %d, %d notes", om[OMV_BANK], om_heard()); wait_ms(100); shot("omni-knob"); trs3(0xB0, 114, 61); EXPECT(om[OMV_BANK] == b0, "back: bank %d", om[OMV_BANK]);
@@ -4449,7 +4445,7 @@ static void sc_omnisplit(void)
     { int d0 = om[SPV_DROP], e0 = om[SPV_EPIC], f0 = om[SPV_FOLLOW]; PADN(123); EXPECT(om[SPV_DROP] == ((d0 + 1) & 3), "DROP"); PADN(124); EXPECT(om[SPV_EPIC] == !e0, "EPIC"); PADN(125); EXPECT(om[SPV_FOLLOW] == (f0 + 1) % OF_N, "FOLLOW"); wait_ms(100); shot("split-pads"); }
     keydown(2); EXPECT(om_heard() >= 1, "SPLIT: nothing heard"); PADN(120); EXPECT(om[OMV_MODE] == OM_OMNI && !om_heard(), "pad OMNI on SPLIT: %d left on", om_heard()); keyup(2); PADN(120); EXPECT(!om[OMV_MODE] && !om_heard(), "off: %d", om_heard());
     /* a page of one opened, the other turned on by its pad: its own page */
-    sel_oct(1); EXPECT(to_page(PG_OMNI3), "OMNI 3 not reached"); PADN(120); PADN(121); EXPECT(sticky == PG_SPLIT, "SPLIT by its pad: page %d", sticky); PADN(121);
+    sel_oct(1); EXPECT(to_page(PG_OMNI3), "OMNI 3 not reached"); PADN(121); EXPECT(sticky == PG_SPLIT, "SPLIT by its pad: page %d", sticky); PADN(121);
     check_project_roundtrip("SPLIT");
 }
 /* the banks of progressions, AUTO: in time, recorded on the grid, followed by ACID; the clip then leads the white keys */

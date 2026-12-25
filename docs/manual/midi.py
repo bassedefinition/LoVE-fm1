@@ -137,7 +137,7 @@ def ccmap(lang):
                                                  [f"32 {to} 47", F("clips 1 à 16 d’ACID", "ACID’s clips 1 to 16")], [f"80 {to} 95", F("clips 1 à 16 de PULSE", "PULSE’s clips 1 to 16")],
                                                  [f"96 {to} 111", F("scènes 1 à 16 (une scène vide n’est pas lancée)", "scenes 1 to 16 (an empty scene is not launched)")],
                                                  [f"112 {to} 119", F("les 8 accords de la gamme de HALO, du 1er degré à l’octave (gamme et type d’accord : bouton SEL) ; en OMNI : les deux suites de la BANK, A puis B, 4 accords chacune", "the 8 chords of HALO’s scale, from the 1st degree to the octave (scale and chord type: SEL button); on OMNI: the BANK’s two progressions, A then B, 4 chords each")],
-                                                 ["120 · 121", F("OMNI · SPLIT, les deux claviers de HALO, un seul à la fois ; le même pad encore : éteint. OMNI allumé, 121 joue le dernier accord de la BANK, la surprise", "OMNI · SPLIT, HALO’s two keyboards, one at a time; the same pad again: off. With OMNI on, 121 plays the BANK’s last chord, the surprise")],
+                                                 ["120 · 121", F("OMNI · SPLIT, les deux claviers de HALO, un seul à la fois ; le même pad encore : éteint", "OMNI · SPLIT, HALO’s two keyboards, one at a time; the same pad again: off")],
                                                  ["122", F("HOLD : l’accord (OMNI) ou la basse (SPLIT) continue", "HOLD: the chord (OMNI) or the bass (SPLIT) goes on")],
                                                  ["123 · 124", F("OMNI : MINOR · 7TH, tant que le pad est tenu ; SPLIT : DROP · EPIC", "OMNI: MINOR · 7TH, while the pad is held; SPLIT: DROP · EPIC")],
                                                  ["125", F("OMNI : AUTO, la suite se joue seule ; SPLIT : FOLLOW (OFF, SNAP, WHITE)", "OMNI: AUTO, the progression plays by itself; SPLIT: FOLLOW (OFF, SNAP, WHITE)")],
@@ -159,7 +159,7 @@ def progs():
         "DUST": (F("Sampler : les faders suivent le MODE", "Sampler: the faders follow the MODE"), ["BITS", "RATE", "LPF", "INSERT MIX", "DST", "CHORUS", "DELAY", "REVERB"],
                  ["ATK<br>PITCH<br>VOL", "DEC<br>DECAY<br>PITCH", "SUS<br>TONE<br>DECAY", "REL<br>START<br>TONE"], row(cell, 1), row(cell, 9)),
         "HALO": (F("Nappes : un accord par pad", "Pads: a chord on each pad"), ["BRIGHT", "MOTION", "WIDTH", "LFO RATE", "HI CUT", "CHORUS", "DELAY", "REVERB"],
-                 ["ATK", "DEC", "SUS", "REL"], row(chord, 1), ["OMNI", "SURPRISE<br>SPLIT", "HOLD", "MINOR<br>DROP", "7TH<br>EPIC", "AUTO<br>FOLLOW", "ARP", "ACID"]),
+                 ["ATK", "DEC", "SUS", "REL"], row(chord, 1), ["OMNI", "SPLIT", "HOLD", "MINOR<br>DROP", "7TH<br>EPIC", "AUTO<br>FOLLOW", "ARP", "ACID"]),
         "ACID": (F("Basse 303", "303 bass"), ["CUT", "RES", "ENV", "ACCENT", "DRIVE", "CHORUS", "DELAY", "REVERB"],
                  ["DEC", "ACCDEC", "SLIDE", "SUB"], row(clip, 1), row(clip, 9)),
         "PULSE": (F("Batterie : une colonne par groupe", "Drums: a column for each group"), [f"{g} {w}" for w in ("DECAY", "TONE") for g in ("KICKS", "SNARES", "CYMB", "OTHER")],
@@ -184,11 +184,11 @@ def minilab(lang):
               + '</div><div class="fd">' + "".join(f"<div><i></i>{x}</div>" for x in fd) + '</div></div><div class="pd"><b>PADS A</b>'
               + "".join(f"<span>{x}</span>" for x in a) + '<b>PADS B</b>' + "".join(f"<span>{x}</span>" for x in bb) + "</div></div>")
         if t == "HALO":
-            b += F('<p>Pads B : quand un pad a deux noms, le premier est en OMNI (MINOR et 7TH : tant que le pad est tenu), le second en SPLIT. OMNI ou SPLIT encore : éteint ; pour passer d’OMNI à SPLIT, éteignez OMNI d’abord. '
-                   '<b>En OMNI</b>, les touches noires jouent les accords, les blanches les notes de l’accord : la suite A sur la première octave, la suite B sur la seconde ; les pads A jouent les mêmes, 1 à 4 la suite A, 5 à 8 la suite B, et le pad B 2 le dernier accord, la surprise ; le gros encodeur choisit la BANK, une suite d’accords par style. '
+            b += F('<p>Pads B : quand un pad a deux noms, le premier est en OMNI (MINOR et 7TH : tant que le pad est tenu), le second en SPLIT. OMNI ou SPLIT encore : éteint. '
+                   '<b>En OMNI</b>, les touches noires jouent les accords, les blanches les notes de l’accord : la suite A sur la première octave, la suite B sur la seconde ; les pads A jouent les mêmes, 1 à 4 la suite A, 5 à 8 la suite B ; le gros encodeur choisit la BANK, une suite d’accords par style. '
                    '<b>En SPLIT</b>, la basse est à gauche, la mélodie à droite ; sur la FM-1, SEL tenu + une touche du MiniLab : elles se séparent là.</p>',
-                   '<p>Pads B: where a pad has two names, the first is in OMNI (MINOR and 7TH: while the pad is held), the second in SPLIT. OMNI or SPLIT again: off; to go from OMNI to SPLIT, turn OMNI off first. '
-                   '<b>On OMNI</b>, the black keys play the chords, the white keys the notes of the chord: progression A on the first octave, B on the second; pads A play the same, 1 to 4 progression A, 5 to 8 progression B, and pad B 2 the last chord, the surprise; the big encoder picks the BANK, a chord progression by style. '
+                   '<p>Pads B: where a pad has two names, the first is in OMNI (MINOR and 7TH: while the pad is held), the second in SPLIT. OMNI or SPLIT again: off. '
+                   '<b>On OMNI</b>, the black keys play the chords, the white keys the notes of the chord: progression A on the first octave, B on the second; pads A play the same, 1 to 4 progression A, 5 to 8 progression B; the big encoder picks the BANK, a chord progression by style. '
                    '<b>On SPLIT</b>, the bass is on the left, the melody on the right; on the FM-1, SEL held + a key of the MiniLab: they split there.</p>')
         if t == "DUST":
             b += F('<p>Les trois noms sous chaque fader de DUST : en mode SAMPLE, en SLICE, en KIT (la dernière case jouée).</p>',
