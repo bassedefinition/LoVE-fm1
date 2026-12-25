@@ -51,7 +51,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.86"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.87"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -3113,9 +3113,10 @@ COLD static int om_is_low(int n, int pt) { return om_omni() ? omni_button(n, om_
 COLD static int om_rings(int t) { return t == 1 && om_omni() && om[OMV_SUS]; }
 COLD static uint32_t om_end_at(void) { return (time_ticks() + (300000u + 27000u * om[OMV_SUS]) * lsb) | 1u; }
 COLD static int om_tonic(void) { return omni_tonic(omni_base(om), harm[1].scale, harm[1].root); }
-COLD static int om_keyed(int o, int *sc) { int k = -1; *sc = harm[1].scale; if (o) k = omni_bank_key(omni_base(om), sc); return k < 0 ? harm[1].root : k; }   /* the key, its scale: SEL's, or (o: OMNI) the bank's own */
-COLD static int om_minor(int o) { int sc, m; om_keyed(o, &sc); m = omni_minor(sc); return m >= 0 ? m : o && omni_bank_minor(omni_base(om)); }
+COLD static int om_scale(int o) { int s = o ? omni_bank_scale(omni_base(om)) : 0; return s ? s : harm[1].scale; }   /* SEL's, or (o: OMNI) that of the bank's mode */
+COLD static int om_minor(int o) { int m = omni_minor(om_scale(o)); return m >= 0 ? m : o && omni_bank_minor(omni_base(om)); }
 COLD static int om_out(int pc) { return (pc + harm[1].transpose + 120) % 12; }   /* a pitch class as it is heard */
+COLD static int om_spell(int o, int *m) { int k = om_out(harm[1].root); *m = om_minor(o); return o ? omni_spell(omni_base(om), k, m) : k; }   /* the key the names are written in */
 /* a chord pad's button: a bank's two progressions, four chords each; CLASSIC its first eight, as in 5.82 */
 COLD static int om_pad_btn(int j) { return omni_base(om) && j > 3 ? j + 1 : j; }
 COLD static int om_btn_of(int src) { return src >= OM_SRC_MIDI ? omni_button(src - OM_SRC_MIDI, OMNI_MIDI) : src >= OM_SRC_PADS ? om_pad_btn(src - OM_SRC_PADS) : omni_button(53 + src, OMNI_FM1); }
@@ -3158,9 +3159,8 @@ COLD static int om_notes(int n, int ot, int pt, uint8_t *out)   /* what the key 
 }
 COLD static void om_changed(void)                             /* the root, the settings: how ACID's sequence follows; the white keys to land on */
 {
-    int on = om[OMV_MODE] && om[om_omni() ? OMV_ACID : SPV_ACID] && om_has, n = 0, sc, k = om_keyed(om_omni(), &sc);
-    int up = (k - harm[1].root + 17) % 12 - 5;                /* (ACID's line, written in SEL's key: into the bank's, then over the chord) */
-    for (int i = 0; i < 12; i++) om_sh[i] = (int8_t)(on ? up + omni_shift(sc, k, om_out(om_root), (i + up + 12) % 12) : 0);
+    int on = om[OMV_MODE] && om[om_omni() ? OMV_ACID : SPV_ACID] && om_has, n = 0;
+    for (int i = 0; i < 12; i++) om_sh[i] = (int8_t)(on ? omni_shift(om_scale(om_omni()), harm[1].root, om_out(om_root), i) : 0);
     om_marks = 0;
     if (!om_omni()) return;
     for (int w = 0; w < 16; w++) if (omni_string(om_root, om_type, 53 + white_key[w], OMNI_FM1, 0) % 12 == om_root) { om_marks |= (uint16_t)(1u << w); n++; }
@@ -3212,7 +3212,7 @@ COLD static int lo_new(int src, const uint8_t *nt, int nn, int vel, uint32_t lat
 COLD static void om_strings(void);
 COLD static void om_label(char *b)                            /* the low part's chord, named as it sounds */
 {
-    int sc, k = om_out(om_keyed(om_omni(), &sc)), m = om_minor(om_omni()), r = om_out(om_root);
+    int m, k = om_spell(om_omni(), &m), r = om_out(om_root);
     if (om_omni()) omni_chord_name(r, om_type, k, m, b); else omni_name(low_last, low_lastn, r, omni_note(r, k, m), b);
 }
 COLD static void om_say(void) { if (trk == 1 && !lay() && !om_page(sticky)) { char b[16]; om_label(b); say(b); } }
@@ -3473,7 +3473,7 @@ COLD static void om_view(ui_view *v, int pg)
 {
     static const char *const LB[OMV_PADS] = { 0, "HOLD", "POINT", 0, "FOLLOW", "DROP", "EPIC", "LEVEL", "ACID", "HOLD", "SUS", "STRING", "LEVEL", "ACID", "BANK", "AUTO", "LOOP" };
     static const char *const LP[3] = { "4", "8", "16" };
-    int o = pg < PG_SPLIT, on = om[OMV_MODE] == (o ? OM_OMNI : OM_SPLIT), sc; char b[16];
+    int o = pg < PG_SPLIT, on = om[OMV_MODE] == (o ? OM_OMNI : OM_SPLIT), mi, key = om_spell(1, &mi); char b[16];
     v->page = UI_GENERIC; for (int i = 0; i < 4; i++) v->knob[i].label = 0;
     for (int k = 0; k < 4; k++) {
         int i = OM_KNOB[pg - PG_OMNI][k], x = i < OMNI_BYTES ? om[i] : 0, q = omni_ch(om, om_cur); const char *nm = i < OMV_PADS ? LB[i] : 0;
@@ -3489,7 +3489,7 @@ COLD static void om_view(ui_view *v, int pg)
         case SPV_POINT: note_name(b, 1, x); knob(v, k, nm, b, (x - 54) * 100 / 24, 0); break;
         case SPV_FOLLOW: knob(v, k, nm, OM_FN[x], x * 100 / (OF_N - 1), 0); break;
         case SPV_DROP: *put_i(b, -x) = 0; knob(v, k, nm, b, x * 33, 0); break;
-        case OK_ROOT: knob(v, k, "ROOT", omni_note(om_out(om_tonic() + q % 12), om_out(om_keyed(1, &sc)), om_minor(1)), (q % 12) * 100 / 11, 0); break;
+        case OK_ROOT: knob(v, k, "ROOT", omni_note(om_out(om_tonic() + q % 12), key, mi), (q % 12) * 100 / 11, 0); break;
         case OK_TYPE: knob(v, k, "TYPE", omni_type_name[q / 12], (q / 12) * 100 / (OC_N - 1), 0); break;
         case OK_COPY: if (om[OMV_BANK] != omni_user()) knob(v, k, "COPY", "USER", 0, 0); else knob(v, k, "COPY", om_undo ? "UNDO" : "--", om_undo ? 100 : -1, 0); break;
         case OK_NONE: break;
@@ -3507,7 +3507,7 @@ COLD static void om_view(ui_view *v, int pg)
     }
     /* OMNI: the chords as the black keys lie (ENV, LFO held: as they would be), the one sounding, AUTO's next; the white keys that sound */
     int ton = om_tonic(), r, ty;
-    v->om_key = (uint8_t)om_out(om_keyed(1, &sc)); v->om_min = (uint8_t)om_minor(1);
+    v->om_key = (uint8_t)key; v->om_min = (uint8_t)mi;
     for (int i = 0; i < OMNI_BTN; i++) { om_chord(i, &r, &ty); v->om_ch[i] = OMNI_CH(om_out(ton + r), ty); }
     v->om_cur = v->om_next = 255;
     if (!on) return;

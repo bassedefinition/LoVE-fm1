@@ -122,11 +122,12 @@ static const uint8_t PLUCK[OC_N][3] = { { 0, 4, 7 }, { 0, 3, 7 }, { 0, 2, 7 }, {
 /* the banks: chord progressions by style (Loup: "des banques de suites d'accords"), written in C or C minor: A's four chords and
  * the fifth that turns it round, B's four, the surprise, which leads back to A, then the one that turns B round: the tenth button
  * is the last a 25-key keyboard has (Loup: the surprise there, "pour pouvoir la jouer au minilab"). Loup, 2026-12-25: "que toutes les autres soient
- * fixes", USER alone is written on; and banks in keys of their own (key: 1 + its C, 0 SEL's), F# and C# minor, F# phrygian */
+ * fixes", USER alone is written on. Then the modes ("tous les modes"): a bank of a mode brings its scale (0: SEL's), its C is SEL's ROOT */
 enum { rC, rDb, rD, rEb, rE, rF, rFs, rG, rAb, rA, rBb, rB };
 #define C_(r, t) OMNI_CH(r, OC_##t)
-enum { bMAJ, bMIN, bPHRY };                               /* a bank's kind */
-static const struct { char name[8]; uint8_t kind, key, ch[OMNI_BTN]; } BANK[] = {
+enum { bMAJ, bMIN };                                      /* a bank's kind */
+enum { S_MAJ = 1, S_MIN = 2, S_DOR = 3, S_MIX = 4, S_PHRY = 8, S_LYD = 9, S_LOC = 10 };   /* harm_scale_name's */
+static const struct { char name[8]; uint8_t kind, scale, ch[OMNI_BTN]; } BANK[] = {
     { "CLASSIC", 0, 0, { C_(rF, MAJ), C_(rC, MAJ), C_(rG, MAJ), C_(rD, MIN), C_(rA, MIN), C_(rE, MIN), C_(rG, 7), C_(rE, 7), C_(rD, 7), C_(rA, 7), C_(rBb, MAJ) } },   /* (5.81's buttons, the last two swapped) */
     { "POP", 0, 0, { C_(rC, MAJ), C_(rG, MAJ), C_(rA, MIN), C_(rF, MAJ), C_(rF, MIN), C_(rA, MIN), C_(rE, MIN), C_(rF, MAJ), C_(rC, MAJ), C_(rBb, MAJ), C_(rG, MAJ) } },
     { "CITY", 0, 0, { C_(rF, MAJ7), C_(rE, 7), C_(rA, MIN7), C_(rC, 7), C_(rG, MIN9), C_(rF, MAJ7), C_(rG, 7), C_(rE, MIN7), C_(rA, MIN7), C_(rEb, MAJ7), C_(rC, 9) } },
@@ -163,18 +164,38 @@ static const struct { char name[8]; uint8_t kind, key, ch[OMNI_BTN]; } BANK[] = 
     { "TRIPHOP", 1, 0, { C_(rC, MIN), C_(rBb, SUS4), C_(rA, M7B5), C_(rAb, MAJ7), C_(rG, 7), C_(rC, MIN9), C_(rF, MIN7), C_(rD, M7B5), C_(rG, 7), C_(rFs, DIM7), C_(rG, 7B9) } },
     { "HARD", 1, 0, { C_(rC, MIN), C_(rEb, MIN), C_(rBb, MIN), C_(rDb, MIN), C_(rB, MIN), C_(rC, MIN), C_(rAb, MIN), C_(rC, DIM), C_(rEb, MIN), C_(rFs, MIN), C_(rB, DIM7) } },
     { "IDM", 0, 0, { C_(rC, ADD9), C_(rG, MIN9), C_(rEb, MAJ9), C_(rBb, ADD9), C_(rF, MAJ9), C_(rA, MIN11), C_(rF, MAJ7), C_(rD, ADD9), C_(rG, 6), C_(rAb, MAJ7), C_(rE, MIN11) } },
-    { "F#MIN 1", bMIN, 7, { C_(rC, MIN9), C_(rAb, MAJ9), C_(rEb, MAJ9), C_(rBb, 11), C_(rG, MIN7), C_(rF, MIN9), C_(rC, MIN9), C_(rAb, MAJ9), C_(rG, MIN7), C_(rDb, MAJ9), C_(rBb, 9) } },   /* (deep) */
-    { "F#MIN 2", bMIN, 7, { C_(rC, MIN), C_(rEb, MAJ), C_(rF, MIN), C_(rAb, MAJ), C_(rG, MAJ), C_(rAb, MAJ), C_(rBb, MAJ), C_(rC, MIN), C_(rEb, MAJ), C_(rD, M7B5), C_(rG, SUS4) } },   /* (triads) */
-    { "F#MIN 3", bMIN, 7, { C_(rC, MIN9), C_(rF, 9), C_(rC, MIN11), C_(rBb, MAJ9), C_(rG, MIN7), C_(rEb, MAJ9), C_(rF, 9), C_(rG, MIN9), C_(rC, MIN11), C_(rAb, MAJ7), C_(rBb, 11) } },   /* (dorian: its fourth major) */
-    { "F#MIN 4", bMIN, 7, { C_(rC, MIN), C_(rAb, MAJ7), C_(rF, M6), C_(rG, 7), C_(rB, DIM7), C_(rF, MIN7), C_(rBb, 7), C_(rEb, MAJ7), C_(rAb, MAJ7), C_(rC, MMAJ7), C_(rG, 7B9) } },   /* (harmonic: its fifth leads home) */
-    { "F#PHR 1", bPHRY, 7, { C_(rC, MIN11), C_(rDb, MAJ7), C_(rC, MIN7), C_(rBb, MIN7), C_(rDb, MAJ9), C_(rAb, MAJ7), C_(rBb, MIN9), C_(rC, MIN11), C_(rDb, MAJ9), C_(rG, M7B5), C_(rBb, MIN7) } },   /* (hypnotic) */
-    { "F#PHR 2", bPHRY, 7, { C_(rF, MIN), C_(rEb, MAJ), C_(rDb, MAJ), C_(rC, MAJ), C_(rC, 7B9), C_(rDb, MAJ), C_(rEb, MAJ), C_(rF, MIN), C_(rBb, MIN), C_(rBb, M6), C_(rC, 7B9) } },   /* (flamenco: down to its root, major) */
-    { "F#PHR 3", bPHRY, 7, { C_(rC, MIN), C_(rDb, MAJ), C_(rBb, MIN), C_(rAb, MAJ), C_(rG, DIM), C_(rF, MIN), C_(rDb, MAJ), C_(rAb, MAJ), C_(rEb, MAJ), C_(rDb, 7), C_(rBb, MIN) } },   /* (heavy triads) */
-    { "F#PHR 4", bPHRY, 7, { C_(rC, SUS4), C_(rDb, MAJ9), C_(rF, MIN9), C_(rAb, MAJ7), C_(rBb, MIN9), C_(rDb, MAJ7), C_(rAb, ADD9), C_(rEb, 7), C_(rF, MIN11), C_(rFs, MAJ7), C_(rBb, MIN7) } },   /* (wide, floating) */
-    { "C#MIN 1", bMIN, 2, { C_(rC, MIN), C_(rC, MIN7), C_(rAb, MAJ), C_(rDb, MAJ), C_(rG, 7), C_(rF, MIN), C_(rC, MIN), C_(rD, M7B5), C_(rAb, MAJ), C_(rB, DIM7), C_(rG, 7) } },   /* (moonlight) */
-    { "C#MIN 2", bMIN, 2, { C_(rAb, MAJ7), C_(rBb, 6), C_(rC, MIN9), C_(rG, MIN7), C_(rEb, MAJ9), C_(rDb, MAJ9), C_(rC, MIN9), C_(rF, MIN9), C_(rBb, 11), C_(rBb, MIN9), C_(rC, MIN11) } },   /* (house) */
-    { "C#MIN 3", bMIN, 2, { C_(rC, MIN), C_(rBb, MAJ), C_(rF, MIN), C_(rAb, MAJ), C_(rG, SUS4), C_(rAb, MAJ), C_(rEb, MAJ), C_(rBb, MAJ), C_(rC, MIN), C_(rDb, MAJ), C_(rG, MAJ) } },   /* (triads) */
-    { "C#MIN 4", bMIN, 2, { C_(rC, MIN9), C_(rEb, MAJ9), C_(rD, M7B5), C_(rG, 7B9), C_(rDb, 9), C_(rF, MIN9), C_(rBb, 9), C_(rEb, MAJ9), C_(rAb, MAJ9), C_(rC, M6), C_(rG, 7B9) } },   /* (soul) */
+    { "MAJ 1", bMAJ, S_MAJ, { C_(rC, MAJ), C_(rF, MAJ), C_(rA, MIN), C_(rG, MAJ), C_(rE, MIN), C_(rF, MAJ), C_(rC, MAJ), C_(rG, MAJ), C_(rA, MIN), C_(rAb, MAJ7), C_(rG, 7) } },   /* (pop, bright) */
+    { "MAJ 2", bMAJ, S_MAJ, { C_(rC, MAJ), C_(rG, MAJ), C_(rA, MIN), C_(rE, MIN), C_(rD, MIN7), C_(rF, MAJ), C_(rC, MAJ), C_(rD, MIN), C_(rG, MAJ), C_(rDb, 7), C_(rG, 7) } },   /* (triads, hands in the air) */
+    { "MAJ 3", bMAJ, S_MAJ, { C_(rD, MIN9), C_(rG, 11), C_(rC, MAJ9), C_(rA, MIN7), C_(rE, MIN7), C_(rF, MAJ9), C_(rE, MIN7), C_(rD, MIN7), C_(rC, MAJ9), C_(rEb, DIM7), C_(rG, 9) } },   /* (deep, soulful) */
+    { "MAJ 4", bMAJ, S_MAJ, { C_(rF, MAJ7), C_(rC, MAJ7), C_(rG, 6), C_(rA, MIN7), C_(rD, MIN11), C_(rC, MAJ9), C_(rG, 6), C_(rF, ADD9), C_(rE, MIN7), C_(rF, M6), C_(rG, SUS4) } },   /* (wide, floating) */
+    { "DOR 1", bMIN, S_DOR, { C_(rC, MIN9), C_(rF, 9), C_(rC, MIN11), C_(rBb, MAJ9), C_(rG, MIN7), C_(rEb, MAJ9), C_(rF, 9), C_(rG, MIN9), C_(rC, MIN11), C_(rAb, MAJ7), C_(rBb, 11) } },   /* (deep: its fourth major) */
+    { "DOR 2", bMIN, S_DOR, { C_(rC, MIN7), C_(rD, MIN7), C_(rEb, MAJ7), C_(rF, 7), C_(rG, MIN7), C_(rC, MIN9), C_(rF, 9), C_(rBb, MAJ7), C_(rEb, MAJ7), C_(rDb, 9), C_(rG, MIN7) } },   /* (house, jazz) */
+    { "DOR 3", bMIN, S_DOR, { C_(rC, MIN), C_(rF, MAJ), C_(rBb, MAJ), C_(rEb, MAJ), C_(rD, MIN), C_(rEb, MAJ), C_(rBb, MAJ), C_(rF, MAJ), C_(rG, MIN), C_(rAb, MAJ), C_(rBb, SUS4) } },   /* (triads) */
+    { "DOR 4", bMIN, S_DOR, { C_(rC, SUS2), C_(rEb, MAJ9), C_(rF, ADD9), C_(rG, MIN7), C_(rBb, 6), C_(rF, MAJ), C_(rEb, MAJ7), C_(rD, MIN7), C_(rC, MIN9), C_(rDb, MAJ9), C_(rG, MIN11) } },   /* (wide, floating) */
+    { "PHRY 1", bMIN, S_PHRY, { C_(rC, MIN11), C_(rDb, MAJ7), C_(rC, MIN7), C_(rBb, MIN7), C_(rDb, MAJ9), C_(rAb, MAJ7), C_(rBb, MIN9), C_(rC, MIN11), C_(rDb, MAJ9), C_(rG, M7B5), C_(rBb, MIN7) } },   /* (hypnotic) */
+    { "PHRY 2", bMIN, S_PHRY, { C_(rF, MIN), C_(rEb, MAJ), C_(rDb, MAJ), C_(rC, MAJ), C_(rC, 7B9), C_(rDb, MAJ), C_(rEb, MAJ), C_(rF, MIN), C_(rBb, MIN), C_(rBb, M6), C_(rC, 7B9) } },   /* (flamenco: down to its root, major) */
+    { "PHRY 3", bMIN, S_PHRY, { C_(rC, MIN), C_(rDb, MAJ), C_(rBb, MIN), C_(rAb, MAJ), C_(rG, DIM), C_(rF, MIN), C_(rDb, MAJ), C_(rAb, MAJ), C_(rEb, MAJ), C_(rDb, 7), C_(rBb, MIN) } },   /* (heavy triads) */
+    { "PHRY 4", bMIN, S_PHRY, { C_(rC, SUS4), C_(rDb, MAJ9), C_(rF, MIN9), C_(rAb, MAJ7), C_(rBb, MIN9), C_(rDb, MAJ7), C_(rAb, ADD9), C_(rEb, 7), C_(rF, MIN11), C_(rFs, MAJ7), C_(rBb, MIN7) } },   /* (wide, floating) */
+    { "LYD 1", bMAJ, S_LYD, { C_(rC, MAJ7), C_(rD, 6), C_(rC, MAJ9), C_(rB, MIN7), C_(rD, MAJ), C_(rE, MIN7), C_(rD, MAJ), C_(rC, MAJ7), C_(rG, MAJ7), C_(rAb, MAJ7), C_(rB, MIN7) } },   /* (its second major over the root) */
+    { "LYD 2", bMAJ, S_LYD, { C_(rC, MAJ), C_(rD, MAJ), C_(rE, MIN), C_(rG, MAJ), C_(rB, MIN), C_(rA, MIN), C_(rD, MAJ), C_(rG, MAJ), C_(rE, MIN), C_(rEb, MAJ), C_(rD, SUS4) } },   /* (triads) */
+    { "LYD 3", bMAJ, S_LYD, { C_(rC, MAJ9), C_(rE, MIN9), C_(rA, MIN9), C_(rD, 9), C_(rB, MIN7), C_(rG, MAJ9), C_(rFs, M7B5), C_(rB, MIN7), C_(rE, MIN9), C_(rDb, MAJ9), C_(rD, 11) } },   /* (deep) */
+    { "LYD 4", bMAJ, S_LYD, { C_(rC, ADD9), C_(rD, ADD9), C_(rA, MIN11), C_(rG, MAJ9), C_(rE, MIN11), C_(rC, MAJ7), C_(rG, 6), C_(rD, SUS2), C_(rB, MIN11), C_(rBb, MAJ9), C_(rA, MIN7) } },   /* (wide, floating) */
+    { "MIX 1", bMAJ, S_MIX, { C_(rC, MAJ), C_(rBb, MAJ), C_(rF, MAJ), C_(rG, MIN), C_(rBb, SUS2), C_(rF, MAJ), C_(rC, MAJ), C_(rBb, MAJ), C_(rD, MIN), C_(rAb, MAJ), C_(rG, MIN7) } },   /* (triads: its seventh flat) */
+    { "MIX 2", bMAJ, S_MIX, { C_(rC, 7), C_(rG, MIN7), C_(rF, 6), C_(rBb, MAJ7), C_(rG, MIN9), C_(rC, 9), C_(rBb, 6), C_(rG, MIN7), C_(rF, MAJ7), C_(rDb, 9), C_(rBb, MAJ9) } },   /* (funk) */
+    { "MIX 3", bMAJ, S_MIX, { C_(rC, 11), C_(rF, MAJ9), C_(rD, MIN7), C_(rBb, MAJ9), C_(rG, MIN7), C_(rA, MIN7), C_(rD, MIN9), C_(rG, MIN9), C_(rC, 9), C_(rEb, MAJ9), C_(rBb, 6) } },   /* (deep) */
+    { "MIX 4", bMAJ, S_MIX, { C_(rC, SUS4), C_(rBb, ADD9), C_(rF, ADD9), C_(rG, MIN11), C_(rBb, MAJ7), C_(rF, MAJ), C_(rG, MIN), C_(rBb, MAJ), C_(rC, MAJ), C_(rAb, MAJ7), C_(rD, MIN7) } },   /* (wide, floating) */
+    { "MIN 1", bMIN, S_MIN, { C_(rC, MIN9), C_(rAb, MAJ9), C_(rEb, MAJ9), C_(rBb, 11), C_(rG, MIN7), C_(rF, MIN9), C_(rC, MIN9), C_(rAb, MAJ9), C_(rG, MIN7), C_(rDb, MAJ9), C_(rBb, 9) } },   /* (deep) */
+    { "MIN 2", bMIN, S_MIN, { C_(rC, MIN), C_(rEb, MAJ), C_(rF, MIN), C_(rAb, MAJ), C_(rG, MAJ), C_(rAb, MAJ), C_(rBb, MAJ), C_(rC, MIN), C_(rEb, MAJ), C_(rD, M7B5), C_(rG, SUS4) } },   /* (triads) */
+    { "MIN 3", bMIN, S_MIN, { C_(rC, MIN), C_(rG, MIN), C_(rAb, MAJ), C_(rEb, MAJ), C_(rBb, MAJ), C_(rF, MIN), C_(rAb, MAJ), C_(rEb, MAJ), C_(rBb, MAJ), C_(rA, M7B5), C_(rG, MIN7) } },   /* (triads: the fifth minor) */
+    { "MIN 4", bMIN, S_MIN, { C_(rC, MIN), C_(rAb, MAJ7), C_(rF, M6), C_(rG, 7), C_(rB, DIM7), C_(rF, MIN7), C_(rBb, 7), C_(rEb, MAJ7), C_(rAb, MAJ7), C_(rC, MMAJ7), C_(rG, 7B9) } },   /* (harmonic: its fifth leads home) */
+    { "MIN 5", bMIN, S_MIN, { C_(rC, MIN), C_(rC, MIN7), C_(rAb, MAJ), C_(rDb, MAJ), C_(rG, 7), C_(rF, MIN), C_(rC, MIN), C_(rD, M7B5), C_(rAb, MAJ), C_(rB, DIM7), C_(rG, 7) } },   /* (moonlight) */
+    { "MIN 6", bMIN, S_MIN, { C_(rAb, MAJ7), C_(rBb, 6), C_(rC, MIN9), C_(rG, MIN7), C_(rEb, MAJ9), C_(rDb, MAJ9), C_(rC, MIN9), C_(rF, MIN9), C_(rBb, 11), C_(rBb, MIN9), C_(rC, MIN11) } },   /* (house) */
+    { "MIN 7", bMIN, S_MIN, { C_(rC, MIN), C_(rBb, MAJ), C_(rF, MIN), C_(rAb, MAJ), C_(rG, SUS4), C_(rAb, MAJ), C_(rEb, MAJ), C_(rBb, MAJ), C_(rC, MIN), C_(rDb, MAJ), C_(rG, MAJ) } },   /* (triads) */
+    { "MIN 8", bMIN, S_MIN, { C_(rC, MIN9), C_(rEb, MAJ9), C_(rD, M7B5), C_(rG, 7B9), C_(rDb, 9), C_(rF, MIN9), C_(rBb, 9), C_(rEb, MAJ9), C_(rAb, MAJ9), C_(rC, M6), C_(rG, 7B9) } },   /* (soul) */
+    { "LOC 1", bMIN, S_LOC, { C_(rC, M7B5), C_(rDb, MAJ7), C_(rBb, MIN7), C_(rEb, MIN7), C_(rFs, MAJ7), C_(rEb, MIN9), C_(rDb, MAJ9), C_(rC, M7B5), C_(rAb, 7), C_(rG, 7), C_(rBb, MIN7) } },   /* (unresolved) */
+    { "LOC 2", bMIN, S_LOC, { C_(rC, DIM), C_(rDb, MAJ), C_(rEb, MIN), C_(rFs, MAJ), C_(rBb, MIN), C_(rF, MIN), C_(rFs, MAJ), C_(rEb, MIN), C_(rDb, MAJ), C_(rB, MAJ), C_(rAb, MAJ) } },   /* (dark triads) */
+    { "LOC 3", bMIN, S_LOC, { C_(rC, M7B5), C_(rFs, MAJ), C_(rC, DIM), C_(rDb, MAJ), C_(rAb, 7), C_(rBb, MIN), C_(rC, DIM), C_(rDb, MAJ), C_(rEb, MIN), C_(rE, MIN), C_(rFs, MAJ) } },   /* (heavy: back to its root) */
+    { "LOC 4", bMIN, S_LOC, { C_(rDb, MAJ9), C_(rC, M7B5), C_(rF, MIN7), C_(rBb, MIN9), C_(rEb, M6), C_(rFs, MAJ7), C_(rF, MIN7), C_(rEb, MIN11), C_(rDb, 6), C_(rA, MAJ7), C_(rC, M7B5) } },   /* (wide, floating) */
 };
 #undef C_
 #define NBANK ((int)(sizeof BANK / sizeof BANK[0]))
@@ -189,7 +210,8 @@ static const struct { char name[8]; uint8_t n, b[8]; } GROUP[] = {
     { "PEAK", 7, { 11, 24, 23, 12, 25, 13, 31 } },            /* TECHNO MELODIC PROG TRANCE EDM RAVE HARD */
     { "BREAKS", 5, { 14, 27, 26, 30, 32 } },                  /* JUNGLE LIQUID FUTURE TRIPHOP IDM */
     { "MOOD", 5, { 15, 19, 17, 16, 18 } },                    /* AMBIENT SPACE CINEMA SYNTH DARK */
-    { "F#MIN", 4, { 33, 34, 35, 36 } }, { "F#PHR", 4, { 37, 38, 39, 40 } }, { "C#MIN", 4, { 41, 42, 43, 44 } },
+    { "MAJ", 4, { 33, 34, 35, 36 } }, { "DOR", 4, { 37, 38, 39, 40 } }, { "PHRY", 4, { 41, 42, 43, 44 } },   /* the modes, by SEL's names, over SEL's ROOT */
+    { "LYD", 4, { 45, 46, 47, 48 } }, { "MIX", 4, { 49, 50, 51, 52 } }, { "MIN", 8, { 53, 54, 55, 56, 57, 58, 59, 60 } }, { "LOC", 4, { 61, 62, 63, 64 } },
     { "USER", 1, { NBANK } },
 };
 int omni_groups(void) { return (int)(sizeof GROUP / sizeof GROUP[0]); }
@@ -211,7 +233,14 @@ int omni_walk(int b, int d)
 int omni_base(const uint8_t *o) { int b = o[OMV_BANK] < NBANK ? o[OMV_BANK] : o[OMV_UBASE]; return b < NBANK ? b : 0; }
 int omni_ch(const uint8_t *o, int i) { return o[OMV_BANK] < NBANK ? BANK[o[OMV_BANK]].ch[i] : o[OMV_PADS + i]; }
 int omni_bank_minor(int b) { return BANK[b].kind != bMAJ; }
-int omni_bank_key(int b, int *scale) { if (BANK[b].key) *scale = BANK[b].kind == bPHRY ? 8 : BANK[b].kind == bMIN ? 2 : 1; return BANK[b].key - 1; }
+int omni_bank_scale(int b) { return BANK[b].scale; }
+int omni_spell(int b, int key, int *minor)
+{
+    static const uint8_t PARENT[11] = { [S_DOR] = 10, [S_MIX] = 5, [S_PHRY] = 8, [S_LYD] = 7, [S_LOC] = 1 };
+    int up = PARENT[BANK[b].scale];
+    if (up) *minor = 0;
+    return (key + up) % 12;
+}
 void omni_copy(uint8_t *o)
 {
     int b = omni_base(o);
@@ -234,7 +263,7 @@ int omni_minor(int scale)
 }
 int omni_tonic(int bank, int scale, int key)
 {
-    if (BANK[bank].key) return BANK[bank].key - 1;
+    if (BANK[bank].scale) return key;
     int m = omni_minor(scale), b = omni_bank_minor(bank);
     return (key + (m < 0 || m == b ? 0 : b ? 9 : 3)) % 12;   /* (C major: a minor bank in A minor; C minor: a major one in Eb) */
 }
