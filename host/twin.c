@@ -4358,8 +4358,13 @@ static void sc_omni(void)
     /* the chord goes on under another track; its keys play ACID, its SEL is its own */
     turn(ENC_ALGORITHM, 1); wait_ms(100); tapkey(3); EXPECT(trk == 2 && om_heard() == 4 && om_root == 2, "ACID's keys touched the chord"); wait_ms(100); EXPECT(!V.om && pg_now() == PG_SEL, "ACID shows HALO's OMNI (page %d)", pg_now()); turn(ENC_ALGORITHM, -1); wait_ms(100); EXPECT(sticky == PG_OMNI2, "back on HALO: page %d", sticky);
     /* page 3: the last button's chord changed: ROOT, TYPE */
-    EXPECT(to_page(PG_OMNI3), "OMNI 3 not reached"); turn(ENC_KNOB1, 2); turn(ENC_KNOB2, 1); EXPECT(om[OMV_PADS + 3] == OMNI_CH(4, OC_SUS2) && om_heard() == 4 && om_root == 4, "the button: %d, %d notes", om[OMV_PADS + 3], om_heard()); wait_ms(200); shot("omni-3");
-    EXPECT(omni_bank_edited(om), "the bank not said edited"); turn(ENC_KNOB2, -1);
+    EXPECT(to_page(PG_OMNI3), "OMNI 3 not reached"); turn(ENC_KNOB1, 2); EXPECT(omni_ch(om, 3) == OMNI_CH(2, OC_MIN) && om_root == 2, "a fixed bank written on"); SAID("FIXED BANK · KNOB 4 COPIES IT"); wait_ms(100); shot("omni-3-fixed");
+    { uint8_t u0[OMNI_BTN]; memcpy(u0, om + OMV_PADS, sizeof u0); om[OMV_BANK] = 3; om[OMV_PADS + 5] = u0[5] = 7;   /* USER as it was, back while the copy is untouched */
+      turn(ENC_KNOB4, 1); EXPECT(om[OMV_BANK] == omni_user() && om[OMV_UBASE] == 3 && om[OMV_PADS + 5] != 7, "COPY: bank %d", om[OMV_BANK]); SAID("SOUL COPIED TO USER");
+      turn(ENC_KNOB4, -1); EXPECT(om[OMV_BANK] == 3 && !om[OMV_UBASE] && !memcmp(u0, om + OMV_PADS, sizeof u0), "UNDO: bank %d", om[OMV_BANK]); SAID("USER AS BEFORE"); om[OMV_BANK] = 0; }
+    turn(ENC_KNOB4, 1); SAID("CLASSIC COPIED TO USER"); wait_ms(2500); shot("omni-3-copied");
+    turn(ENC_KNOB1, 2); turn(ENC_KNOB2, 1); EXPECT(om[OMV_PADS + 3] == OMNI_CH(4, OC_SUS2) && om_heard() == 4 && om_root == 4, "the button: %d, %d notes", om[OMV_PADS + 3], om_heard()); wait_ms(200); shot("omni-3");
+    turn(ENC_KNOB4, -1); EXPECT(om[OMV_BANK] == omni_user() && om[OMV_PADS + 3] == OMNI_CH(4, OC_SUS2), "USER written on, then lost"); turn(ENC_KNOB2, -1);
     /* ACID's sequence over E minor; its notes end with it */
     EXPECT(to_page(PG_OMNI2), "OMNI 2 not reached"); turn(ENC_KNOB4, 1); wait_ms(100); EXPECT(om[OMV_ACID] && om_sh[0] == 4 && om_sh[4] == 3, "ACID over E: C + %d, E + %d", om_sh[0], om_sh[4]);
     for (int st = 0; st < 16; st += 2) seq_step_toggle(&Q, 2, st, 36, 100);
@@ -4385,9 +4390,9 @@ static void sc_omni(void)
     wait_ms(300); turn(ENC_ALGORITHM, 1); PADN(122); EXPECT(trk == 1 && !om[OMV_MODE], "HOLD with no mode: track %d mode %d", trk, om[OMV_MODE]); SAID("OMNI OR SPLIT FIRST");
     PADN(120); EXPECT(om[OMV_MODE] == OM_OMNI, "pad OMNI: %d", om[OMV_MODE]); SAID("OMNI · BLACK CHORDS · WHITE NOTES");
     PADN(122); EXPECT(om[OMV_HOLD], "pad HOLD"); SAID("HOLD ON"); wait_ms(100); shot("omni-pads");
-    { int c0 = om[OMV_PADS + 1]; trs3(0x9E, 123, 100); SAID("MINOR"); keydown(3); keyup(3); EXPECT(om_type == OC_MIN, "MINOR held: %d", om_type);
+    { int c0 = omni_ch(om, 1); trs3(0x9E, 123, 100); SAID("MINOR"); keydown(3); keyup(3); EXPECT(om_type == OC_MIN, "MINOR held: %d", om_type);
       trs3(0x9E, 124, 100); SAID("MINOR 7TH"); keydown(3); keyup(3); EXPECT(om_type == OC_MIN7, "m7: %d", om_type); trs3(0x8E, 123, 0); PADN(115); EXPECT(om_type == OC_7, "7TH, a chord pad: %d", om_type);
-      trs3(0x8E, 124, 0); keydown(3); keyup(3); EXPECT(om_type == c0 / 12 && om[OMV_PADS + 1] == c0 && om_heard() == 4, "let go: %d, %d notes", om_type, om_heard()); }
+      trs3(0x8E, 124, 0); keydown(3); keyup(3); EXPECT(om_type == c0 / 12 && omni_ch(om, 1) == c0 && om_heard() == 4, "let go: %d, %d notes", om_type, om_heard()); }
     PADN(126); EXPECT(arpc[1].mode == AM_UP, "ARP: %d", arpc[1].mode); wait_ms(400); EXPECT(A.n == 4 && lo_n == 1, "the chord held goes to the ARP: %d", A.n); PADN(126); wait_ms(300); EXPECT(!A.n && om_heard() == 4, "ARP off: %d in it, %d heard", A.n, om_heard());
     PADN(125); EXPECT(om[OMV_AUTO] == OA_1, "AUTO"); SAID("AUTO 1BAR"); PADN(125); EXPECT(!om[OMV_AUTO], "AUTO off"); SAID("AUTO OFF"); PADN(127); EXPECT(om[OMV_ACID] && !om[SPV_ACID], "ACID"); SAID("ACID FOLLOW"); PADN(127); SAID("ACID FREE");
     /* the MiniLab's big knob: OMNI's BANK (Shift: the sound), the sound anywhere else */
@@ -4449,9 +4454,12 @@ static void sc_omniauto(void)
     boot_wait(); new_project(0); wait_ms(1500); turn(ENC_ALGORITHM, 1); wait_ms(200); harm[1].scale = 1; sel_oct(1); seq_set_bpm(&Q, 120.0f);
     /* BANK turned while a chord is held: its own chord there, heard at once */
     turn(ENC_KNOB4, 1); tapkey(1); for (int b = 1; b < omni_banks(); b++) {
-        char nm[24]; turn(ENC_KNOB2, 1); int r = (om_tonic() + om[OMV_PADS] % 12) % 12; EXPECT(om[OMV_BANK] == b && om_heard() == 4 && om_root == r && om_type == om[OMV_PADS] / 12 && low_voices() == 4, "bank %s: %d notes, root %d", omni_bank_name(b), om_heard(), om_root);
+        char nm[24]; turn(ENC_KNOB2, 1); int r = (om_tonic() + omni_ch(om, 0) % 12) % 12; EXPECT(om[OMV_BANK] == b && om_heard() == 4 && om_root == r && om_type == omni_ch(om, 0) / 12 && low_voices() == 4, "bank %s: %d notes, root %d", omni_bank_name(b), om_heard(), om_root);
         wait_ms(b == 4 || b == 9 ? 2500 : 100); snprintf(nm, sizeof nm, "bank-%02d", b + 1); shot(nm); }
-    turn(ENC_KNOB2, -30); EXPECT(!om[OMV_BANK] && om_heard() == 4, "BANK back: %d", om[OMV_BANK]); tapkey(1); EXPECT(!om_heard(), "left on: %d", om_heard()); turn(ENC_KNOB4, -1);
+    /* a bank with a key of its own: F# minor whatever SEL says; ACID's line, written in C, goes there, then over the chord */
+    { int b = 0, sc; while (omni_bank_key(b, &sc) < 0) b++; om_set(OMV_BANK, b); om_set(OMV_ACID, 1); EXPECT(om_root == 6 && om_tonic() == 6 && om_sh[0] == 6 && om_sh[7] == 6, "%s: root %d, ACID C + %d, G + %d", omni_bank_name(b), om_root, om_sh[0], om_sh[7]);
+      harm[1].root = 6; harm[1].scale = 2; wait_ms(60); EXPECT(om_root == 6 && !om_sh[6], "SEL there too: root %d, ACID F# + %d", om_root, om_sh[6]); harm[1].root = 0; harm[1].scale = 1; om_set(OMV_ACID, 0); wait_ms(60); }
+    turn(ENC_KNOB2, -80); EXPECT(!om[OMV_BANK] && om_heard() == 4, "BANK back: %d", om[OMV_BANK]); tapkey(1); EXPECT(!om_heard(), "left on: %d", om_heard()); turn(ENC_KNOB4, -1);
     /* stopped: a chord a bar, from the key; 1 2 3 4 1 2 3 5 */
     om_set(OMV_BANK, 1); turn(ENC_KNOB3, 2); EXPECT(om[OMV_AUTO] == OA_1, "AUTO: %d", om[OMV_AUTO]); wait_ms(100); shot("auto-0");
     uint8_t want[8]; for (int i = 0; i < 8; i++) want[i] = (uint8_t)omni_at(i);
@@ -4570,8 +4578,8 @@ static void sc_filtshut(void)
     trs3(0xB0, 74, 2); wait_ms(50);
     EXPECT(S.trk[1].filt.tgt < 0.0f && sv_live(time_ticks()), "CC 74 turned: %.2f, on screen %d", S.trk[1].filt.tgt, sv_live(time_ticks()));
 }
-/* its listening tests: a file a bank (OMNI_BANK: that one, 1..20): its two progressions played by AUTO, a DX7 sound and a tempo
- * of its style, the white keys over them; 21: with PULSE and ACID (FOLLOW). OMNI_LIST: HALO's sounds, named */
+/* its listening tests: a file a bank (OMNI_BANK: that one, 1..20, 22..34 more of dance music, 35..46 the ones in F# and C#): its two progressions played by AUTO,
+ * a DX7 sound and a tempo of its style, the white keys over them; 21: with PULSE and ACID (FOLLOW). OMNI_LIST: HALO's sounds, named */
 static void sc_omnihear(void)
 {
     /* the white keys (a..p) on a bar's 32 places, one bar then the other; a chord of half a bar takes the first half */
@@ -4586,15 +4594,21 @@ static void sc_omnihear(void)
         { "SOFT PAD", 100, OA_HALF, 0, 16 }, { "GRANDPIANO", 104, OA_HALF, 1, 16 }, { "RHODOS", 106, OA_1, 2, 8 }, { "WURLITZER", 84, OA_HALF, 2, 16 }, { "DL RHODES4", 72, OA_HALF, 3, 16 },
         { "FMRHODES18", 78, OA_HALF, 3, 16 }, { "VIBRAPHON2", 126, OA_1, 2, 16 }, { "NYLON PICK", 128, OA_1, 2, 16 }, { "STRG ENS 1", 118, OA_1, 2, 16 }, { "HAMMOND2", 122, OA_1, 2, 16 },
         { "RHODES PAD", 120, OA_1, 3, 16 }, { "ANALOG PAD", 130, OA_1, 4, 16 }, { "SAWS PAD1B", 138, OA_1, 4, 16 }, { "SYN-ORCH", 142, OA_1, 1, 16 }, { "WARM STG", 168, OA_2, 3, 8 },
-        { "DIGI PAD", 80, OA_1, 5, 8 }, { "PROPHET600", 100, OA_1, 1, 8 }, { "STRINGS 1", 76, OA_1, 5, 8 }, { "SOFT CHOIR", 84, OA_1, 5, 8 }, { "SPACEMUSIC", 76, OA_1, 0, 8 }, { "HAMMOND2", 122, OA_1, 2, 16 } };
+        { "DIGI PAD", 80, OA_1, 5, 8 }, { "PROPHET600", 100, OA_1, 1, 8 }, { "STRINGS 1", 76, OA_1, 5, 8 }, { "SOFT CHOIR", 84, OA_1, 5, 8 }, { "SPACEMUSIC", 76, OA_1, 0, 8 }, { "HAMMOND2", 122, OA_1, 2, 16 },
+        { "RHODOS", 132, OA_1, 2, 16 }, { "WURLITZER", 122, OA_1, 2, 16 }, { "PROPHET600", 116, OA_1, 4, 16 }, { "SAWS PAD1B", 126, OA_1, 4, 16 }, { "ANALOG PAD", 123, OA_1, 1, 16 },
+        { "SAWS PAD1B", 128, OA_1, 1, 16 }, { "SAWS PAD1B", 75, OA_HALF, 4, 16 }, { "WARM STG", 174, OA_2, 3, 8 }, { "HAMMOND2", 122, OA_1, 3, 16 }, { "RHODES PAD", 120, OA_1, 2, 16 },
+        { "DL RHODES4", 82, OA_1, 3, 8 }, { "SYN-ORCH", 150, OA_1, 1, 16 }, { "DIGI PAD", 92, OA_1, 5, 8 },
+        { "RHODES PAD", 120, OA_1, 3, 16 }, { "SAWS PAD1B", 132, OA_1, 4, 16 }, { "RHODOS", 118, OA_1, 2, 16 }, { "STRINGS 1", 84, OA_1, 5, 8 },
+        { "ANALOG PAD", 130, OA_1, 4, 16 }, { "NYLON PICK", 100, OA_1, 1, 16 }, { "SYN-ORCH", 138, OA_1, 1, 16 }, { "DIGI PAD", 84, OA_1, 5, 8 },
+        { "GRANDPIANO", 72, OA_1, 1, 8 }, { "HAMMOND2", 122, OA_1, 2, 16 }, { "PROPHET600", 104, OA_1, 1, 16 }, { "DL RHODES4", 80, OA_HALF, 3, 16 } };
     boot_wait(); new_project(0); wait_ms(1500); turn(ENC_ALGORITHM, 1); wait_ms(200);
     if (getenv("OMNI_LIST")) { for (int i = 0; i < 168; i++) { printf("%d %d %s\n", i, preset_of[1], snd_name(preset_origin(preset_of[1]))); turn(ENC_PRESETS, 1); } return; }
-    int only = getenv("OMNI_BANK") ? atoi(getenv("OMNI_BANK")) : 1, x = only - 1, bank = only > omni_banks() ? 9 : x;
-    if (x < 0 || x > omni_banks()) return;
+    int only = getenv("OMNI_BANK") ? atoi(getenv("OMNI_BANK")) : 1, x = only - 1, bank = only == 21 ? 9 : only > 21 ? only - 2 : x;
+    if (x < 0 || x >= (int)(sizeof T / sizeof T[0]) || bank >= omni_user()) return;
     for (int i = 0; i < 168; i++) { const char *a = snd_name(preset_origin(preset_of[1])); if (!strncmp(a, T[x].snd, strlen(T[x].snd))) break; turn(ENC_PRESETS, 1); }
     EXPECT(!strncmp(snd_name(preset_origin(preset_of[1])), T[x].snd, strlen(T[x].snd)), "no sound %s", T[x].snd);
     seq_set_bpm(&Q, T[x].bpm); sel_oct(1); om_set(OMV_BANK, bank); om_set(OMV_AUTO, T[x].au); om_set(OMV_LOOP, T[x].n == 16 ? 2 : 0);
-    if (only > omni_banks()) {                                /* the 909: four on the floor, claps, hats off the beat; ACID on the root */
+    if (only == 21) {                                /* the 909: four on the floor, claps, hats off the beat; ACID on the root */
         kit_choose(8);
         for (int st = 0; st < 16; st++) {
             if (!(st & 3)) seq_step_toggle(&Q, 3, st, 0, 110);
@@ -4607,7 +4621,7 @@ static void sc_omnihear(void)
     }
     wait_ms(600); char w[32]; snprintf(w, sizeof w, "%02d", only); wav_on(w); wait_ms(100);
     double iv = T[x].au == OA_HALF ? 2 : T[x].au == OA_1 ? 4 : 8, beat = 60000.0 / T[x].bpm;   /* (a chord's beats) */
-    if (only > omni_banks()) tap(B_PLAY);
+    if (only == 21) tap(B_PLAY);
     double t0 = tw_s(); keydown(1); keyup(1);
     for (int c = 0; c < T[x].n; c++) {
         if (c == 4 && T[x].n == 8) { while (tw_s() < t0 + (c * iv * beat - 3) / 1000) wait_ms(1); keydown(13); keyup(13); }   /* B's first button */

@@ -50,20 +50,23 @@ enum { OC_MAJ, OC_MIN, OC_SUS2, OC_SUS4, OC_ADD9, OC_6, OC_M6, OC_7, OC_MAJ7, OC
 /* the settings, a byte each, as a project keeps them: the mode, SPLIT's own (SPV_*), OMNI's own (OMV_*) */
 enum { OMV_MODE,
        SPV_HOLD, SPV_POINT, SPV_XPOINT, SPV_FOLLOW, SPV_DROP, SPV_EPIC, SPV_LEVEL, SPV_ACID,   /* POINT: a note, the FM-1's; XPOINT: a MIDI keyboard's */
-       OMV_HOLD, OMV_SUS, OMV_RING, OMV_LEVEL, OMV_ACID, OMV_BANK, OMV_AUTO, OMV_LOOP,        /* RING: 0 RING 1 FOLLOW; AUTO: OA_*; LOOP: 0 four chords, 1 eight, 2 sixteen */
-       OMV_PADS, OMNI_BYTES = OMV_PADS + OMNI_BTN };                                        /* PADS: OMNI_CH, the bank's or edited */
+       OMV_HOLD, OMV_SUS, OMV_RING, OMV_LEVEL, OMV_ACID, OMV_BANK, OMV_AUTO, OMV_LOOP, OMV_UBASE,   /* RING: 0 RING 1 FOLLOW; AUTO: OA_*; LOOP: 0 four chords, 1 eight, 2 sixteen; UBASE: the bank USER was copied from, whose key and kind it keeps */
+       OMV_PADS, OMNI_BYTES = OMV_PADS + OMNI_BTN };                                        /* PADS: USER's chords, OMNI_CH */
 enum { OA_OFF, OA_HALF, OA_1, OA_2, OA_4, OA_N };           /* AUTO: a chord lasts half a bar, 1, 2, 4 bars */
 #define OMNI_FM1 53                               /* where a keyboard's chords and notes start: the FM-1's first key, */
 #define OMNI_MIDI 48                              /* a MIDI keyboard's C (its black and white keys count from it) */
 extern const char *const omni_type_name[OC_N], *const omni_suffix[OC_N];   /* a type's name (TYPE), what it adds to its root's (Abm7) */
 void omni_default(uint8_t *o);
 void omni_check(uint8_t *o);                      /* out of range: the default */
-int omni_banks(void);
+int omni_banks(void);                             /* all of them, USER the last */
+int omni_user(void);                              /* USER, the one the player writes; the others are fixed */
 const char *omni_bank_name(int b);
 int omni_bank_minor(int b);                       /* written in a minor key */
-void omni_bank(uint8_t *o, int b);                /* the bank b's chords, into the settings */
-int omni_bank_edited(const uint8_t *o);           /* its chords are not the bank's any more */
-int omni_tonic(int bank, int scale, int key);     /* what a chord's root counts from: the key, or its relative major or minor for a bank of the other kind */
+int omni_bank_key(int b, int *scale);             /* a bank with a key of its own: its tonic, its scale; -1: SEL's */
+int omni_base(const uint8_t *o);                  /* the fixed bank chosen, USER: the one it was copied from (for the three around) */
+int omni_ch(const uint8_t *o, int i);             /* the button i's chord, OMNI_CH */
+void omni_copy(uint8_t *o);                       /* the bank chosen into USER, USER chosen */
+int omni_tonic(int bank, int scale, int key);     /* what a chord's root counts from: the key, or its relative major or minor for a bank of the other kind; the bank's own key */
 int omni_button(int n, int first);                /* a black key's chord 0..10, -1 a white key */
 int omni_chord(int root, int type, uint8_t *out); /* the bass (C2..B2) and the three notes (F#3..F4), lowest first: 4 */
 int omni_find(int root, uint32_t up);             /* the type of a chord over root whose notes above the bass are the pitch classes up, -1 */
