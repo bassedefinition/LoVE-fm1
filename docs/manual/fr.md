@@ -231,7 +231,7 @@ Les crans de <kbd>SELECT</kbd> se comptent depuis la première page du bouton (l
 | Changer le caractère du filtre ACID | piste ACID, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> deux crans, KNOB 1 | **FILTER 3/4** |
 | Choisir une nappe HALO par son numéro | piste HALO, <kbd>EDIT</kbd>, KNOB 1 SOUND | **PAD 1/3** |
 | Couper un break en tranches | piste DUST, <kbd>EDIT</kbd>, KNOB 1 MODE sur SLICE, KNOB 4 SLICES | **SLICE 1/4** |
-| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL (sur HALO, <kbd>ENV</kbd> encore : MOTION, VELO ; sur ACID : DEC, ACCDEC, SOFT, RANGE) | **ENV** |
+| Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 ATK DEC SUS REL (sur HALO, <kbd>ENV</kbd> encore : MOTION, VELO, ADSR ON / OFF ; sur ACID : DEC, ACCDEC, SOFT, RANGE) | **ENV** |
 | Moduler avec le LFO | <kbd>LFO</kbd> : sa vitesse ; <kbd>SELECT</kbd> deux crans : ses profondeurs | **LFO 1/3 · LFO DEST 3/3** |
 | Envoyer la piste en reverb | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 4 REV (ou <kbd>GLO</kbd> > MIX) | **FX 2/7** |
 | Ajouter une saturation à la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 DST ; un insert : trois crans, KNOB 1 TYPE | **FX 2/7 · INSERT 4/7** |
@@ -404,7 +404,7 @@ L'algorithme et les rapports des opérateurs viennent de la voix choisie ; ils n
 | SUS | le niveau de la note tenue | 0 à 100 % |
 | REL | le temps que met la note à s'éteindre après le lâcher | 10 ms à 10 s |
 
-<kbd>ENV</kbd> encore ouvre **MOTION** : **MOTION** (toutes les enveloppes du son, plus lentes ou plus vives) et **VELO**.
+<kbd>ENV</kbd> encore ouvre **MOTION** : **MOTION** (toutes les enveloppes du son, plus lentes ou plus vives), **VELO**, et **ADSR** (KNOB 3) : **ON** ou **OFF**. Sur OFF, le son joue son enveloppe d'origine ; vos quatre réglages sont gardés, et ON les remet. L'onglet affiche alors **ADSR OFF**, la courbe du son passe devant, la vôtre reste derrière et vos valeurs sont grisées. Tourner ATK, DEC, SUS ou REL remet l'ADSR sur ON. L'état est sauvé avec le projet.
 
 HALO joue **12 notes** à la fois. Quand un nouvel accord en demande plus, les notes qui s'entendent le moins laissent leur place, en fondu : d'abord celles qui s'éteignent, la basse tenue en dernier. Une note rejouée pendant qu'elle s'éteint repart de son niveau.
 
@@ -1082,7 +1082,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.87** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.88** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 

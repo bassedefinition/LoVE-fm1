@@ -19,12 +19,12 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "build", "manual")
 
 LANG = {
-    "fr": dict(file="LoVE-manuel-FR-beta5.87.pdf", title="Manuel", sub="Groovebox live à 4 pistes<br>pour la M-VAVE FM-1",
-               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.87 · ÉDITION 34 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
+    "fr": dict(file="LoVE-manuel-FR-beta5.88.pdf", title="Manuel", sub="Groovebox live à 4 pistes<br>pour la M-VAVE FM-1",
+               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.88 · ÉDITION 35 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
                fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0",
                nobank="*La liste arrive avec la banque (PR en attente).*"),
-    "en": dict(file="LoVE-manual-EN-beta5.87.pdf", title="Manual", sub="A 4-track live groovebox<br>for the M-VAVE FM-1",
-               toc="Contents", ed="LoVE 0.9 · BETA 5.87 · EDITION 34 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
+    "en": dict(file="LoVE-manual-EN-beta5.88.pdf", title="Manual", sub="A 4-track live groovebox<br>for the M-VAVE FM-1",
+               toc="Contents", ed="LoVE 0.9 · BETA 5.88 · EDITION 35 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
                fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
                nobank="*The list comes with the bank (pull request pending).*"),
 }
