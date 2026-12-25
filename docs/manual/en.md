@@ -245,7 +245,7 @@ This chapter says **which physical button leads to which page**. The chapters af
 | Colour the master | <kbd>GLO</kbd>, <kbd>SELECT</kbd> five notches: TILT, LOW, DRIVE | **COLOUR 6/9** |
 | Pick the scale and key | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCALE | **SEL 1/2** (HALO: 1/4) |
 | Play chords from one key | <kbd>SEL</kbd> held: a chord per white key | **KEY** |
-| Play HALO like an Omnichord (chords on the black keys) | HALO track, <kbd>SEL</kbd> held + <kbd>OCT+</kbd>; KNOB 2: the BANK of chords | **OMNI 3/5** |
+| Play HALO like an Omnichord (chords on the black keys) | HALO track, <kbd>SEL</kbd> held + <kbd>OCT+</kbd>; KNOB 1: the family (GROUP), KNOB 2: the BANK of chords | **OMNI 3/5** |
 | Split the keyboard: bass left, melody right | HALO track, <kbd>SEL</kbd> held + <kbd>OCT−</kbd> | **SPLIT 3/4** |
 | Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
 | Write notes | <kbd>SEQ</kbd>: the piano roll | **NOTES 1/2** |
@@ -406,7 +406,7 @@ The algorithm and the operators' ratios come from the chosen voice; they are no 
 
 <kbd>ENV</kbd> again opens **MOTION**: **MOTION** (all the sound's envelopes, slower or quicker) and **VELO**.
 
-HALO plays **12 notes** at once. When a new chord needs more, the quietest of the notes dying away give up their place, fading out. A note played again while it dies away goes on from its level.
+HALO plays **12 notes** at once. When a new chord needs more, the notes heard the least give up their place, fading out: those dying away first, the held bass last. A note played again while it dies away goes on from its level.
 
 The third page, **ENV DEST**, keeps PITCH only.
 
@@ -437,10 +437,25 @@ Play a **black key**: the chord. Play the **white keys**: its notes, higher and 
 
 **OMNI** page:
 
-- **BANK** picks the black keys' chords: **20 progressions by style**, in <kbd>SEL</kbd>'s key. CLASSIC, POP, CITY, SOUL, RNB, LOFI, JAZZ, BOSSA, DISCO, HOUSE, DEEP, TECHNO, TRANCE, RAVE, JUNGLE, AMBIENT, SYNTH, CINEMA, DARK, SPACE.
+- **GROUP** (KNOB 1) picks the family, **BANK** (KNOB 2) the bank in the family: 45 fixed chord progressions, and USER, your own. Each family opens again on the bank you left it on.
+- With OMNI off, KNOB 1 shows **OMNI OFF**; to the right, it turns it on. To turn it off: <kbd>SEL</kbd> held + <kbd>OCT+</kbd>.
 - Left to right: five black keys for **progression A** (four chords, then the one that turns it round), five for **progression B**, the last one for a surprise. CLASSIC has chords of its own: F, C, G, Dm, Am, Em, G7, E7, D7, Bb, A7 (in C).
 - **AUTO** plays the progression by itself, a chord every half bar, 1, 2 or 4 bars. A black key: it goes on from there. The lit black key again: it stops.
 - **HOLD**: the chord goes on after you let go, until the next one.
+
+| GROUP | BANK | Key |
+|---|---|---|
+| **SONGS** | CLASSIC, POP, CITY, SOUL, RNB, LOFI, JAZZ, BOSSA | <kbd>SEL</kbd>'s |
+| **CLUB** | DISCO, HOUSE, DEEP, FRENCH, GARAGE, ITALO, AFRO, DUB | <kbd>SEL</kbd>'s |
+| **PEAK** | TECHNO, MELODIC, PROG, TRANCE, EDM, RAVE, HARD | <kbd>SEL</kbd>'s |
+| **BREAKS** | JUNGLE, LIQUID, FUTURE, TRIPHOP, IDM | <kbd>SEL</kbd>'s |
+| **MOOD** | AMBIENT, SPACE, CINEMA, SYNTH, DARK | <kbd>SEL</kbd>'s |
+| **F#MIN** | F#MIN 1, 2, 3, 4 | F♯ minor |
+| **F#PHR** | F#PHR 1, 2, 3, 4 | F♯ phrygian |
+| **C#MIN** | C#MIN 1, 2, 3, 4 | C♯ minor |
+| **USER** | USER | the copied bank's |
+
+The families F#MIN, F#PHR and C#MIN keep their own key, whatever <kbd>SEL</kbd> says.
 
 <kbd>ENV</kbd> held + a black key: the **minor** chord. <kbd>LFO</kbd> held: the **7th**. Both: the minor 7th.
 
@@ -453,7 +468,8 @@ Play a **black key**: the chord. Play the **white keys**: its notes, higher and 
 
 **OMNI 3** page:
 
-- **ROOT** and **TYPE** change the chord of the last black key played; a star \* then follows the BANK's name. Turn BANK to get its own back.
+- **COPY** (KNOB 4), to the right: copies the chosen bank into **USER**, which is kept with the project. To the left, as long as the copy is unchanged: the old USER comes back.
+- **ROOT** and **TYPE** change the chord of the last black key played, on **USER** only. On another bank, the screen says **FIXED BANK · KNOB 4 COPIES IT**.
 - **LOOP**, AUTO's round: **4** chords, **8** (progression A twice, the fifth chord last) or **16** (A then B).
 
 <div class="tip" markdown="1">
@@ -902,7 +918,7 @@ In the layer: KNOB 1 the track's filter (left low-pass, right high-pass; the mas
 <p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> one notch right, <kbd>SELECT</kbd> one notch: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Saving by hand**: <kbd>SAVE</kbd> held 1 s, alone (tapped, it stays LAUNCH); or page **PROJECT**, KNOB 1 **SAVE**; KNOB 2 **NEW** (an empty project), KNOB 3 **LOAD** (the saved project). NEW and LOAD ask for confirmation when something would be lost. The <kbd>HOME</kbd> held + key shortcuts are gone.
-- **A project in another format** (written by a newer version, or from before 0.9 B5.83) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put back the version that wrote it to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
+- **A project in another format** (written by a newer version, or from before 0.9 B5.86) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put back the version that wrote it to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
 
 ## The project manager (web editor) <b class="st ok">AVAILABLE</b>
 
@@ -1062,7 +1078,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.85**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.86**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 
