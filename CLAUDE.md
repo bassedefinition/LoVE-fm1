@@ -21,9 +21,9 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
   `tests/fm6_lock.txt`, only for a change of sound Loup wants. A note struck again starts its operators together (`fm6_again`).
 - HALO's two split keyboards, two modes that share no setting and no page (Loup, 2026-12-24): OMNI (SEL held + OCT+; black keys =
   chords, white keys = the chord's notes, HALO's DX7 sounds) and SPLIT (SEL held + OCT−; bass left, melody right). `app/harmony.c` (notes,
-  names, `BANK[]` = OMNI's 45 fixed progressions, 33 in SEL's key, 12 in their own (`key`: F#MIN F#PHR C#MIN), then USER, the only one written on (`omni_ch`, OMNI 3 COPY), kept in `GROUP[]` (KNOB 1 GROUP, KNOB 2 BANK; a new bank goes in one); `om[]` bytes OMV_*, SPV_*, saved), the OMNI block in `fw/main.c` (`om_*`; `au` = AUTO plays
+  names, `BANK[]` = OMNI's 65 fixed progressions, 33 by style in SEL's key, 32 by mode (`scale`: MAJ DOR PHRY LYD MIX MIN LOC, over SEL's ROOT whatever SCALE), then USER, the only one written on (`omni_ch`, OMNI 3 COPY), kept in `GROUP[]` (KNOB 1 GROUP, KNOB 2 BANK; a new bank goes in one); `om[]` bytes OMV_*, SPV_*, saved), the OMNI block in `fw/main.c` (`om_*`; `au` = AUTO plays
   the progression, `cq` = HALO's clip has the chords), `graph_chords` / `graph_split` in `app/ui.c`; twins `omni`, `omnisplit`, `omniauto`,
-  `omnihear` (wavs: OMNI_BANK=1..46).
+  `omnihear` (wavs: OMNI_BANK=1..66).
 - HALO plays 12 notes (GB_FM6_POLY), the split keyboards' low part (GB_OWN_LOW) taken last. Whose place a new note takes: one rule for a
   track's limit, the whole's and the load guard, `least_missed` in `engine/sound.c` (as heard, held before released, the bass kept); how it goes:
   `to_tail_soft`; the guard: `snd_guard`; tests: `voices_test`. The FM-1's CPU is the limit, not the RAM (`snd_shed`).
@@ -35,7 +35,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 13 KB free for the firmware (5.86, 2026-12-25:
+- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 12.5 KB free for the firmware (5.87, 2026-12-25:
   0x6BF00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - RAM (2026-12-24, the delay in 12 bits: engine.h `dl_write`): slot 1.4 KB free, low 4.1 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
