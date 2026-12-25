@@ -68,9 +68,9 @@ int main(void)
     {
         uint8_t om[OMNI_BYTES], ch[5]; char nm[12];
         omni_default(om);
-        CHECK(om[OMV_MODE] == OM_OFF && om[OMV_PADS] == OMNI_CH(5, OC_MAJ) && om[OMV_PADS + 10] == OMNI_CH(9, OC_7) && !omni_bank_edited(om), "the settings at first: F .. A7");
-        om[SPV_POINT] = 200; om[OMV_PADS + 3] = 0xFF; om[OMV_BANK] = 200; om[OMV_AUTO] = 9; CHECK(omni_bank_edited(om), "edited"); omni_check(om);
-        CHECK(om[SPV_POINT] == 60 && om[OMV_PADS + 3] == OMNI_CH(2, OC_MIN) && !om[OMV_BANK] && !om[OMV_AUTO], "out of range: the defaults");
+        CHECK(om[OMV_MODE] == OM_OFF && om[OMV_PADS] == OMNI_CH(5, OC_MAJ) && om[OMV_PADS + 10] == OMNI_CH(9, OC_7) && !om[OMV_BANK], "the settings at first: F .. A7");
+        om[SPV_POINT] = 200; om[OMV_PADS + 3] = 0xFF; om[OMV_BANK] = 200; om[OMV_AUTO] = 9; om[OMV_UBASE] = (uint8_t)omni_user(); omni_check(om);
+        CHECK(om[SPV_POINT] == 60 && om[OMV_PADS + 3] == OMNI_CH(2, OC_MIN) && !om[OMV_BANK] && !om[OMV_AUTO] && !om[OMV_UBASE], "out of range: the defaults");
         /* the keys: eleven black ones on the FM-1; a MIDI keyboard counts from C, an octave a progression, over again further on */
         { int b = 0, m = 0; for (int n = 53; n < 80; n++) if (omni_button(n, OMNI_FM1) >= 0) CHECK(omni_button(n, OMNI_FM1) == b++, "the FM-1's %d: button %d", n, omni_button(n, OMNI_FM1));
           CHECK(b == 11, "%d buttons", b);
@@ -100,14 +100,25 @@ int main(void)
         }
         /* the banks: names that fit, chords in range, no chord twice running, the voices close (Loup: "des banques de suites d'accords") */
         for (int b = 0; b < omni_banks(); b++) {
-            omni_bank(om, b); CHECK(strlen(omni_bank_name(b)) <= 7 && om[OMV_BANK] == b && !omni_bank_edited(om), "bank %d", b);
+            om[OMV_BANK] = (uint8_t)b; CHECK(strlen(omni_bank_name(b)) <= 7, "bank %d", b);
             for (int c = 0; c < b; c++) CHECK(strcmp(omni_bank_name(b), omni_bank_name(c)), "two banks %s", omni_bank_name(b));
-            for (int i = 0; i < OMNI_BTN; i++) CHECK(om[OMV_PADS + i] < 12 * OC_N, "%s, chord %d", omni_bank_name(b), i);
+            for (int i = 0; i < OMNI_BTN; i++) CHECK(omni_ch(om, i) < 12 * OC_N, "%s, chord %d", omni_bank_name(b), i);
             for (int loop = 0; loop < 3; loop++) for (int from = 0; from < OMNI_BTN; from++) {
                 int p = omni_pos(from), seen = 0; CHECK(omni_at(p) == from, "a place for button %d: %d", from, omni_at(p));
-                for (int i = 0; i < 34; i++) { int q = omni_step(p, loop); CHECK(om[OMV_PADS + omni_at(p)] != om[OMV_PADS + omni_at(q)], "%s: %d then %d, the same chord", omni_bank_name(b), omni_at(p), omni_at(q)); p = q; if (i > 16) seen |= 1 << omni_at(p); }
+                for (int i = 0; i < 34; i++) { int q = omni_step(p, loop); CHECK(omni_ch(om, omni_at(p)) != omni_ch(om, omni_at(q)), "%s: %d then %d, the same chord", omni_bank_name(b), omni_at(p), omni_at(q)); p = q; if (i > 16) seen |= 1 << omni_at(p); }
                 CHECK(seen == (loop == 2 ? 0x3FF : (loop ? 0x1F : 0xF) << (from >= 5 && from < 10 ? 5 : 0)), "LOOP %d from %d: %x", loop, from, seen);
             }
+        }
+        /* USER: a bank copied into it, its chords, key and kind; written on, the bank is not */
+        for (int b = 0; b < omni_user(); b++) {
+            uint8_t w[OMNI_BTN]; int s0 = -1; om[OMV_BANK] = (uint8_t)b; for (int i = 0; i < OMNI_BTN; i++) w[i] = (uint8_t)omni_ch(om, i);
+            omni_copy(om); int same = om[OMV_BANK] == omni_user() && omni_base(om) == b; for (int i = 0; i < OMNI_BTN; i++) same &= omni_ch(om, i) == w[i];
+            CHECK(same, "%s into USER", omni_bank_name(b));
+            om[OMV_PADS] ^= 1; CHECK(omni_ch(om, 0) != w[0], "USER not written"); om[OMV_BANK] = (uint8_t)b; CHECK(omni_ch(om, 0) == w[0], "%s written on", omni_bank_name(b));
+            int k = omni_bank_key(b, &s0); if (k >= 0) {   /* a key of its own: whatever SEL's is; the tonic among its chords */
+                int t = 0; CHECK(omni_tonic(b, 1, 5) == k && omni_tonic(b, 0, 0) == k && omni_minor(s0) == 1, "%s: its key %d, scale %d", omni_bank_name(b), k, s0);
+                for (int i = 0; i < OMNI_BTN; i++) t |= w[i] % 12 == 0;
+                CHECK(t, "%s without its tonic", omni_bank_name(b)); }
         }
         CHECK(omni_tonic(0, 1, 0) == 0 && omni_tonic(4, 1, 0) == 9 && omni_tonic(0, 2, 0) == 3 && omni_tonic(4, 2, 0) == 0 && omni_tonic(4, 0, 5) == 5, "a minor bank in C major: A; a major one in C minor: Eb");
         int bad2 = 0;
