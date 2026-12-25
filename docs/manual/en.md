@@ -437,9 +437,9 @@ Play a **black key**: the chord. Play the **white keys**: its notes, higher and 
 
 **OMNI** page:
 
-- **GROUP** (KNOB 1) picks the family, **BANK** (KNOB 2) the bank in the family: 45 fixed chord progressions, and USER, your own. Each family opens again on the bank you left it on.
+- **GROUP** (KNOB 1) picks the family, **BANK** (KNOB 2) the bank in the family: 65 fixed chord progressions, and USER, your own. Each family opens again on the bank you left it on.
 - With OMNI off, KNOB 1 shows **OMNI OFF**; to the right, it turns it on. To turn it off: <kbd>SEL</kbd> held + <kbd>OCT+</kbd>.
-- Left to right: five black keys for **progression A** (four chords, then the one that turns it round), five for **progression B**, the last one for a surprise. CLASSIC has chords of its own: F, C, G, Dm, Am, Em, G7, E7, D7, Bb, A7 (in C).
+- Left to right: five black keys for **progression A** (four chords, then the one that turns it round), four for **progression B**, the tenth for a **surprise**, the eleventh for the chord that turns B round. CLASSIC has chords of its own: F, C, G, Dm, Am, Em, G7, E7, D7, A7, Bb (in C).
 - **AUTO** plays the progression by itself, a chord every half bar, 1, 2 or 4 bars. A black key: it goes on from there. The lit black key again: it stops.
 - **HOLD**: the chord goes on after you let go, until the next one.
 
@@ -450,12 +450,16 @@ Play a **black key**: the chord. Play the **white keys**: its notes, higher and 
 | **PEAK** | TECHNO, MELODIC, PROG, TRANCE, EDM, RAVE, HARD | <kbd>SEL</kbd>'s |
 | **BREAKS** | JUNGLE, LIQUID, FUTURE, TRIPHOP, IDM | <kbd>SEL</kbd>'s |
 | **MOOD** | AMBIENT, SPACE, CINEMA, SYNTH, DARK | <kbd>SEL</kbd>'s |
-| **F#MIN** | F#MIN 1, 2, 3, 4 | F♯ minor |
-| **F#PHR** | F#PHR 1, 2, 3, 4 | F♯ phrygian |
-| **C#MIN** | C#MIN 1, 2, 3, 4 | C♯ minor |
+| **MAJ** | MAJ 1 to 4 | major, on <kbd>SEL</kbd>'s ROOT |
+| **DOR** | DOR 1 to 4 | dorian, on <kbd>SEL</kbd>'s ROOT |
+| **PHRY** | PHRY 1 to 4 | phrygian, on <kbd>SEL</kbd>'s ROOT |
+| **LYD** | LYD 1 to 4 | lydian, on <kbd>SEL</kbd>'s ROOT |
+| **MIX** | MIX 1 to 4 | mixolydian, on <kbd>SEL</kbd>'s ROOT |
+| **MIN** | MIN 1 to 8 | minor, on <kbd>SEL</kbd>'s ROOT |
+| **LOC** | LOC 1 to 4 | locrian, on <kbd>SEL</kbd>'s ROOT |
 | **USER** | USER | the copied bank's |
 
-The families F#MIN, F#PHR and C#MIN keep their own key, whatever <kbd>SEL</kbd> says.
+The seven **mode** families only need the note: **ROOT** (<kbd>SEL</kbd>, KNOB 1). F♯ phrygian: ROOT on F#, GROUP on PHRY. <kbd>SEL</kbd>'s SCALE changes nothing there.
 
 <kbd>ENV</kbd> held + a black key: the **minor** chord. <kbd>LFO</kbd> held: the **7th**. Both: the minor 7th.
 
@@ -1078,7 +1082,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.86**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.87**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 

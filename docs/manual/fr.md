@@ -437,9 +437,9 @@ Jouez une **noire** : l'accord. Jouez les **blanches** : ses notes, de plus en p
 
 Page **OMNI** :
 
-- **GROUP** (KNOB 1) choisit la famille, **BANK** (KNOB 2) la banque dans la famille : 45 suites d'accords fixes, et USER, la vôtre. Chaque famille se rouvre sur la banque où vous l'avez laissée.
+- **GROUP** (KNOB 1) choisit la famille, **BANK** (KNOB 2) la banque dans la famille : 65 suites d'accords fixes, et USER, la vôtre. Chaque famille se rouvre sur la banque où vous l'avez laissée.
 - OMNI éteint, KNOB 1 affiche **OMNI OFF** ; à droite, il l'allume. Pour l'éteindre : <kbd>SEL</kbd> tenu + <kbd>OCT+</kbd>.
-- De gauche à droite : cinq noires pour la **suite A** (quatre accords, puis celui qui relance), cinq pour la **suite B**, la dernière pour une surprise. CLASSIC a ses propres accords : F, C, G, Dm, Am, Em, G7, E7, D7, Bb, A7 (en do).
+- De gauche à droite : cinq noires pour la **suite A** (quatre accords, puis celui qui relance), quatre pour la **suite B**, la dixième pour une **surprise**, la onzième pour l'accord qui relance B. CLASSIC a ses propres accords : F, C, G, Dm, Am, Em, G7, E7, D7, A7, Bb (en do).
 - **AUTO** joue la suite tout seul, un accord par demi-mesure, 1, 2 ou 4 mesures. Une noire : la suite repart de là. La noire allumée encore : elle s'arrête.
 - **HOLD** : l'accord continue après le lâcher, jusqu'au suivant.
 
@@ -450,12 +450,16 @@ Page **OMNI** :
 | **PEAK** | TECHNO, MELODIC, PROG, TRANCE, EDM, RAVE, HARD | celle de <kbd>SEL</kbd> |
 | **BREAKS** | JUNGLE, LIQUID, FUTURE, TRIPHOP, IDM | celle de <kbd>SEL</kbd> |
 | **MOOD** | AMBIENT, SPACE, CINEMA, SYNTH, DARK | celle de <kbd>SEL</kbd> |
-| **F#MIN** | F#MIN 1, 2, 3, 4 | fa♯ mineur |
-| **F#PHR** | F#PHR 1, 2, 3, 4 | fa♯ phrygien |
-| **C#MIN** | C#MIN 1, 2, 3, 4 | do♯ mineur |
+| **MAJ** | MAJ 1 à 4 | majeur, sur la ROOT de <kbd>SEL</kbd> |
+| **DOR** | DOR 1 à 4 | dorien, sur la ROOT de <kbd>SEL</kbd> |
+| **PHRY** | PHRY 1 à 4 | phrygien, sur la ROOT de <kbd>SEL</kbd> |
+| **LYD** | LYD 1 à 4 | lydien, sur la ROOT de <kbd>SEL</kbd> |
+| **MIX** | MIX 1 à 4 | mixolydien, sur la ROOT de <kbd>SEL</kbd> |
+| **MIN** | MIN 1 à 8 | mineur, sur la ROOT de <kbd>SEL</kbd> |
+| **LOC** | LOC 1 à 4 | locrien, sur la ROOT de <kbd>SEL</kbd> |
 | **USER** | USER | celle de la banque copiée |
 
-Les familles F#MIN, F#PHR et C#MIN gardent leur tonalité, quelle que soit celle de <kbd>SEL</kbd>.
+Les sept familles de **modes** ne demandent que la note : **ROOT** (<kbd>SEL</kbd>, KNOB 1). Fa♯ phrygien : ROOT sur F#, GROUP sur PHRY. Le SCALE de <kbd>SEL</kbd> n'y change rien.
 
 <kbd>ENV</kbd> tenu + une noire : l'accord **mineur**. <kbd>LFO</kbd> tenu : la **7e**. Les deux : la 7e mineure.
 
@@ -1078,7 +1082,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.86** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.87** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 

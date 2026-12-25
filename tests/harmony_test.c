@@ -116,15 +116,20 @@ int main(void)
           CHECK(k == n && b == omni_user() && omni_walk(0, -3) == 0 && omni_walk(0, 999) == b, "the walk: %d of %d", k, n); }
         /* USER: a bank copied into it, its chords, key and kind; written on, the bank is not */
         for (int b = 0; b < omni_user(); b++) {
-            uint8_t w[OMNI_BTN]; int s0 = -1; om[OMV_BANK] = (uint8_t)b; for (int i = 0; i < OMNI_BTN; i++) w[i] = (uint8_t)omni_ch(om, i);
+            uint8_t w[OMNI_BTN]; om[OMV_BANK] = (uint8_t)b; for (int i = 0; i < OMNI_BTN; i++) w[i] = (uint8_t)omni_ch(om, i);
             omni_copy(om); int same = om[OMV_BANK] == omni_user() && omni_base(om) == b; for (int i = 0; i < OMNI_BTN; i++) same &= omni_ch(om, i) == w[i];
             CHECK(same, "%s into USER", omni_bank_name(b));
             om[OMV_PADS] ^= 1; CHECK(omni_ch(om, 0) != w[0], "USER not written"); om[OMV_BANK] = (uint8_t)b; CHECK(omni_ch(om, 0) == w[0], "%s written on", omni_bank_name(b));
-            int k = omni_bank_key(b, &s0); if (k >= 0) {   /* a key of its own: whatever SEL's is; the tonic among its chords */
-                int t = 0; CHECK(omni_tonic(b, 1, 5) == k && omni_tonic(b, 0, 0) == k && omni_minor(s0) == 1, "%s: its key %d, scale %d", omni_bank_name(b), k, s0);
+            int sc = omni_bank_scale(b), g = omni_group_of(b, &(int){ 0 }); if (sc) {   /* a mode: SEL's name for it, over SEL's ROOT whatever its SCALE; its chords hold its root */
+                int t = 0; CHECK(!strcmp(omni_group_name(g), harm_scale_name[sc]), "%s in %s", omni_bank_name(b), omni_group_name(g));
+                for (int s = 0; s < SCALE_N; s++) CHECK(omni_tonic(b, s, 5) == 5, "%s over F, SCALE %d: %d", omni_bank_name(b), s, omni_tonic(b, s, 5));
+                CHECK(omni_minor(sc) == omni_bank_minor(b), "%s: its third", omni_bank_name(b));
                 for (int i = 0; i < OMNI_BTN; i++) t |= w[i] % 12 == 0;
                 CHECK(t, "%s without its tonic", omni_bank_name(b)); }
         }
+        { static const struct { const char *b, *n[2]; } SP[] = { { "LOC 2", { "Gb", "Db" } }, { "LYD 2", { "F#", "C#" } }, { "DOR 2", { "F#", "Eb" } }, { "PHRY 1", { "Gb", "Db" } }, { "MIN 1", { "F#", "Ab" } } };   /* C's modes: named by the major key they share */
+          static const uint8_t PC[][2] = { { 6, 1 }, { 6, 1 }, { 6, 3 }, { 6, 1 }, { 6, 8 } };
+          for (int i = 0; i < 5; i++) for (int b = 0; b < omni_user(); b++) if (!strcmp(omni_bank_name(b), SP[i].b)) { int m = omni_bank_minor(b), k = omni_spell(b, 0, &m); for (int j = 0; j < 2; j++) CHECK(!strcmp(omni_note(PC[i][j], k, m), SP[i].n[j]), "%s: %s for %s", SP[i].b, omni_note(PC[i][j], k, m), SP[i].n[j]); } }
         CHECK(omni_tonic(0, 1, 0) == 0 && omni_tonic(4, 1, 0) == 9 && omni_tonic(0, 2, 0) == 3 && omni_tonic(4, 2, 0) == 0 && omni_tonic(4, 0, 5) == 5, "a minor bank in C major: A; a major one in C minor: Eb");
         int bad2 = 0;
         for (int r = 0; r < 12; r++) for (int n = 0; n < 128; n++) {

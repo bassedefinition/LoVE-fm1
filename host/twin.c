@@ -4470,9 +4470,15 @@ static void sc_omniauto(void)
     turn(ENC_KNOB4, 1); tapkey(1); for (int g = 0, j = 0; g < omni_groups(); j + 1 < omni_group_size(g) ? j++ : (g++, j = 0)) {   /* GROUP, then BANK in it */
         char nm[24]; int b = omni_group_bank(g, j); if (!b) continue; turn(j ? ENC_KNOB2 : ENC_KNOB1, 1); int r = (om_tonic() + omni_ch(om, 0) % 12) % 12; EXPECT(om[OMV_BANK] == b && om_heard() == 4 && om_root == r && om_type == omni_ch(om, 0) / 12 && low_voices() == 4, "bank %s: %d notes, root %d", omni_bank_name(b), om_heard(), om_root);
         wait_ms(b == 4 || b == 9 ? 2500 : 100); snprintf(nm, sizeof nm, "bank-%02d", b + 1); shot(nm); }
-    /* a bank with a key of its own: F# minor whatever SEL says; ACID's line, written in C, goes there, then over the chord */
-    { int b = 0, sc; while (omni_bank_key(b, &sc) < 0) b++; om_set(OMV_BANK, b); om_set(OMV_ACID, 1); EXPECT(om_root == 6 && om_tonic() == 6 && om_sh[0] == 6 && om_sh[7] == 6, "%s: root %d, ACID C + %d, G + %d", omni_bank_name(b), om_root, om_sh[0], om_sh[7]);
-      harm[1].root = 6; harm[1].scale = 2; wait_ms(60); EXPECT(om_root == 6 && !om_sh[6], "SEL there too: root %d, ACID F# + %d", om_root, om_sh[6]); harm[1].root = 0; harm[1].scale = 1; om_set(OMV_ACID, 0); wait_ms(60); }
+    /* a bank of a mode: over SEL's ROOT, whatever its SCALE; ACID's line follows in the mode */
+    { static const char *const M[5] = { "MAJ 1", "DOR 2", "PHRY 3", "LYD 2", "LOC 4" };
+      int b; om_set(OMV_ACID, 1);
+      for (int m = 0; m < 5; m++) for (int sc = 0; sc < SCALE_N; sc++) {
+        for (b = 0; strcmp(omni_bank_name(b), M[m]); b++);
+        harm[1].root = 6; harm[1].scale = (uint8_t)sc; om_set(OMV_BANK, b); wait_ms(20); int r = (6 + omni_ch(om, 0) % 12) % 12;
+        EXPECT(om_tonic() == 6 && om_root == r && om_heard() == 4 && om_sh[6] == omni_shift(omni_bank_scale(b), 6, r, 6), "%s over F#, SCALE %d: root %d, ACID F# + %d", omni_bank_name(b), sc, om_root, om_sh[6]); }
+      for (int g = 5; g < 12; g++) { b = omni_group_bank(g, 1); om_set(OMV_BANK, b); wait_ms(80); char nm[24]; snprintf(nm, sizeof nm, "mode-%d", g - 4); shot(nm); }
+      harm[1].root = 0; harm[1].scale = 1; om_set(OMV_ACID, 0); wait_ms(60); }
     om_set(OMV_BANK, omni_group_bank(1, 0)); turn(ENC_KNOB2, 80); EXPECT(om[OMV_BANK] == omni_group_bank(1, omni_group_size(1) - 1), "BANK out of its group: %s", omni_bank_name(om[OMV_BANK]));
     turn(ENC_KNOB1, 1); turn(ENC_KNOB1, -1); EXPECT(om[OMV_BANK] == omni_group_bank(1, omni_group_size(1) - 1) && om[OMV_MODE] == OM_OMNI, "GROUP back: %s", omni_bank_name(om[OMV_BANK]));
     turn(ENC_KNOB1, -20); turn(ENC_KNOB2, -80); EXPECT(!om[OMV_BANK] && om[OMV_MODE] == OM_OMNI && om_heard() == 4, "BANK back: %d", om[OMV_BANK]); tapkey(1); EXPECT(!om_heard(), "left on: %d", om_heard()); turn(ENC_KNOB4, -1);
@@ -4594,7 +4600,7 @@ static void sc_filtshut(void)
     trs3(0xB0, 74, 2); wait_ms(50);
     EXPECT(S.trk[1].filt.tgt < 0.0f && sv_live(time_ticks()), "CC 74 turned: %.2f, on screen %d", S.trk[1].filt.tgt, sv_live(time_ticks()));
 }
-/* its listening tests: a file a bank (OMNI_BANK: that one, 1..20, 22..34 more of dance music, 35..46 the ones in F# and C#): its two progressions played by AUTO,
+/* its listening tests: a file a bank (OMNI_BANK: that one, 1..20, 22..34 more of dance music, 35..66 the modes, over C): its two progressions played by AUTO,
  * a DX7 sound and a tempo of its style, the white keys over them; 21: with PULSE and ACID (FOLLOW). OMNI_LIST: HALO's sounds, named */
 static void sc_omnihear(void)
 {
@@ -4614,9 +4620,14 @@ static void sc_omnihear(void)
         { "RHODOS", 132, OA_1, 2, 16 }, { "WURLITZER", 122, OA_1, 2, 16 }, { "PROPHET600", 116, OA_1, 4, 16 }, { "SAWS PAD1B", 126, OA_1, 4, 16 }, { "ANALOG PAD", 123, OA_1, 1, 16 },
         { "SAWS PAD1B", 128, OA_1, 1, 16 }, { "SAWS PAD1B", 75, OA_HALF, 4, 16 }, { "WARM STG", 174, OA_2, 3, 8 }, { "HAMMOND2", 122, OA_1, 3, 16 }, { "RHODES PAD", 120, OA_1, 2, 16 },
         { "DL RHODES4", 82, OA_1, 3, 8 }, { "SYN-ORCH", 150, OA_1, 1, 16 }, { "DIGI PAD", 92, OA_1, 5, 8 },
-        { "RHODES PAD", 120, OA_1, 3, 16 }, { "SAWS PAD1B", 132, OA_1, 4, 16 }, { "RHODOS", 118, OA_1, 2, 16 }, { "STRINGS 1", 84, OA_1, 5, 8 },
+        { "GRANDPIANO", 112, OA_1, 1, 16 }, { "SAWS PAD1B", 126, OA_1, 4, 16 }, { "DL RHODES4", 96, OA_1, 3, 16 }, { "SOFT PAD", 90, OA_1, 0, 16 },
+        { "RHODOS", 118, OA_1, 2, 16 }, { "HAMMOND2", 122, OA_1, 2, 16 }, { "PROPHET600", 116, OA_1, 1, 16 }, { "DIGI PAD", 96, OA_1, 5, 16 },
         { "ANALOG PAD", 130, OA_1, 4, 16 }, { "NYLON PICK", 100, OA_1, 1, 16 }, { "SYN-ORCH", 138, OA_1, 1, 16 }, { "DIGI PAD", 84, OA_1, 5, 8 },
-        { "GRANDPIANO", 72, OA_1, 1, 8 }, { "HAMMOND2", 122, OA_1, 2, 16 }, { "PROPHET600", 104, OA_1, 1, 16 }, { "DL RHODES4", 80, OA_HALF, 3, 16 } };
+        { "SPACEMUSIC", 92, OA_1, 0, 16 }, { "STRG ENS 1", 116, OA_1, 1, 16 }, { "RHODES PAD", 120, OA_1, 3, 16 }, { "SOFT CHOIR", 88, OA_1, 5, 16 },
+        { "HAMMOND2", 112, OA_1, 2, 16 }, { "WURLITZER", 108, OA_1, 2, 16 }, { "RHODOS", 120, OA_1, 3, 16 }, { "STRINGS 1", 92, OA_1, 5, 16 },
+        { "RHODES PAD", 120, OA_1, 3, 16 }, { "SAWS PAD1B", 132, OA_1, 4, 16 }, { "WARM STG", 124, OA_1, 1, 16 }, { "STRINGS 1", 84, OA_1, 5, 8 },
+        { "GRANDPIANO", 72, OA_1, 1, 8 }, { "HAMMOND2", 122, OA_1, 2, 16 }, { "PROPHET600", 104, OA_1, 1, 16 }, { "DL RHODES4", 80, OA_HALF, 3, 16 },
+        { "PROPHET600", 128, OA_1, 4, 16 }, { "SYN-ORCH", 134, OA_1, 1, 16 }, { "SAWS PAD1B", 140, OA_1, 4, 16 }, { "SPACEMUSIC", 84, OA_1, 5, 8 } };
     boot_wait(); new_project(0); wait_ms(1500); turn(ENC_ALGORITHM, 1); wait_ms(200);
     if (getenv("OMNI_LIST")) { for (int i = 0; i < 168; i++) { printf("%d %d %s\n", i, preset_of[1], snd_name(preset_origin(preset_of[1]))); turn(ENC_PRESETS, 1); } return; }
     int only = getenv("OMNI_BANK") ? atoi(getenv("OMNI_BANK")) : 1, x = only - 1, bank = only == 21 ? 9 : only > 21 ? only - 2 : x;
