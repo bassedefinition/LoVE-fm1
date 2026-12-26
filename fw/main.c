@@ -3526,12 +3526,6 @@ COLD static void om_turn(int pg, int kn, int d, int da)
     default: if (i != OMV_HOLD || !om[OMV_AUTO]) om_set(i, d > 0); break;   /* (ON, OFF; AUTO holds by itself) */
     }
 }
-COLD static void om_bank_by(int d)                           /* a controller's knob: BANK, said where the page does not show it */
-{
-    if (!d) return;
-    om_set(OMV_BANK, omni_walk(om[OMV_BANK], d));             /* (one knob: through all the groups) */
-    if (sticky == PG_OMNI) { hot_k = 1; t_hot = time_ticks(); } else { char b[24], *p = put_s(b, "BANK "); p = put_s(p, omni_bank_name(om[OMV_BANK])); *p = 0; say(b); }
-}
 COLD static void om_view(ui_view *v, int pg)
 {
     static const char *const LB[OMV_PADS] = { 0, "HOLD", "POINT", 0, "FOLLOW", "DROP", "EPIC", "LEVEL", "ACID", "HOLD", "SUS", "STRING", "LEVEL", "ACID", "BANK", "AUTO", "LOOP" };
@@ -4086,11 +4080,12 @@ COLD static void midi_in(const midi_msg *m, uint32_t now)
         return;
     }
     /* (LoVE, Loup: "et le bind des touches sur le minilab aussi") the MiniLab's big knob, as its programs leave it: CC 114 turned, 112
-     * with Shift, on its keys' channel, relative. It is the FM-1's PRESETS; HALO on OMNI: its BANK of chords (Shift: the sound) */
+     * with Shift, on its keys' channel, relative. It is the FM-1's SELECT, whatever the page (Loup, 2026-12-26: the pages, never OMNI's
+     * BANK); with Shift, PRESETS */
     if (keys && ty == 0xB0 && m->src == MIDI_FROM_TRS && MC.in != MIDI_IN_OFF && (m->d1 == 112 || m->d1 == 114)) {
         static uint8_t one; int x = m->d2, d = x < 32 ? x : x < 96 ? x - 64 : x - 128;   /* (65 or 1: one up; 63, 127, or where up is 1, 65: one down) */
         if (x && d == x) one = 1; else if (one && x < 96) d = -d;
-        if (m->d1 == 114 && trk == 1 && om[OMV_MODE] == OM_OMNI) om_bank_by(d); else ee[ENC_PRESETS] = (int8_t)clampi(ee[ENC_PRESETS] + d, -8, 8);
+        int e = m->d1 == 114 ? ENC_SELECT : ENC_PRESETS; ee[e] = (int8_t)clampi(ee[e] + d, -8, 8);
         return;
     }
     if (ch == MIDI_CH_PADS && ty == 0xB0 && m->d1 < 120 && MC.in != MIDI_IN_OFF) return;   /* (the pads' channel: no track's) */

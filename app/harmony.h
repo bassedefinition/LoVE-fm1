@@ -61,13 +61,12 @@ void omni_check(uint8_t *o);                      /* out of range: the default *
 int omni_banks(void);                             /* all of them, USER the last */
 int omni_user(void);                              /* USER, the one the player writes; the others are fixed */
 const char *omni_bank_name(int b);
-/* the groups the banks are kept in: a name, its banks in order; where a bank is (its place in it: i); d banks further, from a group into the next */
+/* the groups the banks are kept in: a name, its banks in order; where a bank is (its place in it: i) */
 int omni_groups(void);
 const char *omni_group_name(int g);
 int omni_group_size(int g);
 int omni_group_bank(int g, int i);
 int omni_group_of(int b, int *i);
-int omni_walk(int b, int d);
 int omni_bank_minor(int b);                       /* written in a minor key */
 int omni_bank_scale(int b);                       /* a bank of a mode: its scale, over SEL's ROOT; 0: a style's, in SEL's key and scale */
 int omni_spell(int b, int key, int *minor);       /* the key a bank's names are written in: a mode's, the major key it has the notes of */

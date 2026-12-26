@@ -4437,11 +4437,16 @@ static void sc_omni(void)
       trs3(0x8E, 124, 0); keydown(3); keyup(3); EXPECT(om_type == c0 / 12 && omni_ch(om, 1) == c0 && om_heard() == 4, "let go: %d, %d notes", om_type, om_heard()); }
     PADN(126); EXPECT(arpc[1].mode == AM_UP, "ARP: %d", arpc[1].mode); wait_ms(400); EXPECT(A.n == 4 && lo_n == 1, "the chord held goes to the ARP: %d", A.n); PADN(126); wait_ms(300); EXPECT(!A.n && om_heard() == 4, "ARP off: %d in it, %d heard", A.n, om_heard());
     PADN(125); EXPECT(om[OMV_AUTO] == OA_1, "AUTO"); SAID("AUTO 1BAR"); PADN(125); EXPECT(!om[OMV_AUTO], "AUTO off"); SAID("AUTO OFF"); PADN(127); EXPECT(om[OMV_ACID] && !om[SPV_ACID], "ACID"); SAID("ACID FOLLOW"); PADN(127); SAID("ACID FREE");
-    /* the MiniLab's big knob: OMNI's BANK (Shift: the sound), the sound anywhere else */
-    { int p1 = preset_of[1], b0 = om[OMV_BANK]; wait_ms(300); trs3(0xB0, 114, 65); trs3(0xB0, 114, 66); EXPECT(om[OMV_BANK] == b0 + 3 && preset_of[1] == p1 && om_heard() == 4, "the big knob: bank %d, %d notes", om[OMV_BANK], om_heard()); wait_ms(100); shot("omni-knob"); trs3(0xB0, 114, 61); EXPECT(om[OMV_BANK] == b0, "back: bank %d", om[OMV_BANK]);
-      EXPECT(sticky == PG_OMNI, "page %d", sticky); tap(B_EDIT); wait_ms(200); trs3(0xB0, 114, 1); SAID("BANK POP"); trs3(0xB0, 114, 127); SAID("BANK CLASSIC"); trs3(0xB0, 114, 2); trs3(0xB0, 114, 65); SAID("BANK POP"); trs3(0xB0, 114, 65);
-      trs3(0xB0, 112, 65); wait_ms(100); EXPECT(om[OMV_BANK] == b0 && preset_of[1] != p1, "Shift: the sound %d, bank %d", preset_of[1], om[OMV_BANK]); tap(B_HOME); wait_ms(200);
-      turn(ENC_ALGORITHM, 1); wait_ms(100); int p2 = preset_of[2]; trs3(0xB0, 114, 65); wait_ms(100); EXPECT(preset_of[2] != p2 && om[OMV_BANK] == b0, "ACID: its sound"); tap(B_HOME); wait_ms(200); turn(ENC_ALGORITHM, -1); wait_ms(100); }
+    /* the MiniLab's big knob: SELECT (the pages, the tempo on HOME), OMNI's BANK and the sound left alone; with Shift PRESETS */
+#define BIG(cc, x) do { trs3(0xB0, (cc), (x)); wait_ms(100); } while (0)
+    { int p1 = preset_of[1], b0 = om[OMV_BANK], bpm = (int)Q.bpm; wait_ms(300); EXPECT(sticky == PG_OMNI, "page %d", sticky);
+      BIG(114, 65); EXPECT(sticky == PG_OMNI2, "the big knob: page %d", sticky); shot("omni-knob"); BIG(114, 63); EXPECT(sticky == PG_OMNI, "back: page %d", sticky);
+      tap(B_EDIT); wait_ms(200); int s0 = sticky; BIG(114, 65); EXPECT(sticky != s0 && group_of(sticky) == group_of(s0), "EDIT: page %d", sticky); BIG(114, 63); EXPECT(sticky == s0, "EDIT, back: page %d", sticky);
+      EXPECT(om[OMV_BANK] == b0 && preset_of[1] == p1 && (int)Q.bpm == bpm && om_heard() == 4, "the pages moved more: bank %d, sound %d, %d notes", om[OMV_BANK], preset_of[1], om_heard());
+      BIG(112, 65); EXPECT(om[OMV_BANK] == b0 && preset_of[1] != p1 && sticky == PG_SND, "Shift: the sound %d, bank %d, page %d", preset_of[1], om[OMV_BANK], sticky);
+      tap(B_HOME); wait_ms(200); BIG(114, 65); EXPECT((int)Q.bpm > bpm, "HOME: the tempo, as SELECT"); tempo((float)bpm); wait_ms(100);
+      tap(B_EDIT); wait_ms(200); s0 = sticky; BIG(114, 1); EXPECT(sticky != s0, "1, one up: page %d", sticky); BIG(114, 127); EXPECT(sticky == s0, "127, one down: page %d", sticky); tap(B_HOME); wait_ms(200); }   /* (last: from here 65 is one down) */
+#undef BIG
     PADN(120); EXPECT(!om[OMV_MODE] && !om_heard(), "OMNI again: %d, %d left on", om[OMV_MODE], om_heard()); SAID("OMNI OFF");
     trs3(0x9E, 112, 100); EXPECT(held_on(1) == 3, "off: the chord pads as before, %d", held_on(1)); trs3(0x8E, 112, 0); EXPECT(!held_on(1), "chord left on");
 }
@@ -4745,15 +4750,15 @@ static void sc_midimap(void)
                 memcpy(base, b0, sizeof b0); memcpy(drum_grp, g0, sizeof g0); kcell_reset(); memset(mix_was, 0, sizeof mix_was); surf_pid = 0;
                 trk = W[w].trk; if (W[w].src == MIDI_FROM_TRS) surf_on = 1;
                 mm_snap(was); rm_pr = rm_rel = 0;
-                uint8_t moved[NTRK][MM_N] = { { 0 } }; uint32_t bt = 0;
+                uint8_t moved[NTRK][MM_N] = { { 0 } }; uint32_t bt = 0; int sel = 0;
                 for (int v = 60, d = 8, n = 0; n < 34; n++) {
-                    midi_msg m = { (uint8_t)(0xB0 | W[w].ch), (uint8_t)cc, (uint8_t)v, W[w].src }; midi_in(&m, time_ticks()); bt |= rm_pr | (uint32_t)(ee[ENC_PRESETS] != 0) << 31; rm_pr = rm_rel = 0; ee[ENC_PRESETS] = 0;
+                    midi_msg m = { (uint8_t)(0xB0 | W[w].ch), (uint8_t)cc, (uint8_t)v, W[w].src }; midi_in(&m, time_ticks()); bt |= rm_pr | (uint32_t)(ee[ENC_PRESETS] != 0) << 31; sel |= ee[ENC_SELECT] != 0; rm_pr = rm_rel = 0; ee[ENC_PRESETS] = ee[ENC_SELECT] = 0;
                     mm_snap(mm_v); for (int t = 0; t < NTRK; t++) for (int i = 0; i < MM_N; i++) if (fabsf(mm_v[t][i] - was[t][i]) > 0.004f) moved[t][i] = 1;
                     if (v + d > 127) d = -8; if (v + d < 0) d = 8; v += d;
                 }
                 printf("MAP %d %s %d %d %d", mode, W[w].w, W[w].ch + 1, W[w].trk, cc);
                 for (int t = 0; t < NTRK; t++) for (int i = 0; i < MM_N; i++) if (moved[t][i]) { char b[40]; mm_name(t, i, b); printf(" %s/%s", TRK_NAME[t], b); }
-                if (bt >> 31) printf(" PRESETS"); if (bt << 1) printf(" BUTTON%x", bt & 0x7FFFFFFFu); if (trk != W[w].trk) printf(" >%s", TRK_NAME[trk]); printf("\n");
+                if (bt >> 31) printf(" PRESETS"); if (sel) printf(" SELECT"); if (bt << 1) printf(" BUTTON%x", bt & 0x7FFFFFFFu); if (trk != W[w].trk) printf(" >%s", TRK_NAME[trk]); printf("\n");
                 memset(sv, 0, sizeof sv);
             }
         }
