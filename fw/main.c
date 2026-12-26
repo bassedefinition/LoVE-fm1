@@ -51,7 +51,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B5.88"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B5.89"                    /* (LoVE: 0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -3536,7 +3536,7 @@ COLD static void om_lights(void)                              /* the low side fa
     for (int k = 0; k < 27; k++) {
         uint8_t n[5];
         if (om_is_low(53 + k, SPV_POINT)) panel_glow(14 + k);
-        else if (o ? (om_marks >> white_of[k]) & 1u : om[SPV_FOLLOW] && om_notes(53 + k, oct, SPV_POINT, n) && (n[0] - harm[1].transpose + 120) % 12 == om_root) panel_level(14 + k, 2);
+        else if (o ? white_of[k] >= 0 && (om_marks >> white_of[k]) & 1u : om[SPV_FOLLOW] && om_notes(53 + k, oct, SPV_POINT, n) && (n[0] - harm[1].transpose + 120) % 12 == om_root) panel_level(14 + k, 2);
     }
     if (o && au.on) panel_level(14 + OM_BLACK[omni_at(omni_step(au.pos, om[OMV_LOOP]))], 2);
     if (o && (lo_n || cq.on)) led_(14 + OM_BLACK[om_cur], 1);

@@ -474,7 +474,7 @@ Page **OMNI 3** :
 
 - **COPY** (KNOB 4), à droite : copie la banque choisie dans **USER**, qui se garde avec le projet. À gauche, tant que la copie n'est pas modifiée : l'ancienne USER revient.
 - **ROOT** et **TYPE** changent l'accord de la dernière noire jouée, sur **USER** seulement. Sur une autre banque, l'écran rappelle **FIXED BANK · KNOB 4 COPIES IT**.
-- **LOOP**, le tour d'AUTO : **4** accords, **8** (la suite A deux fois, le cinquième accord à la fin) ou **16** (A puis B).
+- **LOOP**, le tour d'AUTO : **4** accords, **8** (la suite A deux fois, le cinquième accord à la fin) ou **16** (A comme sur 8, puis les quatre accords de B deux fois).
 
 <div class="tip" markdown="1">
 **Enregistrer une suite** : clip de HALO vide, AUTO allumé, <kbd>REC</kbd> + <kbd>PLAY</kbd>. Le clip prend la longueur de la suite et garde ses accords ; les blanches et ACID le suivent ensuite.
@@ -1082,7 +1082,7 @@ Pendant un envoi, la FM-1 affiche **EDITOR BUSY** et ne sauvegarde pas. Un trans
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (par exemple **0.9 B5.88** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (par exemple **0.9 B5.89** ; l'éditeur web l'affiche aussi) | HARDWARE CALIBRATION | | |
 
 **LOAD** montre où part le temps du processeur, une barre chacun : **DUST**, **HALO**, **ACID**, **PULSE** (le calcul de leurs voix, les deux cœurs ensemble), **MIX FX** (le reste : tranches de piste, effets, master, séquenceur), puis **CORE 1** (la charge **moyenne/pire** depuis l'allumage, par exemple 71/93%) et **CORE 2**. Le trait sur les barres des cœurs marque 85 % : au-delà, LoVE coupe des voix pour ne pas craquer. Si une surcharge arrête le second cœur, LoVE le relance tout seul ; tant qu'il est arrêté, CORE 2 affiche **OFF**. La mesure ne coûte presque rien (une lecture d'horloge par voix).
 

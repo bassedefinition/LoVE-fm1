@@ -474,7 +474,7 @@ The seven **mode** families only need the note: **ROOT** (<kbd>SEL</kbd>, KNOB 1
 
 - **COPY** (KNOB 4), to the right: copies the chosen bank into **USER**, which is kept with the project. To the left, as long as the copy is unchanged: the old USER comes back.
 - **ROOT** and **TYPE** change the chord of the last black key played, on **USER** only. On another bank, the screen says **FIXED BANK · KNOB 4 COPIES IT**.
-- **LOOP**, AUTO's round: **4** chords, **8** (progression A twice, the fifth chord last) or **16** (A then B).
+- **LOOP**, AUTO's round: **4** chords, **8** (progression A twice, the fifth chord last) or **16** (A as on 8, then B's four chords twice).
 
 <div class="tip" markdown="1">
 **Record a progression**: an empty HALO clip, AUTO on, <kbd>REC</kbd> + <kbd>PLAY</kbd>. The clip takes the progression's length and keeps its chords; the white keys and ACID then follow it.
@@ -1082,7 +1082,7 @@ While something is being sent, the FM-1 shows **EDITOR BUSY** and does not save.
 | **MIDI 2** | FX CH | DR MAP | REMOTE | LEARN CLEAR |
 | **SYNC** | SYNC | CLOCK OUT | | |
 | **LOAD** | 2ND CORE | | | |
-| **SYSTEM** | VERSION (e.g. **0.9 B5.88**; the web editor shows it too) | HARDWARE CALIBRATION | | |
+| **SYSTEM** | VERSION (e.g. **0.9 B5.89**; the web editor shows it too) | HARDWARE CALIBRATION | | |
 
 **LOAD** shows where the processor's time goes, one bar each: **DUST**, **HALO**, **ACID**, **PULSE** (their voices, both cores together), **MIX FX** (the rest: track strips, effects, master, sequencer), then **CORE 1** (the **mean/worst** load since power-on, e.g. 71/93%) and **CORE 2**. The mark on the core bars is 85%: above it, LoVE cuts voices so as not to crackle. If an overload stops the second core, LoVE restarts it by itself; while it is off, CORE 2 shows **OFF**. Measuring costs almost nothing (one clock read per voice).
 
