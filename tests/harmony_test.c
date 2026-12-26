@@ -68,12 +68,12 @@ int main(void)
     {
         uint8_t om[OMNI_BYTES], ch[5]; char nm[12];
         omni_default(om);
-        CHECK(om[OMV_MODE] == OM_OFF && om[OMV_PADS] == OMNI_CH(5, OC_MAJ) && om[OMV_PADS + 9] == OMNI_CH(9, OC_7) && !om[OMV_BANK], "the settings at first: F .. A7 Bb");
+        CHECK(om[OMV_MODE] == OM_OFF && om[OMV_PADS] == OMNI_CH(5, OC_MAJ) && om[OMV_PADS + 9] == OMNI_CH(9, OC_7) && !om[OMV_BANK], "the settings at first: F .. A7");
         om[SPV_POINT] = 200; om[OMV_PADS + 3] = 0xFF; om[OMV_BANK] = 200; om[OMV_AUTO] = 9; om[OMV_UBASE] = (uint8_t)omni_user(); omni_check(om);
         CHECK(om[SPV_POINT] == 60 && om[OMV_PADS + 3] == OMNI_CH(2, OC_MIN) && !om[OMV_BANK] && !om[OMV_AUTO] && !om[OMV_UBASE], "out of range: the defaults");
-        /* the keys: eleven black ones on the FM-1; a MIDI keyboard counts from C, an octave a progression, over again further on */
+        /* the keys: ten of the eleven black ones on the FM-1; a MIDI keyboard counts from C, an octave a progression, over again further on */
         { int b = 0, m = 0; for (int n = 53; n < 80; n++) if (omni_button(n, OMNI_FM1) >= 0) CHECK(omni_button(n, OMNI_FM1) == b++, "the FM-1's %d: button %d", n, omni_button(n, OMNI_FM1));
-          CHECK(b == 11, "%d buttons", b);
+          CHECK(b == 10 && omni_button(78, OMNI_FM1) == -1, "%d buttons, the eleventh silent", b);
           for (int n = 48; n < 73; n++) if (omni_button(n, OMNI_MIDI) >= 0) CHECK(omni_button(n, OMNI_MIDI) == m++, "MIDI %d: button %d", n, omni_button(n, OMNI_MIDI));
           CHECK(m == 10 && omni_button(73, OMNI_MIDI) == 0 && omni_button(46, OMNI_MIDI) == 9 && omni_button(37, OMNI_MIDI) == 5, "25 keys: %d buttons", m); }
         omni_chord(0, OC_MAJ, ch); CHECK(ch[0] == 36 && ch[1] == 55 && ch[2] == 60 && ch[3] == 64, "C: C2 G3 C4 E4 (%d %d %d %d)", ch[0], ch[1], ch[2], ch[3]);
@@ -102,11 +102,14 @@ int main(void)
         for (int b = 0; b < omni_banks(); b++) {
             om[OMV_BANK] = (uint8_t)b; CHECK(strlen(omni_bank_name(b)) <= 7, "bank %d", b);
             for (int c = 0; c < b; c++) CHECK(strcmp(omni_bank_name(b), omni_bank_name(c)), "two banks %s", omni_bank_name(b));
-            for (int i = 0; i < OMNI_BTN; i++) CHECK(omni_ch(om, i) < 12 * OC_N, "%s, chord %d", omni_bank_name(b), i);
+            for (int i = 0; i < OMNI_BTN; i++) {
+                CHECK(omni_ch(om, i) < 12 * OC_N, "%s, chord %d", omni_bank_name(b), i);
+                for (int j = 0; j < i; j++) CHECK(omni_ch(om, i) != omni_ch(om, j), "%s: chord %d is chord %d (Loup: no chord twice)", omni_bank_name(b), i, j);
+            }
             for (int loop = 0; loop < 3; loop++) for (int from = 0; from < OMNI_BTN; from++) {
                 int p = omni_pos(from), seen = 0; CHECK(omni_at(p) == from, "a place for button %d: %d", from, omni_at(p));
                 for (int i = 0; i < 34; i++) { int q = omni_step(p, loop); CHECK(omni_ch(om, omni_at(p)) != omni_ch(om, omni_at(q)), "%s: %d then %d, the same chord", omni_bank_name(b), omni_at(p), omni_at(q)); p = q; if (i > 16) seen |= 1 << omni_at(p); }
-                CHECK(seen == (loop == 2 ? 0x5FF : from < 5 || from == 9 ? (loop ? 0x1F : 0xF) : (loop ? 0x5E0 : 0x1E0)), "LOOP %d from %d: %x", loop, from, seen);
+                CHECK(seen == (loop == 2 ? 0x1FF : from < 5 || from == 9 ? (loop ? 0x1F : 0xF) : 0x1E0), "LOOP %d from %d: %x", loop, from, seen);
             }
         }
         /* the groups: each bank in one, once; the walk goes through them all and stops at the ends */
@@ -135,7 +138,7 @@ int main(void)
         for (int r = 0; r < 12; r++) for (int n = 0; n < 128; n++) {
             for (int ty = 0; ty < OC_N; ty++) for (int o2 = -3; o2 <= 3; o2++) for (int f = 48; f < 54; f += 5) { int x = omni_string(r, ty, n, f, o2); if (x != -1 && (x < 24 || x > 108)) bad2++; }
             for (int s = 0; s < SCALE_N; s++) { int d = omni_shift(s, 3, r, n % 12); if (d < -9 || d > 9) bad2++; if (n >= 60) for (int f = 0; f < OF_N; f++) { int x = omni_follow(f, s, r, 60, n); if (x < -1 || x > 127) bad2++; } }
-            int b = omni_button(n, OMNI_FM1), m = omni_button(n, OMNI_MIDI); if (b < -1 || b > 10 || m < -1 || m > 9 || (b < 0) != (m < 0)) bad2++;
+            int b = omni_button(n, OMNI_FM1), m = omni_button(n, OMNI_MIDI); if (b < -1 || b > 9 || m < -1 || m > 9 || (b < 0 && n != 78) != (m < 0)) bad2++;
         }
         CHECK(!bad2, "%d notes out of range", bad2);
     }

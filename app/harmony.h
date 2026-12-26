@@ -38,14 +38,14 @@ void harm_chord_label(const harm_cfg *c, int white, char *out);
  *         melody FOLLOWs: OFF as played, SNAP down to the scale from the root, WHITE the scale on the white keys. EPIC:
  *         root, fifth and octave from one key
  *   OMNI  (FoMni's, the Omnichord's): the black keys are chords, a BANK of them: from the left, five to an octave, a
- *         progression of four and the chord that turns it (A), then another (B), its last two the surprise and the chord that turns B. The white keys are
+ *         progression of four and the chord that turns it (A), then another (B) of four, the last a surprise. The white keys are
  *         the notes of the chord, three to an octave, always rising. AUTO plays the progression by itself */
 enum { OM_OFF, OM_SPLIT, OM_OMNI };
 enum { OF_OFF, OF_SNAP, OF_WHITE, OF_N };
 /* the chord types (engine order: the ones a player looks for first in each family) */
 enum { OC_MAJ, OC_MIN, OC_SUS2, OC_SUS4, OC_ADD9, OC_6, OC_M6, OC_7, OC_MAJ7, OC_MIN7, OC_9, OC_MAJ9, OC_MIN9, OC_11, OC_MIN11,
        OC_MMAJ7, OC_7B9, OC_DIM, OC_DIM7, OC_M7B5, OC_AUG, OC_N };
-#define OMNI_BTN 11
+#define OMNI_BTN 10
 #define OMNI_CH(root, type) ((uint8_t)((root) + 12 * (type)))   /* a chord in a byte: its root from the key's, its type */
 /* the settings, a byte each, as a project keeps them: the mode, SPLIT's own (SPV_*), OMNI's own (OMV_*) */
 enum { OMV_MODE,
@@ -75,11 +75,11 @@ int omni_base(const uint8_t *o);                  /* the fixed bank chosen, USER
 int omni_ch(const uint8_t *o, int i);             /* the button i's chord, OMNI_CH */
 void omni_copy(uint8_t *o);                       /* the bank chosen into USER, USER chosen */
 int omni_tonic(int bank, int scale, int key);     /* what a chord's root counts from: the key, or its relative major or minor for a bank of the other kind; a mode: the key, always */
-int omni_button(int n, int first);                /* a black key's chord 0..10, -1 a white key */
+int omni_button(int n, int first);                /* a black key's chord 0..9, -1 a white key or the FM-1's eleventh black one */
 int omni_chord(int root, int type, uint8_t *out); /* the bass (C2..B2) and the three notes (F#3..F4), lowest first: 4 */
 int omni_find(int root, uint32_t up);             /* the type of a chord over root whose notes above the bass are the pitch classes up, -1 */
 int omni_string(int root, int type, int n, int first, int oct);   /* the note a white key n plays, -1 a black key */
-/* AUTO's walk: a place 0..15 (0-7 the progression A twice, the second time to its fifth chord; 8-15 B), 16 the surprise */
+/* AUTO's walk: a place 0..15 (0-7 the progression A twice, the second time to its fifth chord; 8-15 B twice), 16 the surprise */
 int omni_pos(int btn);
 int omni_at(int pos);
 int omni_step(int pos, int loop);

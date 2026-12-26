@@ -295,21 +295,21 @@ static void chord_name(int x, int y, int w, const char *s, const char *rest, int
     if (under) { if (rest[0]) fit3(&font_s, x + (wr + wa - w) / 2, y + 28, w, font_s.cap, rest, c, 1); }
     else gfx_text(f, x + wr + wa, y + font_l.cap - f->cap, rest, c);
 }
-/* (LoVE, Loup) OMNI: the bank's chords as the black keys lie, the left octave's five over the right's, the last key's at their
- * side: the one that sounds lit, AUTO's next half lit (nothing sounding: the one the white keys play). Below, the 16 white
+/* (LoVE, Loup) OMNI: the bank's chords as the black keys lie, the left octave's five over the right's, the surprise the
+ * last: the one that sounds lit, AUTO's next half lit (nothing sounding: the one the white keys play). Below, the 16 white
  * keys: those to land on marked, those that ring lit */
 static void graph_chords(const ui_view *v)
 {
-    static const uint8_t X[5] = { 4, 42, 80, 121, 159 };
+    static const uint8_t X[5] = { 4, 50, 96, 145, 191 };
     uint16_t c = tcol(v);
-    for (int i = 0; i < 11; i++) {
-        int x = i == 10 ? 200 : X[i % 5], y = Y_GRAPH + 4 + (i == 10 ? 0 : i / 5 * 47), h = i == 10 ? 92 : 45;
-        if (!gfx_visible(x, y, 36, h)) continue;
-        int lit = i == v->om_cur && v->om_on, half = i == v->om_next || (i == v->om_cur && !v->om_on), top = y + (h - 45) / 2;
+    for (int i = 0; i < 10; i++) {
+        int x = X[i % 5], y = Y_GRAPH + 4 + i / 5 * 47;
+        if (!gfx_visible(x, y, 44, 45)) continue;
+        int lit = i == v->om_cur && v->om_on, half = i == v->om_next || (i == v->om_cur && !v->om_on);
         const char *sx = omni_suffix[v->om_ch[i] / 12];
         uint16_t t = lit ? BG : v->om_dim ? C_GRAY : C_HI;
-        rect(x, y, 36, h, gfx_mix(BG, c, lit ? 32u : half ? 15u : v->om_dim ? 4u : 7u));
-        chord_name(x + 1, sx[0] ? top + 2 : top + 10, 34, omni_note(v->om_ch[i] % 12, v->om_key, v->om_min), sx, 1, t);
+        rect(x, y, 44, 45, gfx_mix(BG, c, lit ? 32u : half ? 15u : v->om_dim ? 4u : 7u));
+        chord_name(x + 1, sx[0] ? y + 2 : y + 10, 42, omni_note(v->om_ch[i] % 12, v->om_key, v->om_min), sx, 1, t);
     }
     for (int w = 0; w < 16; w++) {
         int on = (v->om_lit >> w) & 1u, mark = (v->om_lit >> (16 + w)) & 1u;

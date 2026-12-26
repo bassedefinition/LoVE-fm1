@@ -126,7 +126,7 @@ typedef struct {
     uint8_t dpage;                                 /* the drums' screen: 0 GRID, 1 KIT, 2 SOUND, 3..7 SOURCE FILTER HIT AMP MIX */
     uint8_t om, om_dim, om_on, om_pt; char om_name[12];   /* (LoVE) HALO's split keyboards: 0 not shown, 2 SPLIT, 3 OMNI; its mode off; the low part sounds; SPLIT: the right hand's first key, the chord */
     uint32_t om_lit;                               /* the keys that sound (OMNI: the 16 white keys, then those to land on) */
-    uint8_t om_ch[11], om_cur, om_next, om_key, om_min;   /* OMNI: its chords as heard (root + 12 * type), the one the white keys play and AUTO's next (255 none); the key they are spelled in, minor */
+    uint8_t om_ch[10], om_cur, om_next, om_key, om_min;   /* OMNI: its chords as heard (root + 12 * type), the one the white keys play and AUTO's next (255 none); the key they are spelled in, minor */
     uint16_t slc_pat; uint8_t slc_mode, slc_depth, slc_at;   /* (4.0.3) UI_SLICER: the pattern (bit i), OFF GATE STUT, 0..100, the step playing */
 } ui_view;
 
