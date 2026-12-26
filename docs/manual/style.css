@@ -6,11 +6,11 @@
   --paper: #FFFFFF; --ink: #141416; --ink2: #3A3A42; --ink3: #55555E; --rule: #E4E3DE; --tint: #F2F1EC;
   --c: var(--love);
 }
-@page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+@page { size: A4; margin: 14mm 16mm 15mm 16mm; }
 @page cover { margin: 0; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 400 9.4pt/1.5 Inter, sans-serif;
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 9.2pt/1.46 Inter, sans-serif;
        font-feature-settings: "tnum" 0, "cv11" 1; hyphens: auto; }
 b, strong { font-weight: 650; }
 code { font: 500 8.4pt/1 ui-monospace, "DejaVu Sans Mono", monospace; background: var(--tint); padding: .5pt 3pt; border-radius: 2pt; }
@@ -61,7 +61,7 @@ code { font: 500 8.4pt/1 ui-monospace, "DejaVu Sans Mono", monospace; background
 .ch-sample .cbar i:nth-child(1), .ch-pad .cbar i:nth-child(2), .ch-bass .cbar i:nth-child(3), .ch-drums .cbar i:nth-child(4) { opacity: 1; }
 .ch-love .cbar i { opacity: 1; }
 
-h2 { font: 800 16pt/1.15 "Barlow Condensed", sans-serif; margin: 7mm 0 2.5mm; break-after: avoid; display: flex;
+h2 { font: 800 16pt/1.15 "Barlow Condensed", sans-serif; margin: 5mm 0 2.5mm; break-after: avoid; display: flex;
      align-items: center; gap: 2.5mm; flex-wrap: wrap; }
 h2::before { content: ""; width: 2.2mm; height: 2.2mm; border-radius: .6mm; background: var(--c); flex: none; }
 h3 { font: 700 12.5pt/1.2 "Barlow Condensed", sans-serif; margin: 5mm 0 2mm; break-after: avoid; letter-spacing: .02em; text-transform: uppercase; color: var(--ink2); }
@@ -72,13 +72,13 @@ li::marker { color: var(--c); }
 .ch-bass li::marker { color: #C21FC2; }
 
 /* tables */
-table { width: 100%; border-collapse: collapse; margin: 2mm 0 4.5mm; font-size: 8.6pt; line-height: 1.4; break-inside: auto; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4.5mm; font-size: 8.4pt; line-height: 1.36; break-inside: auto; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
-th { font: 700 9.5pt "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; text-align: left;
+th { white-space: nowrap; font: 700 9.5pt "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; text-align: left;
      background: var(--n1); color: #fff; padding: 1.6mm 2.4mm; }
 th:first-child { border-left: 1.2mm solid var(--c); }
-td { padding: 1.5mm 2.4mm; border-bottom: .6pt solid var(--rule); vertical-align: top; }
+td { padding: 1.2mm 2.4mm; border-bottom: .6pt solid var(--rule); vertical-align: top; }
 tbody tr:nth-child(even) td { background: #FAFAF7; }
 td:first-child { font-weight: 600; white-space: nowrap; }
 td:first-child:has(> kbd) { white-space: normal; }
@@ -88,17 +88,6 @@ kbd { font: 700 7.8pt/1 "Barlow Condensed", sans-serif; letter-spacing: .06em; t
       display: inline-block; padding: .9mm 1.6mm .7mm; border-radius: 1mm; background: var(--n1); color: #fff;
       box-shadow: inset 0 -.5mm 0 var(--n2); white-space: nowrap; vertical-align: .2mm; }
 kbd.ml { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 .5pt var(--n3), inset 0 -.5mm 0 var(--n4); text-transform: none; letter-spacing: .02em; }
-
-/* status marks */
-.st { font: 700 7pt/1 "Barlow Condensed", sans-serif; letter-spacing: .1em; display: inline-block; padding: .9mm 1.5mm .7mm;
-      border-radius: 1mm; vertical-align: .4mm; white-space: nowrap; }
-.st.ok { background: var(--n0); color: #fff; }
-.st.ok::before { content: "● "; color: var(--pad); }
-.st.pr { background: #fff; color: var(--n0); box-shadow: inset 0 0 0 .8pt var(--n0); }
-.st.pr::before { content: "◐ "; }
-.st.plan { background: #FFE6F3; color: #9E1F63; }
-.st.plan::before { content: "○ "; }
-h2 .st { font-size: 7pt; }
 
 /* call-outs */
 .tip, .warn { border-radius: 1.6mm; padding: 3mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; font-size: 8.9pt; }
@@ -157,14 +146,14 @@ h2 .st { font-size: 7pt; }
 .path i { font: 600 8.6pt "Barlow Condensed", sans-serif; font-style: normal; color: var(--ink3); letter-spacing: .03em; }
 
 /* the map of the buttons */
-.bmap { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 3mm 0 5mm; }
-.bcard { border: .6pt solid var(--rule); border-top: 1.2mm solid var(--n1); border-radius: 1.6mm; padding: 2.4mm 3mm 2.6mm;
+.bmap { columns: 2; column-gap: 3mm; margin: 3mm 0 5mm; }
+.bcard { border: .6pt solid var(--rule); border-top: 1.2mm solid var(--n1); border-radius: 1.6mm; padding: 2.4mm 3mm 2.6mm; margin: 0 0 3mm;
          break-inside: avoid; font-size: 7.9pt; line-height: 1.35; hyphens: manual; }
 .bcard .bh kbd { font-size: 11pt; padding: 1.2mm 2.4mm 1mm; }
 .bcard .bl, .bcard .bx span { font: 700 6.8pt "Barlow Condensed", sans-serif; letter-spacing: .12em; color: var(--ink3); }
 .bcard .bl { margin: 2mm 0 1mm; }
 .bcard ol { list-style: none; padding: 0; margin: 0; }
-.bcard ol li { display: grid; grid-template-columns: 15mm 7mm 1fr; column-gap: 1.4mm; margin: 0; padding: .9mm 0;
+.bcard ol li { display: grid; grid-template-columns: 15mm 6mm 1fr; column-gap: 1.4mm; margin: 0; padding: .9mm 0;
                border-bottom: .5pt solid var(--rule); }
 .bcard ol li b { font: 700 9pt/1.2 "Barlow Condensed", sans-serif; letter-spacing: .03em; }
 .bcard ol li i { font: 600 8pt/1.3 "Barlow Condensed", sans-serif; font-style: normal; color: var(--ink3); }
@@ -174,8 +163,9 @@ h2 .st { font-size: 7pt; }
 .bcard .bx { margin-top: 1.6mm; color: var(--ink2); }
 .bcard .bx b { font: 700 9pt "Barlow Condensed", sans-serif; letter-spacing: .03em; color: var(--ink); }
 .bcard .bx.hold { background: var(--c2); border-radius: 1mm; padding: 1.2mm 1.8mm; }
-.bcard.other { grid-column: 1 / -1; border-top-color: var(--love); }
-.bcard.other ul { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 6mm; }
+.bcard .wh { display: block; font: 600 8pt/1.3 "Barlow Condensed", sans-serif; letter-spacing: .02em; color: var(--ink3); }
+.bcard.other { border-top-color: var(--love); }
+.bcard.other ul { list-style: none; padding: 0; margin: 0; }
 .bcard.other li { margin: 0 0 1.2mm; break-inside: avoid; }
 
 /* the settings, A to Z */
@@ -190,8 +180,11 @@ h2.newpage { break-before: page; margin-top: 0; }
 .mlp{border-radius:2.4mm;background:var(--n1);color:#fff;padding:3.2mm 4mm;margin:0 0 4.6mm;break-inside:avoid;border-top:1.4mm solid var(--c);hyphens:manual}
 .ccmap td{padding:.8mm 2.4mm}.ccmap h2,.ccmap h3{margin-top:3.6mm}
 .mlp .mt{margin:0 0 2.4mm;font:800 17pt/1.15 "Barlow Condensed",sans-serif}.mlp .mt small{font:500 8.6pt Inter,sans-serif;color:var(--n4)}
-.mlp .top{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.kn,.fd,.pd{display:grid;gap:1.6mm;text-align:center;font:700 8.4pt/1.12 "Barlow Condensed",sans-serif;letter-spacing:.03em}
-.kn,.fd{grid-template-columns:repeat(4,1fr)}.kn i{display:block;width:6.4mm;height:6.4mm;border-radius:50%;background:var(--c);margin:0 auto 1mm;position:relative}
-.kn i::after{content:"";position:absolute;left:2.9mm;top:.6mm;width:.6mm;height:2.4mm;background:var(--n0)}
+.mlp .top{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.mlp .kn,.fd,.pd{display:grid;gap:1.6mm;text-align:center;font:700 8.4pt/1.12 "Barlow Condensed",sans-serif;letter-spacing:.03em}
+.mlp .kn,.fd{grid-template-columns:repeat(4,1fr)}.mlp .kn i{display:block;width:6.4mm;height:6.4mm;border-radius:50%;background:var(--c);margin:0 auto 1mm;position:relative}
+.mlp .kn i::after{content:"";position:absolute;left:2.9mm;top:.6mm;width:.6mm;height:2.4mm;background:var(--n0)}
 .fd i{display:block;width:.8mm;height:15mm;background:var(--n3);margin:0 auto 1mm;position:relative}.fd i::after{content:"";position:absolute;left:-2.2mm;top:5mm;width:5.2mm;height:2.6mm;border-radius:.6mm;background:var(--c)}
 .pd{grid-template-columns:9mm repeat(8,1fr);margin-top:2.6mm;align-items:center}.pd span{background:var(--c);color:var(--n0);border-radius:.8mm;padding:2mm 0}.pd b{color:var(--n4);font-weight:700;text-align:left}
+
+/* room for the comma or full stop after a key */
+p kbd, li kbd, td kbd { margin-right: .5mm; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LoVE's manual, FR and EN: docs/manual/{fr,en}.md -> build/manual/LoVE-manuel-FR-beta5.N.pdf, LoVE-manual-EN-beta5.N.pdf (the beta in the name: a new edition never overwrites the last).
+"""LoVE's manual, FR and EN: docs/manual/{fr,en}.md -> build/manual/LoVE-manuel-FR-beta5.N-edM.pdf, LoVE-manual-EN-beta5.N-edM.pdf (the beta and the edition in the name: a new edition never overwrites the last).
 
     pip install markdown        (and Node with Playwright, Chromium; pdftotext for the contents' page numbers)
     python3 docs/manual/build.py [fr|en ...]
@@ -19,14 +19,14 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "build", "manual")
 
 LANG = {
-    "fr": dict(file="LoVE-manuel-FR-beta5.89.pdf", title="Manuel", sub="Groovebox live à 4 pistes<br>pour la M-VAVE FM-1",
-               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.89 · ÉDITION 36 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
+    "fr": dict(file="LoVE-manuel-FR-beta5.89-ed37.pdf", title="Manuel", sub="Groovebox live à 4 pistes<br>pour la M-VAVE FM-1",
+               toc="Sommaire", ed="LoVE 0.9 · BÊTA 5.89 · ÉDITION 37 · DÉCEMBRE 2026", foot="LoVE · manuel", chap="CHAPITRE", annex="ANNEXE",
                fork="FORK MODIFIÉ DE SLOOP 3 · GPL-3.0",
-               nobank="*La liste arrive avec la banque (PR en attente).*"),
-    "en": dict(file="LoVE-manual-EN-beta5.89.pdf", title="Manual", sub="A 4-track live groovebox<br>for the M-VAVE FM-1",
-               toc="Contents", ed="LoVE 0.9 · BETA 5.89 · EDITION 36 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
+               nobank="*Liste à venir.*"),
+    "en": dict(file="LoVE-manual-EN-beta5.89-ed37.pdf", title="Manual", sub="A 4-track live groovebox<br>for the M-VAVE FM-1",
+               toc="Contents", ed="LoVE 0.9 · BETA 5.89 · EDITION 37 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
                fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
-               nobank="*The list comes with the bank (pull request pending).*"),
+               nobank="*List to come.*"),
 }
 
 def pads():
