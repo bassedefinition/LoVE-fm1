@@ -3539,8 +3539,8 @@ static void sc_dmixer(void)                                        /* (LoVE 5.28
     EXPECT(punch_key < 0, "PUNCH page: the key let go, the punch-in still on (%d)", punch_key);
     tap(B_FX); wait_ms(200);                                       /* (5.35, Loup) FX again: its next page */
     EXPECT(sticky == PG_FX, "FX again on PUNCH: not the sends (%d)", sticky);
-    for (int i = 0; i < 6; i++) { tap(B_FX); wait_ms(150); }   /* (audit 5.48: 7 FX pages, FILT gone) */
-    EXPECT(sticky == PG_PUNCH, "FX x 8: not back on PUNCH (%d)", sticky);
+    for (int i = 0; i < 8; i++) { tap(B_FX); wait_ms(150); }   /* (9 FX pages since PR 183) */
+    EXPECT(sticky == PG_PUNCH, "FX x 10: not back on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, POS[dt] > POS[trk] ? 1 : -1); wait_ms(100); }
     tap(B_EDIT); wait_ms(200); turn(ENC_SELECT, -9); turn(ENC_SELECT, 1); wait_ms(200);   /* (5.55: EDIT = SOUND SOURCE HIT MIX) */
     EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: SOUND SOURCE, not on SOURCE (%d)", sticky);

@@ -222,11 +222,12 @@ Les crans de <kbd>SELECT</kbd> sont comptés depuis la première page du bouton.
 | Couper un break en tranches | DUST, <kbd>EDIT</kbd> : KNOB 1 MODE sur SLICE, KNOB 4 SLICES | **SLICE 1/4** |
 | Régler l'enveloppe du son | <kbd>ENV</kbd> : KNOB 1 à 4 | **ENV** (HALO : **ADSR**) |
 | Moduler avec le LFO | <kbd>LFO</kbd> : la vitesse et l'onde ; <kbd>SELECT</kbd> deux crans : ce qu'il module | **LFO 1/3**, **LFO DEST 3/3** |
-| Mettre de la reverb sur la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 4 REV | **FX 2/7** |
-| Saturer la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 DST | **FX 2/7** |
-| Ajouter un effet d'insert | <kbd>FX</kbd>, <kbd>SELECT</kbd> trois crans : KNOB 1 TYPE | **INSERT 4/7** |
-| Hacher la piste en rythme | <kbd>FX</kbd>, <kbd>SELECT</kbd> deux crans | **TRANCE GATE 3/7** |
-| Lancer un effet sur tout le mix | <kbd>FX</kbd> tapé, puis tenir une touche | **PUNCH 1/7** |
+| Mettre de la reverb sur la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> un cran : KNOB 4 REV | **FX 2/9** |
+| Saturer la piste | <kbd>FX</kbd>, <kbd>SELECT</kbd> deux crans : KNOB 1 TYPE, 2 DST | **DIST 3/9** |
+| Régler le chorus | <kbd>FX</kbd>, <kbd>SELECT</kbd> trois crans | **CHORUS 4/9** |
+| Ajouter un effet d'insert | <kbd>FX</kbd>, <kbd>SELECT</kbd> sept crans : KNOB 1 TYPE | **INSERT 8/9** |
+| Hacher la piste en rythme | <kbd>FX</kbd>, <kbd>SELECT</kbd> six crans | **TRANCE GATE 7/9** |
+| Lancer un effet sur tout le mix | <kbd>FX</kbd> tapé, puis tenir une touche | **PUNCH 1/9** |
 | Régler le tempo | <kbd>HOME</kbd>, puis <kbd>SELECT</kbd> tourné | **TRACKS** |
 | Couper ou isoler une piste | <kbd>GLO</kbd> tenu : touches noires 1 à 4 mute, 5 à 8 solo | **MUTE** |
 | Mixer les quatre pistes | <kbd>GLO</kbd> : un potard par piste ; <kbd>SELECT</kbd> choisit LEVEL, PAN, FILTER, CHO, DLY ou REV | **MIX 1/9** |
@@ -238,6 +239,7 @@ Les crans de <kbd>SELECT</kbd> sont comptés depuis la première page du bouton.
 | Jouer des suites d'accords toutes prêtes | HALO, <kbd>SEL</kbd> tenu + <kbd>OCT+</kbd> : KNOB 1 GROUP, 2 BANK | **OMNI 3/5** |
 | Jouer la basse à gauche et la mélodie à droite | HALO, <kbd>SEL</kbd> tenu + <kbd>OCT−</kbd> | **SPLIT 3/4** |
 | Lancer un arpège | <kbd>ARP</kbd> : KNOB 1 MODE, 2 RATE | **ARP 1/2** |
+| Arpéger les touches blanches d'OMNI | HALO, OMNI allumé, <kbd>ARP</kbd> : KNOB 1 MODE | **HARP 1/5** |
 | Écrire des notes | <kbd>SEQ</kbd> | **NOTES 1/2** |
 | Changer la longueur du pattern | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> un cran : KNOB 1 LEN | **PATTERN 2/2** |
 | Programmer la batterie | PULSE, <kbd>SEQ</kbd> : noires le son, blanches les pas | **GRID 1/3** |
@@ -525,6 +527,31 @@ La banque USER est sauvegardée avec le projet.
 <div class="tip" markdown="1">
 **Enregistrer une suite d'accords** : choisissez un clip vide de HALO, allumez AUTO, puis <kbd>REC</kbd> + <kbd>PLAY</kbd>. Le clip prend la longueur de la suite. Ensuite, les touches blanches et ACID suivent les accords du clip.
 </div>
+
+### HARP : arpéger les touches blanches
+
+@@PATH ARP|HARP@@
+
+Quand OMNI est allumé, <kbd>ARP</kbd> ouvre d'abord les trois pages **HARP**. Choisissez un MODE, jouez un accord sur une touche noire et tenez une ou plusieurs touches blanches. L'arpège joue toujours les notes de l'accord et le suit quand il change.
+
+| Réglage | Ce qu'il fait |
+|---|---|
+| MODE | le mouvement. Sur **OFF**, les touches blanches jouent sans arpège |
+| RATE | la vitesse, de 1/4 à 32T. Un point (1/8., 1/16.) donne une valeur pointée, un T un triolet |
+| SIZE | le nombre de notes de l'arpège, de 2 à 12 |
+| RHYTHM | le rythme : **FULL** joue toutes les notes, les autres laissent des silences |
+| GATE (page HARP 2) | la durée des notes |
+| SWING (page HARP 2) | le swing |
+| ACCENT (page HARP 2) | plus il est haut, plus les notes entre les accents sont douces |
+| VARY (page HARP 2) | la part de hasard : des notes déplacées, doublées ou sautées |
+| HOLD (page HARP 3) | l'arpège continue quand vous lâchez |
+| MOVE (page HARP 3) | décale l'arpège à chaque tour, vers l'aigu (**+1**, **+2**, **OCT**) ou vers le grave (**-1**, **-2**). Il revient au départ après quatre tours |
+| DOUBLE (page HARP 3) | ajoute à chaque note une autre note de l'accord (**HARM**), son octave (**OCT**) ou les deux (**BOTH**) |
+| LOCK (page HARP 3) | **ON** : l'arpège reste calé sur le tempo et repart du début à chaque accord. **OFF** : il démarre au moment où vous appuyez |
+
+Principaux mouvements : **UP** monte, **DN** descend, **UPDN** fait l'aller-retour, **CONV** va des bords vers le centre, **DIVG** du centre vers les bords, **CO+DI** enchaîne les deux. **RND** tire les notes au hasard, **SHUFFL** les joue toutes dans un ordre différent à chaque tour, **WALK** avance au hasard de note en note. **THIRDS** saute une note sur deux, **STAIRS** monte par groupes de trois, **BROKEN** joue des accords brisés.
+
+Les pages **ARP 4/5** et **ARP 2 5/5** règlent l'arpège de l'accord joué sur les touches noires.
 
 ### SPLIT : la basse à gauche, la mélodie à droite
 
@@ -980,11 +1007,12 @@ Copier un clip copie aussi son son. Un clip de PULSE ne se colle que sur PULSE. 
 
 | Page | Réglages |
 |---|---|
-| **PUNCH** 1/7 | les punch-ins sur les touches (voir plus bas). KNOB 1 est le filtre de la piste |
-| **FX** 2/7 | **DST** la saturation, **CHO**, **DLY** et **REV** les envois vers le chorus, le delay et la reverb |
-| **TRANCE GATE** 3/7 | hache la piste sur 16 pas : **MODE** (GATE ou STUT), **PAT** le motif, **RATE** la vitesse, **DEPTH** l'intensité |
-| **INSERT** 4/7 | un effet propre à la piste. **TYPE** : SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER ou CHORUS. Les trois autres potards changent selon l'effet |
-| **DRIVE** 5/7 | **DST**, la même saturation que sur la page FX, et **MIX**, le dosage de l'insert |
+| **PUNCH** 1/9 | les punch-ins sur les touches (voir plus bas). KNOB 1 est le filtre de la piste |
+| **FX** 2/9 | **DST** la saturation, **CHO**, **DLY** et **REV** les envois vers le chorus, le delay et la reverb |
+| **DIST** 3/9 | la saturation en détail. **TYPE** : TAPE, TUBE, AMP ou FUZZ. **DST** la quantité, la même que sur la page FX, **TONE** le timbre, **MIX** le dosage. Les basses restent nettes |
+| **TRANCE GATE** 7/9 | hache la piste sur 16 pas : **MODE** (GATE ou STUT), **PAT** le motif, **RATE** la vitesse, **DEPTH** l'intensité |
+| **INSERT** 8/9 | un effet propre à la piste. **TYPE** : SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER ou CHORUS. Les trois autres potards changent selon l'effet |
+| **INSERT 2** 9/9 | **MIX** le dosage de l'insert |
 
 Un changement de son ne modifie pas les envois CHO, DLY et REV.
 
@@ -992,8 +1020,9 @@ Un changement de son ne modifie pas les envois CHO, DLY et REV.
 
 Ils sont communs à toutes les pistes. Chaque piste dose ce qu'elle leur envoie.
 
-- **DLY** 6/7 : **TIME** la durée, **FDBK** les répétitions, **TONE** le timbre, **MIX** le niveau.
-- **REV/CHO** 7/7 : **SIZE** la taille de la reverb, **DAMP** l'amortissement des aigus, **CHORUS** la vitesse du chorus, **DEPTH** sa profondeur.
+- **CHORUS** 4/9 : **TYPE** le caractère (WARM, WIDE, STRING ou DETUNE), **RATE** la vitesse, **DEPTH** la profondeur, **TONE** le timbre. DETUNE n'a pas de vitesse.
+- **DLY** 5/9 : **TIME** la durée, **FDBK** les répétitions, **TONE** le timbre, **MIX** le niveau.
+- **REVERB** 6/9 : **SIZE** la taille, **DAMP** l'amortissement des aigus.
 
 **Delay ping-pong** : tournez TIME au-delà de la plus longue durée. Le réglage s'appelle alors **PING** et les échos passent d'un côté à l'autre. Revenez en arrière pour le delay normal.
 
@@ -1056,7 +1085,7 @@ La FM-1 contient **un projet** à la fois : les 16 patterns de chaque piste avec
 
 NEW et LOAD demandent une confirmation si vous risquez de perdre quelque chose.
 
-**Si l'écran affiche PROJECT NOT READ: KEPT**, le projet vient d'une autre version de LoVE et ne peut pas être ouvert. La version 0.9 B5.89 ne lit pas les projets des versions précédentes. Ce projet reste en mémoire et la sauvegarde automatique ne l'écrase pas : réinstallez la version d'origine pour le retrouver. Si vous tenez <kbd>SAVE</kbd>, l'écran affiche **AGAIN TO SAVE OVER IT** : recommencez seulement si vous voulez le remplacer.
+**Si l'écran affiche PROJECT NOT READ: KEPT**, le projet vient d'une autre version de LoVE et ne peut pas être ouvert. La version 0.9 B5.90 ne lit pas les projets des versions précédentes. Ce projet reste en mémoire et la sauvegarde automatique ne l'écrase pas : réinstallez la version d'origine pour le retrouver. Si vous tenez <kbd>SAVE</kbd>, l'écran affiche **AGAIN TO SAVE OVER IT** : recommencez seulement si vous voulez le remplacer.
 
 ## Garder plusieurs projets
 
@@ -1200,7 +1229,7 @@ L'onglet **Générateurs** écrit des patterns pour les quatre pistes à partir 
 | **MIDI 2** | **FX CH**, **DR MAP**, **REMOTE**, **LEARN CLEAR** |
 | **SYNC** | **SYNC**, **CLOCK OUT** |
 | **LOAD** | la charge du processeur, par piste et par cœur |
-| **SYSTEM** | **VERSION** (par exemple 0.9 B5.89) et **HARDWARE CALIBRATION**, le calibrage des boutons et des potards |
+| **SYSTEM** | **VERSION** (par exemple 0.9 B5.90) et **HARDWARE CALIBRATION**, le calibrage des boutons et des potards |
 
 **Lire LOAD** : CORE 1 affiche la charge moyenne et la charge la plus haute depuis l'allumage, par exemple 71/93%. Au-delà du repère, à 85 %, LoVE coupe des notes pour éviter les craquements. Si cela arrive souvent, jouez moins de notes à la fois ou enlevez des effets.
 
