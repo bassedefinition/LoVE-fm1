@@ -99,7 +99,7 @@ def ccmap(lang):
              ["74 · 71", "CUTOFF · RESONANCE", F("le filtre du son. Si le son n’en a pas, CC 74 règle le filtre de la piste (64 = neutre)", "the sound’s, if it has them; CC 74 otherwise sets the track’s filter (64 = neutral)")],
              ["73 · 75 · 72", "ATK · DEC · REL", F("comme CC 47, 48, 50", "as CC 47, 48, 50")],
              ["106 · 107 · 108 · 109", "STOP · PLAY · REC · TAP", F("comme les boutons de la FM-1. Sur le canal 1 de l’entrée TRS seulement", "on channel 1, from the TRS in only: the FM-1’s buttons, on the press")],
-             ["114 · 112", "PRESETS", F("comme PRESETS sur la FM-1. Sur le canal 1 de l’entrée TRS seulement. Le gros encodeur du MiniLab envoie 114, ou 112 avec Shift. Quand HALO est en OMNI, 114 change la BANK d’accords", "the MiniLab’s big encoder, turned · with Shift; on channel 1, from the TRS in only: the FM-1’s PRESETS; 114, with HALO on OMNI: the BANK of its chords")],
+             ["114 · 112", "SELECT · PRESETS", F("comme SELECT et PRESETS sur la FM-1. Sur le canal 1 de l’entrée TRS seulement. Le gros encodeur du MiniLab envoie 114, ou 112 avec Shift", "as SELECT and PRESETS on the FM-1; on channel 1, from the TRS in only. The MiniLab’s big encoder sends 114, or 112 with Shift")],
              ["76 · 5", "LFO RATE · GLIDE", F("comme CC 55, 81", "as CC 55, 81")],
              ["0 + Program Change", F("LE SON", "THE SOUND"), F("DUST : vos cases remplies, dans l’ordre. PULSE : les 10 kits. HALO : les nappes DX7, banques 9 à 11", "DUST: your filled slots, in order; PULSE: its 10 kits; HALO: banks 9 to 11, the DX7 pads")],
              ["120 · 123 · 121", F("TOUT COUPER · REMISE À ZÉRO", "ALL OFF · RESET"), ""]])
@@ -176,9 +176,9 @@ def minilab(lang):
            '<li>In <b>MIDI Control Center</b> (Arturia, free), import the 5 <code>.minilab3</code> files given with this manual, then store them in User slots 1 to 5: MAIN, DUST, HALO, ACID, PULSE.</li>'
            '<li>Leave the MiniLab’s keyboard on <b>channel 1</b>. Nothing to set on the FM-1.</li></ol>')
          + '<div class="tip"><p>' + F('Changez de programme et touchez un potard : la FM-1 et le clavier passent sur cette piste. L’écran affiche le nom et la valeur de ce que vous tournez. '
-                                     'Le réglage part de sa valeur actuelle. S’il ne bouge plus dans un sens, tournez dans l’autre.</p><p><b>Le gros encodeur</b> change le son de la piste, comme PRESETS. <b>Shift + pad 2</b> passe des pads A aux pads B, et inversement. <b>Shift + STOP, PLAY ou REC</b> commande la FM-1.',
+                                     'Le réglage part de sa valeur actuelle. S’il ne bouge plus dans un sens, tournez dans l’autre.</p><p><b>Le gros encodeur</b> fait défiler les pages, comme SELECT. Avec Shift, il change le son de la piste, comme PRESETS. <b>Shift + pad 2</b> passe des pads A aux pads B, et inversement. <b>Shift + STOP, PLAY ou REC</b> commande la FM-1.',
                                      'Change program and touch a control: the FM-1 goes to the track, and so does the keyboard. The screen names what you turn. '
-                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way. <b>The big encoder</b>: PRESETS, the track’s sound. <b>Shift + pad 2</b>: from pads A to pads B, and back. <b>Shift + STOP, PLAY, REC</b>: the FM-1’s own.') + '</p></div>')
+                                     'A value starts from where it stands, with no jump. Already at its end? Turn the other way. <b>The big encoder</b>: SELECT, the pages; with Shift: PRESETS, the track’s sound. <b>Shift + pad 2</b>: from pads A to pads B, and back. <b>Shift + STOP, PLAY, REC</b>: the FM-1’s own.') + '</p></div>')
     for t, (sub, kn, fd, a, bb) in progs().items():
         b += (f'<div class="mlp {CLS[t]}"><div class="mt">{t} <small>{sub}</small></div><div class="top"><div class="kn">' + "".join(f"<div><i></i>{x}</div>" for x in kn)
               + '</div><div class="fd">' + "".join(f"<div><i></i>{x}</div>" for x in fd) + '</div></div><div class="pd"><b>PADS A</b>'
@@ -186,11 +186,11 @@ def minilab(lang):
         if t == "HALO":
             b += F('<p><b>Pads B</b> : tapez OMNI ou SPLIT pour allumer ce clavier, et encore une fois pour l’éteindre. Quand un pad a deux noms, le premier sert en OMNI, le second en SPLIT. MINOR et 7TH agissent tant que vous tenez le pad.</p>'
                    '<p>'
-                   '<b>En OMNI</b>, les touches noires jouent les accords : la suite A sur la première octave, la suite B sur la seconde. La dernière touche noire est l’accord surprise. Les touches blanches jouent les notes de l’accord. Les pads A 1 à 4 jouent aussi la suite A, les pads 5 à 8 la suite B. Le gros encodeur choisit la BANK.</p>'
+                   '<b>En OMNI</b>, les touches noires jouent les accords : la suite A sur la première octave, la suite B sur la seconde. La dernière touche noire est l’accord surprise. Les touches blanches jouent les notes de l’accord. Les pads A 1 à 4 jouent aussi la suite A, les pads 5 à 8 la suite B.</p>'
                    '<p>'
                    '<b>En SPLIT</b>, la basse est à gauche, la mélodie à droite. Pour choisir où elles se séparent, tenez SEL sur la FM-1 et tapez une touche du MiniLab.</p>',
                    '<p>Pads B: where a pad has two names, the first is in OMNI (MINOR and 7TH: while the pad is held), the second in SPLIT. OMNI or SPLIT again: off. '
-                   '<b>On OMNI</b>, the black keys play the chords, the white keys the notes of the chord: progression A on the first octave, B on the second, whose last black key is the surprise; pads A play the same, 1 to 4 progression A, 5 to 8 progression B; the big encoder picks the BANK, a chord progression by style. '
+                   '<b>On OMNI</b>, the black keys play the chords, the white keys the notes of the chord: progression A on the first octave, B on the second, whose last black key is the surprise; pads A play the same, 1 to 4 progression A, 5 to 8 progression B. '
                    '<b>On SPLIT</b>, the bass is on the left, the melody on the right; on the FM-1, SEL held + a key of the MiniLab: they split there.</p>')
         if t == "DUST":
             b += F('<p>Sous chaque fader de DUST, les trois noms correspondent aux modes SAMPLE, SLICE et KIT, dans cet ordre. En KIT, le fader règle la dernière case jouée.</p>',

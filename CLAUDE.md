@@ -41,12 +41,12 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - Editor: `python3 tools/mkeditor.py web/editor.html && node tests/editor_e2e.js web/editor.html build/e2e`.
 
 ## Rules
-- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 5 KB free for the firmware (after HARP, 2026-12-26:
+- Flash: the whole map is in `app/store.h` (firmware to 0x70000, project, samples, sounds, banks). 5.4 KB free for the firmware (after HARP, 2026-12-26:
   0x6BF00 - 0x120 - size of build/fw/app.bin): check size after firmware changes.
 - RAM (2026-12-24, the delay in 12 bits: engine.h `dl_write`): slot 2 KB free (2026-12-26), low 4.1 KB, boot 0.2 KB (`llvm-readelf -S build/fw/ram.elf`). Patterns' events live in
   one pool (seq_t.evp, 4096 events / 1024 locks): write past p->n only after seq_room(); copy patterns with seq_pat_assign.
 - MIDI in: channels 11-14 = a controller's LoVE programs (track follows, taken softly from the first step: `soft_take`, values on screen: `surf_say`), 15 = pads
-  (`surf_note`; an empty clip or scene is never launched from there; a pad's force: `snd_punch_hit`), channel 1 by TRS = the keys on the chosen track (`surf_keys`), CC 106-109 = STOP PLAY REC TAP, 114 (112 with Shift) = the MiniLab's big knob: PRESETS, or OMNI's BANK; one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twins `surf`, `surfsafe`;
+  (`surf_note`; an empty clip or scene is never launched from there; a pad's force: `snd_punch_hit`), channel 1 by TRS = the keys on the chosen track (`surf_keys`), CC 106-109 = STOP PLAY REC TAP, 114 (112 with Shift) = the MiniLab's big knob: SELECT (with Shift PRESETS); one CC per value whatever the controller: `midi_cc_place` (app/midi.h). Twins `surf`, `surfsafe`;
   after any CC change: `midimap`, its output through `tools/midimap.py` (every CC on every channel against docs/manual/midi.py).
 - Changing saved state = bump PVERSION in `app/project.c`. Beta: a clean firmware first, no code kept for old projects or samples
   (Loup, 2026-12-23); say so before a beta that loses them.

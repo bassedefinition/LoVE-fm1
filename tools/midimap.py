@@ -54,8 +54,9 @@ for line in open(sys.argv[1]):
         say("a value no page has")
     if go and not mv:
         say("the track changes for nothing")
-    if ("PRESETS" in f[6:]) != (src == "trs" and ch == 1 and cc in (112, 114)):   # (the MiniLab's big knob)
-        say("the PRESETS knob")
+    for knob, n in ("SELECT", 114), ("PRESETS", 112):   # (the MiniLab's big knob, turned, with Shift)
+        if (knob in f[6:]) != (src == "trs" and ch == 1 and cc == n):
+            say(f"the {knob} knob")
     if cc in MIX:
         if [(t, n.split(":")[-1]) for t, n in mv] != [MIX[cc]] or go:
             say(f"the mixer's {MIX[cc]}")
