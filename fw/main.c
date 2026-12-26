@@ -3536,7 +3536,7 @@ COLD static void om_lights(void)                              /* the low side fa
     for (int k = 0; k < 27; k++) {
         uint8_t n[5];
         if (om_is_low(53 + k, SPV_POINT)) panel_glow(14 + k);
-        else if (o ? (om_marks >> white_of[k]) & 1u : om[SPV_FOLLOW] && om_notes(53 + k, oct, SPV_POINT, n) && (n[0] - harm[1].transpose + 120) % 12 == om_root) panel_level(14 + k, 2);
+        else if (o ? white_of[k] >= 0 && (om_marks >> white_of[k]) & 1u : om[SPV_FOLLOW] && om_notes(53 + k, oct, SPV_POINT, n) && (n[0] - harm[1].transpose + 120) % 12 == om_root) panel_level(14 + k, 2);
     }
     if (o && au.on) panel_level(14 + OM_BLACK[omni_at(omni_step(au.pos, om[OMV_LOOP]))], 2);
     if (o && (lo_n || cq.on)) led_(14 + OM_BLACK[om_cur], 1);

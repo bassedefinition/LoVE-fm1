@@ -474,7 +474,7 @@ Page **OMNI 3** :
 
 - **COPY** (KNOB 4), à droite : copie la banque choisie dans **USER**, qui se garde avec le projet. À gauche, tant que la copie n'est pas modifiée : l'ancienne USER revient.
 - **ROOT** et **TYPE** changent l'accord de la dernière noire jouée, sur **USER** seulement. Sur une autre banque, l'écran rappelle **FIXED BANK · KNOB 4 COPIES IT**.
-- **LOOP**, le tour d'AUTO : **4** accords, **8** (la suite A deux fois, le cinquième accord à la fin) ou **16** (A puis B).
+- **LOOP**, le tour d'AUTO : **4** accords, **8** (la suite A deux fois, le cinquième accord à la fin) ou **16** (A comme sur 8, puis les quatre accords de B deux fois).
 
 <div class="tip" markdown="1">
 **Enregistrer une suite** : clip de HALO vide, AUTO allumé, <kbd>REC</kbd> + <kbd>PLAY</kbd>. Le clip prend la longueur de la suite et garde ses accords ; les blanches et ACID le suivent ensuite.

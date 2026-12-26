@@ -474,7 +474,7 @@ The seven **mode** families only need the note: **ROOT** (<kbd>SEL</kbd>, KNOB 1
 
 - **COPY** (KNOB 4), to the right: copies the chosen bank into **USER**, which is kept with the project. To the left, as long as the copy is unchanged: the old USER comes back.
 - **ROOT** and **TYPE** change the chord of the last black key played, on **USER** only. On another bank, the screen says **FIXED BANK · KNOB 4 COPIES IT**.
-- **LOOP**, AUTO's round: **4** chords, **8** (progression A twice, the fifth chord last) or **16** (A then B).
+- **LOOP**, AUTO's round: **4** chords, **8** (progression A twice, the fifth chord last) or **16** (A as on 8, then B's four chords twice).
 
 <div class="tip" markdown="1">
 **Record a progression**: an empty HALO clip, AUTO on, <kbd>REC</kbd> + <kbd>PLAY</kbd>. The clip takes the progression's length and keeps its chords; the white keys and ACID then follow it.
