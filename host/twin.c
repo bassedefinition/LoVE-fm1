@@ -4435,7 +4435,7 @@ static void sc_omni(void)
     { int c0 = omni_ch(om, 1); trs3(0x9E, 123, 100); SAID("MINOR"); keydown(3); keyup(3); EXPECT(om_type == OC_MIN, "MINOR held: %d", om_type);
       trs3(0x9E, 124, 100); SAID("MINOR 7TH"); keydown(3); keyup(3); EXPECT(om_type == OC_MIN7, "m7: %d", om_type); trs3(0x8E, 123, 0); PADN(115); EXPECT(om_type == OC_7, "7TH, a chord pad: %d", om_type);
       trs3(0x8E, 124, 0); keydown(3); keyup(3); EXPECT(om_type == c0 / 12 && omni_ch(om, 1) == c0 && om_heard() == 4, "let go: %d, %d notes", om_type, om_heard()); }
-    PADN(126); EXPECT(arpc[1].mode == AM_UP, "ARP: %d", arpc[1].mode); wait_ms(400); EXPECT(A.n == 4 && lo_n == 1, "the chord held goes to the ARP: %d", A.n); PADN(126); wait_ms(300); EXPECT(!A.n && om_heard() == 4, "ARP off: %d in it, %d heard", A.n, om_heard());
+    PADN(126); SAID("HARP UP"); EXPECT(om[OMV_HMODE] == AM_UP && om_heard() == 4, "HARP: %d", om[OMV_HMODE]); PADN(126); SAID("HARP OFF"); arpc[1].mode = AM_UP; wait_ms(400); EXPECT(A.n == 4 && lo_n == 1, "the chord held goes to the ARP: %d", A.n); PADN(126); SAID("ARP OFF"); wait_ms(300); EXPECT(!A.n && om_heard() == 4, "ARP off: %d in it, %d heard", A.n, om_heard());
     PADN(125); EXPECT(om[OMV_AUTO] == OA_1, "AUTO"); SAID("AUTO 1BAR"); PADN(125); EXPECT(!om[OMV_AUTO], "AUTO off"); SAID("AUTO OFF"); PADN(127); EXPECT(om[OMV_ACID] && !om[SPV_ACID], "ACID"); SAID("ACID FOLLOW"); PADN(127); SAID("ACID FREE");
     /* the MiniLab's big knob: SELECT (the pages, the tempo on HOME), OMNI's BANK and the sound left alone; with Shift PRESETS */
 #define BIG(cc, x) do { trs3(0xB0, (cc), (x)); wait_ms(100); } while (0)
@@ -4634,6 +4634,88 @@ static void sc_filtshut(void)
     trs3(0xB0, 74, 2); wait_ms(50);
     EXPECT(S.trk[1].filt.tgt < 0.0f && sv_live(time_ticks()), "CC 74 turned: %.2f, on screen %d", S.trk[1].filt.tgt, sv_live(time_ticks()));
 }
+/* (LoVE, Loup 2026-12-26) OMNI's HARP: the white keys arpeggiated, over the chord whatever it becomes, on the grid; the keys, MIDI, the pad, HOLD, REC, a save, kept */
+static int hp_n, hp_x[400]; static uint32_t hp_t[400];
+static void hp_run(int ms) { hp_n = 0; uint32_t was = H.nsnd ? H.off_at : 0; for (int i = 0; i < ms; i++) { wait_ms(1); if (H.nsnd && H.off_at != was && hp_n < 400) { hp_t[hp_n] = Q.playing ? Q.tick : roll_clock; hp_x[hp_n++] = H.snd[0]; } was = H.nsnd ? H.off_at : was; } }
+static int hp_page(int pg) { for (int i = 0; i < 9 && sticky != pg; i++) { tap(B_ARP); wait_ms(120); } return sticky == pg; }
+#define SAID(t) EXPECT(info_live && !strcmp(info, t), "the screen says '%s', not '%s'", info, t)
+static void sc_omniharp(void)
+{
+    boot_wait(); new_project(0); wait_ms(1500); turn(ENC_ALGORITHM, 1); wait_ms(200); harm[1].scale = 1;
+    EXPECT(!pg_shown(PG_HARP) && pg_shown(PG_ARP), "HARP shown, OMNI off"); sel_oct(1);
+    tap(B_ARP); wait_ms(200); EXPECT(sticky == PG_HARP, "ARP on OMNI: page %d", sticky); shot("harp-off");
+    turn(ENC_KNOB1, 1); EXPECT(om[OMV_HMODE] == AM_UP, "MODE: %d", om[OMV_HMODE]); wait_ms(60); shot("harp");
+    /* stopped: at once, SIZE strings up from the key, again and again; the chord apart, whole */
+    keydown(3); int k = white_key[3]; keydown(k); hp_run(1500);
+    EXPECT(hp_n >= 10 && om_heard() >= 4 && low_voices() == 4, "UP: %d notes, the chord %d", hp_n, low_voices());
+    for (int i = 0; i < hp_n; i++) EXPECT(hp_x[i] == omni_string_note(0, OC_MAJ, 3 + (i + 1) % 6), "UP, note %d: %d", i, hp_x[i]);   /* (the first with the key) */
+    keydown(8); keyup(3); hp_run(400); for (int i = 1; i < hp_n; i++) EXPECT(omni_string_note(2, OC_MIN, 0) % 12 == hp_x[i] % 12 || omni_string_note(2, OC_MIN, 1) % 12 == hp_x[i] % 12 || omni_string_note(2, OC_MIN, 2) % 12 == hp_x[i] % 12, "a new chord: %d", hp_x[i]);
+    keyup(k); wait_ms(60); EXPECT(!H.nsnd && !om_end[k] && om_heard() == 4, "the key let go: %d", om_heard()); keyup(8); EXPECT(!om_heard(), "left on: %d", om_heard());
+    /* (Loup) always right with the chord on the black keys: every bank's chords, struck at any moment, not one note of another chord 2 ms later */
+    om_set(OMV_HMODE, AM_RND); om_set(OMV_HVARY, 80); om_set(OMV_HMOVE, 1); om_set(OMV_HDBL, HD_BOTH); om_set(OMV_HGATE, 100); keydown(k);
+    for (int i = 0, bad = 0, held = -1; i < 160; i++) {
+        om[OMV_BANK] = (uint8_t)(i % omni_user()); int b = OM_BLACK[(i * 7) % OMNI_BTN]; if (b == held) continue;
+        keydown(b); if (held >= 0) keyup(held); held = b; if (i & 1) wait_ms(i % 37); wait_ms(5);
+        uint32_t up = 0; for (int q = 0; q < 3; q++) up |= 1u << (omni_string_note(om_root, om_type, q) % 12);
+        for (int j = 0; j < 30; j++) { for (int q = 0; q < H.nsnd; q++) bad += !((up >> (H.snd[q] % 12)) & 1u); wait_ms(1); }
+        if (i == 159 || bad) { EXPECT(!bad, "chord %d: %d notes that are not its own", i, bad); if (bad || i == 159) { keyup(b); break; } }
+    }
+    for (int q = 0; q < OMNI_BTN; q++) keyup(OM_BLACK[q]); keyup(k); wait_ms(30); EXPECT(!om_heard(), "the chords: %d left on", om_heard());
+    { uint8_t z[OMNI_BYTES]; omni_default(z); memcpy(om + OMV_HMODE, z + OMV_HMODE, 12); om_set(OMV_BANK, 1); om_set(OMV_BANK, 0); tapkey(3); }
+    /* every mode sounds, ends */
+    for (int m = 1; m < HM_N; m++) { om_set(OMV_HMODE, m); keydown(k); hp_run(500); EXPECT(hp_n >= 3, "%s: %d notes", harp_mode(m), hp_n); if (m == AM_CONV || m == HM_CD || m == HM_SHUF) { char b[16]; snprintf(b, sizeof b, "harp-%d", m); shot(b); } keyup(k); wait_ms(30); EXPECT(!om_heard(), "%s left on", harp_mode(m)); }
+    om_set(OMV_HMODE, AM_UP);
+    /* its pages; ARP's own after them; another track: ARP */
+    EXPECT(hp_page(PG_HARP2), "HARP 2"); turn(ENC_KNOB4, 5); EXPECT(om[OMV_HVARY] >= 10, "VARY %d", om[OMV_HVARY]); shot("harp-2"); om_set(OMV_HVARY, 0);
+    EXPECT(hp_page(PG_HARP3), "HARP 3"); turn(ENC_KNOB1, 1); EXPECT(om[OMV_HHOLD], "HOLD"); shot("harp-3"); EXPECT(hp_page(PG_ARP), "ARP"); shot("harp-arp"); hp_page(PG_HARP);
+    /* HOLD: it goes on; a new key replaces it; under another track too */
+    tapkey(k); hp_run(400); EXPECT(hp_n >= 2 && H.n == 1, "HOLD: %d", hp_n); tapkey(white_key[6]); EXPECT(H.n == 1 && H.key[0] == 6, "HOLD, another: %d keys", H.n);
+    turn(ENC_ALGORITHM, 1); hp_run(300); EXPECT(hp_n >= 2 && pg_now() == PG_ARP, "under ACID: %d notes, page %d", hp_n, pg_now()); turn(ENC_ALGORITHM, -1);
+    om_set(OMV_HHOLD, 0); EXPECT(!H.n && !om_heard(), "HOLD off: %d", om_heard());
+    /* MIDI, the pad ARP */
+    trs3(0x9B, 53, 100); hp_run(400); EXPECT(hp_n >= 2 && H.key[0] == 3, "MIDI: %d notes, string %d", hp_n, H.key[0]); trs3(0x8B, 53, 0); wait_ms(40); EXPECT(!om_heard(), "MIDI left on");
+    trs3(0x9E, 126, 100); trs3(0x8E, 126, 0); SAID("HARP OFF"); EXPECT(om[OMV_HMODE] == AM_OFF && arpc[1].mode == AM_OFF, "the pad"); trs3(0x9E, 126, 100); trs3(0x8E, 126, 0); SAID("HARP UP"); EXPECT(om[OMV_HMODE] == AM_UP && arpc[1].mode == AM_OFF, "the pad again");
+    /* playing, AUTO, REC: a note each 1/16, on it; the bar's first is already the new chord's; the clip played back leads it */
+    om_set(OMV_AUTO, OA_1); om_set(OMV_HHOLD, 1); rec_mode = 1; tap(B_REC); wait_ms(100); keydown(1); keyup(1); wait_ms(50); tapkey(white_key[0]);
+    for (int b = 0; b < 4; b++) { hp_run(1000); for (int i = 1; i < hp_n; i++) EXPECT((hp_t[i] - 1) % SEQ_TPS < 6, "off the grid: tick %u", hp_t[i]); }
+    while (Q.tick % SEQ_BAR < SEQ_BAR - 40) wait_ms(1); int first = 0; { uint32_t a = (Q.tick / SEQ_BAR + 1) * SEQ_BAR; hp_run(120); for (int i = 0; i < hp_n && !first; i++) if (hp_t[i] >= a) first = hp_x[i]; }
+    EXPECT(first == omni_string_note(om_root, om_type, 0), "the bar's first note: %d, not %d's %d", first, om_root, omni_string_note(om_root, om_type, 0));
+    { const seq_pat *q = &Q.t[1].pat[Q.t[1].cur]; int in = 0; for (int i = 0; i < q->n; i++) in += q->ev[i].tick % SEQ_TPS < 6; EXPECT(q->n > 20 && in == q->n, "REC: %d of %d on the grid", in, q->n); }
+    /* LOCK: keys struck anywhere fall on the grid; off: at once, where they are struck; a chord a little late is the run's own, its take too */
+    om_set(OMV_AUTO, 0); om_set(OMV_HHOLD, 0); seq_record(&Q, 0, 1); seq_clear(&Q, 1); keydown(3);
+    for (int l = 1; l >= 0; l--) { int off = 0, n = 0; om_set(OMV_HLOCK, l); for (int i = 0; i < 24; i++) { wait_ms(37 + i * 7 % 60); keydown(k); hp_run(260); keyup(k); for (int j = 0; j < hp_n; j++) { n++; off += (hp_t[j] - 1) % SEQ_TPS > 5 && !(j == 0 && (hp_t[j] - 1) % SEQ_TPS <= SEQ_TPS / 3 + 12); } }
+        EXPECT(n > 24 && (l ? !off : off > n / 3), "LOCK %d: %d of %d off the grid", l, off, n); }
+    om_set(OMV_HLOCK, 1); keyup(3);
+    /* a save (the window off) does not stop it */
+    keydown(k); save_project(1); hp_run(1500); { uint32_t gap = 0; for (int i = 1; i < hp_n; i++) if (hp_t[i] - hp_t[i - 1] > gap) gap = hp_t[i] - hp_t[i - 1]; EXPECT(hp_n > 8 && gap < 3 * SEQ_TPS, "during a save: %d notes, a hole of %u ticks", hp_n, gap); } keyup(k);
+    tap(B_PLAY); wait_ms(300); { uint8_t kp[OMNI_BYTES]; memcpy(kp, om, sizeof kp); save_project(1); wait_ms(2500); omni_default(om); load_project(0); wait_ms(1500); EXPECT(!memcmp(kp, om, sizeof kp) && !H.n, "not kept with the project"); }
+    sel_oct(1); EXPECT(!om[OMV_MODE] && !pg_shown(PG_HARP) && !om_heard(), "OMNI off: %d", om_heard());
+}
+/* its listening tests: HARP_EX=1..12, a file each, four chords by AUTO with a run over them */
+static void sc_harphear(void)
+{
+    static const struct { const char *nm, *snd, *bank; uint8_t bpm, h[12]; } T[] = {   /* MODE RATE SIZE RHYTHM · GATE SWING ACCENT VARY · HOLD MOVE DOUBLE LOCK */
+        { "01-UP", "GRANDPIANO", "POP", 110, { AM_UP, 5, 6, 0, 70, 0, 50, 0, 1, 0, 0, 1 } },
+        { "02-RANDOM", "RHODOS", "LOFI", 88, { AM_RND, 5, 9, 0, 70, 30, 60, 0, 1, 0, 0, 1 } },
+        { "03-CONVERGE", "DIGI PAD", "AMBIENT", 96, { AM_CONV, 5, 8, 0, 80, 0, 50, 0, 1, 0, 0, 1 } },
+        { "04-DIVERGE", "PROPHET600", "SYNTH", 104, { AM_DIVG, 5, 8, 0, 60, 0, 50, 0, 1, 0, 0, 1 } },
+        { "05-CONVERGE-DIVERGE-3-3-2", "NYLON PICK", "BOSSA", 120, { HM_CD, 5, 7, 3, 80, 0, 50, 0, 1, 0, 0, 1 } },
+        { "06-STAIRS-MOVE", "SYN-ORCH", "TRANCE", 138, { HM_STAIRS, 5, 6, 0, 50, 0, 60, 0, 1, 1, 0, 1 } },
+        { "07-SHUFFLE-VARY", "WURLITZER", "GARAGE", 130, { HM_SHUF, 5, 7, 8, 60, 40, 60, 40, 1, 0, 0, 1 } },
+        { "08-THIRDS-HARM", "STRG ENS 1", "DISCO", 118, { HM_THIRDS, 5, 8, 0, 70, 0, 50, 0, 1, 0, 1, 1 } },
+        { "09-CHORDS-CLAVE", "HAMMOND2", "HOUSE", 124, { AM_CHORD, 5, 6, 4, 50, 0, 40, 0, 1, 0, 0, 1 } },
+        { "10-WALK-32", "SPACEMUSIC", "SPACE", 84, { AM_WALK, 7, 12, 0, 60, 0, 70, 0, 1, 0, 0, 1 } },
+        { "11-BROKEN-8T", "GRANDPIANO", "MIN 5", 72, { HM_BROKEN, 4, 6, 0, 90, 0, 50, 0, 1, 0, 0, 1 } },
+        { "12-PINKY-ROLL-OCT", "ANALOG PAD", "MELODIC", 124, { AM_PINKY, 5, 7, 5, 60, 0, 60, 20, 1, 0, 2, 1 } } };
+    int e = getenv("HARP_EX") ? atoi(getenv("HARP_EX")) - 1 : 0; if (e < 0 || e >= (int)(sizeof T / sizeof T[0])) return;
+    boot_wait(); new_project(0); wait_ms(1500); turn(ENC_ALGORITHM, 1); wait_ms(200);
+    for (int i = 0; i < 168 && strncmp(snd_name(preset_origin(preset_of[1])), T[e].snd, strlen(T[e].snd)); i++) turn(ENC_PRESETS, 1);
+    EXPECT(!strncmp(snd_name(preset_origin(preset_of[1])), T[e].snd, strlen(T[e].snd)), "no sound %s", T[e].snd);
+    seq_set_bpm(&Q, T[e].bpm); sel_oct(1); int b = 0; while (b < omni_user() && strcmp(omni_bank_name(b), T[e].bank)) b++; EXPECT(b < omni_user(), "no bank %s", T[e].bank);
+    om_set(OMV_BANK, b); om_set(OMV_AUTO, OA_1); om_set(OMV_LOOP, 1); om_set(OMV_LEVEL, 45); for (int i = 0; i < 12; i++) om_set(OMV_HMODE + i, T[e].h[i]);
+    wait_ms(500); wav_on(T[e].nm); wait_ms(50); tap(B_PLAY); keydown(1); keyup(1); tapkey(white_key[4]);
+    wait_ms((int)(8 * 4 * 60000.0 / T[e].bpm)); om_set(OMV_HMODE, 0); om_set(OMV_AUTO, 0); om_stop(); wait_ms(2000);
+}
 /* its listening tests: a file a bank (OMNI_BANK: that one, 1..20, 22..34 more of dance music, 35..66 the modes, over C): its two progressions played by AUTO,
  * a DX7 sound and a tempo of its style, the white keys over them; 21: with PULSE and ACID (FOLLOW). OMNI_LIST: HALO's sounds, named */
 static void sc_omnihear(void)
@@ -4766,7 +4848,7 @@ static void sc_midimap(void)
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "midimap", sc_midimap },
-    { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear },
+    { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },

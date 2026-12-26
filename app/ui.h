@@ -87,6 +87,7 @@ typedef struct {
     int8_t mfilt, tfilt;                           /* the DJ filter, the track's: -100 LP .. 0 off .. 100 HP */
     uint8_t dust, duck;
     uint8_t arp_n; uint8_t arp_seq[16];            /* UI_ARP: the notes it would play, 0..100 high (255: a rest) */
+    uint16_t arp_soft;                             /* those not stressed (HARP's ACCENT): dimmer */
     uint16_t drum_row[16]; uint8_t drum_sel; int8_t drum_at, drum_cur; uint32_t drum_lvl, drum_rat; uint8_t drum_sheet;   /* UI_DRUMS: each sound's steps (bit i), its sound, the playhead,
                                                    (3.3.8) the step picked (-1 none), the sound picked's levels and ratchets (2 bits a step),
                                                    the sheet open (page_name its title) */

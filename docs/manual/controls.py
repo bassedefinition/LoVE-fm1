@@ -125,6 +125,12 @@ BUTTONS = [
          hold=("KEY", "les accords sur les touches blanches, leurs variantes sur les noires",
                "chords on the white keys, their variations on the black keys")),
     dict(key="ARP", count=True, pages=[
+        ("HARP", ["MODE", "RATE", "SIZE", "RHYTHM"], "OMNI allumé : l'arpégiateur des touches blanches : le mouvement, la vitesse, le nombre de notes, le rythme",
+     "OMNI on: the white keys' arpeggiator: movement, speed, number of notes, rhythm", ("HALO",)),
+        ("HARP 2", ["GATE", "SWING", "ACCENT", "VARY"], "OMNI allumé : la durée des notes, le swing, les accents, la part de hasard",
+     "OMNI on: length of the notes, swing, accents, amount of chance", ("HALO",)),
+        ("HARP 3", ["HOLD", "MOVE", "DOUBLE", "LOCK"], "OMNI allumé : le maintien, le décalage à chaque tour, les notes doublées, le calage sur le tempo",
+     "OMNI on: hold, a shift each time round, doubled notes, lock to the tempo", ("HALO",)),
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "l'arpège : le mouvement, la vitesse, les octaves, la durée des notes",
      "the arpeggio: movement, speed, octaves, length of the notes", None),
         ("ARP 2", ["SWING", "PROB", "HOLD", "ORDER"], "le swing, la probabilité, le maintien, l'ordre des notes",
@@ -220,11 +226,11 @@ def _pages(b, track):
 
 
 # HALO's OMNI and SPLIT are never on together: the one on hides the other's pages, both off show the first page of each (fw/main.c pg_shown)
-SPLIT_KB = {"OMNI": ("SPLIT", "SPLIT 2"), "SPLIT": ("OMNI", "OMNI 2", "OMNI 3")}
+SPLIT_KB = {"OMNI": ("SPLIT", "SPLIT 2"), "SPLIT": ("OMNI", "OMNI 2", "OMNI 3"), "HARP": ("SPLIT", "SPLIT 2")}   # (HARP: ARP's pages while OMNI is on)
 
 
 def _counted(b, track, page=""):
-    away = SPLIT_KB.get(page.split(" ")[0], ("OMNI 2", "OMNI 3", "SPLIT 2"))
+    away = SPLIT_KB.get(page.split(" ")[0], ("OMNI 2", "OMNI 3", "SPLIT 2", "HARP", "HARP 2", "HARP 3"))
     return [p for p in _pages(b, track) if p[0] != "SONG" and p[0] not in away]
 
 
