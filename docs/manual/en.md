@@ -222,11 +222,12 @@ In this manual, **GLUE 5/9** means: the GLUE page, fifth tab out of nine. Some p
 | Cut a break into slices | DUST, <kbd>EDIT</kbd>: KNOB 1 MODE on SLICE, KNOB 4 SLICES | **SLICE 1/4** |
 | Set the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 | **ENV** (HALO: **ADSR**) |
 | Modulate with the LFO | <kbd>LFO</kbd>: speed and wave; <kbd>SELECT</kbd> two notches: what it modulates | **LFO 1/3**, **LFO DEST 3/3** |
-| Put reverb on the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REV | **FX 2/7** |
-| Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 DST | **FX 2/7** |
-| Add an insert effect | <kbd>FX</kbd>, <kbd>SELECT</kbd> three notches: KNOB 1 TYPE | **INSERT 4/7** |
-| Chop the track in rhythm | <kbd>FX</kbd>, <kbd>SELECT</kbd> two notches | **TRANCE GATE 3/7** |
-| Throw an effect on the whole mix | <kbd>FX</kbd> tapped, then hold a key | **PUNCH 1/7** |
+| Put reverb on the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REV | **FX 2/9** |
+| Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> two notches: KNOB 1 TYPE, 2 DST | **DIST 3/9** |
+| Set the chorus | <kbd>FX</kbd>, <kbd>SELECT</kbd> three notches | **CHORUS 4/9** |
+| Add an insert effect | <kbd>FX</kbd>, <kbd>SELECT</kbd> seven notches: KNOB 1 TYPE | **INSERT 8/9** |
+| Chop the track in rhythm | <kbd>FX</kbd>, <kbd>SELECT</kbd> six notches | **TRANCE GATE 7/9** |
+| Throw an effect on the whole mix | <kbd>FX</kbd> tapped, then hold a key | **PUNCH 1/9** |
 | Set the tempo | <kbd>HOME</kbd>, then <kbd>SELECT</kbd> turned | **TRACKS** |
 | Mute or solo a track | <kbd>GLO</kbd> held: black keys 1 to 4 mute, 5 to 8 solo | **MUTE** |
 | Mix the four tracks | <kbd>GLO</kbd>: one knob per track; <kbd>SELECT</kbd> picks LEVEL, PAN, FILTER, CHO, DLY or REV | **MIX 1/9** |
@@ -238,6 +239,7 @@ In this manual, **GLUE 5/9** means: the GLUE page, fifth tab out of nine. Some p
 | Play ready-made chord progressions | HALO, <kbd>SEL</kbd> held + <kbd>OCT+</kbd>: KNOB 1 GROUP, 2 BANK | **OMNI 3/5** |
 | Play bass on the left, melody on the right | HALO, <kbd>SEL</kbd> held + <kbd>OCT−</kbd> | **SPLIT 3/4** |
 | Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
+| Arpeggiate OMNI's white keys | HALO, OMNI on, <kbd>ARP</kbd>: KNOB 1 MODE | **HARP 1/5** |
 | Write notes | <kbd>SEQ</kbd> | **NOTES 1/2** |
 | Change the pattern's length | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 LEN | **PATTERN 2/2** |
 | Program the drums | PULSE, <kbd>SEQ</kbd>: black keys the sound, white keys the steps | **GRID 1/3** |
@@ -525,6 +527,31 @@ The USER bank is saved with the project.
 <div class="tip" markdown="1">
 **Recording a chord progression**: choose an empty HALO clip, turn AUTO on, then <kbd>REC</kbd> + <kbd>PLAY</kbd>. The clip takes the progression's length. The white keys and ACID then follow the clip's chords.
 </div>
+
+### HARP: arpeggiating the white keys
+
+@@PATH ARP|HARP@@
+
+When OMNI is on, <kbd>ARP</kbd> opens the three **HARP** pages first. Choose a MODE, play a chord on a black key and hold one or more white keys. The arpeggio always plays the notes of the chord and follows it when it changes.
+
+| Setting | What it does |
+|---|---|
+| MODE | the movement. On **OFF**, the white keys play with no arpeggio |
+| RATE | the speed, from 1/4 to 32T. A dot (1/8., 1/16.) is a dotted value, a T a triplet |
+| SIZE | how many notes the arpeggio has, from 2 to 12 |
+| RHYTHM | the rhythm: **FULL** plays every note, the others leave rests |
+| GATE (HARP 2 page) | the length of the notes |
+| SWING (HARP 2 page) | the swing |
+| ACCENT (HARP 2 page) | the higher it is, the softer the notes between the accents |
+| VARY (HARP 2 page) | the amount of chance: notes moved, doubled or skipped |
+| HOLD (HARP 3 page) | the arpeggio goes on when you let go |
+| MOVE (HARP 3 page) | shifts the arpeggio each time round, up (**+1**, **+2**, **OCT**) or down (**-1**, **-2**). It comes back to the start after four rounds |
+| DOUBLE (HARP 3 page) | adds to each note another note of the chord (**HARM**), its octave (**OCT**) or both (**BOTH**) |
+| LOCK (HARP 3 page) | **ON**: the arpeggio stays locked to the tempo and starts over on each chord. **OFF**: it starts the moment you press |
+
+Main movements: **UP** goes up, **DN** goes down, **UPDN** goes there and back, **CONV** goes from the edges to the centre, **DIVG** from the centre to the edges, **CO+DI** plays one then the other. **RND** picks notes at random, **SHUFFL** plays them all in a different order each time round, **WALK** wanders from note to note. **THIRDS** skips every other note, **STAIRS** climbs in groups of three, **BROKEN** plays broken chords.
+
+The **ARP 4/5** and **ARP 2 5/5** pages set the arpeggio of the chord played on the black keys.
 
 ### SPLIT: bass on the left, melody on the right
 
@@ -980,11 +1007,12 @@ Copying a clip also copies its sound. A PULSE clip only pastes onto PULSE. Names
 
 | Page | Settings |
 |---|---|
-| **PUNCH** 1/7 | the punch-ins on the keys (see below). KNOB 1 is the track's filter |
-| **FX** 2/7 | **DST** drive, **CHO**, **DLY** and **REV** the sends to the chorus, delay and reverb |
-| **TRANCE GATE** 3/7 | chops the track over 16 steps: **MODE** (GATE or STUT), **PAT** the pattern, **RATE** the speed, **DEPTH** the amount |
-| **INSERT** 4/7 | an effect of the track's own. **TYPE**: SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER or CHORUS. The three other knobs change with the effect |
-| **DRIVE** 5/7 | **DST**, the same drive as on the FX page, and **MIX**, the insert's balance |
+| **PUNCH** 1/9 | the punch-ins on the keys (see below). KNOB 1 is the track's filter |
+| **FX** 2/9 | **DST** drive, **CHO**, **DLY** and **REV** the sends to the chorus, delay and reverb |
+| **DIST** 3/9 | the drive in detail. **TYPE**: TAPE, TUBE, AMP or FUZZ. **DST** the amount, the same as on the FX page, **TONE** the tone, **MIX** the balance. The lows stay clean |
+| **TRANCE GATE** 7/9 | chops the track over 16 steps: **MODE** (GATE or STUT), **PAT** the pattern, **RATE** the speed, **DEPTH** the amount |
+| **INSERT** 8/9 | an effect of the track's own. **TYPE**: SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER or CHORUS. The three other knobs change with the effect |
+| **INSERT 2** 9/9 | **MIX** the insert's balance |
 
 Changing sound leaves the CHO, DLY and REV sends alone.
 
@@ -992,8 +1020,9 @@ Changing sound leaves the CHO, DLY and REV sends alone.
 
 All the tracks share them. Each track sets how much it sends.
 
-- **DLY** 6/7: **TIME** the time, **FDBK** the repeats, **TONE** the tone, **MIX** the level.
-- **REV/CHO** 7/7: **SIZE** the reverb's size, **DAMP** how much the highs are damped, **CHORUS** the chorus's speed, **DEPTH** its depth.
+- **CHORUS** 4/9: **TYPE** the character (WARM, WIDE, STRING or DETUNE), **RATE** the speed, **DEPTH** the depth, **TONE** the tone. DETUNE has no speed.
+- **DLY** 5/9: **TIME** the time, **FDBK** the repeats, **TONE** the tone, **MIX** the level.
+- **REVERB** 6/9: **SIZE** the size, **DAMP** how much the highs are damped.
 
 **Ping-pong delay**: turn TIME past the longest time. The setting is then called **PING** and the echoes move from one side to the other. Turn back for the normal delay.
 
@@ -1056,7 +1085,7 @@ The FM-1 holds **one project** at a time: each track's 16 patterns with their so
 
 NEW and LOAD ask for confirmation if you could lose something.
 
-**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B5.89 does not read projects from earlier versions. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN TO SAVE OVER IT**: only do it again if you want to replace it.
+**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B5.90 does not read projects from earlier versions. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN TO SAVE OVER IT**: only do it again if you want to replace it.
 
 ## Keeping several projects
 
@@ -1200,7 +1229,7 @@ The **Generators** tab writes patterns for the four tracks from a genre.
 | **MIDI 2** | **FX CH**, **DR MAP**, **REMOTE**, **LEARN CLEAR** |
 | **SYNC** | **SYNC**, **CLOCK OUT** |
 | **LOAD** | the processor's load, by track and by core |
-| **SYSTEM** | **VERSION** (0.9 B5.89, for example) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs |
+| **SYSTEM** | **VERSION** (0.9 B5.90, for example) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs |
 
 **Reading LOAD**: CORE 1 shows the average load and the highest since power-on, for example 71/93%. Past the mark, at 85%, LoVE cuts notes to avoid crackles. If that happens often, play fewer notes at once or remove some effects.
 
