@@ -439,7 +439,7 @@ Page **OMNI** :
 
 - **GROUP** (KNOB 1) choisit la famille, **BANK** (KNOB 2) la banque dans la famille : 65 suites d'accords fixes, et USER, la vôtre. Chaque famille se rouvre sur la banque où vous l'avez laissée.
 - OMNI éteint, KNOB 1 affiche **OMNI OFF** ; à droite, il l'allume. Pour l'éteindre : <kbd>SEL</kbd> tenu + <kbd>OCT+</kbd>.
-- De gauche à droite : cinq noires pour la **suite A** (quatre accords, puis celui qui relance), quatre pour la **suite B**, la dixième pour une **surprise**, la onzième pour l'accord qui relance B. CLASSIC a ses propres accords : F, C, G, Dm, Am, Em, G7, E7, D7, A7, Bb (en do).
+- De gauche à droite : cinq noires pour la **suite A** (quatre accords, puis celui qui relance), quatre pour la **suite B**, la dixième pour une **surprise**. Aucun accord n'est en double ; la onzième noire ne joue rien : un clavier de 25 touches n'en a que dix. CLASSIC a ses propres accords : F, C, G, Dm, Am, Em, G7, E7, D7, A7 (en do).
 - **AUTO** joue la suite tout seul, un accord par demi-mesure, 1, 2 ou 4 mesures. Une noire : la suite repart de là. La noire allumée encore : elle s'arrête.
 - **HOLD** : l'accord continue après le lâcher, jusqu'au suivant.
 
@@ -922,7 +922,7 @@ Dans la couche : KNOB 1 le filtre de la piste (gauche passe-bas, droite passe-ha
 <p class="path"><span class="pl">Y ALLER</span><kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> un cran à droite, <kbd>SELECT</kbd> un cran : <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Sauvegarder à la main** : <kbd>SAVE</kbd> tenu 1 s, seul (tapé, il reste LAUNCH) ; ou page **PROJECT**, KNOB 1 **SAVE** ; KNOB 2 **NEW** (un projet vide), KNOB 3 **LOAD** (le projet sauvegardé). NEW et LOAD demandent une confirmation si quelque chose serait perdu. Les raccourcis <kbd>HOME</kbd> tenu + touche n'existent plus.
-- **Un projet d'un autre format** (écrit par une version plus récente, ou d'avant la 0.9 B5.86) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version qui l'a écrit pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
+- **Un projet d'un autre format** (écrit par une version plus récente, ou d'avant la 0.9 B5.89) n'est pas lu, mais il est gardé : l'écran dit **PROJECT NOT READ: KEPT**, la sauvegarde automatique ne l'écrase pas, et <kbd>SAVE</kbd> tenu demande une deuxième fois (**AGAIN TO SAVE OVER IT**). Remettez la version qui l'a écrit pour le retrouver. Cette protection existe depuis la 0.9 B5.78 : une version d'avant peut encore l'écraser.
 
 ## Le gestionnaire de projets (éditeur web) <b class="st ok">DISPONIBLE</b>
 

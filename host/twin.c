@@ -4512,8 +4512,9 @@ static void sc_omniauto(void)
     seq_clear(&Q, 1); om_set(OMV_AUTO, OA_HALF); tapkey(1); wait_ms(1200); int c0 = om_cur; tap(B_PLAY); wait_ms(200); EXPECT(om_cur == c0 && om_heard() == 4 && au.on == 1 && au.at == SEQ_BAR / 2, "PLAY: button %d (%d), next at %u", om_cur, c0, (unsigned)au.at);
     wait_ms(900); EXPECT(om_cur != c0 && om_heard() == 4, "1/2: button %d", om_cur); wait_ms(500); tapkey(1 + 0 * c0); wait_ms(100); EXPECT(au.on, "AUTO: another button ended it"); wait_ms(420); tapkey(1); EXPECT(!om_heard() && !au.on, "ended: %d", om_heard()); tap(B_PLAY); wait_ms(200);
     /* LOOP 16, then the surprise, the tenth button: back to the first */
-    om_set(OMV_LOOP, 2); { int a = 0, seen = 0; for (int i = 0; i < 17; i++) { seen |= 1 << omni_at(a); a = omni_step(a, 2); } EXPECT(seen == 0x5FF, "LOOP 16: %x", seen); }
+    om_set(OMV_LOOP, 2); { int a = 0, seen = 0; for (int i = 0; i < 17; i++) { seen |= 1 << omni_at(a); a = omni_step(a, 2); } EXPECT(seen == 0x1FF, "LOOP 16: %x", seen); }
     tapkey(22); EXPECT(om_cur == 9 && om_heard() == 4, "the surprise: %d", om_cur); wait_ms(1000); EXPECT(om_cur == 0, "then: %d", om_cur); wait_ms(300); tapkey(1); wait_ms(100); EXPECT(!om_heard(), "left on: %d", om_heard());
+    tapkey(25); wait_ms(100); EXPECT(!om_heard(), "the eleventh black key plays %d notes", om_heard());
 }
 #undef PADN
 #undef SAID
