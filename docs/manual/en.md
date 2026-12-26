@@ -439,7 +439,7 @@ Play a **black key**: the chord. Play the **white keys**: its notes, higher and 
 
 - **GROUP** (KNOB 1) picks the family, **BANK** (KNOB 2) the bank in the family: 65 fixed chord progressions, and USER, your own. Each family opens again on the bank you left it on.
 - With OMNI off, KNOB 1 shows **OMNI OFF**; to the right, it turns it on. To turn it off: <kbd>SEL</kbd> held + <kbd>OCT+</kbd>.
-- Left to right: five black keys for **progression A** (four chords, then the one that turns it round), four for **progression B**, the tenth for a **surprise**, the eleventh for the chord that turns B round. CLASSIC has chords of its own: F, C, G, Dm, Am, Em, G7, E7, D7, A7, Bb (in C).
+- Left to right: five black keys for **progression A** (four chords, then the one that turns it round), four for **progression B**, the tenth for a **surprise**. No chord comes twice; the eleventh black key plays nothing: a 25-key keyboard has only ten. CLASSIC has chords of its own: F, C, G, Dm, Am, Em, G7, E7, D7, A7 (in C).
 - **AUTO** plays the progression by itself, a chord every half bar, 1, 2 or 4 bars. A black key: it goes on from there. The lit black key again: it stops.
 - **HOLD**: the chord goes on after you let go, until the next one.
 
@@ -922,7 +922,7 @@ In the layer: KNOB 1 the track's filter (left low-pass, right high-pass; the mas
 <p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> one notch right, <kbd>SELECT</kbd> one notch: <b>PROJECT</b> <i>KNOB 1 SAVE, 2 NEW, 3 LOAD</i></p>
 
 - **Saving by hand**: <kbd>SAVE</kbd> held 1 s, alone (tapped, it stays LAUNCH); or page **PROJECT**, KNOB 1 **SAVE**; KNOB 2 **NEW** (an empty project), KNOB 3 **LOAD** (the saved project). NEW and LOAD ask for confirmation when something would be lost. The <kbd>HOME</kbd> held + key shortcuts are gone.
-- **A project in another format** (written by a newer version, or from before 0.9 B5.86) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put back the version that wrote it to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
+- **A project in another format** (written by a newer version, or from before 0.9 B5.89) is not read, but it is kept: the screen says **PROJECT NOT READ: KEPT**, the autosave does not write over it, and <kbd>SAVE</kbd> held asks a second time (**AGAIN TO SAVE OVER IT**). Put back the version that wrote it to find it again. This protection is there since 0.9 B5.78: an earlier version can still write over it.
 
 ## The project manager (web editor) <b class="st ok">AVAILABLE</b>
 

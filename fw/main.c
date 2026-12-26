@@ -3109,9 +3109,9 @@ static uint8_t om_kept[OMNI_BYTES], om_undo;                   /* OMNI: the sett
 static uint8_t om_key[3];                                     /* HALO's key, scale and pitch as last played */
 static const char *const OM_FN[OF_N] = { "OFF", "SNAP", "WHITE" };
 static const char *const OM_AN[OA_N] = { "OFF", "1/2", "1BAR", "2BAR", "4BAR" };
-static uint32_t om_down;                                      /* OMNI: the chord buttons down (the keys' 0..10, MIDI's, the pads') */
+static uint32_t om_down;                                      /* OMNI: the chord buttons down (the keys' 0..9, MIDI's, the pads') */
 static uint16_t om_marks;                                     /* OMNI: the white keys to land on (om_changed), lit a third */
-static const uint8_t OM_BLACK[OMNI_BTN] = { 1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25 };   /* each button's black key */
+static const uint8_t OM_BLACK[OMNI_BTN] = { 1, 3, 5, 8, 10, 13, 15, 17, 20, 22 };   /* each button's black key */
 static uint8_t grp_last[16];
 COLD static int om_omni(void) { return om[OMV_MODE] == OM_OMNI; }
 COLD static int om_page(int pg) { return pg >= PG_OMNI && pg <= PG_SPLIT2; }
