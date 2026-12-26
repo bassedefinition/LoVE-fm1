@@ -51,6 +51,7 @@ enum { OC_MAJ, OC_MIN, OC_SUS2, OC_SUS4, OC_ADD9, OC_6, OC_M6, OC_7, OC_MAJ7, OC
 enum { OMV_MODE,
        SPV_HOLD, SPV_POINT, SPV_XPOINT, SPV_FOLLOW, SPV_DROP, SPV_EPIC, SPV_LEVEL, SPV_ACID,   /* POINT: a note, the FM-1's; XPOINT: a MIDI keyboard's */
        OMV_HOLD, OMV_SUS, OMV_RING, OMV_LEVEL, OMV_ACID, OMV_BANK, OMV_AUTO, OMV_LOOP, OMV_UBASE,   /* RING: 0 RING 1 FOLLOW; AUTO: OA_*; LOOP: 0 four chords, 1 eight, 2 sixteen; UBASE: the bank USER was copied from, whose scale and kind it keeps */
+       OMV_HMODE, OMV_HRATE, OMV_HSIZE, OMV_HRHY, OMV_HGATE, OMV_HSWING, OMV_HACC, OMV_HVARY, OMV_HHOLD, OMV_HMOVE, OMV_HDBL, OMV_HLOCK,   /* HARP, the white keys' arpeggiator (harp.h); LOCK: on the tempo's grid always, a new chord starts it over; 0: from the key, on its own */
        OMV_PADS, OMNI_BYTES = OMV_PADS + OMNI_BTN };                                        /* PADS: USER's chords, OMNI_CH */
 enum { OA_OFF, OA_HALF, OA_1, OA_2, OA_4, OA_N };           /* AUTO: a chord lasts half a bar, 1, 2, 4 bars */
 #define OMNI_FM1 53                               /* where a keyboard's chords and notes start: the FM-1's first key, */
@@ -78,6 +79,8 @@ int omni_tonic(int bank, int scale, int key);     /* what a chord's root counts 
 int omni_button(int n, int first);                /* a black key's chord 0..9, -1 a white key or the FM-1's eleventh black one */
 int omni_chord(int root, int type, uint8_t *out); /* the bass (C2..B2) and the three notes (F#3..F4), lowest first: 4 */
 int omni_find(int root, uint32_t up);             /* the type of a chord over root whose notes above the bass are the pitch classes up, -1 */
+int omni_string_no(int n, int first, int oct);    /* a white key's string: 0 the keyboard's first, three to an octave */
+int omni_string_note(int root, int type, int s);  /* the note of the string s */
 int omni_string(int root, int type, int n, int first, int oct);   /* the note a white key n plays, -1 a black key */
 /* AUTO's walk: a place 0..15 (0-7 the progression A twice, the second time to its fifth chord; 8-15 B twice), 16 the surprise */
 int omni_pos(int btn);

@@ -382,7 +382,7 @@ static void graph_arp(const ui_view *v, uint16_t c)
         int x = 6 + i * 14 + i / 4 * 4;
         if (v->arp_seq[i] == 255) { rect(x, oy + 85, 8, 1, C_DIM); continue; }
         int y = oy + 80 - v->arp_seq[i] * 60 / 100;
-        rect(x, y, 8, 6, c);
+        rect(x, y, 8, 6, (v->arp_soft >> i) & 1u ? scale565(c, 3, 5) : c);
     }
 }
 /* (LoVE 5.69, Loup: "on sait où on en est dans les pages") the button's pages as GLO > MIX's rows: the one shown lit and

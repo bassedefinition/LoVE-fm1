@@ -16,7 +16,7 @@ for f in engine/fm6_patches.c hal/fm1/irq.c hal/fm1/board.c hal/fm1/cpu1.c hal/f
 done
 # what runs seldom, or once a screen: the smallest (3.1.6: the room for the visualiser; LoVE 2026-12-19/20: store arp midi slice seq, the
 # room the ACID release fade and SAT took; 2026-12-21: the USB driver, 56 B)
-for f in engine/slice_scan.c engine/slice.c seq/seq.c app/store.c app/arp.c app/midi.c app/pool.c app/fonts.c app/presets.c app/preset_data.c app/legacyflash.c app/usersnd.c \
+for f in engine/slice_scan.c engine/slice.c seq/seq.c app/store.c app/arp.c app/harp.c app/midi.c app/pool.c app/fonts.c app/presets.c app/preset_data.c app/legacyflash.c app/usersnd.c \
          app/xbank.c app/engdesc.c app/project.c app/gfx.c app/vis.c app/ui.c app/edproto.c app/love_pads.c hal/fm1/usb.c; do
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Oz/') -c $f -o $O/o/$(basename $f .c).o
 done

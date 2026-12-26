@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The key, scales and chords (harmony.h). Written for this project, after the behaviour SLOOP's guide describes. */
 #include "harmony.h"
+#include "harp.h"
 
 const char *const harm_scale_name[SCALE_N] = { "CHROM", "MAJ", "MIN", "DOR", "MIX", "PENTA", "MPENTA", "HARM", "PHRY", "LYD",
                                                "LOC", "MEL", "BLUES", "WHOLE", "DIMHW", "DIMWH" };
@@ -247,12 +248,14 @@ void omni_copy(uint8_t *o)
     for (int i = 0; i < OMNI_BTN; i++) o[OMV_PADS + i] = (uint8_t)omni_ch(o, i);
     o[OMV_UBASE] = (uint8_t)b; o[OMV_BANK] = (uint8_t)NBANK;
 }
-static const uint8_t OMNI0[OMV_PADS] = { OM_OFF, 0, 60, 60, OF_WHITE, 1, 0, 70, 0, 0, 30, 0, 70, 0, 0, OA_OFF, 1, 0 };
-static const uint8_t OMNI_MAX[OMV_PADS] = { OM_OMNI, 1, 78, 108, OF_N - 1, 3, 1, 100, 1, 1, 100, 1, 100, 1, NBANK, OA_N - 1, 2, NBANK - 1 };
+static const uint8_t OMNI0[OMV_PADS] = { OM_OFF, 0, 60, 60, OF_WHITE, 1, 0, 70, 0, 0, 30, 0, 70, 0, 0, OA_OFF, 1, 0,
+                                          AM_OFF, 5, 6, 0, 70, 0, 50, 0, 0, 0, HD_OFF, 1 };
+static const uint8_t OMNI_MAX[OMV_PADS] = { OM_OMNI, 1, 78, 108, OF_N - 1, 3, 1, 100, 1, 1, 100, 1, 100, 1, NBANK, OA_N - 1, 2, NBANK - 1,
+                                             HM_N - 1, HR_N - 1, HARP_KEYS, HY_N - 1, 100, 100, 100, 100, 1, HV_N - 1, HD_N - 1, 1 };
 void omni_default(uint8_t *o) { for (int i = 0; i < OMV_PADS; i++) o[i] = OMNI0[i]; for (int i = 0; i < OMNI_BTN; i++) o[OMV_PADS + i] = BANK[0].ch[i]; }
 void omni_check(uint8_t *o)
 {
-    for (int i = 0; i < OMV_PADS; i++) if (o[i] > OMNI_MAX[i] || (i == SPV_POINT && o[i] < 54) || (i == SPV_XPOINT && o[i] < 24)) o[i] = OMNI0[i];
+    for (int i = 0; i < OMV_PADS; i++) if (o[i] > OMNI_MAX[i] || (i == SPV_POINT && o[i] < 54) || (i == SPV_XPOINT && o[i] < 24) || (i == OMV_HSIZE && o[i] < 2) || (i == OMV_HGATE && o[i] < 5)) o[i] = OMNI0[i];
     for (int i = 0; i < OMNI_BTN; i++) if (o[OMV_PADS + i] >= 12 * OC_N) o[OMV_PADS + i] = BANK[o[OMV_UBASE]].ch[i];
 }
 int omni_minor(int scale)
@@ -295,14 +298,18 @@ int omni_find(int root, uint32_t up)
     }
     return -1;
 }
+int omni_string_no(int n, int first, int oct) { return whites(n) - whites(first) + 3 * oct; }
 int omni_string(int root, int type, int n, int first, int oct)
 {
-    if (n < 0 || n > 127 || WHITE_AT[n % 12] < 0) return -1;
-    int s = whites(n) - whites(first), k = s >= 0 ? s / 3 : -((2 - s) / 3);
+    return n < 0 || n > 127 || WHITE_AT[n % 12] < 0 ? -1 : omni_string_note(root, type, omni_string_no(n, first, oct));
+}
+int omni_string_note(int root, int type, int s)
+{
+    int k = s >= 0 ? s / 3 : -((2 - s) / 3);
     uint8_t o[3];
     for (int i = 0; i < 3; i++) o[i] = (uint8_t)fold(root + PLUCK[type][i], 42);
     sort(o, 3);                                           /* (rising, whatever the chord: the Omnichord's strings) */
-    int x = o[s - 3 * k] + 12 * (k + oct);
+    int x = o[s - 3 * k] + 12 * k;
     while (x > 108) x -= 12;
     while (x < 24) x += 12;
     return x;

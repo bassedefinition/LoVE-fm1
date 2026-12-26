@@ -5,7 +5,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 42u                              /* one more at each change of these bytes. A file of another version is refused
+#define PVERSION 43u                              /* one more at each change of these bytes. A file of another version is refused
                                                    * (LoVE, Loup 2026-12-23: a clean firmware first; to 5.80 all since 1 were read).
                                                    * The numbers in the comments below: the version that brought each part */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */

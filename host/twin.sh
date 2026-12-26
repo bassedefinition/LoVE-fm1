@@ -34,6 +34,7 @@ run midiimp midiimp -                    # 3.4.0, Sam: notes from the editor (a 
 run arpall arpall -                      # 3.4.2, issue #22: ARP on every synth track, stopped and playing
 run omni omni -                          # (LoVE, Loup) HALO's OMNI: black keys chords, white keys notes, by keys, MIDI and pads, recorded, saved
 run omnisplit omnisplit -                # (LoVE, Loup) SPLIT, and nothing of one mode in the other
+run omniharp omniharp -                # (LoVE, Loup) OMNI's HARP: the white keys arpeggiated, over AUTO, recorded, during a save
 run omniauto omniauto -                  # (LoVE, Loup) OMNI's banks of progressions, AUTO in time, recorded, left to the clip
 run haloadsr haloadsr -                  # (Loup) HALO: ENV, its ADSR in real times over the sound's own, the curve wherever it is moved from
 run halomute halomute -                  # (Loup, 5.81) HALO heard on one key: ARP, ATK at the top, OMNI with no chord yet

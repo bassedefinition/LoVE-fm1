@@ -141,7 +141,7 @@ def ccmap(lang):
                                                  ["122", F("HOLD : l’accord (OMNI) ou la basse (SPLIT) continue", "HOLD: the chord (OMNI) or the bass (SPLIT) goes on")],
                                                  ["123 · 124", F("OMNI : MINOR · 7TH, tant que le pad est tenu ; SPLIT : DROP · EPIC", "OMNI: MINOR · 7TH, while the pad is held; SPLIT: DROP · EPIC")],
                                                  ["125", F("OMNI : AUTO, la suite se joue seule ; SPLIT : FOLLOW (OFF, SNAP, WHITE)", "OMNI: AUTO, the progression plays by itself; SPLIT: FOLLOW (OFF, SNAP, WHITE)")],
-                                                 ["126 · 127", F("ARP de HALO · ACID suit l’accord ou la basse", "HALO’s ARP · ACID follows the chord or the bass")],
+                                                 ["126 · 127", F("ARP de HALO (en OMNI : HARP, l’arpégiateur des touches blanches) · ACID suit l’accord ou la basse", "HALO’s ARP (on OMNI: HARP, the white keys’ arpeggiator) · ACID follows the chord or the bass")],
                                                  [f"53 {to} 79", F("punch-ins, actifs tant que le pad est tenu. La force de frappe dose LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG et PAN", "punch-ins, while the pad is held; how hard it is hit doses LP, HP, PHONE, CRUSH, ALIAS, ECHO, WOBBL, OCT+, FLANG and PAN, the others are always whole")]])
          + F("<h2>Les punch-ins, note par note</h2>", "<h2>The punch-ins, note by note</h2>") + '<div class="punch">' + "".join(f"<span>{n} · {p}</span>" for n, p in pk) + "</div>")
     out.append(("ch-love", F("Les pads, canal 15", "The pads, channel 15"), b))
