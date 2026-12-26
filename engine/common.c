@@ -14,3 +14,7 @@ GB_SMALL void gb_tables_init(void)
     }
 }
 __attribute__((noinline)) float gb_flush(float x) { return (x < GB_TINY && x > -GB_TINY) ? 0.0f : x; }
+/* (engine.h) */
+__attribute__((noinline)) float gb_exp2(float x) { return gb_exp2f(x); }
+__attribute__((noinline)) float gb_dbx(float db) { return gb_exp2(db * 0.16609640f); }
+__attribute__((noinline)) float gb_sin1(float t) { return gb_sin_turn(t); }

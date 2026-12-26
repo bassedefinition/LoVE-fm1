@@ -16,7 +16,7 @@
 static __attribute__((noinline)) void rd(const int16_t *b, uint32_t i, float g, float *l, float *r) { float x, y; dl_read(b, i, &x, &y); *l = x * g; *r = y * g; }
 GB_INLINE int16_t s16(float x) { x = gb_clampf(x, -1.0f, 1.0f) * 32767.0f; return (int16_t)(int32_t)x; }
 GB_INLINE float f16(int16_t v) { return (float)v * (1.0f / 32767.0f); }
-GB_INLINE float tanpi(float x) { x = gb_minf(x, 0.47f); float c = gb_sin_turn(0.5f * x + 0.25f); return gb_sin_turn(0.5f * x) / (c > 1e-4f ? c : 1e-4f); }
+GB_INLINE float tanpi(float x) { x = gb_minf(x, 0.47f); float c = gb_sin1(0.5f * x + 0.25f); return gb_sin1(0.5f * x) / (c > 1e-4f ? c : 1e-4f); }
 
 /* a state-variable filter (zero-delay feedback): the coefficients once a block */
 typedef struct { float a1, a2, a3, k; } svfc;
@@ -45,7 +45,7 @@ __attribute__((noinline)) void gb_svf_dj(float *l, float *r, float x, float *st,
     float a = gb_absf(x);
     if (a < 1e-4f) { st[0] = st[1] = st[2] = st[3] = 0.0f; return; }
     float mix = gb_minf(a * 20.0f, 1.0f);
-    float fc = x < 0.0f ? 20000.0f * gb_exp2f(9.5f * x) : 20.0f * gb_exp2f(9.5f * x);   /* 28 Hz .. off .. 14 kHz */
+    float fc = x < 0.0f ? 20000.0f * gb_exp2(9.5f * x) : 20.0f * gb_exp2(9.5f * x);   /* 28 Hz .. off .. 14 kHz */
     svfc c = svf_c(fc, q);
     if (x < 0.0f) {
         for (int n = 0; n < GB_BLOCK; n++) { float y = svf_lp(&c, st, l[n]); l[n] += (y - l[n]) * mix; }
@@ -65,7 +65,7 @@ void master_init(gb_sound *s, int16_t *mem)
     s->du_seed = 0x2545F491u;
     s->pk.fx = s->pk.want = -1;
     s->hist = mem; s->modl = mem ? mem + GB_HIST : 0; s->cho = mem ? mem + GB_HIST + 2 * GB_MODL : 0;
-    s->cho_depth = 0.5f; s->cho_rate = 0.6f; s->flt_q = 0.75f;
+    s->cho_depth = 0.5f; s->cho_rate = 0.6f; s->cho_tone = 0.7f; s->flt_q = 0.75f;
     s->tx[0] = 0; s->tx[1] = 64; s->tx[2] = 0; s->tx[3] = 40; s->tx[4] = 2; s->tx[5] = 0; s->tx[6] = 0;   /* (TEXTURE as SLOOP starts it) */
     if (mem) memset(mem, 0, sizeof(int16_t) * GB_PUNCH_MEM);
 }
@@ -82,7 +82,7 @@ GB_SMALL void snd_panic(gb_sound *s)
     snd_all_off(s);
     fix_sm(&s->master, 0.2f); fix_sm(&s->dly_time, 11025.0f); fix_sm(&s->mfilt, 0.0f); fix_sm(&s->throw_dly, 0.0f); fix_sm(&s->throw_rev, 0.0f);
     fix_f(&s->dly_fb, 0.4f); fix_f(&s->dly_damp, 0.3f); fix_f(&s->rev_fb, 0.82f); fix_f(&s->rev_damp, 0.35f); fix_f(&s->dly_mix, 1.0f);
-    fix_f(&s->cho_ph, 0.0f); fix_f(&s->cho_depth, 0.5f); fix_f(&s->cho_rate, 0.6f); fix_f(&s->du_ph, 0.0f); fix_f(&s->dust, 0.0f); fix_f(&s->duck, 0.0f);
+    fix_f(&s->cho_ph, 0.0f); fix_f(&s->cho_ph2, 0.0f); fix_f(&s->cho_dep, 0.0f); fix_f(&s->cho_w, 0.0f); fix_f(&s->cho_tone, 0.7f); fix_f(&s->cho_depth, 0.5f); fix_f(&s->cho_rate, 0.6f); fix_f(&s->du_ph, 0.0f); fix_f(&s->dust, 0.0f); fix_f(&s->duck, 0.0f);
     fix_f(&s->duck_pos, 1e8f); fix_f(&s->beat, GB_SR * 0.5f); fix_f(&s->flt_q, 0.75f); fix_f(&s->pk.saved_time, 11025.0f);
     if (bad_f(s->grid)) s->grid = -1.0f;
     for (int t = 0; t < GB_NTRACK; t++) {
@@ -103,6 +103,7 @@ GB_SMALL void snd_panic(gb_sound *s)
 states:
     memset(s->rev_lp, 0, sizeof s->rev_lp);
     s->dly_lp[0] = s->dly_lp[1] = 0.0f; s->lim_gain = 1.0f; s->lim_env = 0.0f;
+    memset(s->cho_st, 0, sizeof s->cho_st); memset(s->cho_d, 0, sizeof s->cho_d); memset(s->cho_g, 0, sizeof s->cho_g);
     s->mono_lp = 0.0f; memset(s->send_hp, 0, sizeof s->send_hp); s->glue_env = 0.0f; s->glue_gain = 1.0f; memset(s->col_st, 0, sizeof s->col_st); s->od_x[0] = s->od_x[1] = 0.0f;
     memset(s->lc, 0, sizeof s->lc); memset(s->mfilt_st, 0, sizeof s->mfilt_st);
     s->du_hold[0] = s->du_hold[1] = s->du_lp[0] = s->du_lp[1] = 0.0f; s->du_click = 0.0f;
@@ -114,29 +115,75 @@ states:
 void snd_punch_hit(gb_sound *s, int fx, float force) { if (fx >= 0) s->pk.force = force; s->pk.want = (int8_t)(fx >= 0 && fx < PK_N ? fx : -1); }
 void snd_punch(gb_sound *s, int fx) { snd_punch_hit(s, fx, 1.0f); }
 
-/* ---------------------------------------------------------------- the chorus: two taps swaying ~0.6 Hz around
- * 13 ms, left and right a quarter turn apart (a send: what goes in comes out wet only) */
+/* ---------------------------------------------------------------- the chorus (LoVE, Loup 2026-12-26: "un peu de la bouillie";
+ * was one tap a side on a slow sine, the lows in, its detune growing with RATE). A send: what goes in comes out wet only.
+ * Four taps on one line, the first two on the left, the others on the right; a type says where they are and how loud:
+ *   WARM    a tap a side on a triangle, the two sides opposed: the detune is steady, a synth's of 1982
+ *   WIDE    the two opposed taps on both sides, the other side's turned over: wide with little movement
+ *   STRING  four taps apart in time on two LFOs, a slow and a quick one: a string machine's ensemble
+ *   DETUNE  the left a little higher, the right a little lower, for good: no wave at all (RATE does nothing)
+ * DEPTH is a detune, 1 .. 25 cents, whatever RATE (the sweep gets shorter as it goes faster: never sea-sick). Its lows are cut
+ * (here and in send_lowcut: 12 dB/oct), TONE takes its highs, 1.2 .. 19 kHz; the taps read between samples by a cubic */
+#define CHO_W 1100.0f                     /* DETUNE's window: 25 ms */
+static float tri(float t) { t -= (float)(int)t; return t < 0.25f ? 4.0f * t : t < 0.75f ? 2.0f - 4.0f * t : 4.0f * t - 4.0f; }
+__attribute__((noinline)) GB_SMALL static void cho_taps(gb_sound *s, float *d, float *g)
+{
+    float x = gb_clampf(s->cho_depth, 0.0f, 1.0f), r = (1.0f + 24.0f * x * x) * 0.000578f;   /* (the detune: a ratio - 1) */
+    float hz = gb_clampf(s->cho_rate, 0.05f, 10.0f), dep = gb_minf(r * GB_SR / (4.0f * hz), 400.0f);
+    int ty = s->cho_cur;
+    s->cho_dep += (dep - s->cho_dep) * 0.02f; dep = s->cho_dep;
+    s->cho_ph += ty == GB_CHO_DETUNE ? r * (GB_BLOCK / CHO_W) : hz * (GB_BLOCK * GB_ISR); s->cho_ph -= (float)(int)s->cho_ph;
+    s->cho_ph2 += 5.7f * (GB_BLOCK * GB_ISR); s->cho_ph2 -= (float)(int)s->cho_ph2;
+    for (int i = 0; i < 4; i++) {
+        float p = s->cho_ph;
+        if (ty == GB_CHO_DETUNE) {
+            p += i & 1 ? 0.5f : 0.0f; p -= (float)(int)p;
+            d[i] = 200.0f + CHO_W * (i < 2 ? 1.0f - p : p); g[i] = 1.8f * gb_sin1(0.5f * p);
+        } else if (ty == GB_CHO_STRING) {
+            static const float AT[4] = { 0.0f, 0.5f, 0.27f, 0.81f }, MS[4] = { 330.0f, 540.0f, 410.0f, 620.0f };
+            d[i] = MS[i] + 0.6f * dep * (1.0f + gb_sin1(p + AT[i])) + r * 300.0f * gb_sin1(s->cho_ph2 + AT[i]); g[i] = 1.4f;
+        } else {
+            d[i] = (ty == GB_CHO_WIDE ? 260.0f : 130.0f) + dep * (1.0f + tri(p + (i & 2 ? 0.5f : 0.0f)));
+            g[i] = i & 1 ? 0.0f : ty == GB_CHO_WIDE ? 1.8f : 2.0f;
+        }
+    }
+}
 void chorus_block(gb_sound *s, const float *in, float *ml, float *mr)
 {
     if (!s->cho) return;
-    uint32_t p0 = s->cho_pos;
-    for (int n = 0; n < GB_BLOCK; n++) s->cho[(p0 + (uint32_t)n) & (GB_CHO - 1u)] = s16(in[n]);
-    float ph = s->cho_ph, dep = 40.0f + 200.0f * gb_clampf(s->cho_depth, 0.0f, 1.0f);
-    float d0l = 573.0f + dep * gb_sin_turn(ph), d0r = 573.0f + dep * gb_sin_turn(ph + 0.25f);
-    ph += gb_clampf(s->cho_rate, 0.05f, 10.0f) * (float)GB_BLOCK * GB_ISR; ph -= ph >= 1.0f ? 1.0f : 0.0f;
-    float d1l = 573.0f + dep * gb_sin_turn(ph), d1r = 573.0f + dep * gb_sin_turn(ph + 0.25f);
-    for (int n = 0; n < GB_BLOCK; n++) {
-        float u = (float)n * (1.0f / GB_BLOCK);
-        for (int c = 0; c < 2; c++) {
-            float d = c ? d0r + (d1r - d0r) * u : d0l + (d1l - d0l) * u;
-            float r = (float)(p0 + (uint32_t)n) - d;
-            int32_t i = (int32_t)r; if ((float)i > r) i--;
-            float f = r - (float)i; uint32_t a = (uint32_t)i & (GB_CHO - 1u), z = (a + 1u) & (GB_CHO - 1u);
-            float x0 = f16(s->cho[a]), y = (x0 + (f16(s->cho[z]) - x0) * f) * 0.8f;
-            if (c) mr[n] += y; else ml[n] += y;
+    const uint32_t p0 = s->cho_pos, m = GB_CHO - 1u;
+    float k = 1.0f - gb_exp2(-GB_TWO_PI * 1.442695f * GB_ISR * 1200.0f * gb_exp2(4.0f * gb_clampf(s->cho_tone, 0.0f, 1.0f)));
+    float h = s->cho_st[0], a1 = s->cho_st[1], a2 = s->cho_st[2];
+    for (int n = 0; n < GB_BLOCK; n++) {                               /* (at half its level: four tracks at full fit) */
+        float x = in[n] * 0.5f + GB_BIAS;
+        h += (x - h) * 0.0253f; a1 += (x - h - a1) * k; a2 += (a1 - a2) * k;
+        s->cho[p0 + (uint32_t)n] = s16(a2);
+    }
+    s->cho_st[0] = gb_flush(h); s->cho_st[1] = gb_flush(a1); s->cho_st[2] = gb_flush(a2);
+    float d[4], g[4], w[2][GB_BLOCK];
+    memset(w, 0, sizeof w);
+    int same = s->cho_cur == s->cho_type;
+    if (!same && s->cho_w <= 0.0f) { s->cho_cur = s->cho_type; same = 1; for (int i = 0; i < 4; i++) s->cho_d[i] = 0.0f; }
+    s->cho_w = gb_clampf(s->cho_w + (same ? 0.1f : -0.1f), 0.0f, 1.0f);   /* (another type: down and up again, 30 ms) */
+    cho_taps(s, d, g);
+    for (int i = 0; i < 4; i++) {
+        float g1 = g[i] * s->cho_w, dd = d[i] - s->cho_d[i], c = s->cho_d[i], lv = s->cho_g[i], *o = w[i >> 1];
+        if (gb_absf(dd) > 60.0f) { c = d[i]; dd = 0.0f; }              /* (DETUNE's turn, silent there; the first block) */
+        s->cho_d[i] = d[i]; s->cho_g[i] = g1;
+        if (lv == 0.0f && g1 == 0.0f) continue;
+        dd *= 1.0f / GB_BLOCK; g1 = (g1 - lv) * (1.0f / GB_BLOCK); lv *= 1.0f / 32767.0f; g1 *= 1.0f / 32767.0f;
+        for (int n = 0; n < GB_BLOCK; n++) {
+            c += dd; lv += g1;
+            int32_t t = (int32_t)c; float f = 1.0f - (c - (float)t);   /* (between the sample t + 1 ago and the one t ago) */
+            uint32_t q = p0 + GB_CHO + (uint32_t)n - (uint32_t)t;
+            float x0 = s->cho[(q - 2u) & m], x1 = s->cho[(q - 1u) & m], x2 = s->cho[q & m], x3 = s->cho[(q + 1u) & m];
+            float b = x2 - x0, e = x1 - x2;
+            o[n] += lv * (x1 + 0.5f * f * (b + f * (2.0f * x0 - 5.0f * x1 + 4.0f * x2 - x3 + f * (3.0f * e + x3 - x0))));
         }
     }
-    s->cho_ph = ph; s->cho_pos = (p0 + GB_BLOCK) & (GB_CHO - 1u);
+    const float cross = s->cho_cur == GB_CHO_WIDE ? 0.6f : 0.0f;
+    for (int n = 0; n < GB_BLOCK; n++) { ml[n] += w[0][n] - cross * w[1][n]; mr[n] += w[1][n] - cross * w[0][n]; }
+    s->cho_pos = (p0 + GB_BLOCK) & m;
 }
 
 /* ---------------------------------------------------------------- DUST */
@@ -146,8 +193,8 @@ static void dust_block(gb_sound *s, float *ml, float *mr)
     if (d < 0.004f) return;
     float drive = 1.0f + 3.0f * d, out_g = (1.0f + d) / drive;
     float inc = 1.0f - 0.75f * d;                                       /* the rate: 1 .. 1/4 */
-    float lv = gb_exp2f(15.0f - 7.0f * d), ilv = 1.0f / lv;            /* 2^15 .. 2^8 levels */
-    float fc = 16000.0f * gb_exp2f(-2.4f * d), a = 1.0f - gb_exp2f(-GB_TWO_PI * fc * GB_ISR * 1.442695f);
+    float lv = gb_exp2(15.0f - 7.0f * d), ilv = 1.0f / lv;            /* 2^15 .. 2^8 levels */
+    float fc = 16000.0f * gb_exp2(-2.4f * d), a = 1.0f - gb_exp2(-GB_TWO_PI * fc * GB_ISR * 1.442695f);
     float hiss = s->playing ? 0.004f * d : 0.0f;
     uint32_t crackle = s->playing ? (uint32_t)(d * 5.0f * GB_ISR * 4294967296.0f) : 0u;   /* ~5 a second at full */
     float ph = s->du_ph, h0 = s->du_hold[0], h1 = s->du_hold[1], lp0 = s->du_lp[0], lp1 = s->du_lp[1], ck = s->du_click;

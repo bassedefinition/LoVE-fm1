@@ -88,7 +88,7 @@ static float seg_frames(const gb_sound *s, const float *q, int k)  /* a segment'
     return gb_time_ms((float)v) * (0.001f * GB_SR);
 }
 /* 99 % of the way in n frames: the factor a frame */
-static float seg_k(float n) { return n < 1.0f ? 0.0f : gb_exp2f(-6.6365f / n); }   /* e^(-4.6 / n) */
+static float seg_k(float n) { return n < 1.0f ? 0.0f : gb_exp2(-6.6365f / n); }   /* e^(-4.6 / n) */
 static int track_voices(const gb_sound *s, int t);
 /* (LoVE, Loup: "sans escaliers ... beaucoup d'escaliers a neutraliser sur les differents instruments") the knobs
  * that move a playing sound, glided: each block 1/7.4 of the way to the patch's value (a time constant of 7.3 ms,
@@ -133,7 +133,7 @@ GB_SMALL static void tracks_tick(gb_sound *s)
         case 2: l = 2.0f * ph - 1.0f; break;
         case 3: l = ph < 0.5f ? 1.0f : -1.0f; break;
         case 4: l = k->lfo_rnd; break;
-        default: l = gb_sin_turn(ph); break;
+        default: l = gb_sin1(ph); break;
         }
         if (gb_pv(q, SP_LPOL)) l = 0.5f * (l + 1.0f);
         if (k->lfo_fade < 1.0f) {
@@ -158,6 +158,7 @@ GB_SMALL void snd_init(gb_sound *s, int16_t *fx_mem, int16_t *punch_mem)
         sm_init(&k->send_dly, 0.0f, 20.0f);
         sm_init(&k->send_rev, 0.0f, 20.0f);
         sm_init(&k->send_cho, 0.0f, 20.0f);
+        k->dst_type = k->dst_cur = GB_DST_TUBE; k->dst_tone = 64; k->dst_mix = 127;
         sm_init(&k->filt, 0.0f, 40.0f);
         sm_init(&k->lcut, 0.0f, 40.0f);
         k->mono_cur = -1; k->lfo_fade = 1.0f; k->wheel = 1.0f; k->last_pitch = -1.0f;
@@ -285,7 +286,7 @@ GB_SMALL static void voice_go(gb_sound *s, int i, int fresh, gb_owner o, int t, 
     v->owner = o; v->age = s->next_age++;
     v->vel = vel; v->fine = fine; v->penv = 1.0f; v->eg = EG_ATT;
     v->pitch_tgt = (float)note;
-    float gn = (p->gain > 0.0f ? p->gain : 1.0f) * gb_db(0.5f * (float)gb_pv(p->p, SP_TRIM));
+    float gn = (p->gain > 0.0f ? p->gain : 1.0f) * gb_dbx(0.5f * (float)gb_pv(p->p, SP_TRIM));
     v->pan_l = v->pan_r = 0.70710678f * gn;                            /* (a part is mono, as SLOOP's) */
     if (fresh) v->level = 1.0f;
     v->others = 0;
@@ -693,13 +694,8 @@ GB_INLINE float dist_q(float a, float b)              /* the curve's mean betwee
     float sm = a + b;
     return 0.5f * sm - sm * (a * a + b * b) * (1.0f / 27.0f);
 }
-GB_INLINE float dist_adaa(float x, float *xp)
+__attribute__((noinline)) GB_SMALL static float dist_knee(float x, float p)
 {
-    float p = *xp;
-    *xp = x;
-    if (gb_absf(x) <= 1.5f && gb_absf(p) <= 1.5f) return dist_q(x, p);
-    if (x > 1.5f && p > 1.5f) return 1.0f;
-    if (x < -1.5f && p < -1.5f) return -1.0f;
     /* across a knee: the mean over each piece (-1 below, the curve, +1 above), weighted by its length; every
      * length >= 0, so nothing cancels however near the knee the two inputs are */
     float lo = gb_minf(x, p), hi = gb_maxf(x, p), sum = 0.0f, len = 0.0f;
@@ -709,20 +705,72 @@ GB_INLINE float dist_adaa(float x, float *xp)
     if (hi > 1.5f) { float l = hi - gb_maxf(lo, 1.5f); sum += l; len += l; }
     return len > 0.0f ? sum / len : gb_softclip(x);
 }
-GB_HOT static void dist_block(float *l, float *r, float v, float *st)
+GB_INLINE float dist_adaa(float x, float *xp)
 {
-    float g = gb_exp2f(v * (3.0f / 127.0f)), mk = 1.0f / (1.0f + (g - 1.0f) * 0.35f), bias = 0.12f;
-    float c0 = gb_softclip(bias), a = 0.0028f;                         /* (~20 Hz) */
-    float hl = st[0], hr = st[1], dl = st[2], dr = st[3], pl = st[4], pr = st[5];
-    if (pl == 0.0f && pr == 0.0f) pl = pr = bias;                      /* (its first block: silence before it) */
+    float p = *xp;
+    *xp = x;
+    if (gb_absf(x) <= 1.5f && gb_absf(p) <= 1.5f) return dist_q(x, p);
+    if (x > 1.5f && p > 1.5f) return 1.0f;
+    if (x < -1.5f && p < -1.5f) return -1.0f;
+    return dist_knee(x, p);
+}
+/* (LoVE, Loup 2026-12-26: "un peu de la bouillie") DIST, on every track, PULSE too. What made it a mush: the whole sound into one
+ * curve, so the lows chopped the rest. Now the lows go round it, clean (less and less as it goes up, `keep` left at the top),
+ * the rest is brightened, driven, then dulled again. A type is a row: */
+typedef struct { float low, keep, pf, pre, db, bias, db2, lp, ref, trim; } dst_type;
+static const dst_type DST[GB_DST_N] = {
+    /* the lows' pole, what is left of them; the highs' pole, their push; the gain at the top (dB), the bias, the second
+     * stage's gain (dB); the tone (Hz); the level its loudness is held at, a trim at the top (dB) */
+    [GB_DST_TAPE] = { 0.0085f, 0.5f, 0.35f, 1.2f, 24.0f, 0.04f, 0.0f,  9000.0f, 0.12f, 2.0f },   /* round: the highs give way first */
+    [GB_DST_TUBE] = { 0.0140f, 0.4f, 0.20f, 0.5f, 30.0f, 0.45f, 0.0f, 11000.0f, 0.12f, 1.0f },   /* warm, lopsided: the octave above */
+    [GB_DST_AMP]  = { 0.0420f, 0.4f, 0.10f, 0.8f, 30.0f, 0.20f, 9.0f,  4800.0f, 0.12f, 0.0f },   /* two stages into a speaker: the middle */
+    [GB_DST_FUZZ] = { 0.0200f, 0.3f, 0.10f, 0.6f, 40.0f, 0.30f, 14.0f, 8000.0f, 0.12f, 0.5f },   /* nearly a square */
+};
+/* one value through a type at DST v (0..127), for the screen's picture (in the flash window) */
+__attribute__((section(".xtext.dist"), noinline)) GB_SMALL float dist_curve(int type, float v, float x)
+{
+    const dst_type *d = &DST[type]; float n = v * (1.0f / 127.0f), b = d->bias * n, y = gb_softclip(x * gb_exp2(d->db * n * (1.5f - 0.5f * n) * 0.16609640f) + b);
+    return d->db2 > 0.0f ? gb_softclip(y * gb_exp2(d->db2 * n * 0.16609640f) - b) : y;
+}
+GB_HOT __attribute__((noinline)) static void dist_side(const dst_type *d, float *x, float *st, const float *c)
+{
+    const float keep = c[0], g = c[1], bias = c[2], g2 = c[3], o = c[4], k = c[5], w1 = c[7]; float w = c[6];
+    float lo = st[0], e = st[1], p1 = st[2], p2 = st[3], dc = st[4], y1 = st[5], y2 = st[6];
     for (int n = 0; n < GB_BLOCK; n++) {
-        hl += (l[n] - hl) * a; hr += (r[n] - hr) * a;
-        float yl = (dist_adaa((l[n] - hl) * g + bias, &pl) - c0) * mk;
-        float yr = (dist_adaa((r[n] - hr) * g + bias, &pr) - c0) * mk;
-        dl += (yl - dl) * (1.0f / 512.0f); dr += (yr - dr) * (1.0f / 512.0f);
-        l[n] = yl - dl; r[n] = yr - dr;
+        float v = x[n] + GB_BIAS;
+        lo += (v - lo) * d->low;
+        float q = lo * keep, u = v - q;
+        e += (u - e) * d->pf;
+        float y = dist_adaa((u + (u - e) * d->pre) * g + bias, &p1);
+        if (g2 > 0.0f) y = dist_adaa(y * g2 - bias, &p2);
+        dc += (y - dc) * (1.0f / 512.0f);
+        y1 += ((y - dc) * o - y1) * k; y2 += (y1 - y2) * k;
+        w += w1;
+        x[n] += (q + y2 - x[n]) * w;
     }
-    st[0] = gb_flush(hl); st[1] = gb_flush(hr); st[2] = gb_flush(dl); st[3] = gb_flush(dr); st[4] = pl; st[5] = pr;
+    st[0] = gb_flush(lo); st[1] = gb_flush(e); st[2] = p1; st[3] = p2; st[4] = gb_flush(dc); st[5] = gb_flush(y1); st[6] = gb_flush(y2);
+}
+__attribute__((noinline)) GB_SMALL static void dist_block(gb_track *t, float *l, float *r, float v)
+{
+    if (t->dst_type != t->dst_cur && t->dst_w <= 0.0f) { t->dst_cur = t->dst_type < GB_DST_N ? t->dst_type : 0; memset(t->dist_st, 0, sizeof t->dist_st); t->dst_k = 0.0f; }
+    const dst_type *d = &DST[t->dst_cur];
+    float n = v * (1.0f / 127.0f), g = gb_dbx(d->db * n * (1.5f - 0.5f * n));
+    /* what is heard of it: MIX, all of it from DRIVE 8 up; another type: down to nothing first */
+    float w = t->dst_type != t->dst_cur ? 0.0f : (float)t->dst_mix * (1.0f / 127.0f) * gb_minf(v * 0.125f, 1.0f), dw = gb_clampf(w - t->dst_w, -0.1f, 0.1f);
+    float hz = gb_minf(d->lp * gb_exp2(((float)t->dst_tone - 64.0f) * (1.0f / 24.0f)), 18000.0f);
+    float k = 1.0f - gb_exp2(-GB_TWO_PI * 1.442695f * GB_ISR * hz);
+    t->dst_k = t->dst_k <= 0.0f ? k : t->dst_k + (k - t->dst_k) * 0.135f;
+    float g2 = d->db2 > 0.0f ? gb_dbx(d->db2 * n) : 0.0f, ref = gb_softclip(d->ref * g);
+    if (g2 > 0.0f) ref = gb_softclip(ref * g2);
+    float c[8] = { 1.0f - (1.0f - d->keep) * n, g, d->bias * n, g2, gb_softclip(d->ref) / ref * gb_dbx(d->trim * n), t->dst_k, t->dst_w, dw * (1.0f / GB_BLOCK) };
+    /* (a track in mono, ACID, most of DUST: one side worked out, the other the same) */
+    float *st = t->dist_st, df = 0.0f; int mono = 1;
+    for (int i = 0; i < 7; i++) df = gb_maxf(df, gb_absf(st[i] - st[7 + i]));
+    if (df > 1e-5f) mono = 0;
+    for (int i = 0; mono && i < GB_BLOCK; i++) if (l[i] != r[i]) mono = 0;
+    dist_side(d, l, st, c);
+    if (mono) { memcpy(r, l, sizeof(float) * GB_BLOCK); memcpy(st + 7, st, sizeof(float) * 7); } else dist_side(d, r, st + 7, c);
+    t->dst_w = gb_absf(w - t->dst_w - dw) < 1e-6f ? w : t->dst_w + dw;
 }
 static float duck_gain(const gb_sound *s, float pos)
 {
@@ -782,8 +830,8 @@ __attribute__((noinline)) GB_SMALL static void color_block(gb_sound *s, float *l
     }
     if (!on) { s->col_st[0] = s->col_st[1] = s->col_st[2] = s->col_st[3] = 0.0f; s->od_x[0] = s->od_x[1] = 0.0f; return; }
     /* the gains for this block (the values glide a block at a time: steps of a fraction of a dB) */
-    float lo = gb_db(-6.0f * v[0]), hi = gb_db(6.0f * v[0]), sh = gb_db(6.0f * v[1]) - 1.0f;
-    float g = gb_db(18.0f * v[2]), mk = gb_db(-13.5f * v[2]), w = gb_minf(v[2] * 8.0f, 1.0f);
+    float lo = gb_dbx(-6.0f * v[0]), hi = gb_dbx(6.0f * v[0]), sh = gb_dbx(6.0f * v[1]) - 1.0f;
+    float g = gb_dbx(18.0f * v[2]), mk = gb_dbx(-13.5f * v[2]), w = gb_minf(v[2] * 8.0f, 1.0f);
     for (int ch = 0; ch < 2; ch++) {
         float *x = ch ? r : l, tp = s->col_st[ch], sp = s->col_st[2 + ch], xp = s->od_x[ch];
         for (int n = 0; n < GB_BLOCK; n++) {
@@ -839,7 +887,7 @@ static void glue_block(gb_sound *s, float *ml, float *mr, const float *xl, const
     if (s->glue > 0.0f && pk > 1e-5f) {
         float thr_db = -24.0f * s->glue, lv_db = 6.0206f * fm_log2f(pk), over = lv_db - thr_db;
         float db = 6.0f * s->glue - (over > 0.0f ? 0.5f * over : 0.0f);          /* 2:1, then +6 dB at full made up */
-        want = gb_exp2f(db * (1.0f / 6.0206f));
+        want = gb_exp2(db * (1.0f / 6.0206f));
     }
     float g0 = s->glue_gain, g1 = g0 + (want - g0) * 0.5f, dg = (g1 - g0) * (1.0f / GB_BLOCK);
     for (int n = 0; n < GB_BLOCK; n++) { g0 += dg; ml[n] *= g0; mr[n] *= g0; }
@@ -875,7 +923,7 @@ GB_HOT __attribute__((noinline)) static void strip_pre(gb_sound *s, gb_bus *b, c
     if (run) {
         float dv = k->ks[KS_DIST];
         tfx_slicer(s, t, tl, tr);
-        if (dv > 0.0f && k->patch.engine != ENG_DRUM) dist_block(tl, tr, dv, k->dist_st);
+        if (dv > 0.0f || k->dst_w > 0.0f) dist_block(k, tl, tr, dv);
         tfx_insert(s, t, tl, tr);
         if (gb_absf(k->filt.cur + sf * GB_BLOCK) > 1e-4f) gb_svf_dj(tl, tr, k->filt.cur + sf * GB_BLOCK, k->filt_st, s->flt_q);
         if (k->lcut.cur + su * GB_BLOCK > 1e-4f) gb_svf_dj(tl, tr, k->lcut.cur + su * GB_BLOCK, k->lcut_st, s->flt_q);
@@ -942,15 +990,16 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
             if (thd0 > 0.0f || thd1 > 0.0f) { ds += (1.0f - ds) * thd0; ds1 += (1.0f - ds1) * thd1; }
             if (thr0 > 0.0f || thr1 > 0.0f) { rs += (1.0f - rs) * thr0; rs1 += (1.0f - rs1) * thr1; }
             float dsd = (ds1 - ds) * (1.0f / GB_BLOCK), dsr = (rs1 - rs) * (1.0f / GB_BLOCK);
-            float gl = lv0 * gb_sin_turn(0.25f + pn0 * 0.25f), gr = lv0 * gb_sin_turn(pn0 * 0.25f);
-            float dgl = (lv1 * gb_sin_turn(0.25f + pn1 * 0.25f) - gl) * (1.0f / GB_BLOCK);
-            float dgr = (lv1 * gb_sin_turn(pn1 * 0.25f) - gr) * (1.0f / GB_BLOCK);
+            float gl = lv0 * gb_sin1(0.25f + pn0 * 0.25f), gr = lv0 * gb_sin1(pn0 * 0.25f);
+            float dgl = (lv1 * gb_sin1(0.25f + pn1 * 0.25f) - gl) * (1.0f / GB_BLOCK);
+            float dgr = (lv1 * gb_sin1(pn1 * 0.25f) - gr) * (1.0f / GB_BLOCK);
             float *tl = trk_l[t], *tr = trk_r[t];
             /* in three short loops rather than one long one: few pointers each, nothing spilled (16 registers) */
             float *sl_ = ml, *sr_ = mr;
             if (glue_on && ((s->glue_excl >> t) & 1u)) { sl_ = xl; sr_ = xr; x_any = 1; }
+            float dg = 1.0f - 0.15f * k->send_cho.cur, ddg = -0.15f * sc;   /* (LoVE: CHO up, the dry 1.4 dB down: about as loud, the bass kept) */
             GB_UNROLL4
-            for (int n = 0; n < GB_BLOCK; n++) { gl += dgl; gr += dgr; tl[n] *= gl; tr[n] *= gr; sl_[n] += tl[n]; sr_[n] += tr[n]; }
+            for (int n = 0; n < GB_BLOCK; n++) { gl += dgl; gr += dgr; tl[n] *= gl; tr[n] *= gr; dg += ddg; sl_[n] += tl[n] * dg; sr_[n] += tr[n] * dg; }
             { float pk = gb_maxf(gb_absf(tl[0]), gb_absf(tr[0])); for (int n = 8; n < GB_BLOCK; n += 8) pk = gb_maxf(pk, gb_maxf(gb_absf(tl[n]), gb_absf(tr[n]))); if (pk > k->meter) k->meter = pk; }
             if (ds > 0.0f || dsd != 0.0f) {
                 GB_UNROLL4
@@ -972,7 +1021,8 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
     }
     sm_end(&s->throw_dly, std_); sm_end(&s->throw_rev, str_);
     if (glue_on) glue_block(s, ml, mr, xl, xr, x_any);
-    send_lowcut(rl, rr, cl, s->send_hp, cho_any || s->cho_ph != 0.0f);
+    if (cho_any) s->cho_run = 48; else if (s->cho_run) s->cho_run--;      /* (its line empties in 32 blocks: then it rests) */
+    send_lowcut(rl, rr, cl, s->send_hp, s->cho_run);
     float dry_l[GB_BLOCK], dry_r[GB_BLOCK];
     texture_mix(s, ml, mr, duck0, duck1);                              /* (the bed, dry) */
     master_pre(s, ml, mr, dl, dr, rl, rr, dry_l, dry_r);
@@ -986,7 +1036,7 @@ GB_HOT void snd_mix(gb_sound *s, gb_bus *b, const gb_bus *other, int32_t *out)
     tracks_tick(s);                                                    /* the tracks' parts for the next block */
     if (!par || (gb_par_wait && gb_par_wait() != 0)) rev_job_run(&rj);
     if (rj.on) fx_rev_add(rj.ev, rj.od, ml, mr);
-    if (cho_any || s->cho_ph != 0.0f) chorus_block(s, cl, ml, mr);   /* (once started it runs on: its tail) */
+    if (s->cho_run) chorus_block(s, cl, ml, mr);
     master_post(s, ml, mr, dry_l, dry_r);
     mono_lows(ml, mr, &s->mono_lp);
     color_block(s, ml, mr);

@@ -249,6 +249,8 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   /* MIXER, SETTINGS */
   await tab('mixer'); await shot('mixer');
   await pg.evaluate(() => homeSet(43, 77)); await pg.waitForTimeout(400); check(await pg.evaluate(() => HOME.r[32 + 10 + 1] === 77), 'MIXER: DLY MIX set');
+  await pg.evaluate(async () => { await homeSet(50, 2); await homeSet(53 + 3 * 3, 3); }); await pg.waitForTimeout(300);
+  check(await pg.evaluate(() => MIX.cho[0].get() === 2 && MIX.dst.find(d => d.id === 62).k.get() === 3), 'MIXER: CHORUS STRING, PULSE DIST FUZZ set and read back');
   await tab('settings'); await shot('settings');
   /* 3.3.6: REC when the track changes: STOP by default, KEEP from the editor, read back */
   const rk = await pg.evaluate(async () => { await homeRead(); const c = SET.ctl.find(x => x.id === 49); const v0 = c.s.value; await homeSet(49, 1); const v1 = c.s.value; await homeSet(49, 0); return [v0, v1, c.s.value].join(','); });

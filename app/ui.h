@@ -92,7 +92,7 @@ typedef struct {
                                                    the sheet open (page_name its title) */
     const char *pad_names[16];                     /* (LoVE) PULSE: each cell's name, as it plays now (KICK, SNARE, U5) */
     uint16_t pad_mute;                             /* the drum sounds muted (bit = pad) */
-    uint8_t shape_kind, shape_a, shape_b;           /* (LoVE) a sound's picture: 1 its filter (a cutoff, b resonance), 2 its envelope (a attack, b decay); 0..100 */
+    uint8_t shape_kind, shape_a, shape_b;           /* (LoVE) a sound's picture: 1 its filter (a cutoff, b resonance), 2 its envelope (a attack, b decay); 0..100; 3: DIST's, CHORUS's (ev: two curves, 0..92 high) */
     uint8_t ld[8];                                 /* (LoVE) MENU > LOAD: % of a half, DUST HALO ACID PULSE's voices, the rest, core 1 (mean), core 2 (255 off), core 1's worst */
     uint8_t shape_c;                               /* (LoVE) the drawn sound's 3rd value: the filter's TYPE 0..6, the envelope's CURVE 0..100 */
     uint8_t pad_lvl[16]; int8_t pad_pan[16];       /* (LoVE) ARP on the drums: MIXER level, PAN; FILTERS TONE, RESO; ENVELOPES ATTACK, DECAY (0..100; 255 / -1: none) */

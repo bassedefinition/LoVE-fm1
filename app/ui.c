@@ -584,6 +584,17 @@ static void graph_lfo(const ui_view *v, uint16_t c)
     }
     stroke2(h, 112, 8, yb, c);
 }
+/* (LoVE, Loup 2026-12-26) DIST: the wave that comes out, over the one that went in; CHORUS: where its left and its right go */
+static void graph_two(const ui_view *v, uint16_t c)
+{
+    if (!gfx_visible(0, Y_GRAPH, GFX_W, H_GRAPH)) return;
+    int yb = Y_GRAPH + 108;
+    rect(8, yb - 46, 224, 1, C_LINE);
+    for (int g = 1; g >= 0; g--) {
+        const uint8_t *h = v->ev[g]; uint16_t col = g ? gfx_mix(BG, c, 15u) : c;
+        for (int k = 0; k < 112; k++) { int p = h[k ? k - 1 : 0], n = h[k], t = p > n ? p : n, b = p < n ? p : n; rect(8 + 2 * k, yb - t, 2, t - b + 2, col); }
+    }
+}
 static void page_frame(const ui_view *v)
 {
     const char *msg = v->toast ? v->toast : v->info;
@@ -607,7 +618,7 @@ static void page_frame(const ui_view *v)
                 if (v->slc_mode && i == v->slc_at) rect(x, y0 + h + 4, 11, 3, WHITE);
             }
         break;
-    default: if (v->shape_kind) graph_drums(v, c); else graph_big(v); break;
+    default: if (v->shape_kind == 3) graph_two(v, c); else if (v->shape_kind) graph_drums(v, c); else graph_big(v); break;
     }
     if (!v->toast && !v->saving && v->info && v->page == UI_GENERIC && ws(v->info) > 232) long_info(v->info);
     draw_foot(v);

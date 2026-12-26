@@ -1412,6 +1412,34 @@ static void sc_levels(void)
 }
 /* the mix from the panel: each track chosen with ALGORITHM, its LEVEL (KNOB 2) to the end: which level moves */
 /* (5.47) what 5.36-5.46 had lost, back: GLO > MUTE (keys tapped), FX's sends and FILTER, PULSE's LFO SEL ARP shortcuts */
+/* (LoVE, Loup 2026-12-26) FX > DIST and FX > CHORUS: their knobs, heard on every track (PULSE too), kept with the project */
+static void sc_fxpages(void)
+{
+    boot_wait(); tap(B_HOME); wait_ms(200);
+    static const char *const T[4] = { "TAPE", "TUBE", "AMP", "FUZZ" }, *const C[4] = { "WARM", "WIDE", "STRING", "DETUNE" };
+    tap(B_FX); wait_ms(250); tap(B_FX); wait_ms(250); tap(B_FX); wait_ms(250); EXPECT(sticky == PG_DIST, "FX 3: not DIST (%d)", sticky);
+    turn(ENC_KNOB1, -4); wait_ms(200);
+    for (int i = 0; i < 4; i++) {
+        if (!i) { shot("dist-off"); turn(ENC_KNOB2, 60); wait_ms(200); EXPECT(base[trk][SP_DIST] > 0.4f, "DST did not turn"); }
+        EXPECT(S.trk[trk].dst_type == i && !strcmp(V.knob[0].value, T[i]), "TYPE %d: %s", i, V.knob[0].value);
+        char n[16]; snprintf(n, sizeof n, "dist-%s", T[i]); wait_ms(1200); shot(n); if (i < 3) turn(ENC_KNOB1, 1); wait_ms(200);
+    }
+    turn(ENC_KNOB3, -20); turn(ENC_KNOB4, -30); wait_ms(1500); shot("dist-tone-mix"); EXPECT(S.trk[trk].dst_tone < 64 && S.trk[trk].dst_mix < 127, "TONE, MIX");
+    int t0 = trk; while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
+    EXPECT(sticky == PG_DIST, "PULSE: DIST left (%d)", sticky); turn(ENC_KNOB2, 60); wait_ms(1500); shot("dist-pulse");
+    play_on(GB_OWNER(OWN_KEY, 0), trk, 0, 1.0f); wait_ms(60); EXPECT(S.trk[trk].dst_w > 0.9f, "PULSE: DIST not heard (%.2f)", S.trk[trk].dst_w);
+    for (int i = 0; i < 2 && sticky != PG_CHO; i++) { tap(B_FX); wait_ms(250); }   /* (another track: the first tap opens the page again) */
+    EXPECT(sticky == PG_CHO, "FX 4: not CHORUS (%d)", sticky);
+    for (int i = 0; i < 4; i++) {
+        EXPECT(S.cho_type == i && !strcmp(V.knob[0].value, C[i]), "CHORUS TYPE %d: %s", i, V.knob[0].value);
+        char n[16]; snprintf(n, sizeof n, "cho-%s", C[i]); wait_ms(1200); shot(n); if (i < 3) turn(ENC_KNOB1, 1); wait_ms(200);
+    }
+    turn(ENC_KNOB3, 20); turn(ENC_KNOB4, -20); wait_ms(200); EXPECT(S.cho_depth > 0.5f && fxv[5] < 90, "DEPTH, TONE");
+    tap(B_FX); wait_ms(1200); shot("dly"); tap(B_FX); wait_ms(1200); shot("reverb"); tap(B_FX); wait_ms(250); tap(B_FX); wait_ms(250); tap(B_FX); wait_ms(1200); shot("insert2"); EXPECT(sticky == PG_INSMIX, "FX 9: not INSERT 2 (%d)", sticky);
+    turn(ENC_KNOB1, -10); wait_ms(100); EXPECT(base[trk][SP_IMIX] < 1.0f, "INSERT 2: KNOB 1 is not MIX");
+    check_project_roundtrip("FXPAGES"); EXPECT(S.trk[t0].dst_type == 3 && S.trk[t0].dst_tone < 64 && S.trk[t0].dst_mix < 127 && fxv[4] == 3 && fxv[5] < 90, "not kept with the project");
+    uint8_t raw[4] = { 53, 0 }, rep[512]; uint32_t rn = 0; tw_ed(ED_HOME, raw, 2, rep, &rn, 2000); EXPECT(S.trk[0].dst_type == 0 && rep[32 + 21 + HS_N] == 3 && rep[32 + 21 + HS_N + 3] == 0, "editor: DIST's TYPE");
+}
 static void sc_kept(void)
 {
     boot_wait(); tap(B_HOME); wait_ms(200);
@@ -1426,7 +1454,7 @@ static void sc_kept(void)
     EXPECT(sticky == PG_FX, "FX tapped twice: not the sends (%d)", sticky);
     float c0 = S.trk[trk].send_cho.tgt; turn(ENC_KNOB2, 10); wait_ms(200); shot("fx-sends");
     EXPECT(S.trk[trk].send_cho.tgt > c0, "FX: KNOB 2 did not turn CHO");
-    tap(B_FX); wait_ms(250); EXPECT(sticky == PG_SLC, "FX 3rd tap: not TRANCE GATE (%d)", sticky);   /* (audit 5.48: FILT gone) */
+    tap(B_FX); wait_ms(250); EXPECT(sticky == PG_DIST, "FX 3rd tap: not DIST (%d)", sticky);
     tap(B_HOME); wait_ms(200);
     while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
     tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_KIT, "PULSE SEL: not KIT (%d)", sticky);   /* (5.54, Loup: SEL = the kit, EDIT = the sound) */
@@ -4738,7 +4766,7 @@ static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "cpubench", sc_cpubench }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
-    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "scenes", sc_scenes }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "halopre", sc_halopre } };
+    { "monkey", sc_monkey }, { "import", sc_import }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "levels", sc_levels }, { "mixui", sc_mixui }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "film", sc_film }, { "inst", sc_inst }, { "lowend", sc_lowend }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "scenes", sc_scenes }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "film2", sc_film2 }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "punch2", sc_punch2 }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "fxpages", sc_fxpages }, { "halopre", sc_halopre } };
 static void (*tw_sc)(void);
 static void *tw_script(void *arg)
 {
