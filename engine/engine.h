@@ -40,6 +40,8 @@ GB_INLINE float sm_step(const gb_smooth *s)
 }
 GB_INLINE void sm_end(gb_smooth *s, float step) { s->cur += step * (float)GB_BLOCK; if (gb_absf(s->tgt - s->cur) < 1e-7f) s->cur = s->tgt; }
 
+/* (LoVE) core/gb.h's gb_exp2f, gb_db, gb_sin_turn as one copy each, called (common.c): for what is worked out once a block, small */
+float gb_exp2(float x); float gb_dbx(float db); float gb_sin1(float t);
 /* ---- the sound of a track: SLOOP's sound model (docs/origin/SPEC-SON.md). Its values are SLOOP's track parameters
  * that make the sound, each kept normalised 0..1 over its range (gb_sp[], or the engine's own ed[] for E0..E7):
  * a value of SLOOP comes back exactly (gb_pv). Its presets, projects and user sounds load as they are. */
@@ -252,7 +254,10 @@ typedef struct {
     float att_inc, dec_k, rel_k, sus;       /* the envelope's steps this block (a sample's) */
     float last_pitch;                       /* POLY glide: from the last note played */
     uint8_t slide;                          /* the sequencer's slide into the next note (a glide without GLIDE) */
-    float dist_st[6];                       /* DIST: its low cut, its DC after the clip, its last input (ADAA), both sides */
+    /* (LoVE, Loup 2026-12-26) DIST (sound.c dist_block): its amount the sound's (SP_DIST), the rest the track's, as its sends */
+    uint8_t dst_type, dst_tone, dst_mix, dst_cur;   /* GB_DST_*, 0..127 (64: the type's own), 0..127; the type heard now */
+    float dst_w, dst_k;                     /* how much of it is heard, its tone's pole: both glide */
+    float dist_st[14];                      /* a side: the lows, the emphasis, the last inputs (ADAA), the DC, the tone (two poles) */
     uint8_t swing;                          /* the sequencer's swing on this track, its own + the global (0..100: the SLICER) */
     uint8_t fx_tail;                        /* blocks the INSERT runs on after the last voice (a flanger's feedback) */
     float meter;                            /* its peak after its level, falling (the web editor's meters) */
@@ -281,6 +286,9 @@ typedef struct {
     float force, amt;                       /* how hard it was hit, 0..1 (a pad's; the keys: 1), and that as it is followed */
 } gb_punch;
 
+enum { GB_DST_TAPE, GB_DST_TUBE, GB_DST_AMP, GB_DST_FUZZ, GB_DST_N };        /* DIST's types (sound.c) */
+float dist_curve(int type, float v, float x);
+enum { GB_CHO_WARM, GB_CHO_WIDE, GB_CHO_STRING, GB_CHO_DETUNE, GB_CHO_N };   /* the chorus's (master.c) */
 /* ---- the whole sound */
 typedef struct gb_sound {
     gb_voice v[GB_NVOICE + GB_NTAIL];
@@ -337,7 +345,10 @@ typedef struct gb_sound {
     gb_punch pk;
     int16_t *hist; uint32_t hist_pos; uint8_t hist_odd, hist_stop;   /* the mix's past, mono, half rate (REWIND) */
     int16_t *modl; uint32_t mod_pos;                   /* a short stereo line (FLANGER, WOBBLE, OCT UP) */
-    int16_t *cho; uint32_t cho_pos; float cho_ph;      /* the chorus (a send): its line, its LFO */
+    /* (LoVE, Loup 2026-12-26) the chorus (a send, master.c): its line; its two LFOs; the four taps' places and levels now */
+    int16_t *cho; uint32_t cho_pos; float cho_ph, cho_ph2, cho_d[4], cho_g[4], cho_dep, cho_st[3];
+    uint8_t cho_type, cho_cur, cho_run;                /* GB_CHO_*; the type heard now; blocks left to run with nothing in */
+    float cho_w, cho_tone;                             /* the fade from a type to another; its TONE 0..1 */
     float cho_depth;                                   /* 0..1 */
     float cho_rate, dly_mix;                           /* the chorus's rate (Hz); the echoes' level (1: as they come) */
     /* counters (shown in SYSTEM) */

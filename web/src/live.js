@@ -71,7 +71,7 @@ function mkStrip(t, full) {
   const dly = knob({ label: 'DLY', id: id + '.dly', color: TCOL[t], onChange: v => send(3, v) });
   const rev = knob({ label: 'REV', id: id + '.rev', color: TCOL[t], onChange: v => send(4, v) });
   const k1 = el('div', 'knobs'); k1.append(pan, flt); const k2 = el('div', 'knobs'); k2.append(cho, dly, rev);
-  let drv = null; if (full && t !== DRUM_T) { drv = knob({ label: 'DRIVE', id: id + '.drive', color: TCOL[t], onChange: v => send(8, v) }); k1.appendChild(drv); }
+  let drv = null; if (full) { drv = knob({ label: 'DST', id: id + '.drive', color: TCOL[t], onChange: v => send(8, v) }); k1.appendChild(drv); s.drv = drv; }
   const m = button('M', () => act(4, t, 6, LV && LV.t[t].mute ? 0 : 1), 'sm red', 'mute', id + '.mute');
   const so = button('S', () => act(4, t, 7, LV && LV.t[t].solo ? 0 : 1), 'sm grn', 'solo', id + '.solo');
   const ms = el('div', 'row'); ms.append(m, so);

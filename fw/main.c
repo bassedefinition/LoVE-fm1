@@ -178,6 +178,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
        PG_GROOVE,                                         /* (LoVE, Loup) PULSE: SEQ 3, each sound's own SWING (seq nsw) */
        PG_OMNI, PG_OMNI2, PG_OMNI3, PG_SPLIT, PG_SPLIT2,   /* (LoVE, Loup) HALO: SEL, its two split keyboards (app/harmony.h), each its own pages */
        PG_HADSR,                                          /* (LoVE, Loup) HALO: ENV, an ADSR over the sound's own envelope */
+       PG_DIST, PG_CHO,                                   /* (LoVE, Loup 2026-12-26) FX: the track's DIST, the chorus, a page each */
        PG_NPG };
 /* (4.0) each button's pages, in SLOOP 2.8.5's order: tapped again, the next; SELECT, the previous / next (it stops at
  * the ends). PG_PLAY (3.x's PLUS) is gone: its values went where SLOOP 2.8.5 has them (GLMOD to VOICE, TYPE to
@@ -185,7 +186,7 @@ enum { PG_TRACKS, PG_STEPS, PG_OSC, PG_FILTER, PG_VOICE, PG_ENV, PG_ENVDEST, PG_
 /* (LoVE 5.27, Loup: one button = one domain, no page reached two ways) SOUNDS only through PRESETS; SONG behind LAUNCH;
  * SYSTEM in the MENU only (GLO's is SYNC now); GLO > DRUMS gone (the mixer is HOME's) */
 static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2 },
-                     GRP_FX[7] = { PG_PUNCH, PG_FX, PG_SLC, PG_INS, PG_INSMIX, PG_FX2, PG_FX3 },   /* (audit 5.48, Loup: FILT gone, the track filter is PUNCH's KNOB 1) */   /* (5.47, Loup: the sends and FILTER back, as in 5.35; also on GLO's MIX) */
+                     GRP_FX[9] = { PG_PUNCH, PG_FX, PG_DIST, PG_CHO, PG_FX2, PG_FX3, PG_SLC, PG_INS, PG_INSMIX },   /* (LoVE, Loup 2026-12-26: the sends' page, then each of its four effects, in its order) */   /* (audit 5.48, Loup: FILT gone, the track filter is PUNCH's KNOB 1) */   /* (5.47, Loup: the sends and FILTER back, as in 5.35; also on GLO's MIX) */
                      GRP_LFO[3] = { PG_LFO, PG_LFO3, PG_LFODEST }, GRP_ENV[3] = { PG_HADSR, PG_ENV, PG_ENVDEST },   /* (LoVE, Loup 2026-12-24: HALO's ADSR first, then its MOTION VELO) */
                      GRP_SEL[7] = { PG_SEL, PG_SEL2, PG_OMNI, PG_OMNI2, PG_OMNI3, PG_SPLIT, PG_SPLIT2 }, GRP_ARP[2] = { PG_ARP, PG_ARP2 },
                      GRP_GLO[9] = { PG_MIX, PG_MUTE, PG_GLOBAL, PG_MASTER, PG_GLUE, PG_COLOR, PG_DUCK, PG_TEX1, PG_TEX2 },   /* (5.48, the controls map: DUCK TEXTURE from the MENU) */   /* (5.46, Loup: HOME's view kept as it was; the 4-track mix live on GLO; the mutes: GLO held) */
@@ -228,8 +229,8 @@ static void dk_shape(ui_view *v, const gb_patch *p, int n, int env)   /* the pic
 static int dpg(int pg) { for (int i = 0; i < DPG_N; i++) if (GRP_DSEQ[i] == pg) return i; return -1; }
 static const char *const PG_NAME[PG_NPG] = { "TRACKS", "GRID", "", "", "VOICE", "ENV", "ENV DEST", "FX", "KIT", "TEMPO", "SONG",
     "LFO", "SEL", "ARP", "LFO DEST", "MASTER", "PLUS", "ARP 2", "DLY", "SOUND", "SEL 2", "MIDI", "MIDI 2", "NOTES",
-    "LFO 2", "INSERT", "DRIVE", "TRANCE GATE", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REV/CHO", "REC",
-    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYNC", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SOURCE", "DUCK", "GLUE", "COLOUR", "HIT", "MIX", "FILTER", "AMP", "MIXER", "FILTERS", "ENVELOPES", "MUTE", "PUNCH", "MIX", "ROLL", "SWING", "OMNI", "OMNI 2", "OMNI 3", "SPLIT", "SPLIT 2", "ADSR" };
+    "LFO 2", "INSERT", "INSERT 2", "TRANCE GATE", "USER", "TEXTURE", "TEXTURE 2", "SONG", "SOUNDS", "REVERB", "REC",
+    "PATTERN", "FILTER", "VOICE 2", "FILTER", "SYNC", "DRUMS", "PRESETS", "PATTERNS", "TOOLS", "PROJECT", "SOURCE", "DUCK", "GLUE", "COLOUR", "HIT", "MIX", "FILTER", "AMP", "MIXER", "FILTERS", "ENVELOPES", "MUTE", "PUNCH", "MIX", "ROLL", "SWING", "OMNI", "OMNI 2", "OMNI 3", "SPLIT", "SPLIT 2", "ADSR", "DIST", "CHORUS" };
 /* the sound's pages (SLOOP's model, engine.h SP_*): EDIT 1/4 and 2/4 the engine's eight (its own names, engdesc.c),
  * 3/4 how it plays, 4/4 the rest; ENV, ENV DEST; LFO, its depths, its trigger */
 static const int8_t P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY[4] = { SP_FTYPE, SP_E4, SP_E5, SP_E7 },   /* (4.0: VOICE as 2.8.5; P_PLY: ANALOG's FILTER) */
@@ -247,7 +248,7 @@ static const int8_t P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_PLY
                     P_ENV[4] = { SP_ATK, SP_DEC, SP_SUS, SP_REL }, P_EDS[4] = { SP_EFLT, SP_EPIT, SP_ESHP, SP_ESYNC },
                     P_LFO[4] = { SP_LRATE, SP_LWAVE, SP_LPHASE, SP_LFADE }, P_LFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP },
                     P_LF3[4] = { SP_LSYNC, SP_LTRIG, SP_LPOL, -1 },   /* (4.0: LFO 2 as 2.8.5: SYNC TRIG POL) */ P_DRUM[4] = { SP_E0, SP_E1, SP_E2, SP_E3 },
-                    P_INS[4] = { SP_ITYPE, SP_IA, SP_IB, SP_IC }, P_INSMIX[4] = { -1, SP_IMIX, -1, -1 },
+                    P_INS[4] = { SP_ITYPE, SP_IA, SP_IB, SP_IC }, P_INSMIX[4] = { SP_IMIX, -1, -1, -1 },
                     P_SLC[4] = { SP_SLCR, SP_SLPAT, SP_SLRATE, SP_SLDEPTH };
 /* the track's own effects (the drum track's too): INSERT, its MIX, SLICER */
 #define FX_TRACK_PG(pg) ((pg) == PG_INS || (pg) == PG_INSMIX || (pg) == PG_SLC)
@@ -351,7 +352,7 @@ static const int8_t LOCKABLE[] = { SP_E4, SP_E5, SP_EFLT, SP_ATK, SP_DEC, SP_SUS
                                    SP_EPIT, SP_ESHP, SP_DIST, SP_LRATE, SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP, SP_GLIDE, SP_DETUNE,
                                    SP_IA, SP_IB, SP_IC, SP_IMIX, SP_SLCR, SP_SLPAT, SP_SLRATE, SP_SLDEPTH,
                                    SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT };
-static const int8_t DLOCKABLE[] = { SP_E1, SP_E2, SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT };   /* the drums: the kit's TUNE and DEC, the mix */
+static const int8_t DLOCKABLE[] = { SP_E1, SP_E2, SP_DIST, SEQ_LK_LEVEL, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT };   /* the drums: the kit's TUNE and DEC, the mix */
 static const char *const LK_NAME[7] = { "LEVEL", "PAN", "CHO", "DLY", "REV", "FILT", "LO CUT" };
 COLD static const pdesc *pdesc_of(int engine, int k);
 COLD static const char *lock_name(int k) { return k >= SEQ_LK_LEVEL && k < SEQ_LK_END ? LK_NAME[k - SEQ_LK_LEVEL] : pdesc_of(S.trk[trk].patch.engine, k)->name; }
@@ -415,12 +416,14 @@ COLD static void dly_turn(int d)            /* the times, then the same ones in 
     }
     if (to != t) { S.dly_pp = (uint8_t)(to >= NDIV); dly_div = to % NDIV; }
 }
-/* the delay's COLR and MIX, the reverb's DAMP, the chorus's rate: SLOOP's 0..127 (GLO > DLY, REV/CHO) */
-static uint8_t fxv[4] = { 70, 90, 60, 40 };
+/* the delay's COLR and MIX, the reverb's DAMP, the chorus's rate: SLOOP's 0..127 (FX > DLY, REVERB, CHORUS); (LoVE) its TYPE, TONE */
+static const uint8_t FXV0[PRJ_FXV] = { 70, 90, 60, 40, GB_CHO_WARM, 90 };
+static uint8_t fxv[PRJ_FXV] = { 70, 90, 60, 40, GB_CHO_WARM, 90 };
 static void fxv_apply(void)
 {
     S.dly_damp = 0.7f * (1.0f - (float)fxv[0] * (1.0f / 127.0f)); S.dly_mix = (float)fxv[1] * (1.0f / 90.0f);
     S.rev_damp = 0.75f * (float)fxv[2] * (1.0f / 127.0f); S.cho_rate = 0.6f * gb_exp2f(((float)fxv[3] - 40.0f) * (1.0f / 24.0f));
+    S.cho_type = fxv[4]; S.cho_tone = (float)fxv[5] * (1.0f / 127.0f);
 }
 /* each track's factory sound (presets.c); -1 none; -2 - k: preset k, since edited */
 static int preset_origin(int p) { return p >= 0 ? p : p <= -2 ? -p - 2 : -1; }
@@ -1058,7 +1061,8 @@ COLD static void new_project(int with_loop)
         solo[t] = 0;
     }
     S.dly_fb = 0.45f; S.rev_fb = 0.82f; S.dly_pp = 0; dly_div = 6;
-    { static const uint8_t FX0[4] = { 70, 90, 60, 40 }; for (int i = 0; i < 4; i++) fxv[i] = FX0[i]; fxv_apply(); }
+    memcpy(fxv, FXV0, sizeof fxv); fxv_apply();
+    for (int t = 0; t < GB_NTRACK; t++) { S.trk[t].dst_type = GB_DST_TUBE; S.trk[t].dst_tone = 64; S.trk[t].dst_mix = 127; }
     S.dust = 0.0f; S.duck = 0.0f; sm_set(&S.mfilt, 0.0f); S.pk_fade = 0; S.cho_depth = 0.5f;
     S.duck_len = 1; for (int t = 0; t < GB_NTRACK; t++) S.duck_trk[t] = 100;   /* (LoVE: DUCK a 1/8, every synth track) */
     S.glue = 0.0f; S.glue_excl = 0;                  /* (LoVE: GLUE off, every track in) */
@@ -1413,6 +1417,60 @@ COLD static void knob(ui_view *v, int i, const char *label, const char *val, int
     k->value[j] = 0;
 }
 COLD static void knob_n(ui_view *v, int i, const char *label, int val, int bar) { char b[12]; *put_u(b, (uint32_t)(val < 0 ? 0 : val)) = 0; knob(v, i, label, b, bar, 0); }
+/* (LoVE, Loup 2026-12-26: "les rendre paramétrables avec une page au moins chacun") FX > DIST: the track's own; FX > CHORUS: the one
+ * its four sends share. Their pictures (ui.h shape_kind 3) in ev */
+static const char *const N_DST[GB_DST_N] = { "TAPE", "TUBE", "AMP", "FUZZ" }, *const N_CHO[GB_CHO_N] = { "WARM", "WIDE", "STRING", "DETUNE" };
+COLD static uint8_t ev_y(float x) { x = 46.0f + 42.0f * x; return (uint8_t)(x < 0.0f ? 0 : x > 92.0f ? 92 : (int)(x + 0.5f)); }
+COLD __attribute__((noinline)) static void fx_view(ui_view *v, int pg)
+{
+    char b[12];
+    v->page = UI_GENERIC; v->shape_kind = 3;
+    if (pg == PG_DIST) {
+        const gb_track *k = &S.trk[trk]; int ty = k->dst_type, to = k->dst_tone * 100 / 127 - 50;
+        float dv = base[trk][SP_DIST], mx = (float)k->dst_mix * (1.0f / 127.0f), pk, y = 0.0f, o[112];
+        knob(v, 0, "TYPE", N_DST[ty], ty * 100 / (GB_DST_N - 1), 0);
+        knob_n(v, 1, "DST", (int)(dv * 100.0f + 0.5f), (int)(dv * 100.0f + 0.5f));
+        *put_i(b, to) = 0; knob(v, 2, "TONE", b, to + 50, 0);
+        knob_n(v, 3, "MIX", k->dst_mix * 100 / 127, k->dst_mix * 100 / 127);
+        float lp = 0.9f * gb_exp2(((float)k->dst_tone - 64.0f) * (1.0f / 24.0f)); lp = lp > 1.0f ? 1.0f : lp;
+        for (int i = -56; i < 112; i++) {                  /* two turns of a sine, once round before (TONE settled) */
+            y += (dist_curve(ty, dv * 127.0f, 0.12f * gb_sin1((float)(i + 70) * (1.0f / 56.0f))) - y) * lp;
+            if (i >= 0) o[i] = y;
+        }
+        float lo = 9.0f, hi = -9.0f; for (int i = 0; i < 112; i++) { if (o[i] < lo) lo = o[i]; if (o[i] > hi) hi = o[i]; }
+        pk = hi - lo > 1e-4f ? 2.0f / (hi - lo) : 0.0f;
+        if (dv <= 0.0f) mx = 0.0f;
+        for (int i = 0; i < 112; i++) {
+            float x = gb_sin1((float)(i + 14) * (1.0f / 56.0f));
+            v->ev[1][i] = ev_y(x); v->ev[0][i] = ev_y(x + ((o[i] - lo) * pk - 1.0f - x) * mx);
+        }
+        return;
+    }
+    int ty = fxv[4], cd = (int)(S.cho_depth * 100.0f + 0.5f), dt = ty == GB_CHO_DETUNE; float hz = S.cho_rate, a = 0.12f + 0.7f * S.cho_depth;
+    knob(v, 0, "TYPE", N_CHO[ty], ty * 100 / (GB_CHO_N - 1), 0);
+    char *q = put_u(b, (uint32_t)hz); *q++ = '.'; q = put_u(q, (uint32_t)(hz * 10.0f) % 10u); q = put_s(q, "HZ"); *q = 0;
+    knob(v, 1, "RATE", dt ? "--" : b, dt ? -1 : fxv[3] * 100 / 127, 0);   /* (DETUNE stands still) */
+    knob_n(v, 2, "DEPTH", cd, cd); knob_n(v, 3, "TONE", fxv[5] * 100 / 127, fxv[5] * 100 / 127);
+    for (int i = 0; i < 112; i++) {                        /* two seconds and a half */
+        float p = 0.25f + hz * (float)i * (2.5f / 112.0f), x; p -= (float)(int)p;
+        x = dt ? 1.0f : ty == GB_CHO_STRING ? 0.8f * gb_sin1(p) + 0.2f * gb_sin1((float)i * 0.127f) : p < 0.5f ? 4.0f * p - 1.0f : 3.0f - 4.0f * p;
+        float w = ty == GB_CHO_STRING ? 0.8f * gb_sin1(p + 0.27f) - 0.2f * gb_sin1((float)i * 0.127f) : -x;
+        v->ev[0][i] = ev_y(a * x); v->ev[1][i] = ev_y(a * w);
+    }
+}
+COLD static void set_param(int pi, int d);
+COLD __attribute__((noinline)) static void fx_turn(int pg, int kn, int d, int da)
+{
+    gb_track *k = &S.trk[trk]; uint8_t *p = 0; int hi = 127, by = da;
+    if (kn < 0) return;
+    if (pg == PG_DIST) {
+        if (kn == 1) { set_param(SP_DIST, da); return; }
+        p = kn == 0 ? &k->dst_type : kn == 2 ? &k->dst_tone : &k->dst_mix; if (!kn) { hi = GB_DST_N - 1; by = d; }
+    } else if (kn == 2) { S.cho_depth = clamp01(S.cho_depth + 0.01f * (float)da); return; }
+    else { p = kn == 0 ? &fxv[4] : kn == 1 ? &fxv[3] : &fxv[5]; if (!kn) { hi = GB_CHO_N - 1; by = d; } }
+    int x = *p + by; *p = (uint8_t)(x < 0 ? 0 : x > hi ? hi : x);
+    fxv_apply();
+}
 COLD static void tile(ui_view *v, int i, const char *text, int style, int flags, uint16_t col)
 {
     ui_tile *t = &v->tile[i];
@@ -2162,28 +2220,21 @@ COLD static void fill_view(ui_view *v)
             }
         } else if (pg == PG_FX) {                              /* the sends, as SLOOP's: DST CHO DLY REV */
             v->page = UI_FX;                                  /* (5.44: the sends on HOME's MIX) */
-            int dst = (int)(base[trk][is_drum(trk) ? SP_E3 : SP_DIST] * 100.0f + 0.5f);
+            int dst = (int)(base[trk][SP_DIST] * 100.0f + 0.5f);
             int cho = (int)(S.trk[trk].send_cho.tgt * 100.0f + 0.5f);   /* (5.47: the sends back, as 5.35) */
             knob_n(v, 0, "DST", dst, dst); knob_n(v, 1, "CHO", cho, cho);
             knob_n(v, 2, "DLY", v->send_dly, v->send_dly); knob_n(v, 3, "REV", v->send_rev, v->send_rev);
-        } else if (pg == PG_INSMIX) {                          /* (5.48, the controls map) FX > DRIVE: the track's DST, its insert's MIX (was INSERT 2) */
-            v->page = UI_GENERIC;
-            int dst = (int)(base[trk][is_drum(trk) ? SP_E3 : SP_DIST] * 100.0f + 0.5f);
-            knob_n(v, 0, "DST", dst, dst);
-            param_text(b, q->engine, SP_IMIX, base[trk][SP_IMIX]); knob(v, 1, "MIX", b, param_bar(q->engine, SP_IMIX, base[trk][SP_IMIX]), 0);
-            v->knob[2].label = 0; v->knob[3].label = 0;
-        } else if (pg == PG_FX2) {
+        } else if (pg == PG_DIST || pg == PG_CHO) fx_view(v, pg);
+        else if (pg == PG_FX2) {
             v->page = UI_FX;
             int dr = dly_real();
             knob(v, 0, S.dly_pp ? "PING" : "TIME", dr < 0 ? "1/32." : DIV[dr].name, ((dr < 0 ? 0 : dr) + NDIV * S.dly_pp) * 100 / (2 * NDIV - 1), 0);   /* past 1/4.: the same times, PING-PONG */
             knob_n(v, 1, "FDBK", v->dly_fb, v->dly_fb);
             knob_n(v, 2, "TONE", fxv[0] * 100 / 127, fxv[0] * 100 / 127); knob_n(v, 3, "MIX", fxv[1] * 100 / 127, fxv[1] * 100 / 127);
-        } else if (pg == PG_FX3) {                                /* the reverb's SIZE and DAMP, the chorus's rate and depth */
+        } else if (pg == PG_FX3) {                                /* the reverb's SIZE and DAMP */
             v->page = UI_GENERIC;
             knob_n(v, 0, "SIZE", v->rev_size, v->rev_size); knob_n(v, 1, "DAMP", fxv[2] * 100 / 127, fxv[2] * 100 / 127);
-            float hz = S.cho_rate; char hb[10], *q = put_u(hb, (uint32_t)hz); *q++ = '.'; q = put_u(q, (uint32_t)(hz * 10.0f) % 10u); q = put_s(q, "HZ"); *q = 0;
-            knob(v, 2, "CHORUS", hb, fxv[3] * 100 / 127, 0);
-            int cd = (int)(S.cho_depth * 100.0f + 0.5f); knob_n(v, 3, "DEPTH", cd, cd);
+            v->knob[2].label = 0; v->knob[3].label = 0;
         } else if (pg == PG_ARP || pg == PG_ARP2) {           /* the arpeggiator */
             v->page = UI_ARP;
             const arp_cfg *c = &arpc[trk];
@@ -2511,7 +2562,7 @@ COLD static void proj_extra(project_extra *xp)
     memset(x.home, 0xFF, sizeof x.home);
     for (int i = 0; i < HS_N; i++) x.home[i] = hs[i];
     for (int i = 0; i < 7; i++) x.tex[i] = S.tx[i];
-    for (int i = 0; i < 4; i++) x.fxv[i] = fxv[i];
+    for (int i = 0; i < PRJ_FXV; i++) x.fxv[i] = fxv[i];
     x.tex[7] = 0;
     x.home[40] = m_rmch; x.home[41] = m_fxch; x.home[42] = m_bend; x.home[75] = 0; x.home[76] = 0x80u;   /* (SLOOP's colour theme, the visualiser's style: gone 2026-12-04) */
     for (int i = 0; i < ML_N; i++) { x.home[43 + 2 * i] = (uint8_t)(ml_tab[i] & 0xFF); x.home[44 + 2 * i] = (uint8_t)(ml_tab[i] >> 8); }
@@ -2641,7 +2692,8 @@ COLD static void load_after(project_extra *xp)
         if (x.dly_div < NDIV) dly_div = x.dly_div;
         S.pk_fade = x.fade;
         if (x.tex[0] != 0xFF) for (int i = 0; i < 7; i++) S.tx[i] = x.tex[i];   /* (TEXTURE: the project's) */
-        { static const uint8_t FX0[4] = { 70, 90, 60, 40 }; for (int i = 0; i < 4; i++) fxv[i] = x.fxv[i] <= 127 ? x.fxv[i] : FX0[i]; fxv_apply(); }
+        for (int i = 0; i < PRJ_FXV; i++) fxv[i] = x.fxv[i] <= (i == 4 ? GB_CHO_N - 1 : 127) ? x.fxv[i] : FXV0[i];
+        fxv_apply();
         if (!midi_kept && x.midi[0] != 0xFF) {             /* the MIDI settings: the device's, taken at power-on only */
             MC.in = x.midi[0]; MC.sync = x.midi[1]; MC.out = x.midi[2]; MC.clk_out = x.midi[3]; MC.dmap = x.midi[4];
             rec_mode = (uint8_t)(x.midi[5] & 1u); rec_keep = (uint8_t)((x.midi[5] >> 1) & 1u); rec_bars = x.midi[6] == 2 || x.midi[6] == 4 ? x.midi[6] : 1; rec_count = x.midi[7] == 1;
@@ -2692,7 +2744,9 @@ COLD __attribute__((noinline)) static uint32_t state_sig(void)
         for (int j = 0; j < 9; j++) for (uint32_t i = 0; i < n[j]; i++) h = (h ^ b[j][i]) * 16777619u;
         for (int i = 0; i < pp->nlock * (int)sizeof(seq_lock); i++) h = (h ^ ((const uint8_t *)pp->lk)[i]) * 16777619u;
         h = (h ^ k->cur) * 16777619u;
+        const uint8_t dst[3] = { S.trk[t].dst_type, S.trk[t].dst_tone, S.trk[t].dst_mix }; for (int i = 0; i < 3; i++) h = (h ^ dst[i]) * 16777619u;
     }
+    for (int i = 0; i < PRJ_FXV; i++) h = (h ^ fxv[i]) * 16777619u;
     for (int i = 0; i < OMNI_BYTES; i++) h = (h ^ om[i]) * 16777619u;
     return MC.sync == MIDI_SYNC_EXT ? h : h ^ (uint32_t)(Q.bpm * 16.0f);   /* (a clock followed moves the tempo by itself) */
 }
@@ -4487,8 +4541,12 @@ COLD static void ed_request(void)
             case 39: if (v >= 1 && v <= 12) { m_bend = (uint8_t)v; } break;
             case 41: if (v < NDIV) dly_div = v; break;
             case 42: case 43: case 44: case 45: if (v <= 127) { fxv[id - 42] = (uint8_t)v; fxv_apply(); } break;
+            case 50: if (v < GB_CHO_N) { fxv[4] = (uint8_t)v; fxv_apply(); } break;      /* (LoVE) the chorus's TYPE TONE DEPTH; from 53 each track's DIST: TYPE TONE MIX */
+            case 51: if (v <= 127) { fxv[5] = (uint8_t)v; fxv_apply(); } break; case 52: if (v <= 100) S.cho_depth = (float)v * 0.01f; break;
             case 46: rec_mode = (uint8_t)(v == 1); break; case 47: rec_bars = (uint8_t)(v == 2 || v == 4 ? v : 1); break; case 48: rec_count = (uint8_t)(v == 1); break; case 49: rec_keep = (uint8_t)(v == 1); break;
-            default: break;
+            default: if (id >= 53 && id < 53 + 3 * NTRK) { gb_track *k = &S.trk[(id - 53) / 3]; int w = (id - 53) % 3;
+                    if (w == 0 && v < GB_DST_N) k->dst_type = (uint8_t)v; else if (w == 1 && v <= 127) k->dst_tone = (uint8_t)v; else if (w == 2 && v <= 127) k->dst_mix = (uint8_t)v; }
+                break;
             }
             midi_cfg_check(&MC);
         }
@@ -4499,7 +4557,9 @@ COLD static void ed_request(void)
         o[14] = rec_mode; o[15] = rec_bars; o[16] = rec_count; o[17] = (uint8_t)cal_ok; o[18] = (uint8_t)ml_count(); o[19] = HS_N;
         for (int i = 0; i < HS_N; i++) o[20 + i] = HS_MAX[i];
         o[20 + HS_N] = rec_keep;                              /* (3.3.6, after the maxima: GLO REC 6/6) */
-        ed_send(cmd, 32 + 20 + HS_N + 1); return;
+        o += 21 + HS_N; o[0] = fxv[4]; o[1] = fxv[5]; o[2] = (uint8_t)(S.cho_depth * 100.0f + 0.5f);   /* (LoVE: ids 50.. in order) */
+        for (int t = 0; t < NTRK; t++) { o[3 + 3 * t] = S.trk[t].dst_type; o[4 + 3 * t] = S.trk[t].dst_tone; o[5 + 3 * t] = S.trk[t].dst_mix; o[3 + 3 * NTRK + t] = (uint8_t)gb_pv(base[t], SP_DIST); }   /* (then each DST, read only: set with the mix) */
+        ed_send(cmd, 32 + 20 + HS_N + 1 + 3 + 4 * NTRK); return;
     }
     case ED_NAMES: {                                          /* lists: 0 the factory sounds, 1 the kits, 2 yours, 3 the kinds */
         if (n < 2) { ed_err(ED_ERR_BAD); return; }
@@ -4535,7 +4595,7 @@ COLD static void ed_request(void)
                 else if (b == 1) sm_set(&k->pan, x); else if (b == 2) sm_set(&k->send_cho, x); else if (b == 3) sm_set(&k->send_dly, x);
                 else if (b == 4) sm_set(&k->send_rev, x); else if (b == 5) sm_set(&k->filt, ((float)c - 64.0f) * (1.0f / 63.0f));
                 else if (b == 6) seq_mute(&Q, a, c != 0); else if (b == 7) solo[a] = (uint8_t)(c != 0);
-                else if (b == 8 && !is_drum(a)) { gb_patch_set(&k->patch, SP_DIST, c); base[a][SP_DIST] = k->patch.p[SP_DIST]; }
+                else if (b == 8) { gb_patch_set(&k->patch, SP_DIST, c); base[a][SP_DIST] = k->patch.p[SP_DIST]; }
             } break;
         case 5: if (a < 2) transport(a); else transport(!Q.playing); break;                              /* PLAY */
         case 6: if (b < SEQ_NPAT) { int one = a < NTRK ? a : -1; seq_queue(&Q, one, b); clip_back(one); } break;   /* a pattern, next */
@@ -6170,10 +6230,10 @@ COLD static void encoders(void)
             continue;
         }
         if (pg == PG_MUTE) { if (e == ENC_PRESETS) choose_preset(d); continue; }   /* (5.47: the keys do it) */
-        if (pg == PG_INSMIX && kn == 0) { set_param(is_drum(trk) ? SP_E3 : SP_DIST, da); continue; }   /* (5.48) DRIVE: DST; MIX below */
+        if (pg == PG_DIST || pg == PG_CHO) { if (e == ENC_PRESETS) choose_preset(d); else fx_turn(pg, kn, d, da); continue; }
         if (pg == PG_FX) {
             gb_track *k = &S.trk[trk];
-            if (kn == 0) set_param(is_drum(trk) ? SP_E3 : SP_DIST, da);
+            if (kn == 0) set_param(SP_DIST, da);
             if (kn == 1) sm_set(&k->send_cho, clamp01(k->send_cho.tgt + 0.01f * (float)da));
             if (kn == 2) sm_set(&k->send_dly, clamp01(k->send_dly.tgt + 0.01f * (float)da));
             if (kn == 3) sm_set(&k->send_rev, clamp01(k->send_rev.tgt + 0.01f * (float)da));
@@ -6218,9 +6278,8 @@ COLD static void encoders(void)
             if (pg == PG_FX2 && kn == 0) dly_turn(d);
             if (pg == PG_FX2 && kn == 1) { float f = S.dly_fb + 0.01f * (float)da; S.dly_fb = f < 0.0f ? 0.0f : f > 0.95f ? 0.95f : f; }
             if (pg == PG_FX3 && kn == 0) { float f = S.rev_fb + 0.01f * (float)da; S.rev_fb = f < 0.3f ? 0.3f : f > 0.97f ? 0.97f : f; }
-            if (pg == PG_FX3 && kn == 3) S.cho_depth = clamp01(S.cho_depth + 0.01f * (float)da);
             if (pg == PG_FX2 && (kn == 2 || kn == 3)) fk = kn - 2;
-            if (pg == PG_FX3 && (kn == 1 || kn == 2)) fk = kn + 1;
+            if (pg == PG_FX3 && kn == 1) fk = 2;
             if (fk >= 0) { int x = fxv[fk] + da; fxv[fk] = (uint8_t)(x < 0 ? 0 : x > 127 ? 127 : x); fxv_apply(); }
             if (e == ENC_PRESETS) choose_preset(d);
             continue;

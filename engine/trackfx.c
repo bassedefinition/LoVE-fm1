@@ -292,7 +292,7 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
     float a = ks[KS_IA], b = ks[KS_IB], c = ks[KS_IC];
     float w = s->w;
     if (s->type <= IT_FUZZ) {
-        float g = 1.0f + a * a * (3.0f / 4096.0f), k = one_pole_k(b), lv = c > 0.0f ? gb_db((c - 112.0f) * 0.5f) * gb_minf(c, 1.0f) : 0.0f;
+        float g = 1.0f + a * a * (3.0f / 4096.0f), k = one_pole_k(b), lv = c > 0.0f ? gb_dbx((c - 112.0f) * 0.5f) * gb_minf(c, 1.0f) : 0.0f;
         for (int ch = 0; ch < 2; ch++) {
             float *x = ch ? r : l, hp = s->hp[ch], l1 = s->lp1[ch], l2 = s->lp2[ch], dc = s->dc[ch], ww = w, ap = s->ap[ch];
             for (int n = 0; n < GB_BLOCK; n++) {
@@ -332,7 +332,7 @@ static int insert_run(gb_sound *snd, int t, float *l, float *r)
         for (int e = 0; e < 2; e++) {
             float u = (float)(s->ph + (uint32_t)(e * GB_BLOCK) * inc) * (1.0f / 4294967296.0f), tri = u < 0.5f ? 2.0f * u : 2.0f - 2.0f * u;
             float qq = 0.5f + (tri - 0.5f) * b * (1.0f / 127.0f);
-            float tn = gb_tan_pi(150.0f * gb_exp2f(5.0f * qq) * GB_ISR);
+            float tn = gb_tan_pi(150.0f * gb_exp2(5.0f * qq) * GB_ISR);
             cs[e] = (tn - 1.0f) / (tn + 1.0f);
         }
         float fbk = c * (180.0f / 32768.0f), dco = (cs[1] - cs[0]) * (1.0f / GB_BLOCK);

@@ -5,7 +5,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 41u                              /* one more at each change of these bytes. A file of another version is refused
+#define PVERSION 42u                              /* one more at each change of these bytes. A file of another version is refused
                                                    * (LoVE, Loup 2026-12-23: a clean firmware first; to 5.80 all since 1 were read).
                                                    * The numbers in the comments below: the version that brought each part */
 #define PRJ_NTRK 8                                /* the tracks a file has room for (the sequencer has SEQ_NTRK) */
@@ -304,7 +304,8 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int i = 0; i < PRJ_HOME; i++) w8(&w, x ? x->home[i] : 0xFFu);
     for (int t = 0; t < PRJ_NTRK; t++) w16(&w, x && t < SEQ_NTRK ? x->preset16[t] : 0xFFFFu);   /* (each track's sound: 15 bits, bit 15 edited) */
     for (int i = 0; i < 8; i++) w8(&w, x ? x->tex[i] : 0xFFu);
-    for (int i = 0; i < 4; i++) w8(&w, x ? x->fxv[i] : 0xFFu);   /* 14 */
+    for (int i = 0; i < PRJ_FXV; i++) w8(&w, x ? x->fxv[i] : 0xFFu);   /* 14; 42: the chorus's TYPE, TONE */
+    for (int t = 0; t < PRJ_NTRK; t++) { w8(&w, s->trk[t].dst_type); w8(&w, s->trk[t].dst_tone); w8(&w, s->trk[t].dst_mix); }   /* 42: DIST */
     /* 16 (4.0, SLOOP 2.8's sections): each track's current pattern as last saved, and its sound as last saved (the
      * header holds the sound as it is now): a pattern played again comes back as it was saved */
     uint32_t tail = tail_len(q, s, x);
@@ -382,7 +383,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (int i = 0; i < 16; i++) if ((m >> i) & 1u) chk.n += PS_BYTES + (t == PS_DRUM ? PS_DRUM_BYTES : 0u);
     }
     chk.n += PRJ_HOME + 2u * PRJ_NTRK + 8u;
-    chk.n += 4u;
+    chk.n += PRJ_FXV + 3u * PRJ_NTRK;
     for (int t = 0; t < SEQ_NTRK && !chk.bad; t++) {
         uint32_t fl = r8(&chk);
         if (fl & 1u) chk.n += PS_BYTES + (t == PS_DRUM ? PS_DRUM_BYTES : 0u);
@@ -571,7 +572,11 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     for (int i = 0; i < PRJ_HOME; i++) { uint32_t a = r8(&r); if (x) x->home[i] = (uint8_t)a; }
     for (int t = 0; t < PRJ_NTRK; t++) { uint32_t v = r16(&r); if (x && t < SEQ_NTRK) x->preset16[t] = (uint16_t)v; }
     for (int i = 0; i < 8; i++) { uint32_t v = r8(&r); if (x) x->tex[i] = (uint8_t)v; }
-    for (int i = 0; i < 4; i++) { uint32_t v = r8(&r); if (x) x->fxv[i] = (uint8_t)v; }
+    for (int i = 0; i < PRJ_FXV; i++) { uint32_t v = r8(&r); if (x) x->fxv[i] = (uint8_t)v; }
+    for (int t = 0; t < PRJ_NTRK; t++) {
+        uint32_t ty = r8(&r), to = r8(&r), mi = r8(&r); gb_track *k = &s->trk[t];
+        k->dst_type = (uint8_t)(ty < GB_DST_N ? ty : GB_DST_TUBE); k->dst_tone = (uint8_t)(to > 127u ? 64u : to); k->dst_mix = (uint8_t)(mi > 127u ? 127u : mi);
+    }
     if (x) { memset(x->keep_got, 0, sizeof x->keep_got); memset(x->pscur_got, 0, sizeof x->pscur_got); }
     for (int t = 0; t < SEQ_NTRK; t++) {   /* 16: the current patterns and their sounds as last saved */
         uint32_t fl = r8(&r), cur = q->t[t].cur;

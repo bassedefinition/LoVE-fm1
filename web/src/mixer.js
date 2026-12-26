@@ -1,8 +1,8 @@
 /* Mixer: the four strips in full (DRIVE too) and the effects shared by the tracks (delay, reverb, chorus: HOME ids
- * 41-45), the master. Settings: everything of HOME + SELECT and of the MIDI pages (ED_HOME). */
+ * 41-45, 50-52), each track's DIST (53 on: TYPE TONE MIX), the master. Settings: everything of HOME + SELECT and of the MIDI pages (ED_HOME). */
 words({
-  fxShared: 'Shared effects', fxHelp: 'The delay, the reverb and the chorus the tracks send to (FX tapped on the FM-1: DELAY, REV · CHO). TIME follows the tempo.',
-  dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE',
+  fxShared: 'Shared effects', fxHelp: 'The delay, the reverb and the chorus the tracks send to (FX tapped on the FM-1: CHORUS, DLY, REVERB). TIME follows the tempo.',
+  dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE', cType: 'CHO TYPE', cTone: 'CHO TONE', cDepth: 'CHO DEPTH',
   setTitle: 'Settings of the FM-1', setHelp: 'As the FM-1\'s menu (HOME held, then SELECT). Each change is made at once and kept with the FM-1\'s settings.', reread: '↻',
   sScreen: 'Screen', sLights: 'Lights and keys', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Recording', sInfo: 'The FM-1',
   calOk: 'calibration: ', learnt: 'MIDI LEARN: ', ccs: ' CC(s) learnt',
@@ -12,8 +12,8 @@ words({
   mHelp: 'IN: the notes received play the tracks on their channels (TRACKS) or the track chosen (SEL). SYNC: the FM-1\'s tempo, or an external MIDI clock. OUT: the keys, or the sequencer too. DRUM MAP: the drums\' notes, GM or the pads in order. REMOTE CH / FX CH: a channel that remote-controls the FM-1 (0: off). BEND: in semitones.',
   rHelp: 'REC MODE: FREE (the first take sets the tempo) or at the TEMPO set. REC BARS: the take\'s length. COUNT-IN: a bar of clicks before it.'
 }, {
-  fxShared: 'Effets partagés', fxHelp: 'Le delay, la réverb et le chorus où envoient les pistes (FX tapé sur la FM-1 : DELAY, REV · CHO). TIME suit le tempo.',
-  dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE',
+  fxShared: 'Effets partagés', fxHelp: 'Le delay, la réverb et le chorus où envoient les pistes (FX tapé sur la FM-1 : CHORUS, DLY, REVERB). TIME suit le tempo.',
+  dTime: 'DLY TIME', dColr: 'DLY COLR', dMix: 'DLY MIX', rDamp: 'REV DAMP', cRate: 'CHO RATE', cType: 'CHO TYPE', cTone: 'CHO TONE', cDepth: 'CHO DEPTH',
   setTitle: 'Réglages de la FM-1', setHelp: 'Comme le menu de la FM-1 (HOME tenu, puis SELECT). Chaque changement est fait tout de suite et gardé avec les réglages de la FM-1.', reread: '↻',
   sScreen: 'Écran', sLights: 'Lumières et touches', sAudio: 'Audio', sMidi: 'MIDI', sRec: 'Enregistrement', sInfo: 'La FM-1',
   calOk: 'calibrage : ', learnt: 'MIDI LEARN : ', ccs: ' CC appris',
@@ -24,6 +24,7 @@ words({
   rHelp: 'MODE REC : FREE (la première prise donne le tempo) ou au TEMPO réglé. MESURES REC : la longueur de la prise. DÉCOMPTE : une mesure de clics avant.'
 });
 const HOME = { r: null };
+const CHO_TYPES = ['WARM', 'WIDE', 'STRING', 'DETUNE'], DST_TYPES = ['TAPE', 'TUBE', 'AMP', 'FUZZ'];   /* (fw/main.c N_CHO, N_DST) */
 async function homeRead() { const b = await ask(ED.HOME, []); HOME.r = b; return b; }
 async function homeSet(id, v) { try { HOME.r = await ask(ED.HOME, [id, v]); drawHomeVals(); } catch (e) { fail(e); } }
 const DLY_DIV = ['1/32', '1/16', '1/8T', '1/16.', '1/8', '1/4T', '1/8.', '1/4', '1/4.'];
@@ -33,11 +34,18 @@ function drawMixer() {
   const P = $('tab_mixer'); P.innerHTML = '';
   const c = card(P, L('mix'), '', L('mixHelp'), 'wide'); const st = el('div', 'strips'); c.appendChild(st);
   MIX.strips = SHOWN.map(t => { const s = mkStrip(t, true); st.appendChild(s); return s; });
+  MIX.dst = SHOWN.flatMap((t, i) => {                      /* each track's DIST: its TYPE, TONE, MIX (its amount: DST, above) */
+    const r = el('div', 'knobs'), at = 53 + 3 * t, k = (n, w, o) => { const x = knob({ label: n, color: TCOL[t], id: 'mix' + (i + 1) + '.dst' + n.toLowerCase(), onChange: v => soon('h' + (at + w), () => homeSet(at + w, v)), ...o }); r.appendChild(x); return { k: x, id: at + w }; };
+    const l = [k('DIST', 0, { max: 3, fmt: v => DST_TYPES[v] }), k('TONE', 1, { def: 64, value: 64, bip: true, fmt: v => String(v - 64) }), k('MIX', 2, { def: 127, value: 127 })];
+    MIX.strips[i].insertBefore(r, MIX.strips[i].lastChild); return l;
+  });
   const cards = el('div', 'cards'); cards.style.marginTop = '12px'; P.appendChild(cards);
   const fc = card(cards, L('fxShared'), '', L('fxHelp')); const ks = el('div', 'knobs'); fc.appendChild(ks);
   MIX.fx = [knob({ label: L('dTime'), min: 0, max: 8, fmt: dlyReal, id: 'fx.dtime', onChange: v => soon('h41', () => homeSet(41, v)) }),
     ...[[L('dColr'), 42], [L('dMix'), 43], [L('rDamp'), 44], [L('cRate'), 45]].map(([n, id]) => knob({ label: n, id: 'fx.' + id, onChange: v => soon('h' + id, () => homeSet(id, v)) }))];
-  ks.append(...MIX.fx);
+  MIX.cho = [knob({ label: L('cType'), max: 3, fmt: v => CHO_TYPES[v], id: 'fx.50', onChange: v => soon('h50', () => homeSet(50, v)) }), knob({ label: L('cTone'), id: 'fx.51', onChange: v => soon('h51', () => homeSet(51, v)) }),
+    knob({ label: L('cDepth'), max: 100, id: 'fx.52', onChange: v => soon('h52', () => homeSet(52, v)) })];
+  ks.append(...MIX.fx, ...MIX.cho);
   const mc = card(cards, L('master'), '', L('masterHelp')); const mk = el('div', 'knobs'); mc.appendChild(mk);
   MIX.m = [knob({ label: L('volume'), max: 126, value: 100, onChange: v => soon('mst', () => act(8, v)) }),
     knob({ label: L('djf'), max: 200, value: 100, def: 100, bip: true, fmt: v => v === 100 ? 'OFF' : v < 100 ? 'LP' + (100 - v) : 'HP' + (v - 100), onChange: v => soon('mf', () => act(14, 255, 255, v)) }),
@@ -82,8 +90,8 @@ function drawSettings() {
 }
 function drawHomeVals() {
   const b = HOME.r; if (!b) return; const o = 32;
-  const val = id => id < 32 ? b[id] : id <= 40 ? b[o + id - 32] : id === 41 ? b[o + 9] : id <= 45 ? b[o + 10 + id - 42] : id === 49 ? (b[o + 20 + b[o + 19]] || 0) : b[o + 14 + id - 46];   /* (49: 3.3.6, after the maxima) */
+  const val = id => id >= 50 ? b[o + 21 + b[o + 19] + id - 50] || 0 : id < 32 ? b[id] : id <= 40 ? b[o + id - 32] : id === 41 ? b[o + 9] : id <= 45 ? b[o + 10 + id - 42] : id === 49 ? (b[o + 20 + b[o + 19]] || 0) : b[o + 14 + id - 46];   /* (49: 3.3.6, after the maxima) */
   for (const c of SET.ctl) { const vs = c.vals(); fill(c.s, vs.map((t, i) => [i, t]).filter(([, t]) => t !== '')); c.s.value = val(c.id); }
   if (SET.info) SET.info.textContent = L('calOk') + (b[o + 17] ? 'OK' : '-') + ' · ' + L('learnt') + b[o + 18] + L('ccs') + (info ? ' · LoVE ' + info.ver : '');
-  if (MIX.fx) { MIX.fx[0].set(val(41)); for (let i = 0; i < 4; i++) MIX.fx[1 + i].set(val(42 + i)); }
+  if (MIX.fx) { MIX.fx[0].set(val(41)); for (let i = 0; i < 4; i++) MIX.fx[1 + i].set(val(42 + i)); MIX.cho.forEach((k, i) => k.set(val(50 + i))); for (const d of MIX.dst) d.k.set(val(d.id)); SHOWN.forEach((t, i) => MIX.strips[i].drv.set(val(65 + t))); }
 }
