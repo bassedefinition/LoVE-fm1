@@ -223,13 +223,6 @@ int omni_group_of(int b, int *i)
     for (int g = 0; g < omni_groups(); g++) for (*i = 0; *i < GROUP[g].n; ++*i) if (GROUP[g].b[*i] == b) return g;
     return *i = 0;
 }
-int omni_walk(int b, int d)
-{
-    int i, g = omni_group_of(b, &i);
-    for (; d > 0; d--) if (i + 1 < GROUP[g].n) i++; else if (g + 1 < omni_groups()) { g++; i = 0; } else break;
-    for (; d < 0; d++) if (i) i--; else if (g) { g--; i = GROUP[g].n - 1; } else break;
-    return GROUP[g].b[i];
-}
 int omni_base(const uint8_t *o) { int b = o[OMV_BANK] < NBANK ? o[OMV_BANK] : o[OMV_UBASE]; return b < NBANK ? b : 0; }
 int omni_ch(const uint8_t *o, int i) { return o[OMV_BANK] < NBANK ? BANK[o[OMV_BANK]].ch[i] : o[OMV_PADS + i]; }
 int omni_bank_minor(int b) { return BANK[b].kind != bMAJ; }
