@@ -59,7 +59,7 @@ Une batterie de synthèse de 16 sons.
 </div>
 
 - **Contrôleur MIDI → FM-1** : reliez sa sortie MIDI à l'entrée MIDI TRS de la FM-1. Pas besoin d'ordinateur.
-- **FM-1 → ordinateur** : en USB, pour installer LoVE, ouvrir l'éditeur web, enregistrer le son (la FM-1 est aussi une carte son) ou recevoir du MIDI. Son port MIDI s'appelle **FM-1 LoVE**. Ce câble recharge aussi la batterie.
+- **FM-1 → ordinateur** : en USB, pour installer LoVE, ouvrir l'éditeur web, enregistrer le son (la FM-1 est aussi une carte son) ou recevoir du MIDI. Son port MIDI s'appelle **LoVE FM-1**. Ce câble recharge aussi la batterie.
 
 **La batterie** : l'écran affiche trois barres. Pendant la charge, la barre en cours de remplissage clignote.
 

@@ -8,7 +8,7 @@ ACID (303 bass), PULSE (LXR drums). Owner: Loup (reply in French). Beta phase: r
 - `app/` project save/load (`project.c`, format PVERSION), splash/visualisers (`vis.c`), gfx/fonts.
 - `engine/` sound engines: owned by the engine thread, do not edit here.
 - `engine/cymbal.c` PULSE's hats and cymbals (WAVE METAL, BRONZE, CRASH, RIDE); `cymbal_shapes.h` = their bands' levels and decays.
-- `seq/` sequencer, `core/` shared DSP, `hal/fm1/` hardware (USB name "FM-1 LoVE").
+- `seq/` sequencer, `core/` shared DSP, `hal/fm1/` hardware (USB name "LoVE FM-1").
 - `host/twin.c` + `host/twin.sh` PC twin: scenario screenshots of the real UI.
 - `web/` editor + installer (`web/src/*.js`, built by `tools/mkeditor.py`); `web/fwpkg.js` package format.
 - `tools/mkfwsc.js` .fwsc for M-Flasher; `tools/mkimage.py` restore image; `tools/mkfont.py` fonts.

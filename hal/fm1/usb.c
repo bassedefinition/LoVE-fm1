@@ -67,12 +67,13 @@ static const uint8_t CONF[CONF_LEN] = {
     5, 0x25, 1, 1, 3 };
 _Static_assert(sizeof CONF == CONF_LEN, "the configuration's length");
 static const uint8_t LANG[4] = { 4, 3, 0x09, 0x04 };
-static const char NAME[] = "FM-1 LoVE Update";
+static const char NAME[] = "LoVE FM-1 Update";
 #else
 static const uint8_t DEV[18] = {
-    18, 1, 0x10, 0x01, 0, 0, 0, PKT, 0x09, 0x12, 0x01, 0x00,     /* USB 1.1; vendor 0x1209 (pid.codes), product 0x0001 */
-    0x10, 0x03, 0, 1, 0, 1 };                                    /* device 3.10 (with the audio input: a host that
-                                                                  * kept 3.00's descriptors asks again); name: string 1 */
+    18, 1, 0x10, 0x01, 0, 0, 0, PKT, 0x09, 0x12, 0x0A, 0x00,     /* USB 1.1; vendor 0x1209 (pid.codes), product 0x000A, one of
+                                                                  * its test numbers: not SLOOP's 0x0001, for which
+                                                                  * Windows keeps showing the name it first read */
+    0x00, 0x04, 0, 1, 0, 1 };                                    /* device 4.00; name: string 1 */
 #define CONF_LEN 178
 static const uint8_t CONF[CONF_LEN] = {
     9, 2, CONF_LEN, 0, 3, 1, 0, 0x80, 50,                        /* 3 interfaces, bus powered, 100 mA */
@@ -100,7 +101,7 @@ static const uint8_t CONF[CONF_LEN] = {
     7, 0x25, 1, 0x01, 0, 0, 0 };                                 /*   its rate can be set */
 _Static_assert(sizeof CONF == CONF_LEN, "the configuration's length");
 static const uint8_t LANG[4] = { 4, 3, 0x09, 0x04 };
-static const char NAME[] = "FM-1 LoVE";   /* (LoVE: the port's name, in a DAW and the editor) */
+static const char NAME[] = "LoVE FM-1";   /* (LoVE: the port's name, in a DAW and the editor) */
 #endif
 
 /* the controller's DMA writes a little past a full packet when it receives: room to spare */

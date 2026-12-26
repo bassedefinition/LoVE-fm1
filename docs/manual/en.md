@@ -59,7 +59,7 @@ A drum synth with 16 sounds.
 </div>
 
 - **MIDI controller → FM-1**: connect its MIDI out to the FM-1's TRS MIDI in. No computer needed.
-- **FM-1 → computer**: over USB, to install LoVE, open the web editor, record the sound (the FM-1 is also a sound card) or receive MIDI. Its MIDI port is called **FM-1 LoVE**. This cable also charges the battery.
+- **FM-1 → computer**: over USB, to install LoVE, open the web editor, record the sound (the FM-1 is also a sound card) or receive MIDI. Its MIDI port is called **LoVE FM-1**. This cable also charges the battery.
 
 **The battery**: the screen shows three bars. While charging, the bar being filled blinks.
 
